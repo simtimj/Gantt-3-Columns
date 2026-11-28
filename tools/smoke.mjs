@@ -2844,6 +2844,15 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (await formOpen()) errs.push('empty grid: holding opened New event');
             await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(500);
             if (!(await formOpen())) errs.push('empty grid: a quick tap did not open New event');
+            // Compact form + tap outside closes it (2026-11-28, Julius).
+            if (await formOpen()) {
+              const fm = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), r = d.getBoundingClientRect(), t = d.querySelector('input[name=title]').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), th: Math.round(t.height) }; });
+              if (fm.w > 345 || fm.th > 34) errs.push('new event form not compact: ' + JSON.stringify(fm));
+              const hdr = await pg.evaluate(() => { const r = document.getElementById('todayScroll').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 40 }; });
+              await T('touchStart', hdr.x, hdr.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(300);
+              if (await formOpen()) { await pg.mouse.click(hdr.x, hdr.y); await pg.waitForTimeout(300); }
+              if (await formOpen()) errs.push('new event form: a tap outside did not close it');
+            }
             await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail] [data-cal-detail-close]'); if (c) c.click(); else document.querySelector('#calPanel [data-cal-detail]').hidden = true; }); await pg.waitForTimeout(400);
           }
           // Scroll ≠ pick up (2026-11-14, Julius): a finger that starts on an event and moves right away is a scroll

@@ -1396,3 +1396,10 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Index_Cards `renderCardCatEditor`: words field input → auto-growing textarea (rows 1, fit on input / focus / list resize via ResizeObserver; Enter blurs = saves). CSS: subject row = color · name · ✕, words on a full-width second line.
 - Smoke calendar suite (Options check): longest words box is ≥ 90% row width and not cut off.
 - Local calendar-phone run failed once with no message, then passed 2× (likely the known drag flake).
+
+## Calendar tidy-up batch (2026-11-28 10:54, Julius: smaller event text on all calendars; New event pop-up smaller / tighter; click outside closes it)
+- Flagged against the one-focus rule (PWA active, Calendar parked); Julius chose "do it now" as one batch.
+- Event text (Index_LateCss): timeline `.cp-ev` clamp 10–14px → 9–12px; base 13 → 12, phone 14 → 12, meta 11.5/12 → 10.5, tiny / short sizes −0.5–1px.
+- Form (Index_LateCss, end of calendar block, `:has(> .cp-form)`): sheet width ≤ 340px (pop ≤ 320px), gaps 8 → 5, boxes min-height 38 → 28, title 20 → 15px, dates / times 16 → 13px, rows don't wrap.
+- Outside close (Index_Calendar): `outsideCloses()` = event card or the NEW event form (`newFormOpen`, skips the opening click for 400 ms via `formAt`); used by the document click close + touch swallow. Edit form / delete / scope prompts still stay.
+- Smoke calendar (phone): form ≤ 345px wide, title ≤ 34px tall, a tap outside closes it.

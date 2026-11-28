@@ -790,21 +790,21 @@
   #calPanel .fc .fc-daygrid-event{margin:1px 10px 1px 2px!important;padding:1px 0;}
   #calPanel .fc .fc-daygrid-event .fc-event-main{padding:1px 6px;}
   /* Event text like the Google Calendar app (2026-11-10, Julius, from his screenshot): regular weight, bigger on the phone. */
-  #calPanel .cp-ev{line-height:1.25;overflow:hidden;font-size:13px;letter-spacing:.1px;}
+  #calPanel .cp-ev{line-height:1.25;overflow:hidden;font-size:12px;letter-spacing:.1px;}
   #calPanel .cp-ev-t{font-weight:500;overflow:hidden;text-overflow:ellipsis;}
-  @media (max-width:720px){ #calPanel .cp-ev{font-size:14px;} #calPanel .cp-ev-m{font-size:12px;} #calPanel .fc .fc-daygrid-event .fc-event-main{padding:3px 8px;} }
-  #calPanel .cp-ev-m{opacity:.9;font-size:11.5px;}
+  @media (max-width:720px){ #calPanel .cp-ev{font-size:12px;} #calPanel .cp-ev-m{font-size:10.5px;} #calPanel .fc .fc-daygrid-event .fc-event-main{padding:3px 8px;} }
+  #calPanel .cp-ev-m{opacity:.9;font-size:10.5px;}
   #calPanel .cp-ev-1{white-space:nowrap;text-overflow:ellipsis;}
   #calPanel .fc .cp-tiny .fc-event-main{padding:0 6px;}
-  #calPanel .fc .cp-tiny .cp-ev{font-size:10.5px;line-height:1.05;}
-  #calPanel .fc .cp-tiny .cp-ev-m{font-size:10px;}
+  #calPanel .fc .cp-tiny .cp-ev{font-size:9.5px;line-height:1.05;}
+  #calPanel .fc .cp-tiny .cp-ev-m{font-size:9px;}
   #calPanel .fc .fc-toolbar-chunk:last-child{flex:0 0 auto;}
   #calPanel .fc .cp-done .cp-ev-t{text-decoration:line-through;}
   /* Text fit (2026-11-11, Julius): timed cards shrink text with their width (never below 10px), the title gives up
      lines to the time as the card gets shorter, and the time never spills out (narrow cards show the start time only). */
   #calPanel .fc .fc-timegrid-event{container:cpev / size;}
-  #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(10px, 7.5px + 7cqi, 14px);}
-  #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:max(10px, .88em);}
+  #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(9px, 6.5px + 6cqi, 12px);} /* smaller event text, all calendars (Julius 2026-11-28; was 10–14px) */
+  #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:max(9px, .88em);}
   #calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cp-tl,3);overflow:hidden;overflow-wrap:anywhere;} /* --cp-tl = lines that fit, set by cpFit (2026-11-25) */
   #calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   /* Nothing spills out of a card (2026-11-14, Julius: "some text is spilling out"): the card clips its own content, and
@@ -838,8 +838,8 @@
   }
   @container cpev (max-height:21px){
     #calPanel .fc .fc-timegrid-event .fc-event-main{padding-top:0!important;padding-bottom:0!important;}
-    #calPanel .fc .fc-timegrid-event .cp-ev{font-size:10px!important;line-height:1.05;}
-    #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:9.5px!important;}
+    #calPanel .fc .fc-timegrid-event .cp-ev{font-size:9.5px!important;line-height:1.05;}
+    #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:9px!important;}
     #calPanel .fc .fc-timegrid-event .cp-chk{width:10px!important;height:10px!important;border-width:1px;margin-top:0;}
   }
   @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-ev{font-size:9px!important;line-height:1;} #calPanel .fc .fc-timegrid-event .cp-chk{width:8px!important;height:8px!important;} }
@@ -1095,6 +1095,23 @@
     #calPanel .fc .fc-today-button{padding:0 12px;margin-right:2px;}
     #calPanel .fc .fc-timeGridDay-button,#calPanel .fc .fc-timeGridWeek-button{padding:0 10px;}
   }
+  /* Compact New / Edit event form (Julius 2026-11-28: "smaller and concise, a lot of empty space in the input boxes"). */
+  #calPanel .cp-detail:has(> .cp-form){padding:10px 12px;}
+  #calPanel .cp-detail:not(.cp-pop):has(> .cp-form){right:auto;width:min(340px, calc(100% - 20px));box-sizing:border-box;}
+  #calPanel .cp-detail.cp-pop:has(> .cp-form){width:min(var(--pop-w), 320px);}
+  #calPanel .cp-detail > .cp-form{gap:5px;}
+  #calPanel .cp-detail > .cp-form .cp-dt{font-size:13px;display:flex;align-items:center;gap:6px;}
+  #calPanel .cp-detail > .cp-form .cp-dt select{font:inherit;font-size:12px;max-width:150px;padding:1px 4px;}
+  #calPanel .cp-detail > .cp-form input[type=text]{font-size:15px;padding:3px 2px;min-height:28px;}
+  #calPanel .cp-detail > .cp-form input[type=date],#calPanel .cp-detail > .cp-form input[type=time]{font-size:13px;padding:2px 6px;min-height:28px;}
+  #calPanel .cp-detail > .cp-form input[type=date]{flex:1 1 110px;}
+  #calPanel .cp-detail > .cp-form input[type=time]{flex:0 1 92px;}
+  #calPanel .cp-detail > .cp-form .cp-row{gap:5px;flex-wrap:nowrap;}
+  #calPanel .cp-detail > .cp-form .cp-row > span{min-width:34px;font-size:12px;}
+  #calPanel .cp-detail > .cp-form label.cp-chk{font-size:12px;gap:5px;}
+  #calPanel .cp-detail > .cp-form .cp-da{margin-top:2px;}
+  #calPanel .cp-detail > .cp-form .cp-da button{padding-top:3px;padding-bottom:3px;min-height:0;font-size:13px;}
+  #calPanel .cp-detail > .cp-form .cp-note{font-size:11px;margin-top:0;padding-left:0;}
 </style>
 <!-- from Index_Calendar -->
 <style>

@@ -578,7 +578,13 @@
   let flashTok = 0;
   function flash(msg){ const k = ++flashTok; flashUntil = Date.now() + 2500; setState('ok', msg); setTimeout(() => { if(k !== flashTok) return; flashUntil = 0; refreshState(); }, 2600); }
   // f = {allDay, sd, st, ed, et} in Los Angeles wall time; ed is the LAST day (inclusive) for all-day events.
+  /* New-event form closes on a tap / click outside it, like the event card (Julius 2026-11-28). formAt skips the
+     click that comes with the tap / drag that opened it. Edit form, delete and scope prompts still stay. */
+  let formAt = 0;
+  const newFormOpen = () => !detail.hidden && !sheetEv && !!detail.querySelector('[data-cal-form]') && Date.now() - formAt > 400;
+  const outsideCloses = () => detail.classList.contains('cp-evcard') || newFormOpen();
   function openForm(f, ev){
+    formAt = Date.now();
     sheetEv = ev || null; pending = false; detail.dataset.pid = ''; detail.classList.remove('cp-evcard', 'cp-pop');
     const x = ev ? ev.extendedProps : null;
     const calPick = x ? '<span style="font-weight:400;color:var(--cp-muted);font-size:12px;margin-left:auto">' + esc(x.cal || '') + '</span>'
@@ -1791,7 +1797,7 @@
     // Tap empty calendar space = close the open event card (2026-11-11, Julius). Forms / delete / scope prompts stay.
     // 2026-11-14 (Julius): a tap ANYWHERE outside the card closes it (other columns, the left column, Plan, header…),
     // not just empty calendar space. Taps on another event (opens that one) and on the hold menus don't count.
-    document.addEventListener('click', e => { if(detail.hidden || !detail.classList.contains('cp-evcard') || pending) return;
+    document.addEventListener('click', e => { if(detail.hidden || !outsideCloses() || pending) return;
       const t = e.target; if(!t || !t.closest || !document.contains(t)) return;
       if(t.closest('.cp-detail,.fc-event,.cp-ev,.urg-picker,.urg-cal,[role=dialog]:not(#calPanel)')) return;
       detail.hidden = true; sheetEv = null; }, true);
@@ -1801,7 +1807,7 @@
     let swallow = null;
     document.addEventListener('pointerdown', e => {
       swallow = null;
-      if(e.pointerType !== 'touch' || detail.hidden || !detail.classList.contains('cp-evcard') || pending) return;
+      if(e.pointerType !== 'touch' || detail.hidden || !outsideCloses() || pending) return;
       const t = e.target; if(!t || !t.closest || t.closest('.cp-detail,.fc-event,.cp-ev,.urg-picker,.urg-cal,[role=dialog]:not(#calPanel)')) return;
       swallow = {x: e.clientX, y: e.clientY};
     }, true);

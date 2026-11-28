@@ -1368,18 +1368,21 @@
   /* Full time range on every timed card (2026-11-15 12:54, Julius: "Chill says 12 AM — show the complete range, even
      when it's cut off from yesterday / runs past tonight"): built from the event's real start / end, not the day piece.
      A side that's on another day gets its weekday ("Sat 10 PM – 7:45 AM"), and a cut-off card never hides its end. */
+  /* Space saver (2026-11-28, Julius): the weekday on a carried-over part ("Fri 9pm") and am / pm are optional —
+     shown when the time line fits, dropped by cpFit when it doesn't (weekday first, then am / pm). */
   function cpRangeHtml(a){
     const ev = a.event, cal = a.view.calendar;
     if(!ev.start) return esc(a.timeText || '');
     const fmt = {hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short'};
-    const one = (d, other) => { let s = cal.formatDate(d, fmt); if(other) s = cal.formatDate(d, {weekday: 'short'}) + ' ' + s; return esc(s); };
+    const apOf = s => (String(s).match(/\s?[ap]\.?m\.?$/i) || [''])[0];
+    const one = (d, other, noAp) => { const s = cal.formatDate(d, fmt), ap = apOf(s), base = ap ? s.slice(0, -ap.length) : s;
+      return (other ? '<span class="cp-opt cp-wd">' + esc(cal.formatDate(d, {weekday: 'short'})) + ' </span>' : '') + esc(base) + (ap && !noAp ? '<span class="cp-opt cp-ap">' + esc(ap) + '</span>' : ''); };
     if(!ev.end) return one(ev.start, !a.isStart);
     const cut = !a.isStart || !a.isEnd;
-    const endTxt = ' – ' + one(ev.end, !a.isEnd);
-    // Shorter range (2026-11-26, Julius: times cut off in the half calendar): "9 – 10:30am", am/pm once when both match.
-    let st = one(ev.start, !a.isStart); const ap = s => (String(s).match(/\s?[ap]\.?m\.?$/i) || [''])[0];
-    if(!cut && ap(st) && ap(st).trim().toLowerCase() === ap(endTxt).trim().toLowerCase()) st = st.slice(0, -ap(st).length);
-    return st +(cut ? '<span class="cp-tfull">' + endTxt + '</span>' : '<span class="cp-tend">' + endTxt + '</span>');
+    // Shorter range (2026-11-26): "9 – 10:30am", am/pm once when both match.
+    const same = !cut && apOf(cal.formatDate(ev.start, fmt)).trim().toLowerCase() === apOf(cal.formatDate(ev.end, fmt)).trim().toLowerCase();
+    const st = one(ev.start, !a.isStart, same), endTxt = ' – ' + one(ev.end, !a.isEnd);
+    return st + (cut ? '<span class="cp-tfull">' + endTxt + '</span>' : '<span class="cp-tend">' + endTxt + '</span>');
   }
   function cpEvAttrs(ev){
     const x = ev.extendedProps || {}, k = cpCat(x), a = (n, v) => v ? ' data-' + n + '="' + esc(v) + '"' : '';
@@ -1661,6 +1664,11 @@
     try {
       const t = el.querySelector('.cp-evc .cp-ev-t'), m = el.querySelector('.cp-evc .cp-ev-m'), main = el.querySelector('.fc-event-main');
       if(!t || !main) return;
+      if(m){ // drop optional bits of the time line only when it doesn't fit (weekday first, then am / pm)
+        el.classList.remove('cp-tight1', 'cp-tight2');
+        const over = () => m.scrollWidth > m.clientWidth + 1;
+        if(m.clientWidth && over()){ el.classList.add('cp-tight1'); if(over()) el.classList.add('cp-tight2'); }
+      }
       const cs = getComputedStyle(main), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
       const lh = parseFloat(getComputedStyle(t).lineHeight) || 16;
       const stacked = m && m.offsetHeight && m.offsetTop > t.offsetTop; // time on its own line under the title

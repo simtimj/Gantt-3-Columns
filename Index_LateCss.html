@@ -1095,6 +1095,7 @@
     #calPanel .fc .fc-today-button{padding:0 12px;margin-right:2px;}
     #calPanel .fc .fc-timeGridDay-button,#calPanel .fc .fc-timeGridWeek-button{padding:0 10px;}
   }
+  #calPanel .fc .cp-tight1 .cp-wd,#calPanel .fc .cp-tight2 .cp-ap{display:none;} /* time line space saver (2026-11-28) */
   /* Compact New / Edit event form (Julius 2026-11-28: "smaller and concise, a lot of empty space in the input boxes"). */
   #calPanel .cp-detail:has(> .cp-form){padding:10px 12px;}
   #calPanel .cp-detail:not(.cp-pop):has(> .cp-form){right:auto;width:min(340px, calc(100% - 20px));box-sizing:border-box;}
@@ -1547,13 +1548,22 @@
   #kimScroll .kg-pin{position:absolute;z-index:2;width:16px;height:16px;padding:0;margin:0;border:0;background:none;font-size:11px;line-height:16px;
     text-align:center;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent;}
   #kimScroll .kg-pin:hover{opacity:1;}
+  /* Keep In Mind (⭐) tighter (2026-11-28, Julius: "a lot of unnecessary empty space; checkbox and font a little smaller"):
+     smaller text + checkboxes, less padding, empty lines between groups only a sliver tall. */
+  html body #workspace #kimScroll > .kim-editor,#calPanel .cp-kimv > #kimScroll > .kim-editor{font-size:calc(var(--paragraph-size) * .84)!important;line-height:1.3!important;padding-top:3px!important;}
+  html body #workspace #kimScroll{padding-top:2px!important;padding-bottom:4px!important;}
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{--cb-sz:calc(13px * var(--workspace-scale,1));border-width:1.5px;}
+  #kimScroll .kim-editor > .check-line[data-tc],#kimScroll .kim-editor > .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;}
+  #kimScroll .kim-editor > div:not(.check-line):not([data-kpin]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #kimScroll .kim-editor > .kim-done-head{padding:1px 2px 0 6px;margin-top:1px;}
+  #kimScroll .kim-editor > .check-line{min-height:calc(18px * var(--workspace-scale,1))!important;} /* titles too (phone lines were 28px tall) */
   /* Roomier calendar header + smaller calendar text (2026-11-24, Julius: "save more room… reduce the fonts a little").
      Docked line: no search box, BL without the count; pop-out BL without the count; calendar text ~1px smaller. */
   #centerDownScroll.ce-dkon .ce-head .ce-search{display:none!important;}
   #centerCalendarList .ce-opt-sf{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0;cursor:pointer;font:inherit;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
   #centerDownScroll.ce-dkon [data-ce-bln],#calPanel [data-bl-n]{display:none!important;}
   #calPanel .fc{font-size:11px;}
-  #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(9px, 6.5px + 6.3cqi, 12.5px);}
+  #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(8.5px, 6px + 5.5cqi, 11px);} /* 2026-11-28: smaller (was 9–12.5px) */
   #calPanel .fc .fc-timegrid-slot-label-cushion{font-size:9px;}
   #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:10px;}
   #calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:9px;}
@@ -1602,10 +1612,10 @@
      as CSS vars (reusable by the PWA): event titles ≈ task-line size, meta one step smaller, hour axis smallest.
      Line counts are left to "Event titles fill the card" (2026-11-25 08:45, newer than this spec's 1 / 2-line caps). */
   @media (max-width:480px){
-    #calPanel{--cal-title:13px;--cal-meta:11px;--cal-axis:9px;}
+    #calPanel{--cal-title:11.5px;--cal-meta:10px;--cal-axis:9px;} /* 2026-11-28 (Julius: smaller event text): was 13 / 11 */
     #calPanel .cp-ev{font-size:var(--cal-title);}
     #calPanel .cp-ev-m{font-size:var(--cal-meta);}
-    #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(9px, 6.5px + 6.3cqi, var(--cal-title));}
+    #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(8.5px, 6px + 5.5cqi, var(--cal-title));}
     #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:min(.88em, var(--cal-meta));}
     #calPanel .fc .fc-timegrid-slot-label-cushion,#calPanel .fc .fc-timegrid-axis-cushion,
     #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b,#calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:var(--cal-axis);}

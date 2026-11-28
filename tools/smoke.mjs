@@ -1786,7 +1786,9 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               const ft = timed.querySelector('.cp-ev-t'), fm = timed.querySelector('.cp-ev-m'), fn = Number(ft.style.getPropertyValue('--cp-tl'));
               const flh = parseFloat(getComputedStyle(ft).lineHeight), fr = timed.getBoundingClientRect();
               const fRoom = timed.clientHeight - (fm.offsetTop > ft.offsetTop ? fm.offsetHeight : 0);
-              if (!(fn >= 1) || (fn > 1 && fn * flh > fRoom) || (fRoom - fn * flh) >= flh + 4) out.push('title lines do not fill the card: ' + JSON.stringify({ fn, flh, fRoom }));
+              if (!fm.querySelector('.cp-ap')) out.push('time line: am / pm is not marked optional (2026-11-28)');
+              if (fm.scrollWidth > fm.clientWidth + 1 && !timed.classList.contains('cp-tight1')) out.push('time line overflows but nothing was dropped');
+              if (!(fn >= 1) || (fn > 1 && fn * flh > fRoom) || (fRoom - fn * flh) >= flh + 6) out.push('title lines do not fill the card: ' + JSON.stringify({ fn, flh, fRoom }));
               if (fm.getBoundingClientRect().bottom > fr.bottom + 1) out.push('time spills out of the card');
             }
             const allDay = [...panel.querySelectorAll('.fc-daygrid-event')].find(x => /All-day A/.test(x.textContent));

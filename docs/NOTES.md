@@ -1403,3 +1403,10 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Form (Index_LateCss, end of calendar block, `:has(> .cp-form)`): sheet width ≤ 340px (pop ≤ 320px), gaps 8 → 5, boxes min-height 38 → 28, title 20 → 15px, dates / times 16 → 13px, rows don't wrap.
 - Outside close (Index_Calendar): `outsideCloses()` = event card or the NEW event form (`newFormOpen`, skips the opening click for 400 ms via `formAt`); used by the document click close + touch swallow. Edit form / delete / scope prompts still stay.
 - Smoke calendar (phone): form ≤ 345px wide, title ≤ 34px tall, a tap outside closes it.
+
+## Event time line space saver + tighter Keep In Mind (2026-11-28 11:32, Julius)
+- Ask: shorten other parts when an event block is tight — carried-over date implied, am / pm implied; show them when there's room. Keep In Mind = the ⭐ pane (#kimScroll): less empty space, smaller checkbox + font.
+- `cpRangeHtml`: weekday → `.cp-opt.cp-wd`, am / pm → `.cp-opt.cp-ap` (start's am/pm still dropped when both match). `cpFit`: time line overflowing → `cp-tight1` (hide weekday), still → `cp-tight2` (hide am / pm).
+- Found: 11/28 10:54 smaller-text change was overridden by later rules (desktop clamp at the 2026-11-24 block, phone `--cal-title` 13px) → both lowered now (desktop 8.5–11px, phone 11.5 / meta 10).
+- Keep In Mind CSS (LateCss after `.kg-pin:hover`): text .84 × paragraph size, line-height 1.3, checkbox 13px, line padding 0, all lines min-height 18px (phone check-lines were 28px), empty lines 6px.
+- Smoke: am/pm marked optional; overflow → something dropped; fit tolerance +6 px for card padding.

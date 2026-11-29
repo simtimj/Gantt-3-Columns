@@ -2837,7 +2837,8 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           const cdp = await pg.context().newCDPSession(pg);
           await pg.evaluate(() => window.fwCalendar.close()); await pg.waitForTimeout(900);
           const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-          const swipe = async (x, y, dx) => { await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(700); return pg.evaluate(() => document.getElementById('workspace').scrollLeft); };
+          const swipe = async (x, y, dx) => { await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(700); // 2026-11-29: then wait for the slide to settle (slow CI: 'did not go back (200)' mid-slide)
+            let a = -1, b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); for (let i = 0; i < 12 && a !== b; i++) { await pg.waitForTimeout(120); a = b; b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); } return b; };
           for (const [x, y] of [[100, 450], [300, 450], [300, 700]]) {
             await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.waitForTimeout(100);
             const sl = await swipe(x, y, -260);

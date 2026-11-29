@@ -1631,7 +1631,7 @@
     if(r.height < t.offsetHeight + 5 || r.width < t.offsetWidth + 7) g.classList.add('cp-gap-x'); } // + the top / right padding: never cut off
   // All-day cap (2026-11-10, Julius): see the CSS note above. The grip only shows while the list is capped (scrolling).
   const AD_KEY = 'fw.calAllDayMax', AD_DEF = 0.5, cpBody = panel.querySelector('.cp-body');
-  let adRatio = Number(lsGet(AD_KEY)) || AD_DEF, adDrag = false, adSc = null;
+  let adRatio = Number(lsGet(AD_KEY)) || AD_DEF, adDrag = false, adSc = null, adH = null;
   panel.classList.toggle('cp-adset', !!Number(lsGet(AD_KEY)));
   const adGrip = document.createElement('div');
   adGrip.className = 'cp-adgrip'; adGrip.setAttribute('aria-hidden', 'true');
@@ -1643,6 +1643,9 @@
   function adLayout(){
     cpGroupsSoon(); cpGapsSoon();
     const h = mount.querySelector('.fc-view-harness'), sc = adScroller();
+    // 2026-11-29: also watch the view box: the toolbar above it can change height inside an unchanged calendar, which
+    // moved the line without moving the grip (CI: 'grip not on the line (347 vs 379)').
+    if(adRO && h !== adH){ if(adH) adRO.unobserve(adH); adH = h; if(h) adRO.observe(h); }
     if(adRO && sc !== adSc){ if(adSc){ adRO.unobserve(adSc); if(adSc.firstElementChild) adRO.unobserve(adSc.firstElementChild); }
       adSc = sc; if(sc){ adRO.observe(sc); if(sc.firstElementChild) adRO.observe(sc.firstElementChild); } }
     if(!h || !sc || !cpBody){ adGrip.classList.remove('on'); return; }

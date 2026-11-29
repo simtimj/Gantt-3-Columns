@@ -1429,3 +1429,7 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Fix (shim): `copyFollow(name, args, r)` in the runner for `saveDay` (written text, or the server's sent-back copy) and `getSyncState` days; `copyWrite` 1.5 s later; `saveData` re-applies patches newer than the refresh's start (`copyFetchAt`).
 - Smoke pwa-days: after a save the stored copy = server text and its hash. Fails without the fix.
 - Re-check: next Speed Log open rows should show day saves `ok`, not `conflict`.
+
+## Calendar width save hardening (2026-11-29 01:15)
+- CI 11/28 one-off `resize: width not restored after reload (679 → 880)`: width only saved on pointerup / pointercancel. Now also on `lostpointercapture`, once per drag (`done` flag). Desktop + phone resize smoke covers it.
+- Same session: phone smoke 'swipe on the calendar did not change the day' failed on 11/29 only. Real bug: "Scroll ≠ pick up" sends a made-up touchcancel to the touched event; it bubbled to the day swipe's touchcancel and ended the swipe, so any swipe starting ON an event did nothing. The test only hit it when a test event sat under (300, 450) (date-dependent). Fix: the swipe ignores untrusted touchcancel. New smoke: swipe from an event's middle changes the day (fails without the fix).

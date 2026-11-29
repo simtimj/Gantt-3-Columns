@@ -23,9 +23,9 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").
 - A. Phone check: everything 🧪 above + Cairn name on the installed app, task log tabs, faster Keep In Mind (🧪 11/25–26).
 - B. ~~Speed Log~~ read 11/28 (NOTES "Speed Log read 2026-11-28"): update first byte fixed, returns fast. New lead E.
-- C. ~~CI calendar flake~~ fixed 11/28; 0 drag retries in the 3 CI runs since. New one-off 11/28 (8a95bf0, passed on rerun): calendar desktop `resize: width not restored after reload (679 → 880)`; first time seen. If it repeats: the grip's pointerup may be lost → also save on `lostpointercapture`.
+- C. ~~CI calendar flake~~ fixed 11/28; 0 drag retries in the 3 CI runs since. New one-off 11/28 (8a95bf0, passed on rerun): calendar desktop `resize: width not restored after reload (679 → 880)`; first time seen. Hardened 11/29: the width also saves on `lostpointercapture`. Also fixed 11/29: swipe starting on an event now changes the day (🧪).
 - D. Julius: close the old /dev desktop tab (still syncing hourly).
-- E. ~~First save after open = `conflict`~~ fixed 11/28 (device copy follows saves). Re-check: next open rows' day saves should be `ok`.
+- E. ~~First save after open = `conflict`~~ fixed 11/28 (device copy follows saves). Re-check: next phone open rows' day saves should be `ok` (none yet as of 11/29 01:15).
 
 ## Index_Main split (done 2026-11-25)
 - Main script = 8 parts (Index_Main, _Editors, _Sync, _Reference, _Search, _NextSteps, _CalEvents, _RefOptions; 55–88 KB each). Load-order rule in CODE_MAP.md.

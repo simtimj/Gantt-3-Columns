@@ -88,13 +88,16 @@
     grip.addEventListener('pointerdown', e => {
       e.preventDefault(); grip.setPointerCapture(e.pointerId); panel.classList.add('cp-resizing');
       const move = ev => { apply(window.innerWidth - ev.clientX); fit(); };
+      // 2026-11-29: also on lostpointercapture (a lost pointerup left the new width unsaved; CI 11/28 'width not restored').
+      let done = false;
       const up = () => {
-        grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+        if(done) return; done = true;
+        grip.removeEventListener('pointermove', move); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => grip.removeEventListener(t, up));
         panel.classList.remove('cp-resizing');
         saved = panel.getBoundingClientRect().width; try { localStorage.setItem(KEY, String(Math.round(saved))); } catch (e) {}
         fit();
       };
-      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+      grip.addEventListener('pointermove', move); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => grip.addEventListener(t, up));
     });
     grip.addEventListener('dblclick', () => { saved = 0; try { localStorage.removeItem(KEY); } catch (e) {} apply(0); setTimeout(fit, 50); });
   })();
@@ -1511,7 +1514,9 @@
     setTimeout(() => { swReset(); try { cal.incrementDate({days: n}); } catch (err) { n > 0 ? cal.next() : cal.prev(); } window.__fwSwipeDays = (window.__fwSwipeDays || 0) + n; }, 170);
   };
   mount.addEventListener('touchend', swEnd, {passive: true});
-  mount.addEventListener('touchcancel', e => { if(swp && swp.on){ swp = null; swReset(); } else swp = null; }, {passive: true});
+  // 2026-11-29: ignore the made-up touchcancel from "Scroll ≠ pick up" below (it only tells FullCalendar not to pick
+  // up); it ended the day swipe too, so a swipe that started on an event never changed the day.
+  mount.addEventListener('touchcancel', e => { if(!e.isTrusted) return; if(swp && swp.on){ swp = null; swReset(); } else swp = null; }, {passive: true});
   /* Scroll ≠ pick up (2026-11-14, Julius: "I'm just trying to scroll and it ends up picking up a task"). FullCalendar
      lets a finger wander during the hold delay and still starts the drag when the delay ends (unless it noticed a scroll
      event). Here: if the finger moves more than 10 px before the hold time is up, that touch is a scroll — FullCalendar

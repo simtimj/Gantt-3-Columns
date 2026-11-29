@@ -1,4 +1,4 @@
-# Current state (read this first; updated 2026-11-25, Cairn rename)
+# Current state (read this first; updated 2026-11-28)
 
 App name: **Cairn** (aliases Gantt, Gaunt). Rename step 1 done 2026-11-25 (title, manifest, toolbar wordmark, setup page). Step 2 later: repo + Sheet names (and icon file names `gantt-*`, Firestore `gantt*` collections stay as they are).
 
@@ -20,9 +20,11 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - Dropped by Julius 2026-11-25: Soon / Later drag lanes (Ordered / Unordered replaced them). Already built before: quick-add on the empty all-day strip, small calendar drag / resize, pop-out panel (📅 = full screen), Blocks child timers + Break.
 
 ## Next (in order)
-- CI: calendar 3b timed → all-day drag retries once; 0 CI failures since (11/27 check). Retry now logs "needed its retry" (NOTES "CI calendar flake check").
-0. Phone check: Cairn name on the installed app + phone calendar text size (README 🧪 2026-11-25) + task log tabs + faster Keep In Mind opening (🧪 2026-11-26).
-1. ~~Speed Log check~~ done 2026-11-26 (NOTES "Speed Log check 2026-11-26"): PWA usable in 0.8–0.9 s on a fresh open, ~1.5 s on reload, 1.75 s after a discard; /dev was ~5 s server + ~2 s browser. Open leads, not built: (a) reload first byte ~1 s: likely the update reload waiting on the new worker's activation (old-cache delete was in front of it); cleanup made non-blocking 2026-11-26 and `workerStart` / `fetchStart` now logged, re-read after the next update reload; (b) first day save after a return often comes back `conflict` (merge path handles it); (c) an old /dev desktop tab from 11/24 is still syncing hourly. (b) built 2026-11-26 night: server sync check no longer blocks, database answers at once (NOTES "Non-blocking server sync check"); re-check conflicts after a day. 11/27: update reload still ~1 s before the worker answers + a conflict after it → update tap now waits for saves and reloads at activation (NOTES "Speed Log re-check + update tap"); re-read the next update reload's row.
+Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").
+- A. Phone check: everything 🧪 above + Cairn name on the installed app, task log tabs, faster Keep In Mind (🧪 11/25–26).
+- B. Speed Log after an update reload + a 10+ min return: read `frameFirstByte`, `updTapMs`, any day-save `conflict` (NOTES "Speed Log re-check + update tap").
+- C. ~~CI calendar flake~~ root cause fixed 11/28 (redraw under a held finger). Grep the next few CI logs for "needed its retry"; 0 = done.
+- D. Julius: close the old /dev desktop tab (still syncing hourly).
 
 ## Index_Main split (done 2026-11-25)
 - Main script = 8 parts (Index_Main, _Editors, _Sync, _Reference, _Search, _NextSteps, _CalEvents, _RefOptions; 55–88 KB each). Load-order rule in CODE_MAP.md.

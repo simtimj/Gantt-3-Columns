@@ -2438,6 +2438,23 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           await pg.evaluate(async () => { delete window.__fwFillMain; const b = document.querySelector('[data-fill-bar]'); if (b) b.hidden = true; window.fwCalendar.api().incrementDate({ days: -1 }); await new Promise(r => setTimeout(r, 400)); });
           await waitIdle(); await pg.waitForTimeout(200);
         }
+        // Redraw under a held finger (2026-11-28): a background re-read landing during the hold (before any drag copy)
+        // used to redraw the events and swap the held one out, so the pickup failed (the CI phone 'needed its retry').
+        if (phone) {
+          await center('11:00'); const p = await evPt('Dentist', 'middle');
+          if (p) {
+            await pg.evaluate(() => { const el = [...document.querySelectorAll('#calPanel .fc-event')].find(x => x.textContent.includes('Dentist')); if (el) el.dataset.smokeHeld = '1'; });
+            await touch('touchStart', [p]); await pg.waitForTimeout(150);
+            const held = await pg.evaluate(() => { const n0 = window.__fwRedrawHeld || 0; window.__smokeRan = window.__fwRedrawRan || 0; window.fwCalendar.redraw(); return { blocked: (window.__fwRedrawHeld || 0) > n0, same: !!document.querySelector('#calPanel .fc-event[data-smoke-held]') }; });
+            await touch('touchEnd', []); await pg.waitForTimeout(150);
+            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (d && !d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); });
+            // The held-back redraw runs once the finger is up (retry every 1.5 s): let it finish before the next step.
+            await pg.waitForFunction(() => (window.__fwRedrawRan || 0) > window.__smokeRan, null, { timeout: 5000 }).catch(() => out.push('the held-back redraw never ran after the finger lifted'));
+            await waitIdle(); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (d && !d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); });
+            if (!held.blocked || !held.same) out.push('a redraw ran under a finger held on an event: ' + JSON.stringify(held));
+          } else out.push('could not find Dentist for the held-redraw check');
+        }
         // Timed → all-day row.
         await center('11:00');
         a = await evPt('Dentist'); b = await allDayPt(day);

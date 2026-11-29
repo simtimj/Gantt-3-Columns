@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-11-26
+Last updated: 2026-11-28
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -62,6 +62,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-11-25)
 
+- **Picking up an event on the phone is reliable** (2026-11-28): a calendar refresh that arrived while you were holding an event (before it lifted) used to redraw the events and silently drop the pickup. The calendar now waits until your finger is up.
 - **Event time line saves space** (2026-11-28): on a tight event card the weekday on a carried-over part ("Fri 9 – …") and am / pm drop off automatically (weekday first); they show when there's room. Event text is now actually smaller on phones too (13 → 11.5px).
 - **Keep In Mind (⭐) tighter** (2026-11-28): smaller text and checkboxes, no extra padding per line, empty lines between groups only a sliver tall.
 - **Calendar tidy-up** (2026-11-28): smaller event text on the timeline (all calendars: docked, big, full screen, Cal Events); the New event pop-up is narrower with tighter boxes, and a tap / click anywhere outside it closes it (the edit form still stays open).

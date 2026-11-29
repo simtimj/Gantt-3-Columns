@@ -1410,3 +1410,10 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Found: 11/28 10:54 smaller-text change was overridden by later rules (desktop clamp at the 2026-11-24 block, phone `--cal-title` 13px) → both lowered now (desktop 8.5–11px, phone 11.5 / meta 10).
 - Keep In Mind CSS (LateCss after `.kg-pin:hover`): text .84 × paragraph size, line-height 1.3, checkbox 13px, line padding 0, all lines min-height 18px (phone check-lines were 28px), empty lines 6px.
 - Smoke: am/pm marked optional; overflow → something dropped; fit tolerance +6 px for card padding.
+
+## Held-event redraw = the CI calendar flake (2026-11-28 16:40, option C)
+- CI logs: the 3b timed → all-day retry fired in 2 of the last 5 runs (11/27 17:47, 11/28 19:13), phone only, event untouched (`[false, "…T10:30…"]`): the touch never became a drag.
+- Cause (real phone bug too): `redrawWhenSafe` only held back for a drag copy / save / open card. During the hold before a pickup (fwHoldMs, no copy yet) a background re-read (`bgRefresh`, fired by the test's day switch) could land → `refetchEvents` swaps the held event's element → the touch stream is lost → no pickup.
+- Fix (Index_Calendar): `pressAt` set on pointerdown / touchstart on the calendar, cleared on any lift / cancel (15 s cap); `redrawWhenSafe` waits while pressed (retries every 1.5 s as before). `fwCalendar.redraw()` + `__fwRedrawHeld` / `__fwRedrawRan` counters for tests.
+- Smoke (phone 3b, before timed → all-day): hold Dentist, `redraw()` → blocked and same element; then waits for the held-back redraw to run. Proven: without the fix it fails (`blocked false, same false`).
+- Retry kept as a safety net; if "needed its retry" still shows in CI logs, the cause is something else.

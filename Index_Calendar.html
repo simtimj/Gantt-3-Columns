@@ -146,6 +146,7 @@
   const CACHE_KEY = 'fw.calCache.v2', FRESH_MS = 15 * 60000;
   const evById = new Map(), dayAt = new Map(); // id → server event; 'yyyy-MM-dd' → when that day was read from Google
   let cacheFailed = 0, forceNext = false, bgBusy = false, gen = 0, saveTimer = 0;
+  let pressAt = 0; // a finger / mouse is down on the calendar since this time (0 = none); see redrawWhenSafe
   const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const weekOf = d => addDays(d, -new Date(d + 'T12:00:00Z').getUTCDay());
   const daysIn = (s, e) => { const out = []; for(let d = s; d < e && out.length < 400; d = addDays(d, 1)) out.push(d); return out; };
@@ -285,8 +286,12 @@
   }
   function redrawWhenSafe(n){
     if(!cal || !(isOpen() || docked) || n > 40) return;
-    const safe = !busy && !pending && !moveBusy && detail.hidden && !mount.querySelector('.fc-event-mirror,.fc-event-dragging,.fc-event-resizing');
-    if(safe) cal.refetchEvents(); else setTimeout(() => redrawWhenSafe(n + 1), 1500);
+    // 2026-11-28: also not while a finger / mouse is down (the hold before a pickup has no drag copy yet; a redraw then
+    // swaps the event under the finger and the pickup silently fails). 15 s cap in case a lift was missed.
+    const pressed = pressAt && Date.now() - pressAt < 15000;
+    const safe = !busy && !pending && !moveBusy && !pressed && detail.hidden && !mount.querySelector('.fc-event-mirror,.fc-event-dragging,.fc-event-resizing');
+    if(!safe && pressed) window.__fwRedrawHeld = (window.__fwRedrawHeld || 0) + 1;
+    if(safe){ cal.refetchEvents(); window.__fwRedrawRan = (window.__fwRedrawRan || 0) + 1; } else setTimeout(() => redrawWhenSafe(n + 1), 1500);
   }
   // After a save / ↻ / Retry: read the dates on screen from Google before drawing (only those days are marked old;
   // the rest of the cache stays as is until its 15-minute freshness runs out).
@@ -1425,6 +1430,9 @@
       setState('error', 'Couldn’t save that event: ' + errText(err)); refetchFresh();
     }).setCalendarEventMeta(d.ceId, Number(d.ceStart), d.ceRec === '1', meta, d.ceCal);
   }
+  // Press tracking for redrawWhenSafe (2026-11-28): down on the calendar → pressAt; any lift / cancel anywhere clears it.
+  ['pointerdown', 'touchstart'].forEach(t => mount.addEventListener(t, () => { pressAt = Date.now(); }, {capture: true, passive: true}));
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(t => document.addEventListener(t, e => { if(!(e.touches && e.touches.length)) pressAt = 0; }, {capture: true, passive: true}));
   // The card's hold-to-move must not start on the checkbox (its hold opens the menu instead).
   ['mousedown', 'touchstart'].forEach(t => mount.addEventListener(t, e => { if(e.target.closest && e.target.closest('.cp-chk')) e.stopPropagation(); }, {capture: true, passive: true}));
   // Hold an event (anywhere on it, no drag) → the same hold menu as its checkbox, with 🗑 Delete (2026-11-13, Julius).
@@ -2842,7 +2850,7 @@
     mount.addEventListener('click', e => { if(fill && mount.contains(e.target) && e.target.closest && e.target.closest('.fc-timegrid-body')){ e.stopPropagation(); e.preventDefault(); } }, true);
     document.addEventListener('keydown', e => { if(fill && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fillCancel(); } }, true);
   })();
-  window.fwCalendar = { canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
+  window.fwCalendar = { canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
   // One delegated listener each (never re-bound), so opening / closing repeatedly can't stack handlers.
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-cal-open],[data-cal-close],[data-cal-retry],[data-cal-refresh],[data-cal-detail-close],[data-cal-new],[data-cal-edit],[data-cal-del],[data-cal-del-yes]');

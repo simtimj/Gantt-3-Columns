@@ -2854,13 +2854,6 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (d1 === d0) errs.push('half view: swipe on the calendar did not change the day');
             if (sl < 150) errs.push('half view: swipe on the calendar slid the app (' + sl + ')');
             await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200);
-            // 2026-11-29: a swipe that STARTS ON AN EVENT changes the day too ("Scroll ≠ pick up"'s made-up touchcancel
-            // used to end it). Before: it depended on whether a test event happened to sit under (300, 450).
-            {
-              const ep = await pg.evaluate(() => { const m = document.getElementById('calMount').getBoundingClientRect(); const el = [...document.querySelectorAll('#calMount .fc-timegrid-event')].find(x => { const r = x.getBoundingClientRect(); return r.height > 20 && r.top > m.top + 40 && r.bottom < m.bottom - 10 && r.left > m.left + 10 && x.matches('.fc-event-draggable'); }); if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(40, r.width / 2)), y: Math.round(r.top + r.height / 2), d: window.fwCalendar.api().view.currentStart.toISOString() }; });
-              if (ep) { await swipe(ep.x, ep.y, 140); const d2 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString()); if (d2 === ep.d) errs.push('half view: a swipe starting on an event did not change the day'); await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200); }
-              else errs.push('half view: no event on the docked calendar to swipe from');
-            }
           }
           // Empty grid (2026-11-15, Julius): a quick tap opens New event, a hold doesn't (no fight with scrolling).
           {
@@ -2921,7 +2914,18 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           for (const [x, y] of [[300, 60], [100, 450]]) {
             await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(100);
             const sl = await swipe(x, y, 260);
-            if (sl > 50) errs.push('half view: swipe right at ' + x + ',' + y + ' did not go back (' + sl + ')');
+            if (sl > 50) errs.push('half view: swipe right at ' + x + ',' + y + ' did not go back (' + sl + ') ' + JSON.stringify(await pg.evaluate(([x, y]) => { const ws = document.getElementById('workspace'), el = document.elementFromPoint(x, y); return { max: ws.scrollWidth - ws.clientWidth, at: el && (el.id || el.className || el.tagName), drag: !!document.querySelector('.fc-event-dragging,.fc-event-mirror'), body: document.body.className.slice(0, 80) }; }, [x, y])));
+          }
+          // (Moved after the swipe-back checks 2026-11-29: it ran before them and CI then failed 'did not go back (200)'.)
+          {
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(300);
+            // 2026-11-29: a swipe that STARTS ON AN EVENT changes the day too ("Scroll ≠ pick up"'s made-up touchcancel
+            // used to end it). Before: it depended on whether a test event happened to sit under (300, 450).
+            {
+              const ep = await pg.evaluate(() => { const m = document.getElementById('calMount').getBoundingClientRect(); const el = [...document.querySelectorAll('#calMount .fc-timegrid-event')].find(x => { const r = x.getBoundingClientRect(); return r.height > 20 && r.top > m.top + 40 && r.bottom < m.bottom - 10 && r.left > m.left + 10 && x.matches('.fc-event-draggable'); }); if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(40, r.width / 2)), y: Math.round(r.top + r.height / 2), d: window.fwCalendar.api().view.currentStart.toISOString() }; });
+              if (ep) { await swipe(ep.x, ep.y, 140); const d2 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString()); if (d2 === ep.d) errs.push('half view: a swipe starting on an event did not change the day'); await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200); }
+              else errs.push('half view: no event on the docked calendar to swipe from');
+            }
           }
         }
       }

@@ -3744,6 +3744,10 @@ if (only('pwa-days')) {
   // Second save builds on the first (hash from the doc copy = what the app holds).
   await type('Second line'); await pg.waitForTimeout(1800);
   if (!/Second line/.test(await pg.evaluate(t => __fs.days[t].tasks, today))) errs.push('second save did not reach the doc (hash mismatch?)');
+  // Device copy follows saves (2026-11-28): the next open starts from the saved version, so its first save isn't a conflict.
+  await pg.waitForTimeout(1800);
+  const cp = await pg.evaluate(t => { const c = JSON.parse(localStorage.getItem('pwa.initial.v1') || 'null'); const d = c && c.data.days.find(x => x.date === t); return d ? { tasks: d.tasks, th: d.th, srv: __fs.days[t].tasks } : null; }, today);
+  if (!cp || !/Second line/.test(cp.tasks || '') || cp.th !== md5(cp.srv) || cp.tasks !== cp.srv) errs.push('device copy did not follow the save: ' + JSON.stringify(cp && { th: cp.th, srvH: md5(cp.srv), same: cp.tasks === cp.srv }));
   // An edit still on its way: an older server copy in a sync answer must not undo it.
   await pg.evaluate(() => { __fs.hold = true; });
   await type('Pending line'); await pg.waitForTimeout(1500);

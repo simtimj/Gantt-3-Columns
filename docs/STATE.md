@@ -25,7 +25,7 @@ Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; U
 - B. ~~Speed Log~~ read 11/28 (NOTES "Speed Log read 2026-11-28"): update first byte fixed, returns fast. New lead E.
 - C. ~~CI calendar flake~~ fixed 11/28; first CI run after it: 0 retries. Glance at a couple more runs.
 - D. Julius: close the old /dev desktop tab (still syncing hourly).
-- E. First day save after every open = `conflict`: find why the opened page's version is behind and fix.
+- E. ~~First save after open = `conflict`~~ fixed 11/28 (device copy follows saves). Re-check: next open rows' day saves should be `ok`.
 
 ## Index_Main split (done 2026-11-25)
 - Main script = 8 parts (Index_Main, _Editors, _Sync, _Reference, _Search, _NextSteps, _CalEvents, _RefOptions; 55–88 KB each). Load-order rule in CODE_MAP.md.

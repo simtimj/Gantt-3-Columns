@@ -1423,3 +1423,9 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Return > 10 min works: resume 11:30 away 33 min → 9 ms, 10:53 away 12 min → 16 ms, nothing waits on the server.
 - Still open: the first day save after **every** open comes back `conflict` (10:39, 10:53, 11:31: plain opens and the update reload), so it isn't the update tap. Likely the opened page saves from its device copy's older version. Merge path handles it; worth one fix session.
 - Old /dev desktop tab (w 983, report-615 at 17:03) still syncing hourly. Claude in Chrome can only close tabs it opened, so Julius closes it.
+
+## Device copy follows saves (2026-11-28 18:00, option E, "go ahead")
+- Cause of the open → first-save `conflict`: `pwa.initial.v1` only refreshed by `refreshCopy` 20 s after open. Saves after that (same page, or an older page instance like before the update reload) never reached it → next open's base hash was old → `col()` refused → merge + re-save.
+- Fix (shim): `copyFollow(name, args, r)` in the runner for `saveDay` (written text, or the server's sent-back copy) and `getSyncState` days; `copyWrite` 1.5 s later; `saveData` re-applies patches newer than the refresh's start (`copyFetchAt`).
+- Smoke pwa-days: after a save the stored copy = server text and its hash. Fails without the fix.
+- Re-check: next Speed Log open rows should show day saves `ok`, not `conflict`.

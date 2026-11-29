@@ -273,3 +273,8 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 - Speed Log 11/27 9:06 update reload: `workerStart` 1000 / `fetchStart` 1001 / first byte 1005 → the whole ~1 s is before the worker answers (cache delete fix of 11/26 didn't change it). Shim update button now reloads on the new worker's `activated` state (controllerchange = 1.5 s fallback). Old page stays visible during the wait.
 - Fixed 1.2 s flush pause → poll `fwUnsaved()` every 150 ms (max 10 s). Same row showed a day save `conflict` right after the update: the old page's 2 s save was still in flight at reload.
 - New load field `updTapMs` = tap → new page ready-ish. Measure: `frameFirstByte` on the next update reload (want ≪ 1,000) and no day-save conflict after it.
+
+## Device copy follows saves (2026-11-28, implemented + tested in smoke pwa-days, not yet tested live)
+- Speed Log 11/28: the first day save after every open came back `conflict` (an extra merge + re-save each open). Cause: the PWA's saved opening copy (`pwa.initial.v1`) was refreshed only 20 s after open, so days saved later were stale on the next open.
+- Shim `copyFollow`: each `saveDay` / `getSyncState` answer patches that day's text + hash into the copy (written 1.5 s after the last change); a full refresh that started before a patch keeps it.
+- Update reload result (same Speed Log): first byte 56 ms (was ~1,005 ms) → the 11/27 update-tap fix works live.

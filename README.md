@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 ## 🧪 To be confirmed (2026-11-25)
 
 - **Swiping the calendar works when you start on an event** (2026-11-29): a sideways swipe that began on an event used to do nothing; now it changes the day like anywhere else (holding still still picks the event up).
+- **Lighter opening: Reference cards read only what changed** (2026-11-29): each open used to download every Reference card (archived ones too) from the database twice. Now the phone reads them all once, then only cards changed since its last look, plus its own offline copy. Nothing should look different; opening and the first sync do less work.
 - **Opening the app no longer starts from an old copy** (2026-11-28): the copy the phone opens from now keeps up with every save, so the first save after opening goes straight through instead of needing a merge.
 - **Picking up an event on the phone is reliable** (2026-11-28): a calendar refresh that arrived while you were holding an event (before it lifted) used to redraw the events and silently drop the pickup. The calendar now waits until your finger is up.
 - **Event time line saves space** (2026-11-28): on a tight event card the weekday on a carried-over part ("Fri 9 – …") and am / pm drop off automatically (weekday first); they show when there's room. Event text is now actually smaller on phones too (13 → 11.5px).

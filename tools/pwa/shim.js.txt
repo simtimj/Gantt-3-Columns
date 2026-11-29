@@ -1109,6 +1109,37 @@
       }
       function one(id) { return rdoc(id).get({ source: 'server' }).then(function (s) { return s.exists ? s.data() : null; }); }
       function all() { return coll().get({ source: 'server' }).then(function (qs) { return qs.docs.map(function (s) { var d = s.data(); d.id = String(d.id || s.id); return d; }); }); }
+      /* Cards for the opening + sync (2026-11-29, Speed Log: each open read the whole collection from the server twice,
+         archived cards included). Like days.history: one full read per device, then only cards changed since the last
+         look (10-min overlap) + this device's offline copy; this session's memory after that. Writes keep using all(). */
+      var UPK = 'pwa.ref.up', NK = 'pwa.ref.n', mem = null, memUp = 0, memQ = null;
+      function upOf(v) { return v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0; }
+      function docsOf(qs) { return (qs && qs.docs) || []; }
+      function keepAll(qs) {
+        docsOf(qs).forEach(function (s) { var d = s.data(); d.id = String(d.id || s.id); mem[d.id] = d; memUp = Math.max(memUp, upOf(d.up)); });
+      }
+      function since(t) { return coll().where('up', '>', new Date(t - 600000)).get({ source: 'server' }); }
+      function memList() { if (memUp) ls.set(UPK, String(memUp)); return Object.keys(mem).map(function (k) { return mem[k]; }); }
+      function full() {
+        return coll().get({ source: 'server' }).then(function (qs) { mem = {}; memUp = 0; keepAll(qs); ls.set(NK, String(docsOf(qs).length)); return memList(); });
+      }
+      function step() {
+        if (mem) return since(memUp).then(function (qs) { keepAll(qs); return memList(); });
+        var last = Number(ls.get(UPK)) || 0, need = Number(ls.get(NK)) || 0;
+        if (!last || !need) return full();
+        return since(last).then(function () { return coll().get({ source: 'cache' }); }).then(function (qs) {
+          // Cleared browser data / evicted copy: fewer docs here than this device last read → read them all again.
+          if (docsOf(qs).length < need) return full();
+          mem = {}; memUp = last; keepAll(qs); ls.set(NK, String(Math.max(need, docsOf(qs).length)));
+          return memList();
+        }, function () { return full(); });
+      }
+      // One at a time (the opening refresh and the first sync can ask together); a failed read leaves memory as it was.
+      function liveCards() {
+        var p = (memQ || Promise.resolve()).then(step, step);
+        memQ = p.catch(function () {});
+        return p;
+      }
       function stamp(rec, prevAt) { rec.at = Math.max(Date.now(), (Number(prevAt) || 0) + 1); rec.up = firebase.firestore.FieldValue.serverTimestamp(); rec.dev = dev; return rec; }
       function backup(id, html, reason) {
         db.collection('ganttBackup').add({ area: 'ref', card: String(id), html: String(html || ''), at: Date.now(), reason: reason, dev: dev })
@@ -1225,7 +1256,7 @@
       return {
         watch: watchRef,
         // Live cards for the opening (H5 D), or null (not seeded / offline / refused).
-        cards: function () { return ready().then(function (ok) { return ok ? all().then(function (docs) { return docs.filter(function (d) { return !d.del; }); }) : null; }); },
+        cards: function () { return ready().then(function (ok) { return ok ? liveCards().then(function (docs) { return docs.filter(function (d) { return !d.del; }); }) : null; }); },
         run: function (name, a) {
           return ready().then(function (ok) {
             if (!ok) return null;
@@ -1276,18 +1307,9 @@
        built from the docs, same hashes as the server. The server still answers the first sync of a session and then
        one every 10 min (new-version check; the schedule move runs on its 5-min trigger anyway), and whenever a part
        isn't on the database here (not seeded, offline, Inbox asked for but not ready). */
-    var lastSrvSync = 0, refMem = null, refUp = 0;
-    function upMs(v) { return v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0; }
-    // Cards: one full read per session, then only cards changed since (up > last seen − 10 min).
-    function refCards() {
-      var keep = function (d) { refMem[d.id] = d; refUp = Math.max(refUp, upMs(d.up)); };
-      var vals = function () { return Object.keys(refMem).map(function (k) { return refMem[k]; }); };
-      if (!refMem) return refs.cards().then(function (list) { if (!list) return null; refMem = {}; list.forEach(keep); return vals(); });
-      return db.collection('ganttRef').where('up', '>', new Date(refUp - 600000)).get({ source: 'server' }).then(function (qs) {
-        qs.docs.forEach(function (sn) { var d = sn.data(); d.id = String(d.id || sn.id); if (d.del) delete refMem[d.id]; else keep(d); });
-        return vals();
-      });
-    }
+    var lastSrvSync = 0;
+    // Cards: the Reference area's shared memory (one full read per device, then only changes; see refs liveCards).
+    function refCards() { return refs.cards(); }
     /* Return speed (2026-11-26): the 10-min server check no longer blocks. Before, the first sync after a return
        (> 10 min away) waited 1.2–4 s on Apps Script while the first edit's save went to the database and came back
        `conflict` (Speed Log 11/25–26). Now the database answers at once and the server check runs behind it

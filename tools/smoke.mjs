@@ -3817,8 +3817,8 @@ if (only('pwa-hist')) {
   docs[today] = Object.assign(docs[today] || { journal: '', plan: '', tho: '', journalAt: 1, planAt: 1, thoAt: 1, at: 1, up: 1000, date: today },
     { tasks: '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">From the database</span></div>', tasksAt: 5 });
   docs[old] = { date: old, tasks: '<div class="check-line" data-level="0" data-urg="1"><input type="checkbox"><span class="check-text">Old urgent</span></div>', tasksAt: 1, at: 1, up: 1000 };
-  const cards = { r1: { id: 'r1', parentId: '', type: 'item', title: '', content: '<h2>Db card</h2>', expanded: 1, sort: 1, del: '', at: 100 },
-    r9: { id: 'r9', parentId: '', type: 'item', title: '', content: '<h2>Gone</h2>', expanded: 1, sort: 2, del: '2026-01-01T00:00:00Z', at: 100 } };
+  const cards = { r1: { id: 'r1', parentId: '', type: 'item', title: '', content: '<h2>Db card</h2>', expanded: 1, sort: 1, del: '', at: 100, up: 1000 },
+    r9: { id: 'r9', parentId: '', type: 'item', title: '', content: '<h2>Gone</h2>', expanded: 1, sort: 2, del: '2026-01-01T00:00:00Z', at: 100, up: 1000 } };
   const FAKE = `if (!window.firebase) window.firebase = (function () {
     const S = window.__fs = { kim: { html: '<div>list</div>', at: 100, base: 0, dev: 'x' }, days: ${JSON.stringify(docs)}, ref: ${JSON.stringify(cards)},
       meta: { seeded: localStorage.getItem('fake.unseeded') ? 0 : 1, first: ${JSON.stringify(first)}, days: ${Object.keys(docs).length} }, gets: [], backups: [],
@@ -3901,6 +3901,8 @@ if (only('pwa-hist')) {
   await pg.reload(); await pg.waitForTimeout(3000);
   const g2 = await pg.evaluate(() => __fs.gets.slice());
   if (!g2.includes('days:server:up') || g2.includes('days:server:')) errs.push('second opening did not catch up with an `up` query: ' + g2.join(' '));
+  // Reference cards too (2026-11-29): full read once per device, then an `up` catch-up + this device's copy.
+  if (!g2.includes('ref:server:up') || !g2.includes('ref:cache:') || g2.includes('ref:server:')) errs.push('second opening re-read every card: ' + g2.join(' '));
   // Past days from the database: every date filled (from the first Sheet day), server hashes.
   calls.length = 0;
   const rg = await run('getDaysRange', addD(old, -2), addD(old, 2));

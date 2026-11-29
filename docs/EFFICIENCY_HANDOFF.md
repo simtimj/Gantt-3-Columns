@@ -278,3 +278,10 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 - Speed Log 11/28: the first day save after every open came back `conflict` (an extra merge + re-save each open). Cause: the PWA's saved opening copy (`pwa.initial.v1`) was refreshed only 20 s after open, so days saved later were stale on the next open.
 - Shim `copyFollow`: each `saveDay` / `getSyncState` answer patches that day's text + hash into the copy (written 1.5 s after the last change); a full refresh that started before a patch keeps it.
 - Update reload result (same Speed Log): first byte 56 ms (was ~1,005 ms) → the 11/27 update-tap fix works live.
+
+## Reference cards: catch-up instead of full reads (2026-11-29, implemented + tested in smoke pwa-hist, not yet tested live)
+- Found in code while checking the Speed Log open rows (`imports` sync 1.1–2.3 s): every open read the whole `ganttRef` collection from the server twice (opening refresh `refs.cards()` + the first sync's `refCards()`), archived cards included.
+- Shim refs `liveCards()`: one full read per device, then `up >` last look − 10 min from the server + the offline copy (full read again if the copy holds fewer docs than last time); one shared memory for opening + sync, one read at a time. Writes (order, restore, archive) still use the full read.
+- Smoke pwa-hist: second opening = `ref:server:up` + `ref:cache:`, no full card read (fails on the old code).
+- Re-check: next phone open's `imports` row `rpcMs` vs 1.1–2.3 s.
+

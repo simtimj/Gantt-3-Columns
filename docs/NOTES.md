@@ -1436,3 +1436,8 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Same session, CI 7864583 one-off: phone `docked divider: grip not on the line (347 vs 379)`. The grip is placed by a ResizeObserver on the calendar + all-day scroller only; the view box (below the toolbar) can move/shrink inside an unchanged calendar. Now also observes `.fc-view-harness`. Passed locally before and after; unproven as the CI cause.
 - CI 9e44cf5 one-off: phone `swipe right at 300,60 did not go back (200)` = read mid-slide on slow CI. The test's swipe helper now waits until scrollLeft stops changing (≤ 1.4 s). Calendar phone in CI is timing-sensitive: three different one-offs 11/28–29, each passed on rerun / locally.
 - Correction: 'did not go back (200)' repeated in CI after the settle wait (5f7d477), so it isn't mid-slide. It started once the swipe-from-event check was added before the swipe-back checks; that check now runs after them, and the failure message carries details (max scroll, element under the finger, drag copy, body classes). If it still fails: read those details.
+
+## Reference card catch-up (2026-11-29 09:45, "continue with optimization, keep going")
+- Speed Log 09:41: still no phone open since 11/28 11:31, so E (conflict re-check) waits. Old /dev tab still syncing hourly (rpc 3.5–6.3 s, schedule step 0.7–2.2 s; /dev = backup, not optimized).
+- Lead taken from the code: PWA open = two full `ganttRef` server reads (opening refresh + first sync). Fix: refs `liveCards()` (see EFFICIENCY_HANDOFF). Cleared-copy guard: `pwa.ref.n` = docs read last time; fewer in the cache → full read.
+

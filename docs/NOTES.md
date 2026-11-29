@@ -1417,3 +1417,9 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Fix (Index_Calendar): `pressAt` set on pointerdown / touchstart on the calendar, cleared on any lift / cancel (15 s cap); `redrawWhenSafe` waits while pressed (retries every 1.5 s as before). `fwCalendar.redraw()` + `__fwRedrawHeld` / `__fwRedrawRan` counters for tests.
 - Smoke (phone 3b, before timed → all-day): hold Dentist, `redraw()` → blocked and same element; then waits for the held-back redraw to run. Proven: without the fix it fails (`blocked false, same false`).
 - Retry kept as a safety net; if "needed its retry" still shows in CI logs, the cause is something else.
+
+## Speed Log read (2026-11-28 17:15, rows to 17:03)
+- Update reload 11:31: frameFirstByte 56 ms (was ~1,005) → activation-wait fix works. updTapMs 4093 is logged at the new page's load row (ready 3014), so tap → reload ≈ 1.1 s, not the 4 s cap.
+- Return > 10 min works: resume 11:30 away 33 min → 9 ms, 10:53 away 12 min → 16 ms, nothing waits on the server.
+- Still open: the first day save after **every** open comes back `conflict` (10:39, 10:53, 11:31: plain opens and the update reload), so it isn't the update tap. Likely the opened page saves from its device copy's older version. Merge path handles it; worth one fix session.
+- Old /dev desktop tab (w 983, report-615 at 17:03) still syncing hourly. Claude in Chrome can only close tabs it opened, so Julius closes it.

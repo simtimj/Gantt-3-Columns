@@ -284,4 +284,5 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 - Shim refs `liveCards()`: one full read per device, then `up >` last look − 10 min from the server + the offline copy (full read again if the copy holds fewer docs than last time); one shared memory for opening + sync, one read at a time. Writes (order, restore, archive) still use the full read.
 - Smoke pwa-hist: second opening = `ref:server:up` + `ref:cache:`, no full card read (fails on the old code).
 - Re-check: next phone open's `imports` row `rpcMs` vs 1.1–2.3 s.
+- Same day, 14:05: settings (`kvMeta`) and Reference (`refMeta` + `__probe`) seed checks are remembered on the device (`pwa.kv.seen`, `pwa.ref.seen`), like Inbox's `SEEN`; the server never un-seeds. Up to 3 fewer server round trips per open. pwa-ref's "before the seed" step now models a fresh device.
 

@@ -4093,8 +4093,8 @@ if (only('pwa-ref')) {
   await run('saveReferenceItem', { id: 'r1', fwSync: true, content: cur + '<p>lost</p>', contentChanged: true, baseHash: md5(cur) }); await pg.waitForTimeout(300);
   if (!(await pg.evaluate(() => __fs.backups.some(b => b.area === 'ref' && b.card === 'r1' && /newest wins/.test(b.reason))))) errs.push('refused card edit not backed up');
   await pg.evaluate(() => { __fs.refuse = false; });
-  // Not seeded yet → the server answers.
-  await pg.evaluate(() => { localStorage.setItem('fake.unseeded', '1'); });
+  // Not seeded yet (a device that hasn't seen the seed; seeded devices remember it) → the server answers.
+  await pg.evaluate(() => { localStorage.setItem('fake.unseeded', '1'); localStorage.removeItem('pwa.ref.seen'); });
   await pg.reload(); await pg.waitForTimeout(3000);
   const a2 = await run('getArchive');
   if (!a2.length || a2[0].id !== 'srv') errs.push('before the seed: getArchive did not go to the server');

@@ -520,8 +520,9 @@
       function kdoc(k) { return db.collection('gantt').doc('kv_' + k); }
       function ready() {
         if (!navigator.onLine) return Promise.resolve(false);
-        if (seeded) return Promise.resolve(true);
-        return db.collection('gantt').doc('kvMeta').get({ source: 'server' }).then(function (s) { return (seeded = !!(s.exists && s.data().seeded)); });
+        // Seeded once checked on this device (2026-11-29: the server never un-seeds; one fewer round trip per open).
+        if (seeded || ls.get('pwa.kv.seen') === '1') return Promise.resolve(seeded = true);
+        return db.collection('gantt').doc('kvMeta').get({ source: 'server' }).then(function (s) { seeded = !!(s.exists && s.data().seeded); if (seeded) ls.set('pwa.kv.seen', '1'); return seeded; });
       }
       function get(k) { return kdoc(k).get({ source: 'server' }).then(function (s) { return s.exists ? s.data() : null; }); }
       function put(k, v, prev) {
@@ -1100,11 +1101,12 @@
       function rdoc(id) { return coll().doc(String(id)); }
       function ready() {
         if (!navigator.onLine) return Promise.resolve(false);
-        if (seeded) return Promise.resolve(true);
+        // Checked once on this device (2026-11-29): seed flag + rules probe are two round trips; the server never un-seeds.
+        if (seeded || ls.get('pwa.ref.seen') === '1') return Promise.resolve(seeded = true);
         // Seeded by the server, and the rules let this account read cards (rules not published yet → refused → server).
         return db.collection('gantt').doc('refMeta').get({ source: 'server' }).then(function (s) {
           if (!(s.exists && s.data().seeded)) return false;
-          return rdoc('__probe').get({ source: 'server' }).then(function () { return (seeded = true); });
+          return rdoc('__probe').get({ source: 'server' }).then(function () { ls.set('pwa.ref.seen', '1'); return (seeded = true); });
         });
       }
       function one(id) { return rdoc(id).get({ source: 'server' }).then(function (s) { return s.exists ? s.data() : null; }); }

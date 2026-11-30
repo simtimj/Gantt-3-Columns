@@ -2991,11 +2991,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               if (r.l < 0 || r.r > r.vw + 1 || r.t < 0 || r.bt > r.vh + 1) errs.push('half calendar card: off screen ' + JSON.stringify(r));
               if (!r.onTop) errs.push('half calendar card: covered by something'); }
             // All-day row (2026-11-15 13:21, Julius): clear line under it, no empty cell left of it. 2026-11-22 (Julius,
-            // maintenance batch): in the half calendar it's one thin 1px line, still visible.
+            // maintenance batch): in the half calendar it's one 1px line, still visible; 3px since 2026-11-29 (Julius: thicker, easier to drag).
             { const r = await pg.evaluate(() => { const td = [...document.querySelectorAll('#calPanel .fc-scrollgrid-section-body > td')].find(x => x.querySelector('.fc-daygrid-body')), ax = document.querySelector('#calPanel .fc-daygrid-body .fc-timegrid-axis');
                 return td ? { bw: getComputedStyle(td).borderBottomWidth, bc: getComputedStyle(td).borderBottomColor, ax: ax ? Math.round(ax.getBoundingClientRect().width) : -1 } : null; });
               if (!r) errs.push('all-day row: not found');
-              else { if (r.bw !== '1px' || /, 0\)$/.test(r.bc)) errs.push('all-day row: line under it is ' + r.bw + ' ' + r.bc);
+              else { if (r.bw !== '3px' || /, 0\)$/.test(r.bc)) errs.push('all-day row: line under it is ' + r.bw + ' ' + r.bc);
                 if (r.ax > 1) errs.push('all-day row: empty cell left of it is still ' + r.ax + 'px wide'); } }
             const jp = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(), c = document.querySelector('#calPanel [data-cal-detail]').getBoundingClientRect();
               const x = Math.max(r.left + 20, 20); // workspace shell: aim beside the card, not on it

@@ -61,6 +61,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-11-29)
+- **Calendar hour cells like Google Calendar** (2026-11-29, big + main calendar): solid hour lines only at every zoom (the dashed half / quarter-hour lines are gone; zoomed-in labels stay), and each hour line runs a short tick into the time gutter beside its label.
+- **Thicker all-day / timeline line** (2026-11-29): main calendar 1 → 3 px (same as full screen); its drag spot is 2½× wider (160 px) and sits just under the line, so it's easier to grab without blocking taps on the all-day strip.
 - History: no day color in dark mode; same dark gray as the other cells.
 - Fun tab: header line (🌴 Fun · count, + Category) at the very top, above the add row; no ↕ tab on the thin New things box.
 - Full calendar: date moved small into the All day header (right of the count, day color); task log Keep In Mind tab = ★.

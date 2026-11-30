@@ -714,10 +714,13 @@
   #calPanel .fc .fc-col-header-cell{border-left:0;border-right:0;border-top:0;}
   #calPanel .fc .fc-timegrid-slot{height:24px;border-bottom:0;}
   #calPanel .fc .fc-timegrid-slot-minor{border-top:0;}
-  /* Zoom guides: half / quarter-hour lines lighter and dashed, their labels smaller. */
-  #calPanel.cp-zfine .fc .fc-timegrid-slot-lane.cp-half{border-top:1px dashed var(--cp-line);}
-  #calPanel.cp-zfine .fc .fc-timegrid-slot-minor.cp-half{border-top:1px dashed var(--cp-line);}
+  /* Hour cells like Google Calendar (2026-11-29, Julius): solid hour lines only, at every zoom — no half / quarter-hour
+     lines (was dashed guides at fine zoom); zoomed-in half / quarter labels stay, small. Each hour line also runs a short
+     tick into the time gutter, next to its label. */
+  #calPanel .fc .fc-timegrid-slot-lane.cp-half,#calPanel .fc .fc-timegrid-slot-label.cp-half{border-top:0!important;}
   #calPanel .fc .fc-timegrid-slot-label.cp-half .fc-timegrid-slot-label-cushion{font-size:9px;opacity:.75;}
+  #calPanel .fc .fc-timegrid-slot-label{position:relative;}
+  #calPanel .fc .fc-timegrid-slot-label:not(.cp-half):not(.fc-timegrid-slot-minor)::after{content:'';position:absolute;right:0;top:-1px;width:8px;border-top:1px solid var(--cp-line);pointer-events:none;}
   #calPanel .fc .fc-timegrid-slot-label{border:0;vertical-align:top;}
   #calPanel .fc .fc-timegrid-slot-label-cushion{font-size:10px;color:var(--cp-muted);position:relative;top:-7px;padding:0 8px 0 4px;background:var(--cp-bg);}
   #calPanel .fc .fc-timegrid-axis{border:0;}
@@ -739,7 +742,7 @@
   #calPanel.cp-adset .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) .fc-scroller{height:var(--cp-ad-max)!important;}
   #calPanel.cp-adset .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) .fc-daygrid-body,
   #calPanel.cp-adset .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) .fc-scrollgrid-sync-table{min-height:100%;}
-  #calPanel .cp-adgrip{position:absolute;left:50%;width:64px;margin-left:-32px;height:18px;z-index:6;cursor:ns-resize;touch-action:none;display:none;}
+  #calPanel .cp-adgrip{position:absolute;left:50%;width:min(160px,60%);transform:translateX(-50%);margin:4px 0 0;height:16px;z-index:6;cursor:ns-resize;touch-action:none;display:none;}
   #calPanel .cp-adgrip.on{display:block;}
   #calPanel .cp-adgrip::after{content:"";position:absolute;left:14px;right:14px;top:6px;height:6px;border-radius:3px;background:var(--cp-axis-line);opacity:1;box-shadow:0 0 0 1px var(--cp-bg);}
   #calPanel .cp-adgrip:hover::after,#calPanel.cp-adresizing .cp-adgrip::after{background:var(--cp-blue,#1a73e8);opacity:1;}
@@ -1529,9 +1532,11 @@
   /* 9. Maintenance batch (2026-11-22, Julius). */
   /* Half calendar: Today (◉) is a rounded square, not a pill. */
   #centerDownScroll.ce-dkon .ce-head button.ce-dk.ce-today{border-radius:5px!important;}
-  /* Half calendar: the all-day / timeline line is one thin line (no 2 px bar + shadow); the grab spot stays on it. */
+  /* Half calendar: the all-day / timeline line is one line (no 2 px bar + shadow); the grab spot stays on it.
+     2026-11-29 (Julius: thicker so it's easier to drag, not too thick): 1 → 3 px, same as full screen; the grab spot is
+     wider (160 px, was 64) and sits mostly below the line, so taps on the all-day strip still quick-add. */
   #calPanel.cp-docked .fc .fc-timegrid-divider{height:0!important;background:none!important;}
-  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) > td{border-bottom:1px solid var(--cp-axis-line,var(--cp-line))!important;box-shadow:none!important;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) > td{border-bottom:3px solid var(--cp-axis-line,var(--cp-line))!important;box-shadow:none!important;}
   /* Keep In Mind tabs: the "on" mark is the button's own square (no spill-over ring), even spacing. */
   #journalPane .center-tabs{gap:5px!important;}
   #journalPane .center-tabs button.on{box-shadow:none!important;outline:0!important;background:color-mix(in srgb,var(--text,#fff) 22%,transparent)!important;}

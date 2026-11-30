@@ -3436,8 +3436,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               await pg.evaluate(() => window.fwCalendar.api().today());
             }
             // Quick add in the All day box (2026-11-15, Julius): + → blank row → type → Enter = all-day task on the day shown.
+            // 2026-11-30 (Julius): the row is always shown in full screen; Esc / ✕ clear it but it stays.
             {
               await pg.evaluate(async () => { const cal = window.fwCalendar.api(); cal.changeView('timeGridDay', '2026-11-21'); await new Promise(r => setTimeout(r, 400)); });
+              if (!(await pg.evaluate(() => { const n = document.querySelector('#calPanel [data-fad-new]'); return n && !n.hidden && !!n.getClientRects().length && !!n.querySelector('[data-fad-in]'); }))) errs.push('quick add: input row not shown before tapping +');
               const add = await pg.evaluate(() => { const b = document.querySelector('#calPanel [data-fad-add]'); if (!b || !b.getClientRects().length) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
               if (!add) errs.push('quick add: + not shown');
               else {
@@ -3448,8 +3450,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 if (!r.e || !r.e.allDay || r.e.start !== '2026-11-21') errs.push('quick add: saved ' + JSON.stringify(r.e));
                 if (!r.open || r.val) errs.push('quick add: blank row not ready for the next one');
                 if (!r.row) errs.push('quick add: new task not listed in the All day box');
-                await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
-                if (!(await pg.evaluate(() => document.querySelector('#calPanel [data-fad-new]').hidden))) errs.push('quick add: Esc did not close the row');
+                await pg.keyboard.type('half typed'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+                const esc = await pg.evaluate(() => ({ shown: !document.querySelector('#calPanel [data-fad-new]').hidden, val: document.querySelector('#calPanel [data-fad-in]').value, full: window.fwCalendar.isFull() }));
+                if (!esc.shown) errs.push('quick add: Esc hid the row (should stay shown)');
+                if (esc.val) errs.push('quick add: Esc did not clear the row');
+                if (!esc.full) errs.push('quick add: Esc on the row closed full screen');
               }
               await pg.evaluate(() => window.fwCalendar.api().today());
             }

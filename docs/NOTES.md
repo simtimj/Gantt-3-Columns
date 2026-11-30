@@ -1494,3 +1494,7 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Fix: `eventMinHeight: 22` (= CSS short min; `.cp-tiny` min now 22 too), so FullCalendar's own collision places them side by side. `cpOvl` (per `.fc-timegrid-col`) marks an offset harness whose event has no real time overlap with any other in the column as `cp-next`; CSS draws a small L link line (event color) on its top-left. Real overlaps keep `cp-ovl` only. Touching long events (Meditate → Sleep) unchanged (2 px gap).
 - Smoke calendar back-to-back: Pills 7:45–7:55 must not cover Breakfast 7:55 (was 9 px); offset Breakfast needs cp-next + link line; no cp-next on Sleep / Walk.
 - Note: zoomed far out, a 30-min event can be under 22 px → touching ones go side by side too (by design: never cover).
+
+## Full-screen quick add always shown (2026-11-30 14:38, Julius: "always show the input area when I'm adding events, in the full screen calendar")
+- `fadAddOpen(false)` at init (no focus = no keyboard pop); + focuses instead of toggling; `fadAddClose` = clear + blur, row stays. The docked / big calendar tap / hold rows (`qaOpen`) unchanged.
+- Smoke calendar quick add: row shown before tapping +; Esc clears, row stays, full screen stays.

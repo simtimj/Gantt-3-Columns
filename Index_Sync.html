@@ -791,9 +791,13 @@
     info.sent={tasks,journal,ct:opts.ct,cj:opts.cj};
     const draft=fwDraftCaptureDay(date);
     const saveStarted=performance.now();
+    /* Open-conflict diagnosis (2026-11-30, Speed Log: most first day saves after an open / return still come back
+       `conflict`): was the edit typed (inputAgo small) or automatic, and had the catch-up sync come back yet? */
+    let why={cols:(opts.ct?'t':'')+(opts.cj?'j':'')};
+    try{ why={openMs:Math.round(saveStarted),inputAgo:Date.now()-fwLastInput,syncAgo:fwLastSync?Date.now()-fwLastSync:null,cols:why.cols}; }catch(e){}
     google.script.run
       .withSuccessHandler(res=>{
-        if(opts.ct || opts.cj)fwObserveSave('day',saveStarted,res);
+        if(opts.ct || opts.cj)fwObserveSave('day',saveStarted,res,null,why);
         info.inFlight=false;
         info.sent=null;
         let note='';
@@ -812,7 +816,7 @@
         }
       })
       .withFailureHandler(e=>{
-        if(opts.ct || opts.cj)fwObserveSave('day',saveStarted,null,e);
+        if(opts.ct || opts.cj)fwObserveSave('day',saveStarted,null,e,why);
         info.inFlight=false;
         setStatus('Save error: '+e.message+' — retrying');
         // Never drop an edit: keep it pending and try again (offline, timeouts, lock waits).

@@ -32,9 +32,9 @@ Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; U
 - B. ~~Speed Log~~ read 11/28 (NOTES "Speed Log read 2026-11-28"): update first byte fixed, returns fast. New lead E.
 - C. ~~CI calendar flake~~ fixed 11/28; 0 drag retries in the 3 CI runs since. New one-off 11/28 (8a95bf0, passed on rerun): calendar desktop `resize: width not restored after reload (679 → 880)`; first time seen. Hardened 11/29: the width also saves on `lostpointercapture`. Also fixed 11/29: swipe starting on an event now changes the day (🧪); divider grip re-placed when the view box changes (CI one-off 'grip not on the line'). Fixed 11/30: CI 'calendar phone: half view swipe right at 300,60 did not go back (200)' (2 runs in a row): test-only — the fixed point sat 5 px above the all-day row, so a few px of layout shift put the touch on an all-day event (day swipe, correct). The check now swipes from the search line's measured middle; 5/5 local runs clean (was ~1 in 6).
 - D. Julius: close the old /dev desktop tab (still syncing hourly).
-- F. Reference cards read only changes on open (11/29, 🧪, NOTES "Reference card catch-up"): next phone open, `imports` row rpcMs vs 1.1–2.3 s.
+- F. ~~Reference catch-up timing~~ read 11/30: imports rpcMs unchanged (1.1–2.4 s); no more work (NOTES "Speed Log read (2026-11-30").
 - G. UI tweaks 11/29 (🧪 README): History dark gray, Fun header on top + no ↕, full-calendar date in the All day header, ★ Keep In Mind tab, squarer buttons. Name back to Gaunt. Late 11/29 (Calendar parked → Julius "do it anyway"): Google-style hour cells (hour lines only + gutter tick), main calendar all-day line 3 px with a wider drag spot.
-- E. ~~First save after open = `conflict`~~ fixed 11/28 (device copy follows saves). Re-check: next phone open rows' day saves should be `ok` (none yet as of 11/29 09:41).
+- E. First save after open = `conflict`: still 5 of 6 opens on 11/30 (phone + desktop both edit). 11/30: day save samples now log `openMs` / `inputAgo` / `syncAgo` / `cols`. Next: read the next conflict samples → automatic save before the catch-up sync (hold it) or a real edit (merge is right). NOTES "Speed Log read (2026-11-30".
 
 ## Index_Main split (done 2026-11-25)
 - Main script = 8 parts (Index_Main, _Editors, _Sync, _Reference, _Search, _NextSteps, _CalEvents, _RefOptions; 55–88 KB each). Load-order rule in CODE_MAP.md.

@@ -273,10 +273,10 @@
   // Speed timing (2026-11-04): sent after drawing, so it can't slow the load. See logSpeed in Code.gs.
   let fwSaveSamples=[],fwSaveSampleSeq=0,fwSpeedReportSeq=0;
   const fwSaveSampleSession=window.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  function fwObserveSave(kind,started,reply,error){
+  function fwObserveSave(kind,started,reply,error,extra){
     const status=error?'error':reply?.deleted?'deleted':reply?.conflict||reply?.conflictT||reply?.conflictJ||reply?.metaConflicts?.length?'conflict':reply&&typeof reply==='object'?'ok':'unknown';
     fwSaveSamples.push({sampleId:fwSaveSampleSession+'-'+(++fwSaveSampleSeq),kind,rpcMs:Math.max(0,Math.round(performance.now()-started)),status,
-      serverRelease:String(reply?.release || ''),serverBuild:String(reply?.build || '')});
+      serverRelease:String(reply?.release || ''),serverBuild:String(reply?.build || ''),...(extra||{})});
     if(fwSaveSamples.length>50)fwSaveSamples.splice(0,fwSaveSamples.length-50);
   }
   function fwSendSpeed(kind,timing,client){

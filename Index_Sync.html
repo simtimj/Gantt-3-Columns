@@ -768,6 +768,15 @@
       daySaveState.set(date,info);
       return;
     }
+    if(fwCatchingUp()){ // hold until the catch-up sync lands (fwCatchUpDone sends it)
+      info.pending=true;
+      if(!info.held){ info.held=true; info.heldAt=Date.now(); }
+      daySaveState.set(date,info);
+      saveTimers[date]=setTimeout(()=>saveDay(date),Math.max(50,fwCatchUpUntil-Date.now()+50));
+      return;
+    }
+    const heldMs=info.heldAt?Date.now()-info.heldAt:0;
+    info.held=false; info.heldAt=0;
     const t=document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(date)}"]`);
     const j=document.querySelector(`#journalScroll .journal-editor[data-date="${CSS.escape(date)}"]`);
     /* Runtime wiring markers must never be persisted. */
@@ -794,7 +803,7 @@
     /* Open-conflict diagnosis (2026-11-30, Speed Log: most first day saves after an open / return still come back
        `conflict`): was the edit typed (inputAgo small) or automatic, and had the catch-up sync come back yet? */
     let why={cols:(opts.ct?'t':'')+(opts.cj?'j':'')};
-    try{ why={openMs:Math.round(saveStarted),inputAgo:Date.now()-fwLastInput,syncAgo:fwLastSync?Date.now()-fwLastSync:null,cols:why.cols}; }catch(e){}
+    try{ why={openMs:Math.round(saveStarted),inputAgo:Date.now()-fwLastInput,syncAgo:fwLastSync?Date.now()-fwLastSync:null,cols:why.cols,held:heldMs}; }catch(e){}
     google.script.run
       .withSuccessHandler(res=>{
         if(opts.ct || opts.cj)fwObserveSave('day',saveStarted,res,null,why);
@@ -839,6 +848,23 @@
   const dayBase = new Map();
   let fwLastSync = 0;
   let fwSyncBusy = false;
+  /* Hold day saves until the catch-up sync (2026-11-30, Speed Log E: 5 of 6 first day saves after an open / return
+     came back `conflict`, finishing ~2 s after opening = automatic, not typed). An open from the device copy, or a
+     return after > 60 s, holds day saves until the first sync answer, so they go out on top of the latest version
+     (the sync merges anything newer onto the screen first) instead of the copy's older one. 8 s cap; a hidden page
+     sends at once. Edits are still kept as device copies (drafts) while held. */
+  let fwCatchUpUntil = 0;
+  function fwCatchUpStart(){ fwCatchUpUntil = Date.now() + 8000; }
+  function fwCatchingUp(){ return fwCatchUpUntil > Date.now() && document.visibilityState !== 'hidden'; }
+  function fwCatchUpDone(){
+    if(!fwCatchUpUntil) return;
+    fwCatchUpUntil = 0;
+    for(const [date,info] of daySaveState) if(info.held && !info.inFlight){ clearTimeout(saveTimers[date]); saveDay(date); }
+  }
+  if(window.__PWA__ && window.__PWA__.fromCache) fwCatchUpStart();
+  document.addEventListener('visibilitychange',() => {
+    if(document.visibilityState === 'visible' && fwLastSync && Date.now() - fwLastSync > 60000) fwCatchUpStart();
+  });
   let refInFlight = 0;
   let fwRefEpoch = 0;
   let fwRefStructurePending = 0;
@@ -1236,7 +1262,7 @@
         const rpcMs = Math.round(performance.now() - rpcStarted), applyStarted = performance.now();
         fwSyncBusy = false;
         fwLastSync = Date.now();
-        if(!out) return;
+        if(!out){ fwCatchUpDone(); return; }
         fwCheckBuild(out.build);
         let note = '', retry = false;
         Object.keys(out.days || {}).forEach(date => {
@@ -1244,10 +1270,12 @@
           if(e.plan !== undefined && window.odPadTheirs) odPadTheirs(date,e.plan,e.ph);
           if(e.tho !== undefined && window.odThoughtTheirs) odThoughtTheirs(date,e.tho,e.hh);
           const info = daySaveState.get(date);
-          if(info && (info.inFlight || info.pending)){ retry = true; return; } // that save merges; check again shortly
+          if(info && (info.inFlight || (info.pending && !info.held))){ retry = true; return; } // that save merges; check again shortly
+          // A held save (catch-up) hasn't left yet: merge theirs onto the screen now, then it goes out on top.
           if(e.tasks !== undefined) note = fwReconcileDay(date,'tasks',e.tasks,e.th) || note;
           if(e.journal !== undefined) note = fwReconcileDay(date,'journal',e.journal,e.jh) || note;
         });
+        fwCatchUpDone();
         if(refEpoch === fwRefEpoch) note = fwApplyReferenceSync(out) || note;
         if(note) setStatus(note);
         if(Array.isArray(out.inbox)) try{ setInbox(out.inbox); }catch(e){}
@@ -1263,7 +1291,7 @@
             fwSpeedContext({rpcMs,applyMs:Math.round(performance.now() - applyStarted)}));
         }
       })
-      .withFailureHandler(() => { fwSyncBusy = false; })
+      .withFailureHandler(() => { fwSyncBusy = false; fwCatchUpDone(); })
       .getSyncState(req); // speed plan E: imports run on the server's 5-min trigger; withImports = also bring the Inbox
   }
   // Live updates while the app is open (2026-11-05, Julius: "update what it needs, without a reset"): a light check

@@ -12,6 +12,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - **PWA build**: `tools/build-pwa.mjs` → minified page + big scripts as `js/<hash>.js` (precached, code cache). Shim `tools/pwa/shim.js.txt` routes each call to Firestore / Function / Apps Script.
 
 ## Focus (Gaunt rules)
+- **Main calendar view = default focus (Julius 2026-11-30)**: unless he says otherwise, build and polish for the main calendar view first; it's his landing page where he'll spend most time.
 - Active focus: **PWA upgrade** (Calendar, Timer/Blocks parked).
 - Waiting on Julius's phone test: event titles fill the card, calendar tidy, Google-style checkboxes, side-by-side overlaps, code cache, auto archive (README 🧪 2026-11-24 / 25).
 - Captured for later (New Tasks, Can be later): Fun tab thumbnails + episode tracking.
@@ -34,7 +35,7 @@ Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; U
 - D. Julius: close the old /dev desktop tab (still syncing hourly).
 - F. ~~Reference catch-up timing~~ read 11/30: imports rpcMs unchanged (1.1–2.4 s); no more work (NOTES "Speed Log read (2026-11-30").
 - G. UI tweaks 11/29 (🧪 README): History dark gray, Fun header on top + no ↕, full-calendar date in the All day header, ★ Keep In Mind tab, squarer buttons. Name back to Gaunt. Late 11/29 (Calendar parked → Julius "do it anyway"): Google-style hour cells (hour lines only + gutter tick), main calendar all-day line 3 px with a wider drag spot.
-- E. First save after open = `conflict`: still 5 of 6 opens on 11/30 (phone + desktop both edit). 11/30: day save samples now log `openMs` / `inputAgo` / `syncAgo` / `cols`. Next: read the next conflict samples → automatic save before the catch-up sync (hold it) or a real edit (merge is right). NOTES "Speed Log read (2026-11-30".
+- E. ~~First save after open = `conflict`~~ fixed 11/30 (🧪): day saves held until the catch-up sync on open from the device copy / return > 60 s (`fwCatchUpStart` / `fwCatchingUp` / `fwCatchUpDone` in Index_Sync; samples now carry `held` ms). Re-check: next Speed Log open rows' first day save = `ok` (held > 0). NOTES "Open save hold".
 
 ## Index_Main split (done 2026-11-25)
 - Main script = 8 parts (Index_Main, _Editors, _Sync, _Reference, _Search, _NextSteps, _CalEvents, _RefOptions; 55–88 KB each). Load-order rule in CODE_MAP.md.

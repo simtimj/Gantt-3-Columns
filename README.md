@@ -60,6 +60,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Sort: Original order, Title A–Z, Last modified.
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
+## 🧪 To be confirmed (2026-11-30)
+- **No more save clash right after opening** (2026-11-30): opening the app from its saved copy (or coming back after a minute+) now holds Today / Notes saves for the 1–3 s until the catch-up check comes back, then saves on top of the newest version. Before, 5 of 6 openings sent an automatic save from the older copy first and got a clash (fixed by merging, but slower and risky). Edits made in those seconds are kept on the device meanwhile; capped at 8 s.
+
 ## 🧪 To be confirmed (2026-11-29)
 - **Calendar hour cells like Google Calendar** (2026-11-29, big + main calendar): solid hour lines only at every zoom (the dashed half / quarter-hour lines are gone; zoomed-in labels stay), and each hour line runs a short tick into the time gutter beside its label.
 - **Thicker all-day / timeline line** (2026-11-29): main calendar 1 → 3 px (same as full screen); its drag spot is 2½× wider (160 px) and sits just under the line, so it's easier to grab without blocking taps on the all-day strip.

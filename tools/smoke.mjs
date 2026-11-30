@@ -3772,7 +3772,7 @@ if (only('pwa-days')) {
   const td = dd.days.find(d => d.date === today);
   const seed = { date: today, at: 100, tasks: td.tasks, tasksAt: 100, journal: td.journal || '', journalAt: 100, dev: 'x' };
   const FAKE = `if (!window.firebase) window.firebase = (function () {
-    const S = window.__fs = { kim: { html: '<div>list</div>', at: 100, base: 0, dev: 'x' }, days: { [${JSON.stringify(today)}]: ${JSON.stringify(seed)} },
+    const S = window.__fs = { kim: { html: '<div>list</div>', at: 100, base: 0, dev: 'x' }, days: { [${JSON.stringify(today)}]: window.__seedDay || ${JSON.stringify(seed)} },
       backups: [], qcb: null, hold: false, sets: 0 };
     const meta = { fromCache: false, hasPendingWrites: false };
     S.push = () => S.qcb && S.qcb({ docs: Object.keys(S.days).map(d => ({ id: d, data: () => S.days[d], metadata: meta })) });
@@ -3870,9 +3870,45 @@ if (only('pwa-days')) {
   if (!off.today) errs.push('offline: Today was blocked');
   if (off.other !== false) errs.push('offline: other editors not read-only');
   if (!/today ± 7 days save/.test(off.bar || '')) errs.push('offline banner text: ' + off.bar);
-  await ctx.close(); srv.close();
+  await ctx.close();
+  // Open → first-save conflict (2026-11-30, Speed Log E): the device copy is older than the other device's last save,
+  // and something saves the day right after opening (no typing), while the catch-up sync is still on its way.
+  // The save must wait for that sync, so it goes out on top of the latest version: `ok`, not `conflict`.
+  {
+    const copyDays = dd.days.map(d => Object.assign({}, d));
+    const copy = { at: Date.now() - 600000, data: Object.assign({}, dd, { days: copyDays }) };
+    delete copy.data.timing;
+    const ctx2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+    await ctx2.addInitScript(([c, sd]) => { try { localStorage.setItem('pwa.key', 'smokekey'); localStorage.setItem('pwa.initial.v1', c); } catch (e) {} window.__seedDay = sd; },
+      [JSON.stringify(copy), { ...seed, tasks: seed.tasks + '<div>From the PC</div>', tasksAt: 200 }]);
+    const pcH = md5(seed.tasks + '<div>From the PC</div>');
+    await ctx2.route('https://api.test/**', async route => {
+      const req = JSON.parse(route.request().postData() || '{}');
+      if (req.fn === 'getSyncState' || req.fn === 'runImports') await new Promise(ok => setTimeout(ok, 1500)); // slow catch-up
+      const r = req.fn === 'getWorkspaceData' ? dd : req.fn === 'runImports' || req.fn === 'getSyncState'
+        ? { build: 'smoke', ref: {}, inbox: [], days: { [today]: { tasks: seed.tasks + '<div>From the PC</div>', th: pcH, jh: md5(td.journal) } } }
+        : req.fn === 'getFocus' ? focus : req.fn === 'getMainCalendarEvents' ? { date: req.a[0], events: [] } : null;
+      route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, r }) });
+    });
+    const p2 = await ctx2.newPage();
+    p2.on('pageerror', e => errs.push('open-save page error: ' + e.message));
+    await p2.goto(base);
+    await p2.waitForSelector(ED, { timeout: 8000 }).catch(() => errs.push('open-save: no Today editor'));
+    const fromCopy = await p2.evaluate(() => !!(window.__PWA__ && window.__PWA__.fromCache));
+    if (!fromCopy) errs.push('open-save: page did not open from the device copy');
+    // Automatic change (no typing) right after opening.
+    await p2.evaluate(sel => { const ed = document.querySelector(sel); ed.insertAdjacentHTML('beforeend', '<div>Auto line</div>'); saveEditorOwner(ed); }, ED);
+    await p2.waitForTimeout(5000);
+    const r2 = await p2.evaluate(([t, sel]) => ({ samples: fwSaveSamples.filter(x => x.kind === 'day').map(x => x.status + (x.held ? '(held)' : '')),
+      doc: __fs.days[t].tasks, screen: document.querySelector(sel).innerText }), [today, ED]);
+    if (!r2.samples.length || r2.samples[0].startsWith('conflict')) errs.push('open-save: first day save after open = ' + JSON.stringify(r2.samples));
+    if (!/From the PC/.test(r2.doc) || !/Auto line/.test(r2.doc)) errs.push('open-save: saved day lost a side: ' + r2.doc.slice(-120));
+    if (!/From the PC/.test(r2.screen) || !/Auto line/.test(r2.screen)) errs.push('open-save: screen lost a side');
+    await ctx2.close();
+  }
+  srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa-days:\n  ' + errs.join('\n  ')); }
-  else console.log('✓ pwa-days: Today saves to the day doc (server hashes), pending edits survive a sync, live sync, newest-wins backup, offline days');
+  else console.log('✓ pwa-days: Today saves to the day doc (server hashes), pending edits survive a sync, live sync, newest-wins backup, offline days, first save after open waits for the catch-up (ok, not conflict)');
 }
 // Full Days history on Firestore in the PWA (2026-11-23, NOTES H5 D), fake Firebase SDK: once gantt/daysMeta says the
 // history is seeded, the opening (getWorkspaceData) and past days (getDaysRange) are built from the day docs + the

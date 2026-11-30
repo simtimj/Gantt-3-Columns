@@ -6,7 +6,7 @@
    no code change). Stats: gantt/aiStats (this month: requests, fast / AI split, tokens, $, last 100 latencies). */
 import { ymd, addDays, dayMs } from './cal-core.mjs';
 
-export const DEFAULTS = { provider: 'groq', model: 'openai/gpt-oss-20b', dailyCap: 100, minutes: 60, timeoutMs: 8000 };
+export const DEFAULTS = { provider: 'groq', model: 'openai/gpt-oss-120b', dailyCap: 100, minutes: 60, timeoutMs: 8000 };
 // $ per 1M tokens [input, output] (verified 2026-11-28; output includes reasoning tokens).
 export const PRICES = { 'openai/gpt-oss-20b': [0.075, 0.30], 'openai/gpt-oss-120b': [0.15, 0.60] };
 export const COLOR = { red: '11', yellow: '5', blue: '9' }; // = urgency 0 / 1 / 2 (URG_COLOR)

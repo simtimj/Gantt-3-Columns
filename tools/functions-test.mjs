@@ -379,7 +379,7 @@ console.log('✓ functions P: Schedule (create, again = move, slot, lost link fi
     { title: 'Call Andrew', date: '2026-11-30', start: '14:00', end: '', minutes: 0, color: 'red' }] };
   r = await run.aiCommand({ text: 'make coffee, and tomorrow 2pm red call Andrew', id: 'c2' });
   assert.equal(groqCalls, 1); assert.equal(r.path, 'ai'); assert.equal(r.created.length, 2); assert.equal(r.tokens.in, 400);
-  assert.equal(lastBody.model, 'openai/gpt-oss-20b'); assert.equal(lastBody.reasoning_effort, 'low'); assert.equal(lastBody.response_format.json_schema.strict, true);
+  assert.equal(lastBody.model, ai.DEFAULTS.model); assert.equal(lastBody.reasoning_effort, 'low'); assert.equal(lastBody.response_format.json_schema.strict, true);
   assert.equal(Object.values(S.items).find(i => i.summary === 'Call Andrew').colorId, '11');
   // retry of c2 after a lost answer: same reading reused, no AI call, no new events
   r = await run.aiCommand({ text: 'make coffee, and tomorrow 2pm red call Andrew', id: 'c2' });
@@ -405,10 +405,10 @@ console.log('✓ functions P: Schedule (create, again = move, slot, lost link fi
   await assert.rejects(capped.aiCommand({ text: 'something new', id: 'c6' }), /Daily AI limit/);
   assert.equal((await capped.aiCommand({ text: 'CE today. Wash face', id: 'c7' })).path, 'fast');
   // model from the config doc
-  db.D['gantt/aiCfg'] = { model: 'openai/gpt-oss-120b' };
+  db.D['gantt/aiCfg'] = { model: 'openai/gpt-oss-20b' };
   answer = { action: 'create', question: '', events: [{ title: 'Z', date: T, start: '', end: '', minutes: 0, color: 'none' }] };
   await ai.makeAi(cal.OPS, db, { fetch: fakeFetch, key: 'k', now: () => now }).aiCommand({ text: 'zz thing', id: 'c8' });
-  assert.equal(lastBody.model, 'openai/gpt-oss-120b');
+  assert.equal(lastBody.model, 'openai/gpt-oss-20b');
 }
 console.log('✓ functions AI: fast path, AI path, validation, color, no duplicates on retry, clarify, AI down, partial success, stats, daily cap, model from config');
 { // fast path never guesses past a second part or a date word

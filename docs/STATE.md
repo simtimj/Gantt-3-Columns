@@ -20,7 +20,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - Dropped by Julius 2026-11-25: Soon / Later drag lanes (Ordered / Unordered replaced them). Already built before: quick-add on the empty all-day strip, small calendar drag / resize, pop-out panel (📅 = full screen), Blocks child timers + Break.
 
 ## Gaunt AI (2026-11-29, 🧪, NOTES "Gaunt AI")
-- ✨ chat panel in the PWA → Cloud Function → Groq gpt-oss-120b (fast no-AI path for simple "CE …"). Key in (secret `GROQ_API`), benchmarked (120B 30/30). Waiting on: phone test.
+- Sparkle-button chat panel in the PWA → Cloud Function → Groq gpt-oss-120b (fast no-AI path for simple "CE …"). Key in (secret `GROQ_API`), benchmarked (120B 30/30). Waiting on: phone test.
 
 ## Next (in order)
 Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").

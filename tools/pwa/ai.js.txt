@@ -1,4 +1,4 @@
-/* Gaunt AI panel (PWA only, 2026-11-29, docs/NOTES.md → "Gaunt AI"). ✨ button → chat panel → window.fwAiRun('aiCommand')
+/* Gaunt AI panel (PWA only, 2026-11-29, docs/NOTES.md → "Gaunt AI"). sparkle button (4-point, not the ⭐ Keep In Mind star) → chat panel → window.fwAiRun('aiCommand')
    on the Cloud Function. Each command gets an id once; Retry resends the same id, so it can never create events twice.
    History: last 30 messages on this device (localStorage, best effort). Injected by tools/build-pwa.mjs (index page). */
 (function () {
@@ -16,7 +16,7 @@
     'body.ai-open #aiPanel{display:flex}',
     '@media (min-width:760px){#aiPanel{left:auto;right:16px;bottom:16px;width:400px;height:540px;border:1px solid var(--border,#3a3f48);border-radius:14px}}',
     '#aiPanel .ai-head{display:flex;align-items:center;gap:6px;padding:8px 10px 6px 14px;border-bottom:1px solid var(--border,#3a3f48)}',
-    '#aiPanel .ai-head b{flex:1;font-size:15px}',
+    '#aiPanel .ai-head b{flex:1;font-size:15px;display:flex;align-items:center;gap:6px}',
     '#aiPanel .ai-head button{border:0;background:none;color:var(--muted,#9aa0a6);font-size:18px;padding:6px 8px;border-radius:8px;cursor:pointer}',
     '#aiList{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}',
     '#aiList .ai-m{max-width:86%;padding:8px 11px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}',
@@ -40,12 +40,14 @@
   ].join('\n');
   document.head.appendChild(css);
 
-  var fab = el('button', { id: 'aiFab', title: 'Gaunt AI (calendar quick add)', 'aria-label': 'Gaunt AI' }, '✨');
+  var SPARK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2C12.8 8.4 15.6 11.2 22 12C15.6 12.8 12.8 15.6 12 22C11.2 15.6 8.4 12.8 2 12C8.4 11.2 11.2 8.4 12 2Z" fill="currentColor"/></svg>';
+  var fab = el('button', { id: 'aiFab', title: 'Gaunt AI (calendar quick add)', 'aria-label': 'Gaunt AI' });
+  fab.innerHTML = SPARK;
   var panel = el('div', { id: 'aiPanel', role: 'dialog', 'aria-label': 'Gaunt AI' });
-  panel.innerHTML = '<div class="ai-head"><b>✨ Gaunt AI</b><button data-k="stats" title="Speed and cost">📊</button>' +
+  panel.innerHTML = '<div class="ai-head"><b>' + SPARK + ' Gaunt AI</b><button data-k="stats" title="Speed and cost">📊</button>' +
     '<button data-k="clear" title="Clear chat">🗑</button><button data-k="close" title="Close">✕</button></div>' +
     '<div id="aiList"></div><div class="ai-bar"><button id="aiMic" title="Speak">🎤</button>' +
-    '<textarea id="aiIn" rows="1" placeholder="CE tomorrow. Call Andrew" enterkeyhint="send" autocomplete="off"></textarea>' +
+    '<textarea id="aiIn" rows="1" placeholder="Add to calendar…" enterkeyhint="send" autocomplete="off"></textarea>' +
     '<button id="aiSend" title="Send">➤</button></div>';
   function mount() { if (!document.body) return setTimeout(mount, 50); document.body.appendChild(fab); document.body.appendChild(panel); restore(); }
   var list = panel.querySelector('#aiList'), input = panel.querySelector('#aiIn'), mic = panel.querySelector('#aiMic');
@@ -80,7 +82,7 @@
     hist.forEach(function (m) { bubble(m.who, m.text, m.cls, m.meta); });
     if (!hist.length) hint();
   }
-  function hint() { list.appendChild(el('div', { class: 'ai-hint' }, 'Add calendar events in plain words.\n"CE tomorrow. Check Rodrigo text"\n"Dentist next Tuesday 3pm for an hour"\n"Tomorrow: clean garage, groceries, check email"')); }
+  function hint() {} // no example text (Julius 2026-11-29)
   function bubble(who, text, cls, meta) {
     var h = list.querySelector('.ai-hint'); if (h) h.remove();
     var b = el('div', { class: 'ai-m ' + (who === 'u' ? 'ai-u' : 'ai-a') + (cls ? ' ' + cls : '') }, text);

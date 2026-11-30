@@ -19,6 +19,8 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - **Backlog batch done 2026-11-25** (Julius overrode the one-focus rule for one session, "do it anyway, all of it"): Send to Backlog, subtask fold, multi-select, Keep In Mind tab in the full calendar, Blocks Quick Add, Unaccounted time view. All 🧪 in README. NOTES → "Backlog batch 2026-11-25".
 - Dropped by Julius 2026-11-25: Soon / Later drag lanes (Ordered / Unordered replaced them). Already built before: quick-add on the empty all-day strip, small calendar drag / resize, pop-out panel (📅 = full screen), Blocks child timers + Break.
 
+- **Done group clear 2026-11-29** (Calendar parked → Julius said "go ahead and do it"): full calendar All day box, tap Done · n → Hide / Archive all / Delete all. Code.gs `calClearDone` + shared `archiveIntoDay_`. 🧪 README. NOTES "Done group clear". Next for it: restore from the 🗄 Archived row.
+
 ## Gaunt AI (2026-11-29, 🧪, NOTES "Gaunt AI")
 - Sparkle-button chat panel in the PWA → Cloud Function → Groq gpt-oss-120b (fast no-AI path for simple "CE …"). Key in (secret `GROQ_API`), benchmarked (120B 30/30). Waiting on: phone test.
 

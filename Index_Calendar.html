@@ -2337,7 +2337,7 @@
     tds.forEach((td, i) => { const a = mOf(td), b = i + 1 < tds.length ? mOf(tds[i + 1]) : 1440;
       td.style.setProperty('--sky', 'linear-gradient(to bottom,' + rgba(a) + ',' + rgba(b > a ? b : 1440) + ')'); });
   }
-  let fadHeld = false;
+  let fadHeld = false, fadDoneBy = {};
   function fadRender(){
     if(!full || !cal) return;
     // A finger / mouse is down on a row of the box: redraw after it lets go. Replacing the row mid-drag loses the
@@ -2353,7 +2353,7 @@
     const today = luxon.DateTime.now().setZone(TZ).toISODate();
     const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
     const ord = adCmp;
-    fadList = []; let h = '', total = 0; const doneFold = lsGet('fw.calFadDoneFold') === '1';
+    fadList = []; fadDoneBy = {}; let h = '', total = 0; const doneFold = lsGet('fw.calFadDoneFold') === '1';
     days.forEach(day => {
       const list = evs.filter(e => { const s0 = (e.startStr || '').slice(0, 10), e0 = (e.endStr || '').slice(0, 10) || s0; return s0 <= day && (e0 > day || (e0 === s0 && s0 === day)); }).sort(ord);
       if(days.length > 1) h += '<div class="cp-fadd' + (day === today ? ' cp-today' : '') + '">' + esc(luxon.DateTime.fromISO(day).toFormat('ccc M/d')) + (list.length ? ' · ' + list.length : '') + '</div>';
@@ -2365,7 +2365,8 @@
         h += '<div class="cp-ev cp-fai' + (x.done ? ' cp-done' : '') + '" data-fa="' + i + '"' + (num ? ' data-fao' : '') + (!x.done && x.editable && !x.recurring ? ' data-fa-drag' : '') + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + '">' +
           cpChk(e) + (num ? '<span class="cp-ordn">' + num + '</span>' : '') + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + '</span></div>'; };
       const lf = list.filter(e => isLife(e.extendedProps)), tk = list.filter(e => !isLife(e.extendedProps));
-      const dn = tk.filter(e => (e.extendedProps || {}).done), od = tk.filter(e => isOrd(e.extendedProps)), un = tk.filter(e => !(e.extendedProps || {}).done && !isOrd(e.extendedProps));
+      const isArc = e => String(e.title || '').indexOf('✅ Completed Tasks — ') === 0, arc = tk.filter(isArc);
+      const dn = tk.filter(e => (e.extendedProps || {}).done && !isArc(e)), od = tk.filter(e => isOrd(e.extendedProps)), un = tk.filter(e => !(e.extendedProps || {}).done && !isOrd(e.extendedProps));
       // Events (birthdays etc., 2026-11-23) first, on their own: no checkbox, no drag.
       if(lf.length){ h += '<div class="cp-fads cp-falg" data-fa-life>Events · ' + lf.length + '</div>';
         lf.forEach(e => { const i = fadList.push(e) - 1; total++;
@@ -2377,8 +2378,14 @@
         un.forEach(e => row(e, 0));
       }
       // Then a "Done" divider (2026-11-14, Julius: split incomplete / done).
-      if(dn.length){ h += '<div class="cp-fads" data-fad-done role="button" title="Hide / show finished tasks">' + (doneFold ? '▸' : '▾') + ' Done · ' + dn.length + '</div>';
+      // Tap "Done · n" = menu: hide / show, 🗄 Archive all, 🗑 Delete all (2026-11-29, Julius: "click the completed section
+      // to empty it out; I can choose to archive it or delete it").
+      fadDoneBy[day] = dn;
+      if(dn.length){ h += '<div class="cp-fads" data-fad-done="' + day + '" role="button" title="Hide / show, archive or delete finished tasks">' + (doneFold ? '▸' : '▾') + ' Done · ' + dn.length + '</div>';
         if(!doneFold) dn.forEach(e => row(e, 0)); else { fadList.push(...dn); total += dn.length; } } // folded (2026-11-14, Julius): only the "Done · n" line stays
+      // The day's archive ("✅ Completed Tasks — date", holds what was archived): one small row, tap = its details.
+      arc.forEach(e => { const i = fadList.push(e) - 1; total++;
+        h += '<div class="cp-ev cp-fai cp-done cp-faarc" data-fa="' + i + '"' + cpEvAttrs(e) + ' title="Archived tasks (tap to see them)"><span class="cp-ev-t">🗄 Archived</span></div>'; });
       if(sl.length){ h += '<div class="cp-fads cp-fasg" data-fa-sch>Scheduled · ' + sl.length + '</div>';
         sl.forEach(e => { const x = e.extendedProps || {}, i = fadList.push(e) - 1, t = L().fromISO(String(x.start || '')).setZone(TZ); total++;
           h += '<div class="cp-ev cp-fai cp-fasch' + (x.done ? ' cp-done' : '') + '" data-fa="' + i + '" data-fa-sch' + (x.editable && !x.recurring ? ' data-fa-drag' : '') + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + '">' +
@@ -2388,12 +2395,42 @@
     body.innerHTML = h; n.textContent = total ? total : '';
   }
   fadEl.addEventListener('click', e => {
-    if(e.target.closest('[data-fad-done]')){ lsSet('fw.calFadDoneFold', lsGet('fw.calFadDoneFold') === '1' ? '0' : '1'); fadRender(); return; }
+    const dh = e.target.closest('[data-fad-done]');
+    if(dh){ e.stopPropagation(); fadDoneMenu(dh.dataset.fadDone, e.clientX, e.clientY); return; }
     const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;
     e.stopPropagation();
     if(e.target.closest('.cp-chk')){ const dn = fadDown; fadDown = null; if(!document.querySelector('.urg-picker') && !(dn && dn.held)) { toggleDone(ev); fadSoon(); } return; }
     if(!pending) showDetail(ev, it);
   });
+  const fadFoldToggle = () => { lsSet('fw.calFadDoneFold', lsGet('fw.calFadDoneFold') === '1' ? '0' : '1'); fadRender(); };
+  function fadDoneMenu(day, x, y){
+    const dn = (fadDoneBy[day] || []).map(schOrig).filter(Boolean);
+    if(typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function'){ fadFoldToggle(); return; }
+    hideUrgencyPicker();
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-menu', '');
+    const item = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label;
+      b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', ev => { ev.stopPropagation(); hideUrgencyPicker(); fn(); }); m.appendChild(b); };
+    item(lsGet('fw.calFadDoneFold') === '1' ? '▾ Show finished' : '▸ Hide finished', fadFoldToggle);
+    if(dn.length){
+      item('🗄 Archive all ' + dn.length, () => fadClearDone(day, dn, 'archive'));
+      item('🗑 Delete all ' + dn.length, () => { if(confirm('Delete ' + dn.length + ' finished task' + (dn.length === 1 ? '' : 's') + ' from the calendar? This can’t be undone.')) fadClearDone(day, dn, 'delete'); });
+    }
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
+  }
+  /* Done ▸ Archive / Delete (2026-11-29): the rows leave at once; Code.gs calClearDone archives them into the day's
+     "✅ Completed Tasks — " event (then deletes them) or deletes them. Failure → calendar re-read, so they come back. */
+  function fadClearDone(day, evs, mode){
+    if(!evs.length || !canRun()) return;
+    const items = evs.map(e => { const x = e.extendedProps || {}; return {eventId: x.eventId, startMs: x.startMs, calId: x.calId}; }).filter(x => x.eventId);
+    evs.forEach(e => { try { const c = cal && cal.getEvents().find(c => (c.extendedProps || {}).schCopy && schOrig(c) === e); if(c) c.remove(); e.remove(); } catch (err) {} });
+    fadRender(); flash(mode === 'delete' ? '🗑 Deleting…' : '🗄 Archiving…');
+    google.script.run.withSuccessHandler(res => { refetchFresh();
+        const r = res || {}, n = mode === 'delete' ? r.deleted : r.archived, sk = (r.skipped || 0) + ((r.errors || []).length);
+        flash((mode === 'delete' ? '🗑 Deleted ' : '🗄 Archived ') + (n || 0) + (sk ? ' · ' + sk + ' kept' : ''));
+        if(r.errors && r.errors.length) console.warn('calClearDone', r.errors); })
+      .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t ' + mode + ' — ' + errText(err)); })
+      .calClearDone({date: day, mode: mode, items: items});
+  }
   /* Tap vs hold on a row's box (2026-11-24 fix, Julius: "marking a task done in the full calendar's all-day column does
      nothing"): it used to time press → click with Date.now(), so on a slow phone a normal tap (finger down ~0.4 s, plus
      the click arriving late) counted as a hold and nothing happened. Now held = finger down ≥ 450 ms by the events' own

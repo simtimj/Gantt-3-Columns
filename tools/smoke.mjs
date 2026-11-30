@@ -1632,6 +1632,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
       if(m==='calPanelMoveEvent'){const e=S.ev[r.eventId];if(!e)throw new Error('Event not found');if(e.recurring||!e.editable)throw new Error('read-only');if(e.colorId==='8')throw new Error('Done events stay where they are');
         delete S.ev[r.eventId];if(!r.allDay&&e.allDay)e.sched=true;if(r.allDay)delete e.sched;e.allDay=!!r.allDay;e.start=r.allDay?r.start:iso(r.start);e.end=r.allDay?r.end:iso(r.end);e.startMs=ms(e.start);put(e);relink(e);return Object.assign({},e);}
       if(m==='calPanelDeleteEvent'){const e=S.ev[r.eventId];if(e&&(e.recurring||!e.editable))throw new Error('read-only');delete S.ev[r.eventId];return {ok:true};}
+      // Done ▸ Archive / Delete (2026-11-29): Graphite tasks leave; archive adds the day's "✅ Completed Tasks — " event.
+      if(m==='calClearDone'){let n=0;(r.items||[]).forEach(x=>{const e=S.ev[x.eventId];if(e&&e.colorId==='8'&&!e.recurring&&e.editable){delete S.ev[x.eventId];n++;}});
+        if(r.mode==='archive'&&n){const id='arc-'+r.date;if(!S.ev[id])put({eventId:id,title:'✅ Completed Tasks — '+r.date,allDay:true,start:r.date,end:L.fromISO(r.date).plus({days:1}).toISODate(),startMs:ms(r.date),color:'#616161',colorId:'8',done:true,cal:'Main',calId:'main',editable:true});}
+        return {ok:true,mode:r.mode,archived:r.mode==='archive'?n:0,deleted:n,skipped:0,errors:[]};}
       // Phase 3a plan (same rules as Code.gs: one row per ref, Big / Stretch ≤ 3 per day, Schedule = one all-day event per task).
       S.plan=S.plan||[];const P=S.plan,MAX={big:3,stretch:3,next:500,backlog:500},DATED={stretch:1};
       const evInfo=link=>{const mm=String(link||'').match(/^(.+)@([0-9]+)$/);if(!mm)return null;const e=S.ev[mm[1]];if(!e)return {eventId:mm[1],startMs:+mm[2],gone:true};
@@ -3085,11 +3089,28 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             { const api = window.fwCalendar.api(), d0 = api.view.currentStart, tmp = api.addEvent({ title: 'Done all-day Z', allDay: true, start: d0, extendedProps: { done: true } }); await w(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], si = kids.findIndex(k => k.hasAttribute('data-fad-done')), zi = kids.findIndex(k => /Done all-day Z/.test(k.textContent)), ai = kids.findIndex(k => /All-day A/.test(k.textContent));
               if (si < 0 || !(ai < si && si < zi)) out.push('all-day list: no Done divider between to-do and done (' + [ai, si, zi] + ')');
-              f.querySelector('[data-fad-done]').click(); await w(200);
-              if (/Done all-day Z/.test(f.textContent) || !/Done · 1/.test(f.textContent) || !/All-day A/.test(f.textContent)) out.push('all-day list: tapping Done did not fold the finished tasks');
-              f.querySelector('[data-fad-done]').click(); await w(200);
-              if (!/Done all-day Z/.test(f.textContent)) out.push('all-day list: tapping Done again did not show them');
+              // Tap Done = menu (2026-11-29): Hide / Show finished, 🗄 Archive all, 🗑 Delete all.
+              const pick = async re => { f.querySelector('[data-fad-done]').click(); await w(150); const m = document.querySelector('[data-fad-menu]');
+                const b = m && [...m.querySelectorAll('button')].find(x => re.test(x.textContent)); if (b) b.click(); else out.push('Done menu: no button ' + re); await w(250); return !!m; };
+              if (!await pick(/Hide finished/)) out.push('all-day list: tapping Done opened no menu');
+              if (/Done all-day Z/.test(f.textContent) || !/Done · 1/.test(f.textContent) || !/All-day A/.test(f.textContent)) out.push('all-day list: Hide finished did not fold them');
+              await pick(/Show finished/);
+              if (!/Done all-day Z/.test(f.textContent)) out.push('all-day list: Show finished did not show them');
               tmp.remove(); await w(300); }
+            // Archive all: a real (stub) Graphite task on the day leaves the Done group; the day's 🗄 Archived row appears.
+            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, day = luxon.DateTime.fromJSDate(d0, {zone: 'UTC'}).toISODate(), S = window.__cal;
+              S.ev['dz-' + day] = {eventId: 'dz-' + day, id: 'dz-' + day + '|1', title: 'Finished Y', allDay: true, start: day, end: luxon.DateTime.fromISO(day).plus({days: 1}).toISODate(), startMs: 1, color: '#616161', colorId: '8', done: true, cal: 'Main', calId: 'main', editable: true};
+              window.fwCalendar.refresh(); await w(1200);
+              if (!/Finished Y/.test(f.textContent)) out.push('archive: seeded finished task not shown');
+              else {
+                f.querySelector('[data-fad-done]').click(); await w(150);
+                const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Archive all/.test(x.textContent));
+                if (!b) out.push('Done menu: no Archive all'); else { b.click(); await w(1200);
+                  if (/Finished Y/.test(f.textContent)) out.push('archive: finished task still in the Done group');
+                  if (!/🗄 Archived/.test(f.textContent)) out.push('archive: no Archived row for the day');
+                  if (S.ev['dz-' + day]) out.push('archive: server did not get the task'); }
+              }
+              delete S.ev['arc-' + day]; window.fwCalendar.refresh(); await w(800); }
             // Events group (2026-11-23): a birthday on the Events calendar sits on top, alone, with no checkbox.
             { const api = window.fwCalendar.api(), d0 = api.view.currentStart, bd = api.addEvent({ title: 'Bday Q', allDay: true, start: d0, extendedProps: { allDay: true, life: true, cal: 'Events' } }); await w(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], li = kids.findIndex(k => k.hasAttribute('data-fa-life')), bi = kids.findIndex(k => /Bday Q/.test(k.textContent)), oi = kids.findIndex(k => k.hasAttribute('data-fa-og'));

@@ -3154,49 +3154,7 @@ function archiveCompletedTasks(opts) {
       report.ready += list.length;
       if (opts.dryRun) { r.titles = list.map(x => x.ev.getTitle()); return; }
 
-      // 1. Write every new entry into the archive (create it if needed).
-      const before = archive ? String(archive.getDescription() || '') : '';
-      const fresh = list.filter(x => before.indexOf(archiveMarker_(x.ev, x.start)) < 0);
-      const text = fresh.map(x => {
-        const name = archiveName_(x.ev.getTitle());
-        const when = x.allDay ? 'all day' :
-          Utilities.formatDate(new Date(x.start), tz, 'h:mm') + '–' + Utilities.formatDate(new Date(x.end), tz, 'h:mm a');
-        const desc = String(x.ev.getDescription() || '').trim();
-        const loc = String(x.ev.getLocation() || '').trim();
-        return '[x] ' + name + '\n    ' + when + (loc ? ' · ' + loc : '') + ' · ' + archiveMarker_(x.ev, x.start) +
-          (desc ? '\n' + desc.split('\n').map(l => '    ' + l).join('\n') : '');
-      }).join('\n');
-      try {
-        if (!archive) {
-          archive = cal.createAllDayEvent(ARCHIVE_PREFIX + date, parseDate_(date), { description: text });
-          try { archive.setColor('8'); } catch (e) {}
-        } else if (text) {
-          archive.setDescription(before ? before.replace(/\s+$/, '') + '\n' + text : text);
-        }
-      } catch (e) {
-        r.errors.push('Could not write the archive: ' + e.message + ' (nothing deleted)');
-        return;
-      }
-      r.archived = fresh.length;
-
-      // 2. Verify: re-read the archive and check each marker before deleting anything.
-      let saved = '';
-      try {
-        const again = cal.getEventById(archive.getId());
-        saved = String((again || archive).getDescription() || '');
-      } catch (e) {
-        r.errors.push('Could not re-read the archive: ' + e.message + ' (nothing deleted)');
-        return;
-      }
-      // 3. Delete only verified originals.
-      list.forEach(x => {
-        if (saved.indexOf(archiveMarker_(x.ev, x.start)) < 0) {
-          r.errors.push('Not found in archive, kept: ' + x.ev.getTitle());
-          return;
-        }
-        try { x.ev.deleteEvent(); r.deleted++; }
-        catch (e) { r.errors.push('Could not delete "' + x.ev.getTitle() + '": ' + e.message + ' (kept; it is already in the archive)'); }
-      });
+      archiveIntoDay_(cal, date, archive, list, tz, r);
     });
   } catch (e) {
     report.errors.push(e.message);
@@ -3204,6 +3162,101 @@ function archiveCompletedTasks(opts) {
     if (!opts.dryRun) lock.releaseLock();
   }
   return report;
+}
+
+/* Write → verify → delete for one date (shared by the auto archive and the full calendar's Done ▸ Archive, 2026-11-29).
+   list = [{ ev, start, end, allDay }]; archive = that date's "✅ Completed Tasks — " event or null; r gets
+   archived / deleted / errors. An original is deleted only once its marker is read back from the archive. */
+function archiveIntoDay_(cal, date, archive, list, tz, r) {
+  // 1. Write every new entry into the archive (create it if needed).
+  const before = archive ? String(archive.getDescription() || '') : '';
+  const fresh = list.filter(x => before.indexOf(archiveMarker_(x.ev, x.start)) < 0);
+  const text = fresh.map(x => {
+    const name = archiveName_(x.ev.getTitle());
+    const when = x.allDay ? 'all day' :
+      Utilities.formatDate(new Date(x.start), tz, 'h:mm') + '–' + Utilities.formatDate(new Date(x.end), tz, 'h:mm a');
+    const desc = String(x.ev.getDescription() || '').trim();
+    const loc = String(x.ev.getLocation() || '').trim();
+    return '[x] ' + name + '\n    ' + when + (loc ? ' · ' + loc : '') + ' · ' + archiveMarker_(x.ev, x.start) +
+      (desc ? '\n' + desc.split('\n').map(l => '    ' + l).join('\n') : '');
+  }).join('\n');
+  try {
+    if (!archive) {
+      archive = cal.createAllDayEvent(ARCHIVE_PREFIX + date, parseDate_(date), { description: text });
+      try { archive.setColor('8'); } catch (e) {}
+    } else if (text) {
+      archive.setDescription(before ? before.replace(/\s+$/, '') + '\n' + text : text);
+    }
+  } catch (e) {
+    r.errors.push('Could not write the archive: ' + e.message + ' (nothing deleted)');
+    return;
+  }
+  r.archived = fresh.length;
+
+  // 2. Verify: re-read the archive and check each marker before deleting anything.
+  let saved = '';
+  try {
+    const again = cal.getEventById(archive.getId());
+    saved = String((again || archive).getDescription() || '');
+  } catch (e) {
+    r.errors.push('Could not re-read the archive: ' + e.message + ' (nothing deleted)');
+    return;
+  }
+  // 3. Delete only verified originals.
+  list.forEach(x => {
+    if (saved.indexOf(archiveMarker_(x.ev, x.start)) < 0) {
+      r.errors.push('Not found in archive, kept: ' + x.ev.getTitle());
+      return;
+    }
+    try { x.ev.deleteEvent(); r.deleted++; }
+    catch (e) { r.errors.push('Could not delete "' + x.ev.getTitle() + '": ' + e.message + ' (kept; it is already in the archive)'); }
+  });
+}
+
+/* Clear the Done group (2026-11-29, Julius: "click the completed section to empty it out — archive or delete"):
+   req = { date: 'yyyy-MM-dd', mode: 'archive' | 'delete', items: [{ eventId, startMs, calId }] } = the finished
+   tasks the full calendar's All day box shows for that date. Only Graphite, non-repeating events without guests on a
+   writable calendar count; anything else is skipped (count returned).
+   - archive: main-calendar tasks go into that date's "✅ Completed Tasks — " event (same as the auto archive, but
+     no 3-task minimum and no "[x] " needed, since Julius chose it), then the originals are deleted.
+   - delete: the events are removed. */
+function calClearDone(req) {
+  const r = req || {}, date = String(r.date || ''), mode = r.mode === 'delete' ? 'delete' : 'archive';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date');
+  const items = Array.isArray(r.items) ? r.items.slice(0, 200) : [];
+  const tz = Session.getScriptTimeZone(), out = { ok: true, mode: mode, archived: 0, deleted: 0, skipped: 0, errors: [] };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const list = [];
+    items.forEach(it => {
+      let ev;
+      try { ev = calPanelEditable_(it.eventId, it.startMs, it.calId); }
+      catch (e) { if (!/not found/i.test(e.message)) out.errors.push(e.message); else out.skipped++; return; }
+      let ok = String(ev.getColor() || '') === '8';
+      try { if (ev.isRecurringEvent()) ok = false; } catch (e) { ok = false; }
+      try { if (ev.getGuestList().length) ok = false; } catch (e) {}
+      if (String(ev.getTitle() || '').indexOf(ARCHIVE_PREFIX) === 0) ok = false;
+      if (!ok) { out.skipped++; return; }
+      const allDay = ev.isAllDayEvent(), s = allDay ? ev.getAllDayStartDate() : ev.getStartTime();
+      list.push({ ev: ev, start: s.getTime(), allDay: allDay, end: (allDay ? ev.getAllDayEndDate() : ev.getEndTime()).getTime(),
+        main: String(it.calId || EVENT_CALENDARS[0]) === ARCHIVE_CAL });
+    });
+    if (mode === 'delete') {
+      list.forEach(x => { try { x.ev.deleteEvent(); out.deleted++; } catch (e) { out.errors.push('Could not delete "' + x.ev.getTitle() + '": ' + e.message); } });
+      return out;
+    }
+    const main = list.filter(x => x.main); out.skipped += list.length - main.length; // the archive lives on the main calendar
+    if (!main.length) return out;
+    const cal = CalendarApp.getCalendarById(ARCHIVE_CAL);
+    if (!cal) throw new Error('Main calendar not found');
+    const day = parseDate_(date), title = ARCHIVE_PREFIX + date;
+    const archive = cal.getEvents(day, parseDate_(addDaysToDateString_(date, 1))).filter(e => e.isAllDayEvent() && e.getTitle() === title)[0] || null;
+    const rep = { archived: 0, deleted: 0, errors: [] };
+    archiveIntoDay_(cal, date, archive, main, tz, rep);
+    out.archived = rep.archived; out.deleted = rep.deleted; out.errors = out.errors.concat(rep.errors);
+    return out;
+  } finally { lock.releaseLock(); }
 }
 
 // Run once from the script editor if the app ever asks for calendar access.

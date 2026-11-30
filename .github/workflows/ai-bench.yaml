@@ -13,7 +13,7 @@ jobs:
   bench:
     runs-on: ubuntu-latest
     env:
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ_API }}
       MODELS: ${{ inputs.models }}
     steps:
       - uses: actions/checkout@v4

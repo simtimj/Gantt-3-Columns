@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SA_KEY: ${{ secrets.FIREBASE_SA_KEY }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ_API }}
     steps:
       - uses: actions/checkout@v4
 

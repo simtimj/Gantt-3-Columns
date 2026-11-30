@@ -15,9 +15,6 @@ const WD3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const weekday = s => new Date(s + 'T12:00:00Z').getUTCDay();
 export function today(now) { return ymd(now == null ? Date.now() : now); }
-function clockLA(now) {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(now));
-}
 // The next given weekday, today included ("CE Friday" on a Friday = today).
 function nextWd(t, wd) { return addDays(t, (wd - weekday(t) + 7) % 7); }
 const tidy = s => { s = String(s || '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : s; };
@@ -56,15 +53,17 @@ export const SCHEMA = {
 export const SYSTEM = [
   'You turn a calendar command into JSON events. CE = calendar event; "add" = add an event.',
   'Rules: one event per task ("A and B" = 2 events). Title = the task, short, first letter capital, keep his words, drop command words (CE, add, schedule, date and time words).',
-  'date = YYYY-MM-DD from the date list; no date given = today. "Tuesday" or "next Tuesday" = the first Tuesday after today. "tonight" = today.',
-  'start/end = 24h "HH:MM" or "". No time = all-day (start "", end "", minutes 0). Time with a length: minutes = length, end "". Time without length: minutes 0. "from 2 to 4" = start + end.',
+  'date = YYYY-MM-DD; no date given = today. "Tuesday" or "next Tuesday" = the first Tuesday after today. "tonight" = today. A date past the list (e.g. "December 12"): work out YYYY-MM-DD yourself, never ask.',
+  'start/end = 24h "HH:MM" or "". Only use a time the command says; never invent one. No time = all-day (start "", end "", minutes 0). Time with a length: minutes = length, end "". Time without length: minutes 0. "from 2 to 4" = start + end.',
+  'Hours without am/pm: evening / tonight / night = pm; 1-6 = pm; noon = 12:00.',
   'color only if he names urgency: red/urgent/must do, yellow/next/soon, blue/later; else "none".',
   'If the task itself or its date/time is unclear, action "clarify" with a short question and no events. Otherwise action "create", question "".'
 ].join('\n');
 export function userMsg(text, now) {
   const t = today(now), days = [];
   for (let i = 0; i < 8; i++) { const d = addDays(t, i); days.push(WD3[weekday(d)] + ' ' + d + (i === 0 ? ' (today)' : i === 1 ? ' (tomorrow)' : '')); }
-  return 'Now: ' + clockLA(now == null ? Date.now() : now) + '\nDates: ' + days.join(', ') + '\nCommand: ' + String(text).slice(0, 600);
+  // No clock here: the 2026-11-29 benchmark showed the model copying the current time into all-day events.
+  return 'Dates: ' + days.join(', ') + '\nCommand: ' + String(text).slice(0, 600);
 }
 
 /* ---- Providers (OpenAI-compatible chat completions). New provider = one entry here. */

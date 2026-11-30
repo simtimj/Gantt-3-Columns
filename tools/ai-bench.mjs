@@ -80,7 +80,7 @@ for (const model of models) {
       errors++; if (/JSON/.test(x.message)) invalid++; retries += (x.tries || 1) - 1;
       rows.push(cmd + ' → ERROR ' + x.message);
     }
-    await sleep(Number(process.env.BENCH_GAP_MS || 1200)); // free tier: 30 requests / min
+    await sleep(Number(process.env.BENCH_GAP_MS || 8000)); // free tier: 8,000 tokens / min (~550 per command)
   }
   const n = CASES.length, usd = ai.cost(model, { in: tin, out: tout });
   summary.push({ model, accuracy: ok + '/' + n, p50: pct(ms, 0.5), p95: pct(ms, 0.95), errors, invalidJson: invalid, retries,

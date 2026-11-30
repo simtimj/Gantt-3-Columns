@@ -341,7 +341,7 @@ console.log('✓ functions P: Schedule (create, again = move, slot, lost link fi
   for (const s of ['CE make coffee and wash face', 'CE tomorrow at 2 PM. Call Andrew.', 'Add a dentist appointment next Tuesday at 3 PM for one hour.',
     'Tomorrow, add clean garage, buy groceries, and check email.', 'CE today. Gym 5pm', 'CE today', 'add groceries', 'CE tomorrow. Red: pay rent'])
     assert.equal(ai.fastParse(s, T), null, 'goes to AI: ' + s);
-  assert.ok(ai.userMsg('x', now).includes('Mon 2026-11-30 (tomorrow)') && ai.userMsg('x', now).includes('Now: 21:30'));
+  assert.ok(ai.userMsg('x', now).includes('Mon 2026-11-30 (tomorrow)') && !/21:30/.test(ai.userMsg('x', now)), 'dates, no clock');
 
   // validate: all-day, timed + minutes, timed default length, overnight, color, bad date / time → clarify
   let v = ai.validate({ action: 'create', question: '', events: [

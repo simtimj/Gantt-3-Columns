@@ -3025,6 +3025,8 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 if (/[1-9]/.test(r.lines)) errs.push('hour tiles: horizontal lines left ' + r.lines);
                 if (r.tick !== 'none' && r.tick !== 'normal') errs.push('hour tiles: gutter tick still drawn');
                 if (r.align !== 'right') errs.push('hour tiles: hour numbers not right-aligned (' + r.align + ')'); } }
+            { const r = await pg.evaluate(() => { const h = document.querySelector('#calPanel.cp-docked .fc-timegrid-body'); if (!h) return null; const c = getComputedStyle(h, '::before'), lab = document.querySelector('#calPanel td.fc-timegrid-slot-label .fc-timegrid-slot-label-cushion'); return { w: c.borderLeftWidth, rad: c.borderTopLeftRadius, left: h.getBoundingClientRect().left + parseFloat(c.left), lab: lab ? lab.getBoundingClientRect().left + parseFloat(getComputedStyle(lab).paddingLeft) : 0 }; });
+              if (r && (r.w !== '1px' || r.rad !== '6px' || (r.lab && r.left + 3 > r.lab))) errs.push('main calendar: no thin rounded line left of the hour numbers ' + JSON.stringify(r)); }
             const jp = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(), c = document.querySelector('#calPanel [data-cal-detail]').getBoundingClientRect();
               const x = Math.max(r.left + 20, 20); // workspace shell: aim beside the card, not on it
               if (x < c.left - 2 || x > c.right + 2) return { x, y: r.top + r.height / 2 };

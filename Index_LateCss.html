@@ -1665,4 +1665,8 @@
   #calPanel .fc .fc-timegrid-col{border-left:3px solid var(--cp-bg)!important;}
   #calPanel .fc .fc-timegrid-slot-label{text-align:right!important;}
   #calPanel .fc .fc-timegrid-slot-label .cp-sl{align-items:flex-end!important;}
+  /* Main calendar (2026-11-30, Julius: "a thin line on the left of the timeline markers, fits the rounded sections"):
+     a thin rounded rail just left of the hour numbers, the full height of the day, same grey as the tiles' edges. */
+  #calPanel.cp-docked .fc .fc-timegrid-body::before{content:'';position:absolute;left:2px;top:3px;bottom:3px;width:3px;border:1px solid var(--cp-line);border-right:0;border-radius:6px 0 0 6px;pointer-events:none;z-index:3;}
+  #calPanel.cp-docked .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
 </style>

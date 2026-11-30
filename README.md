@@ -1,4 +1,4 @@
-# Cairn (formerly Gantt / Gaunt, Gantt 3 Columns, Focus Workspace)
+# Gaunt (formerly Gantt, Gantt 3 Columns, Focus Workspace; briefly Cairn)
 
 Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet keep their old names for now (rename step 2, later).
 
@@ -64,6 +64,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - History: no day color in dark mode; same dark gray as the other cells.
 - Fun tab: header line (🌴 Fun · count, + Category) at the very top, above the add row; no ↕ tab on the thin New things box.
 - Full calendar: date moved small into the All day header (right of the count, day color); task log Keep In Mind tab = ★.
+- App name back to **Gaunt** (tab title, installed-app name, toolbar wordmark, setup page); Cairn dropped.
 - Squarer buttons: pill / circle buttons (calendar +, Wk3D, zoom, ↻ ✕, chips) now 6px corners like the rest.
 
 ## 🧪 To be confirmed (2026-11-25)
@@ -84,7 +85,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Full calendar time labels lined up** (2026-11-26): the hour, :15 and :30 labels all end at the same right edge, against the timeline.
 - **Task log tabs** (2026-11-26; task log = the full calendar's bottom-left box): tabs **KIM · Prev · BL n**. **KIM** is the real Keep In Mind moved into the box, so you can edit, tick, pin and fold it the same as in its own pane (it goes back when you switch tabs or close). **Prev** lists yesterday's unfinished all-day tasks (not recurring, not the red Events calendar); tick = done on the calendar. **BL** = Backlog with its count inside the tab. The open tab is shaded darker. Tapping a tab never minimizes; only the ▾ on the left does. Tighter margins.
 - **Faster opening for Keep In Mind + Backlog** (2026-11-26): Keep In Mind paints this device's last copy at once instead of waiting 2–5 s for the database sign-in, then swaps in anything newer. The Backlog list paints its last copy at once too, then refreshes.
-- **App renamed to Cairn, step 1** (2026-11-25): tab title, installed-app name + home-screen icon label (manifest name / short_name), /dev page title, setup page ("Open the Cairn app"), and a small "Cairn" wordmark at the left of the toolbar (hidden under 340 px). /dev URL unchanged. The installed app may keep its old icon label until Android refreshes the install (or reinstall).
+- ~~**App renamed to Cairn, step 1** (2026-11-25)~~ reverted to Gaunt 2026-11-29: tab title, installed-app name + home-screen icon label (manifest name / short_name), /dev page title, setup page ("Open the Cairn app"), and a small "Cairn" wordmark at the left of the toolbar (hidden under 340 px). /dev URL unchanged. The installed app may keep its old icon label until Android refreshes the install (or reinstall).
 - **Phone calendar text size** (2026-11-25): on phones (≤480 px) calendar text uses one scale — titles 13 px, time / meta 11 px, hour labels 9 px (CSS vars `--cal-title / --cal-meta / --cal-axis`); all-day titles were 14 px. Desktop unchanged. Line counts still follow "Event titles fill the card".
 - **Event titles fill the card** (2026-11-25 08:45): in the docked / big / full calendar, a timed event's title now wraps onto as many lines as the card has room for (was capped at 3, then 2 / 1 as the card got shorter), with the time under it; "…" only on the last line that fits. Re-fits when you zoom or resize. 30-minute events now use the same layout (title over time when there's room, one line when there isn't).
 - **PWA openings in the Speed Log** (2026-11-25): opening the installed app from the phone's saved copy now writes a `load` row (Total ms 0, Client `source: device`, `drawEnd` / `screen` = ms until the page drew). Before, only /dev logged openings, so the code-cache speed couldn't be checked.

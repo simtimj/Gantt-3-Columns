@@ -1,6 +1,6 @@
 # Current state (read this first; updated 2026-11-29)
 
-App name: **Cairn** (aliases Gantt, Gaunt). Rename step 1 done 2026-11-25 (title, manifest, toolbar wordmark, setup page). Step 2 later: repo + Sheet names (and icon file names `gantt-*`, Firestore `gantt*` collections stay as they are).
+App name: **Gaunt** (Julius 2026-11-29: back from "Cairn", which voice heard as "Karen"; no further rename planned). Name shows in title, manifest, toolbar wordmark, setup page. Repo + Sheet names stay.
 
 Short and current. History and build details live in `docs/NOTES.md` (1,300 lines: `grep -n "^## "`, open one section, never read whole).
 
@@ -21,12 +21,12 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 
 ## Next (in order)
 Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").
-- A. Phone check: everything 🧪 above + Cairn name on the installed app, task log tabs, faster Keep In Mind (🧪 11/25–26).
+- A. Phone check: everything 🧪 above + Gaunt name on the installed app, task log tabs, faster Keep In Mind (🧪 11/25–26).
 - B. ~~Speed Log~~ read 11/28 (NOTES "Speed Log read 2026-11-28"): update first byte fixed, returns fast. New lead E.
 - C. ~~CI calendar flake~~ fixed 11/28; 0 drag retries in the 3 CI runs since. New one-off 11/28 (8a95bf0, passed on rerun): calendar desktop `resize: width not restored after reload (679 → 880)`; first time seen. Hardened 11/29: the width also saves on `lostpointercapture`. Also fixed 11/29: swipe starting on an event now changes the day (🧪); divider grip re-placed when the view box changes (CI one-off 'grip not on the line').
 - D. Julius: close the old /dev desktop tab (still syncing hourly).
 - F. Reference cards read only changes on open (11/29, 🧪, NOTES "Reference card catch-up"): next phone open, `imports` row rpcMs vs 1.1–2.3 s.
-- G. UI tweaks 11/29 (🧪 README): History dark gray, Fun header on top + no ↕, full-calendar date in the All day header, ★ Keep In Mind tab, squarer buttons. Captured: rename again (voice hears "Cairn" as "Karen").
+- G. UI tweaks 11/29 (🧪 README): History dark gray, Fun header on top + no ↕, full-calendar date in the All day header, ★ Keep In Mind tab, squarer buttons. Name back to Gaunt.
 - E. ~~First save after open = `conflict`~~ fixed 11/28 (device copy follows saves). Re-check: next phone open rows' day saves should be `ok` (none yet as of 11/29 09:41).
 
 ## Index_Main split (done 2026-11-25)

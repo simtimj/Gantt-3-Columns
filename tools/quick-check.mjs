@@ -45,6 +45,8 @@ const gs = files.some(f => /\.gs$/.test(f));
 
 run('node tools/check.mjs');
 if (gs || unknown) run('node tools/store-test.mjs');
+// draft-test pulls saveDay / sync helpers out of Index_Sync + Drafts (2026-11-30: a new helper broke it, only CI caught it).
+if (gs || unknown || files.some(f => /^(Index_Sync\.html|Drafts\.html|tools\/draft-test\.mjs)$/.test(f))) run('node tools/draft-test.mjs');
 if (unknown) { console.log('Full smoke (' + (full ? '--full' : 'unmapped file changed') + ')'); run('node tools/smoke.mjs'); }
 else if (suites.size) run('node tools/smoke.mjs', { SMOKE_ONLY: [...suites].join(',') });
 else console.log('Docs only: no smoke needed.');

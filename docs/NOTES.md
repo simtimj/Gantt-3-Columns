@@ -1488,3 +1488,9 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Cause: the zoom floor (whole day fills the view = scroller height / 48) only ran inside `setZoom`; a taller view (docked → full screen, rotate, resize) kept the old zoom → empty space below 24:00 until any zoom ran the floor.
 - Fix (Index_Calendar): `zoomWant` = his pick (saved to fw.calZoom); `zoomFit()` shows max(fill level, zoomWant) without saving; runs from the mount ResizeObserver (once per frame) and after `openFull`. `setZoom(px, anchor, auto)`.
 - Smoke (calendar): full screen zoomed out to the fill level, viewport +300 px → no gap under the slots table (was ~270 px), saved zoom unchanged. Note: `.fc-timegrid-body` always fills the scroller; measure `.fc-timegrid-slots table`.
+
+## Back-to-back never covers (2026-11-30 12:40, Julius: "2–2:10 then 2:10–2:30 cut into each other… make sure that doesn't happen, even block left, block right"; overrides job N answer 3 from 11/21)
+- Cause: `eventMinHeight: 1` (layout by real times) + CSS min-height 22 / 17 px drawn the short one over the next one's top (z-index on top).
+- Fix: `eventMinHeight: 22` (= CSS short min; `.cp-tiny` min now 22 too), so FullCalendar's own collision places them side by side. `cpOvl` (per `.fc-timegrid-col`) marks an offset harness whose event has no real time overlap with any other in the column as `cp-next`; CSS draws a small L link line (event color) on its top-left. Real overlaps keep `cp-ovl` only. Touching long events (Meditate → Sleep) unchanged (2 px gap).
+- Smoke calendar back-to-back: Pills 7:45–7:55 must not cover Breakfast 7:55 (was 9 px); offset Breakfast needs cp-next + link line; no cp-next on Sleep / Walk.
+- Note: zoomed far out, a 30-min event can be under 22 px → touching ones go side by side too (by design: never cover).

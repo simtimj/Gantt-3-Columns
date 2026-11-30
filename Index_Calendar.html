@@ -1601,7 +1601,20 @@
   // left > 0) so CSS draws them solid; touching / lone events keep the see-through look. FullCalendar sets the left
   // in a second pass without re-mounting and resets the class on redraw, so a watcher (one rAF per burst) keeps it.
   let cpOvlT = 0;
-  const cpOvl = () => { cpOvlT = 0; cpGapsSoon(); mount.querySelectorAll('.fc-timegrid-event-harness').forEach(h => { const o = parseFloat(h.style.left) > 0; if(h.classList.contains('cp-ovl') !== o) h.classList.toggle('cp-ovl', o); }); };
+  const cpEvOf = h => { const e = h.querySelector('.fc-timegrid-event'); try { return e && cal && e.dataset.lkEv ? cal.getEventById(e.dataset.lkEv) : null; } catch (x) { return null; } };
+  const cpOvl = () => { cpOvlT = 0; cpGapsSoon();
+    mount.querySelectorAll('.fc-timegrid-col').forEach(col => {
+      const hs = [...col.querySelectorAll('.fc-timegrid-event-harness')]; let evs = null;
+      hs.forEach(h => {
+        const o = parseFloat(h.style.left) > 0;
+        if(h.classList.contains('cp-ovl') !== o) h.classList.toggle('cp-ovl', o);
+        // Beside another event only because a short one is drawn taller than its time (back-to-back, 2026-11-30).
+        let nx = false;
+        if(o){ evs = evs || hs.map(cpEvOf); const e = evs[hs.indexOf(h)];
+          nx = !!(e && e.end && !evs.some(x => x && x !== e && x.end && x.start < e.end && x.end > e.start)); }
+        if(h.classList.contains('cp-next') !== nx) h.classList.toggle('cp-next', nx);
+      });
+    }); };
   new MutationObserver(ms => { if(ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => !(n.classList && n.classList.contains('cp-gap'))) : m.target.classList && m.target.classList.contains('fc-timegrid-event-harness'))){ cancelAnimationFrame(cpOvlT); cpOvlT = requestAnimationFrame(cpOvl); } })
     .observe(mount, {subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class']});
   function cpGroups(){
@@ -1716,8 +1729,11 @@
       // event never makes the one after it look like an overlap.
       // 2026-11-25 (Julius: "a lot of overlap… one on the left side and the other on the right"): real overlaps sit
       // side by side in their own columns instead of stacking over each other (every calendar: docked, half, full).
+      // 2026-11-30 (Julius: "2–2:10 then 2:10–2:30 cut into each other… make sure that doesn't happen, even block left,
+      // block right"): layout uses the drawn minimum height (22 px, = CSS .fc-timegrid-event-short), so a short event that
+      // would cover the next one sits beside it instead; cpOvl marks those (no real time overlap) cp-next = link line.
       slotEventOverlap: false,
-      eventMinHeight: 1,
+      eventMinHeight: 22,
       initialView: CP_VIEWS.includes(saved) ? saved : (phone ? 'timeGridDay' : 'timeGridWeek'),
       // Google Calendar look (2026-11-08, Julius): [Today] ‹ › November 2026 … [Day|Week].
       // One toolbar line (2026-11-08, Julius): Today · date · ‹ › … Plan · Day|Week · ↻ · ✕. The old header row and

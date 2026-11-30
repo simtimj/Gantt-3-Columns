@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-11-30)
+- **Back-to-back events never run into each other** (2026-11-30, every calendar): a short event (e.g. 2:00–2:10) drawn taller than its time used to cover the top of the next one (2:10–2:30). Now the next one moves beside it (left / right blocks) instead, with a small link line on its top-left corner meaning "right after", so it doesn't read as a real overlap. Real overlaps look the same as before.
 - **Calendar always fills the screen** (2026-11-30, main + full screen): going to full screen (or rotating / resizing) from a zoom that filled the smaller calendar no longer leaves empty space under the timeline; the zoom grows to fill on its own. Your own zoom choice is kept and comes back on the smaller view.
 - **No more save clash right after opening** (2026-11-30): opening the app from its saved copy (or coming back after a minute+) now holds Today / Notes saves for the 1–3 s until the catch-up check comes back, then saves on top of the newest version. Before, 5 of 6 openings sent an automatic save from the older copy first and got a clash (fixed by merging, but slower and risky). Edits made in those seconds are kept on the device meanwhile; capped at 8 s.
 

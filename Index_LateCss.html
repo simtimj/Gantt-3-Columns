@@ -792,7 +792,11 @@
   #calPanel .fc .fc-timegrid-event-harness>.fc-timegrid-event{bottom:2px;margin-bottom:0;}
   #calPanel .fc .fc-timegrid-event-harness.cp-ovl>.fc-timegrid-event.cp-glass{background:var(--cp-evbg,#1a73e8)!important;box-shadow:0 0 0 1.5px var(--cp-bg)!important;}
   #calPanel .fc .fc-timegrid-event.fc-timegrid-event-short{min-height:22px;}
-  #calPanel .fc .fc-timegrid-event.cp-tiny{min-height:17px;}
+  #calPanel .fc .fc-timegrid-event.cp-tiny{min-height:22px;}
+  /* Right after (2026-11-30, Julius): an event beside the one before it only because that one is short (no real overlap)
+     gets a small link line on its top-left edge, pointing back to the block it follows. */
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event{overflow:visible;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{content:'';position:absolute;left:-7px;top:-1px;width:7px;height:7px;border-left:2px solid var(--cp-evbg,var(--cp-muted));border-bottom:2px solid var(--cp-evbg,var(--cp-muted));border-bottom-left-radius:4px;pointer-events:none;}
   #calPanel .fc .fc-timegrid-event-harness:has(>.fc-timegrid-event-short){z-index:4!important;}
   #calPanel .fc .fc-timegrid-event-harness:has(>.cp-tiny){z-index:5!important;}
   /* Zoomed out (2026-11-21 12:48, Julius: "small events too close merge into one"): a short event drawn taller than its

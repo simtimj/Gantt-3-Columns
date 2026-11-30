@@ -1724,7 +1724,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomOut-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
           await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await pg.waitForTimeout(300); } }
       // Back-to-back layout (2026-11-21, job N, Julius): touching events stack with a small gap (no inset / offset),
-      // a real overlap is Google-style (inset, opaque), a 10-minute event is tall enough for its text and sits on top.
+      // a real overlap is Google-style (inset, opaque), a 10-minute event is tall enough for its text and never covers the next.
       { const bb = await pg.evaluate(async () => { const out = [], a = window.fwCalendar.api(), wait = ms => new Promise(r => setTimeout(r, ms));
           a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00');
           let el = t => [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => x.textContent.includes(t));
@@ -1740,9 +1740,14 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (!/color\(srgb [\d.]+ [\d.]+ [\d.]+\)$|^rgb\(/.test(getComputedStyle(W).backgroundColor)) out.push('overlapping event not solid: ' + getComputedStyle(W).backgroundColor);
             if (!/^rgb\(|color\(srgb [\d.]+ [\d.]+ [\d.]+\)$/.test(getComputedStyle(S).backgroundColor)) out.push('plain event not solid (Google style, 2026-11-21): ' + getComputedStyle(S).backgroundColor);
             if (r(P).height < 16) out.push('10-minute event too short for its text: ' + r(P).height.toFixed(1));
-            if (off(B) || off(P)) out.push('event after a short one got offset: ' + ins(B));
-            const zi = x => Number(getComputedStyle(x.parentElement).zIndex) || 0;
-            if (zi(P) <= zi(B)) out.push('short event not drawn above the next one');
+            // 2026-11-30 (Julius): a short event never covers the one right after it — beside it if needed — and the
+            // later one is marked "right after" (cp-next: link line), not as a real overlap.
+            const hx = (x, y) => r(x).left < r(y).right - 1 && r(y).left < r(x).right - 1, vy = (x, y) => r(x).bottom > r(y).top + 1 && r(y).bottom > r(x).top + 1;
+            if (hx(P, B) && vy(P, B)) out.push('short event covers the next one (Pills over Breakfast): ' + [r(P).top, r(P).bottom, r(B).top].map(Math.round).join('/'));
+            if (off(P)) out.push('short event got offset: ' + ins(P));
+            if (off(B) && !B.parentElement.classList.contains('cp-next')) out.push('right-after event offset without the cp-next mark');
+            if (B.parentElement.classList.contains('cp-next') && getComputedStyle(B, '::after').content === 'none') out.push('right-after event has no link line');
+            if (S.parentElement.classList.contains('cp-next') || W.parentElement.classList.contains('cp-next')) out.push('cp-next on a real overlap / long event');
             // Zoomed out, a short event covering the next one keeps a page-colored edge (2026-11-21 12:48, Julius: "they merge into one").
             if (!/rgb/.test(getComputedStyle(P).boxShadow || '')) out.push('short event has no edge ring: ' + getComputedStyle(P).boxShadow); }
           a.today(); a.scrollToTime('08:00'); await wait(300); return out; });

@@ -2915,7 +2915,13 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               await pg.evaluate(() => window.fwCalendar.api().refetchEvents()); await pg.waitForTimeout(500);
             }
           }
-          for (const [x, y] of [[300, 60], [100, 450]]) {
+          // 2026-11-30: the search line point is measured (its middle). The fixed 300,60 sat 5 px above the calendar's
+          // all-day row; when the layout moved a few px (CI fonts, compact All day header) the touch landed on an
+          // all-day event, which (rightly) changed the day instead of sliding the app: CI 'did not go back (200)'.
+          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(150);
+          const sp = await pg.evaluate(() => { const h = document.querySelector('#centerDownScroll > .ce-head'), r = h && h.getBoundingClientRect(); return r && r.height ? [Math.round(r.x + r.width * .45), Math.round(r.y + r.height / 2)] : null; });
+          if (!sp) errs.push('half view: no search line above the calendar to swipe back from');
+          for (const [x, y] of [sp || [300, 50], [100, 450]]) {
             await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(100);
             const sl = await swipe(x, y, 260);
             if (sl > 50) errs.push('half view: swipe right at ' + x + ',' + y + ' did not go back (' + sl + ') ' + JSON.stringify(await pg.evaluate(([x, y]) => { const ws = document.getElementById('workspace'), el = document.elementFromPoint(x, y); return { max: ws.scrollWidth - ws.clientWidth, at: el && (el.id || el.className || el.tagName), drag: !!document.querySelector('.fc-event-dragging,.fc-event-mirror'), body: document.body.className.slice(0, 80) }; }, [x, y])));

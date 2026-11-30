@@ -1329,17 +1329,28 @@
   const laneCls = a => a.date.getUTCMinutes() ? ['cp-half'] : [];
   let zoomRaf = 0;
   function remeasure(){ cancelAnimationFrame(zoomRaf); zoomRaf = requestAnimationFrame(() => { if(cal){ cal.setOption('slotLaneClassNames', a => laneCls(a)); cal.updateSize(); } }); }
-  function setZoom(px, anchorY){
-    const sc = mount.querySelector('.fc-timegrid-body') && mount.querySelector('.fc-timegrid-body').closest('.fc-scroller');
+  /* Always fills (2026-11-30, Julius: going full screen from a zoom that filled the small calendar left empty space under
+     the timeline until he zoomed out, which snapped it back). zoomWant = the zoom he picked; the shown zoom is never below
+     the fill level of the current view, re-checked whenever the calendar changes size (full screen, dock, rotate). */
+  let zoomWant = zoomPx;
+  const zoomSc = () => mount.querySelector('.fc-timegrid-body') && mount.querySelector('.fc-timegrid-body').closest('.fc-scroller');
+  function zoomFit(){
+    const sc = zoomSc(); if(!sc || !sc.clientHeight) return;
+    const fit = Math.ceil(sc.clientHeight / 48), want = Math.max(fit, zoomWant || zoomPx);
+    if(Math.round(Math.min(Z_MAX, Math.max(Z_MIN, want))) !== zoomPx) setZoom(want, null, true);
+  }
+  function setZoom(px, anchorY, auto){
+    const sc = zoomSc();
     // No zooming out past the point where the whole day (48 half-hours) fills the view: below that is empty space.
     const fit = sc && sc.clientHeight ? Math.ceil(sc.clientHeight / 48) : Z_MIN;
     px = Math.round(Math.min(Z_MAX, Math.max(Z_MIN, fit, px)));
+    if(!auto) zoomWant = px;
     if(px === zoomPx) return;
     const y = anchorY == null && sc ? sc.clientHeight / 2 : (anchorY || 0), at = sc ? (sc.scrollTop + y) / zoomPx : 0;
     zoomPx = px; applyZoomMode();
     if(cal){ cal.updateSize(); remeasure(); }
     if(sc) sc.scrollTop = at * px - y;
-    clearTimeout(zoomT); zoomT = setTimeout(() => lsSet('fw.calZoom', String(px)), 300);
+    if(!auto){ clearTimeout(zoomT); zoomT = setTimeout(() => lsSet('fw.calZoom', String(px)), 300); }
   }
   applyZoomMode();
   panel.addEventListener('click', e => { const b = e.target.closest('[data-cal-zoom]'); if(b){ e.stopPropagation(); setZoom(zoomPx * (b.dataset.calZoom === '1' ? 1.35 : 1 / 1.35)); } });
@@ -2219,7 +2230,7 @@
     blPlace(); blRender(); if(!blEl.hidden) blLoad(false);
     if(typeof fullTabSet === 'function') fullTabSet(lsGet('fw.calFullTab'));
     if(typeof prevSoon === 'function') prevSoon(); // Prev count from the device's calendar copy right away
-    setTimeout(() => { try { cal.updateSize(); } catch (e) {} }, 0);
+    setTimeout(() => { try { cal.updateSize(); zoomFit(); } catch (e) {} }, 0);
     return true;
   }
   // 📅 button + linked-badge tap → this full screen (not the old pop-out). First open builds the calendar, then goes full.
@@ -2278,7 +2289,11 @@
     flGrip.addEventListener('pointermove', move); flGrip.addEventListener('pointerup', up); flGrip.addEventListener('pointercancel', up);
   });
   // The calendar re-measures while the line moves (its width changes).
-  if(window.ResizeObserver) new ResizeObserver(() => { if(full && cal) try { cal.updateSize(); } catch (e) {} }).observe(mount);
+  let zoomFitRaf = 0;
+  if(window.ResizeObserver) new ResizeObserver(() => {
+    if(full && cal) try { cal.updateSize(); } catch (e) {}
+    cancelAnimationFrame(zoomFitRaf); zoomFitRaf = requestAnimationFrame(() => { try { zoomFit(); } catch (e) {} });
+  }).observe(mount);
   const FAD_KEY = 'fw.calFullAdR';
   let fadR = Number(lsGet(FAD_KEY)) || .45, fadList = [], fadT = 0, fadTap = 0;
   const fadApply = () => panel.style.setProperty('--fad-r', String(fadR));

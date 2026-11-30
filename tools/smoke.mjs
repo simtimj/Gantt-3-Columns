@@ -2771,6 +2771,29 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           await wait(400); window.fwCalendar.close(); await wait(700); return out; });
         errs.push(...tl.map(x => 'times / labels: ' + x));
       }
+      // Full screen always fills (2026-11-30, Julius: from a zoom that filled the smaller view, full screen left empty
+      // space under the timeline until he zoomed out). Zoomed out to the fill level, then the view gets taller: the zoom
+      // must follow (no empty space) without changing his saved zoom.
+      {
+        const gapJs = () => { const t = document.querySelector('#calPanel .fc-timegrid-slots table'), sc = t && t.closest('.fc-scroller'); return sc ? Math.round(sc.clientHeight - t.getBoundingClientRect().height) : null; };
+        const saved = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), z = localStorage.getItem('fw.calZoom');
+          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return { err: 'no 📅 button' };
+          btn.click(); await wait(1200); if (!window.fwCalendar.isFull()) return { err: 'full did not open' };
+          window.fwCalendar.api().changeView('timeGridDay'); await wait(300);
+          const tb = document.querySelector('#calPanel .fc-timegrid-body'); // ctrl + wheel down = zoom out to the fill level
+          for (let i = 0; i < 25; i++) { tb.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true, clientY: 200 })); await wait(30); }
+          await wait(500); return { z, z1: localStorage.getItem('fw.calZoom') }; });
+        if (saved.err) errs.push('zoom fill: ' + saved.err);
+        else {
+          const vs = pg.viewportSize();
+          await pg.setViewportSize({ width: vs.width, height: vs.height + 300 }); await pg.waitForTimeout(900);
+          const g = await pg.evaluate(gapJs), z2 = await pg.evaluate(() => localStorage.getItem('fw.calZoom'));
+          if (g > 2) errs.push('zoom fill: taller full screen left ' + g + ' px empty under the timeline');
+          if (z2 !== saved.z1) errs.push('zoom fill: the fill-up changed the saved zoom (' + saved.z1 + ' → ' + z2 + ')');
+          await pg.setViewportSize(vs); await pg.waitForTimeout(400);
+        }
+        await pg.evaluate(async z => { window.fwCalendar.close(); await new Promise(r => setTimeout(r, 900)); if (z != null) localStorage.setItem('fw.calZoom', z); }, saved.z == null ? null : saved.z);
+      }
       // 📅 button = the newer full-screen calendar, phone too (2026-11-24, Julius: "do the most recent one").
       {
         const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700);

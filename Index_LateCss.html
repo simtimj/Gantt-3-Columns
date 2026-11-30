@@ -1653,4 +1653,16 @@
     #centerDownScroll .ce-head button.ce-dk,#centerCalendarList .ce-zoom button,#centerCalendarList .ce-hidn,#centerCalendarList .ce-chip,
     #b3Strip .b3-up button,.urg-cat
   ){border-radius:6px!important;}
+  /* Rounded hour tiles (2026-11-30, Julius: "the look for a second at start", i.e. the Cal Events day view): main + big
+     calendar. Each hour = a soft rounded tile with a small gap, no horizontal lines anywhere (they cut through the
+     sunrise / sunset color stripe); hour numbers right-aligned against the timeline. Tile = ::before on the hour's lane,
+     one hour tall (--cp-hour = 2 × zoomPx, set in applyZoomMode); day columns get a bg-colored gap so tiles split per day. */
+  #calPanel .fc .fc-timegrid-slot,#calPanel .fc .fc-timegrid-slot-minor,#calPanel .fc .fc-timegrid-slot-lane,#calPanel .fc .fc-timegrid-slot-label{border-top:0!important;border-bottom:0!important;}
+  #calPanel .fc .fc-timegrid-slot-label::after{content:none!important;display:none!important;}
+  #calPanel .fc .fc-timegrid-slot-lane{position:relative;}
+  #calPanel .fc .fc-timegrid-slot-lane:not(.cp-half)::before{content:'';position:absolute;left:2px;right:2px;top:1px;height:calc(var(--cp-hour,48px) - 2px);border-radius:6px;background:color-mix(in srgb,var(--cp-muted) 9%,transparent);pointer-events:none;}
+  html[data-theme=dark] #calPanel .fc .fc-timegrid-slot-lane:not(.cp-half)::before{background:color-mix(in srgb,var(--cp-muted) 12%,transparent);}
+  #calPanel .fc .fc-timegrid-col{border-left:3px solid var(--cp-bg)!important;}
+  #calPanel .fc .fc-timegrid-slot-label{text-align:right!important;}
+  #calPanel .fc .fc-timegrid-slot-label .cp-sl{align-items:flex-end!important;}
 </style>

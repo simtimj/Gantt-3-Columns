@@ -3008,6 +3008,23 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               if (!r) errs.push('all-day row: not found');
               else { if (r.bw !== '3px' || /, 0\)$/.test(r.bc)) errs.push('all-day row: line under it is ' + r.bw + ' ' + r.bc);
                 if (r.ax > 1) errs.push('all-day row: empty cell left of it is still ' + r.ax + 'px wide'); } }
+            // Rounded hour tiles (2026-11-30, Julius): each hour lane is a rounded tile one hour tall, no horizontal
+            // lines (they cut the sunrise / sunset stripe), hour numbers right-aligned against the timeline.
+            { const r = await pg.evaluate(() => {
+                const lanes = [...document.querySelectorAll('#calPanel td.fc-timegrid-slot-lane[data-time]')], hr = lanes.find(l => /:00:00$/.test(l.dataset.time)), nx = hr && lanes[lanes.indexOf(hr) + 1];
+                const lab = document.querySelector('#calPanel td.fc-timegrid-slot-label[data-time$=":00:00"]');
+                if (!hr || !lab) return null;
+                const b = getComputedStyle(hr, '::before'), h1 = lanes.find((l, i) => i > lanes.indexOf(hr) && /:00:00$/.test(l.dataset.time));
+                return { rad: b.borderTopLeftRadius, bg: b.backgroundColor, h: parseFloat(b.height), hour: h1 ? h1.getBoundingClientRect().top - hr.getBoundingClientRect().top : 0,
+                  lines: [hr, nx, lab].filter(Boolean).map(x => getComputedStyle(x).borderTopWidth + '/' + getComputedStyle(x).borderBottomWidth).join(' '),
+                  tick: getComputedStyle(lab, '::after').content, align: getComputedStyle(lab).textAlign }; });
+              if (!r) errs.push('hour tiles: no hour lane / label');
+              else {
+                if (r.rad !== '6px' || /, 0\)$|transparent/.test(r.bg)) errs.push('hour tiles: hour lane is not a rounded tile ' + JSON.stringify(r));
+                if (r.hour && Math.abs(r.h - (r.hour - 2)) > 1.5) errs.push('hour tiles: tile height ' + r.h + ' vs hour ' + r.hour);
+                if (/[1-9]/.test(r.lines)) errs.push('hour tiles: horizontal lines left ' + r.lines);
+                if (r.tick !== 'none' && r.tick !== 'normal') errs.push('hour tiles: gutter tick still drawn');
+                if (r.align !== 'right') errs.push('hour tiles: hour numbers not right-aligned (' + r.align + ')'); } }
             const jp = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(), c = document.querySelector('#calPanel [data-cal-detail]').getBoundingClientRect();
               const x = Math.max(r.left + 20, 20); // workspace shell: aim beside the card, not on it
               if (x < c.left - 2 || x > c.right + 2) return { x, y: r.top + r.height / 2 };

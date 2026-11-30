@@ -1466,3 +1466,8 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Tabs now **KIM · Prev · BL · ✦**. PWA only: Index_Calendar `aiTabEnsure()` adds the tab (after the BL `<b>`) only when `window.fwAiDock` exists, so /dev keeps KIM · Prev · BL.
 - Same pattern as KIM: the real `#aiPanel` moves into `.cp-aiv` (`fwAiDock(host)`), back to body on tab change / full close (`fwAiUndock`). Docked: no header (📊 / 🗑 only in the floating panel), smaller bubbles and bar, floating button hidden (`html.ai-docked`), visualViewport sizing skipped.
 - Smoke (calendar suite): the AI script is run in the page, order = `kim prev bl ai`, ✦ docks the panel inside the box, leaving it sends the panel back. quick-check maps ai.js.txt → PWA suites + calendar.
+
+## Rounded hour tiles (2026-11-30 09:30, Julius)
+- Ask: at start the calendar looks right for a second (rounded tiles), then turns into plain lines. That flash = the Cal Events day view (`.ce-day-hr` tiles) before the FullCalendar docks. Picks: rounded tiles, main + big calendar. Also: numbers right-aligned against the timeline; no horizontal lines through the sky stripe / sunrise-sunset line.
+- Code: Index_Calendar `applyZoomMode` sets `--cp-hour` (2 × zoomPx = one hour at every zoom). Index_LateCss end "Rounded hour tiles": all slot / label borders 0, gutter tick gone, hour lane `::before` = tile (radius 6, muted 9% / 12% dark), `.fc-timegrid-col` 3 px bg-colored left border splits tiles per day, labels `text-align:right`.
+- Smoke (calendar, docked): hour lane tile radius + height ≈ hour − 2, no slot borders, no tick, labels right.

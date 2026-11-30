@@ -23,6 +23,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 
 ## Gaunt AI (2026-11-29, 🧪, NOTES "Gaunt AI")
 - Sparkle-button chat panel in the PWA → Cloud Function → Groq gpt-oss-120b (fast no-AI path for simple "CE …"). Key in (secret `GROQ_API`), benchmarked (120B 30/30). Waiting on: phone test.
+- Rounded hour tiles (2026-11-30, 🧪): main + big calendar, no hour lines, labels right. NOTES "Rounded hour tiles".
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)

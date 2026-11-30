@@ -1318,6 +1318,7 @@
     const m = zoomMode(zoomPx);
     panel.classList.toggle('cp-zfine', m !== 60);
     panel.style.setProperty('--cp-slot', (m === 15 ? zoomPx / 2 : zoomPx) + 'px');
+    panel.style.setProperty('--cp-hour', (zoomPx * 2) + 'px'); // one hour at any zoom (rounded hour tiles, 2026-11-30)
     if(cal && zoomCur && m !== zoomCur){ const o = zoomOpts(m); cal.setOption('slotDuration', o.slotDuration); cal.setOption('slotLabelInterval', o.slotLabelInterval); if(typeof sunPaint === 'function') requestAnimationFrame(sunPaint); }
     zoomCur = m;
   }

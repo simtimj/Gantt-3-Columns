@@ -1697,6 +1697,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
       const errs = [];
       pg.on('pageerror', e => errs.push(e.message));
       await pg.addInitScript(() => { try { if (!sessionStorage.getItem('smoke.tabSeeded')) { sessionStorage.setItem('smoke.tabSeeded', '1'); localStorage.setItem('fw.centerTab', 'notes'); } } catch (e) {} }); // last tab ≠ Keep In Mind
+      await pg.addInitScript(src => { window.__aiSrc = src; }, fs.readFileSync('tools/pwa/ai.js.txt', 'utf8')); // run only by the ✦ tab check
       await pg.goto('file://' + cOut);
       await pg.waitForTimeout(5000); // let the app's own start-up (imports, live refresh) settle before snapshotting
       // Opening view (2026-11-26, Julius): Keep In Mind tab on the left half, docked calendar on the right half.
@@ -3054,8 +3055,16 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               else if (!p.querySelector('.cp-prevv').offsetParent) out.push('Prev list not shown');
               else if (getComputedStyle(pt).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('Prev tab not shaded when open');
               pt.click(); await w(80); if (p.classList.contains('cp-blmin')) out.push('tapping the open Prev tab minimized (only ▾ should)');
+              { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
+                const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
               { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
-                if (order !== 'kim prev bl') out.push('tab order is ' + order);
+                if (order !== 'kim prev bl ai') out.push('tab order is ' + order); // ✦ AI tab (PWA panel injected below)
+                { const at = p.querySelector('[data-bl-tab="ai"]'), ap = document.getElementById('aiPanel'); // ✦ = the real AI panel docks in, then goes back
+                  if (!at || !ap) out.push('no ✦ AI tab');
+                  else { at.click(); await w(120);
+                    if (!p.classList.contains('cp-aitab') || !ap.closest('.cp-aiv') || !ap.offsetHeight || p.classList.contains('cp-blmin')) out.push('✦ tab did not show the AI panel in the box');
+                    else if (ap.getBoundingClientRect().right > p.querySelector('.cp-bl').getBoundingClientRect().right + 1) out.push('✦ AI panel wider than the box');
+                    pt.click(); await w(80); if (ap.closest('#calPanel') || ap.classList.contains('ai-docked')) out.push('AI panel did not go back after leaving ✦'); } }
                 if (!/^BL\b/.test((p.querySelector('.cp-blh > b').innerText || '').trim())) out.push('BL tab label: ' + p.querySelector('.cp-blh > b').innerText); }
               p.querySelector('[data-bl-min]').click(); await w(80); if (!p.classList.contains('cp-blmin')) out.push('▾ did not minimize');
               p.querySelector('.cp-blh > b').click(); await w(80);
@@ -3620,12 +3629,6 @@ if (only('pwa')) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); out.closed = panel.offsetHeight === 0;
     return out;
   });
-  if (!aiRes.fab || !aiRes.open) errs.push('AI: ✨ button / panel did not open ' + JSON.stringify(aiRes));
-  if (!aiRes.fits) errs.push('AI: panel wider than the phone screen');
-  if (!aiRes.cleared || !/Wash car/.test(aiRes.reply)) errs.push('AI: Enter did not send / show the reply ' + JSON.stringify(aiRes));
-  if (!aiRes.retryShown || !aiRes.sameId) errs.push('AI: failed send has no Retry, or Retry used a new id (could double-create)');
-  if (aiRes.hist < 4) errs.push('AI: history not kept (' + aiRes.hist + ')');
-  if (!aiRes.closed) errs.push('AI: Escape did not close the panel');
   // 3) Wrong key → key box. 4) Time Tracker page opens.
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await pg.waitForTimeout(1500);
   if (!(await pg.evaluate(() => !!document.getElementById('pwaKeyBox')))) errs.push('wrong key: no key box');

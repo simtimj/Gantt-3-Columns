@@ -1889,6 +1889,7 @@
     if(full){
       full = false; panel.classList.remove('cp-full', 'cp-fullwk'); document.body.classList.remove('cal-full');
       if(typeof kimDetach === 'function') kimDetach(); // Keep In Mind back to its own pane
+      if(typeof aiDetach === 'function') aiDetach(); // AI panel back to its floating spot
       try { if(cal) cal.setOption('allDaySlot', true); } catch (e) {}
       blEl.hidden = fullBlWas; panel.querySelector('.cp-body').classList.toggle('bl-open', !blEl.hidden);
     }
@@ -2068,15 +2069,29 @@
   if(blEl && blBody) blBody.after(kimView);
   let kimHome = null;
   function kimTabOn(){ return panel.classList.contains('cp-kimtab'); }
-  function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-prevtab') ? 'prev' : 'bl'; }
+  function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-prevtab') ? 'prev' : panel.classList.contains('cp-aitab') ? 'ai' : 'bl'; }
   function fullTabSet(t){
-    t = t === 'kim' || t === 'prev' ? t : 'bl';
-    panel.classList.toggle('cp-kimtab', t === 'kim'); panel.classList.toggle('cp-prevtab', t === 'prev'); panel.classList.toggle('cp-bltabon', t === 'bl');
+    aiTabEnsure();
+    t = t === 'kim' || t === 'prev' || (t === 'ai' && typeof window.fwAiDock === 'function') ? t : 'bl';
+    panel.classList.toggle('cp-kimtab', t === 'kim'); panel.classList.toggle('cp-prevtab', t === 'prev'); panel.classList.toggle('cp-aitab', t === 'ai'); panel.classList.toggle('cp-bltabon', t === 'bl');
     if(blEl) blEl.querySelectorAll('[data-bl-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.blTab === t ? 'true' : 'false'));
     lsSet('fw.calFullTab', t);
     if(t === 'kim') kimRender(); else kimDetach();
     if(t === 'prev') prevLoad();
+    if(t === 'ai') window.fwAiDock(aiView); else aiDetach();
   }
+  /* ✦ AI tab (2026-11-30, Julius: "the new AI feature fits into the bottom-left box, after Backlog, as the
+     4-pointed star"). Full screen only, PWA only (shown once the Gaunt AI panel script is on the page). The real AI
+     panel (same chat, history, mic) moves into the box while the tab is open and goes back when it changes. */
+  const aiView = document.createElement('div'); aiView.className = 'cp-aiv'; aiView.setAttribute('data-bl-ai', '');
+  if(blEl && blBody) blBody.after(aiView);
+  function aiTabEnsure(){
+    const bh = blEl && blEl.querySelector('.cp-blh');
+    if(!bh || typeof window.fwAiDock !== 'function' || bh.querySelector('[data-bl-tab="ai"]')) return;
+    const b0 = bh.querySelector(':scope > b');
+    if(b0) b0.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab cp-aitabb" data-bl-tab="ai" title="Gaunt AI" aria-label="Gaunt AI">' + (window.fwAiSpark || '✦') + '</button>');
+  }
+  function aiDetach(){ if(typeof window.fwAiUndock === 'function' && aiView.firstChild) window.fwAiUndock(); }
   function kimTabSet(on){ fullTabSet(on ? 'kim' : 'bl'); }
   function kimRender(){
     if(!full || !kimTabOn()) return;

@@ -23,6 +23,7 @@ const full = process.argv.includes('--full');
 const PWA = ['pwa', 'pwa-fb', 'pwa-days', 'pwa-hist', 'pwa-ref', 'pwa-cal', 'pwa-d2'];
 const MAP = [
   [/^(docs\/|README\.md$|CLAUDE\.md$|\.gitignore$)/, []],
+  [/^tools\/pwa\/ai\.js\.txt$/, [...PWA, 'calendar']], // AI panel also docks in the full calendar's ✦ tab
   [/^tools\/(pwa\/|pwa-api\/|build-pwa\.mjs$)/, PWA],
   [/^Store\.gs$/, ['main', ...PWA]],
   [/^Code\.gs$/, ['main', 'resume', 'calendar']],

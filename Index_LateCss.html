@@ -511,6 +511,15 @@
   #calPanel.cp-full.cp-prevtab:not(.cp-blmin) .cp-prevv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 4px 3px;font-size:13px;}
   #calPanel.cp-full.cp-prevtab .cp-blb,#calPanel.cp-full.cp-prevtab .cp-blbar,#calPanel.cp-full.cp-prevtab .cp-blhint,#calPanel.cp-full.cp-prevtab [data-bl-selmode],#calPanel.cp-full.cp-prevtab [data-bl-sort],#calPanel.cp-full.cp-prevtab .cp-kimv{display:none!important;}
   #calPanel.cp-full.cp-kimtab .cp-prevv{display:none!important;}
+  /* ✦ AI tab (2026-11-30): 4th tab after BL, PWA only; the real AI panel fills the box. */
+  #calPanel .cp-aiv{display:none;}
+  #calPanel.cp-full .cp-aitabb{display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:1px 6px!important;}
+  #calPanel.cp-full .cp-aitabb svg{width:12px;height:12px;}
+  #calPanel.cp-full.cp-aitab [data-bl-tab="ai"]{background:rgba(0,0,0,.5);color:inherit;border-color:currentColor;}
+  html[data-theme=light] #calPanel.cp-full.cp-aitab [data-bl-tab="ai"]{background:rgba(0,0,0,.12);}
+  #calPanel.cp-full.cp-aitab .cp-blh > b{font-weight:400;color:var(--cp-muted,var(--muted));cursor:pointer;}
+  #calPanel.cp-full.cp-aitab:not(.cp-blmin) .cp-aiv{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;padding:1px 4px 3px;}
+  #calPanel.cp-full.cp-aitab .cp-blb,#calPanel.cp-full.cp-aitab .cp-blbar,#calPanel.cp-full.cp-aitab .cp-blhint,#calPanel.cp-full.cp-aitab [data-bl-selmode],#calPanel.cp-full.cp-aitab [data-bl-sort],#calPanel.cp-full.cp-aitab .cp-kimv,#calPanel.cp-full.cp-aitab .cp-prevv{display:none!important;}
   #calPanel .cp-prevh{font-size:11px;color:var(--cp-muted,var(--muted));padding:2px 0 3px;}
   #calPanel .cp-prevr{display:flex;align-items:flex-start;gap:6px;padding:3px 0;cursor:pointer;}
   #calPanel .cp-prevr > input{margin:2px 0 0;flex:none;}

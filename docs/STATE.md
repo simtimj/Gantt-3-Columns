@@ -23,6 +23,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 
 ## Gaunt AI (2026-11-29, 🧪, NOTES "Gaunt AI")
 - Sparkle-button chat panel in the PWA → Cloud Function → Groq gpt-oss-120b (fast no-AI path for simple "CE …"). Key in (secret `GROQ_API`), benchmarked (120B 30/30). Waiting on: phone test.
+- ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
 Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").

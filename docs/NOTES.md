@@ -1461,3 +1461,8 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Code: Index_Calendar `fadDoneMenu` (tap Done = menu: Hide/Show finished, 🗄 Archive all n, 🗑 Delete all n with confirm), `fadClearDone` (rows removed at once, then `calClearDone`; failure → refetch). Archive events are pulled out of Done and shown as one "🗄 Archived" row (tap = details).
 - Code.gs: `archiveIntoDay_` (write → verify → delete, extracted from `archiveCompletedTasks`, same behavior), `calClearDone({date, mode, items})`: Graphite, non-repeating, no guests, writable; archive = main calendar only (others counted as skipped). Shim: calClearDone in CAL_WRITES (Apps Script, not the Cloud Function).
 - Smoke (calendar): Done tap opens the menu, Hide / Show, Archive all removes a seeded Graphite task and shows the Archived row.
+
+## AI task log tab (2026-11-30 07:47, Julius: "the new AI feature fits into the bottom-left box of the full day calendar, next to Prev / Backlog, last, as the 4-pointed star")
+- Tabs now **KIM · Prev · BL · ✦**. PWA only: Index_Calendar `aiTabEnsure()` adds the tab (after the BL `<b>`) only when `window.fwAiDock` exists, so /dev keeps KIM · Prev · BL.
+- Same pattern as KIM: the real `#aiPanel` moves into `.cp-aiv` (`fwAiDock(host)`), back to body on tab change / full close (`fwAiUndock`). Docked: no header (📊 / 🗑 only in the floating panel), smaller bubbles and bar, floating button hidden (`html.ai-docked`), visualViewport sizing skipped.
+- Smoke (calendar suite): the AI script is run in the page, order = `kim prev bl ai`, ✦ docks the panel inside the box, leaving it sends the panel back. quick-check maps ai.js.txt → PWA suites + calendar.

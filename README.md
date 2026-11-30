@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -72,6 +72,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-11-25)
 
+- **✦ AI tab in the task log** (2026-11-30, PWA): 4th tab after BL in the full calendar's bottom-left box (**KIM · Prev · BL · ✦**). Tap ✦ and the same Gaunt AI chat (history, 🎤, Retry) fills the box; it goes back to its floating spot when you switch tabs or close the full calendar. The floating ✦ button hides while it's docked. 📊 / 🗑 stay in the floating panel.
 - **Gaunt AI — calendar quick add** (2026-11-29, PWA): a sparkle button (bottom-right, simple 4-point, not the ⭐ Keep In Mind star) opens a chat panel. Type or 🎤 say a command, Enter sends, the box stays open for the next one. Simple "CE today. Wash face" / "CE Friday. Clean garage" / "Add clean bathroom today" are read by the app itself (instant, no AI); everything else goes to Groq gpt-oss-120b (30/30 in the benchmark, ~0.55 s, ~$0.05/month): several events in one go, times ("3pm for an hour", "2 to 4"), relative days, urgency color (red / yellow / blue). No time = all-day, no day = today. Unclear → it asks. Each event shows ✓ or ✗ (partial success kept); Retry never creates a second copy. 📊 = this month's commands, AI time p50 / p95, tokens and $. Model, daily cap (default 100) and default length (60 min) live in Firestore `gantt/aiCfg`. Needs the `GROQ_API_KEY` secret (`GROQ_API` also works) (without it only the no-AI commands work).
 
 - **Swiping the calendar works when you start on an event** (2026-11-29): a sideways swipe that began on an event used to do nothing; now it changes the day like anywhere else (holding still still picks the event up).

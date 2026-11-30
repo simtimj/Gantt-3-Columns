@@ -1415,6 +1415,25 @@
         return null;
       });
     }
+    // Gaunt AI (2026-11-29, NOTES "Gaunt AI"): straight to the function, no Apps Script fallback (it has no AI).
+    window.fwAiRun = function (name, args) {
+      if (!FN_URL) return Promise.reject(new Error('The AI needs the Cloud Function (calFn) — not set up'));
+      return withTimeout(boot, 4000).catch(function () {}).then(function () {
+        if (!user) throw new Error('Sign in first (button bottom-left)');
+        if (!navigator.onLine) throw new Error('Offline — try again when you’re back online');
+        return user.getIdToken();
+      }).then(function (tok) {
+        return withTimeout(fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ fn: name, a: args || [] }) }), 25000);
+      }).then(function (res) { return res.json(); }, function (e) {
+        throw new Error(e && e.message === 'timeout' ? 'No answer in 25 s — tap Send again (it won’t double-create)' : (e && e.message) || 'Network error');
+      }).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && (j.e || j.fallback)) || 'AI error');
+        var r = j.r;
+        if (r && r.created && r.created.length && cal) { if (r.copyAt) cal.settle(r.copyAt); else cal.touch(); }
+        return r;
+      });
+    };
     // The database answer, or null (→ the server).
     function dbRun(name, args) {
       return withTimeout(boot, 4000).then(function () {

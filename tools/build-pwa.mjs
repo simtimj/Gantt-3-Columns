@@ -45,6 +45,8 @@ const CSS = `<style id="pwaCss">
 </style>`;
 
 const shimSrc = read('tools/pwa/shim.js.txt');
+// Gaunt AI panel (2026-11-29, NOTES "Gaunt AI"): PWA only, index page, at the end of <body>.
+const aiSrc = read('tools/pwa/ai.js.txt');
 const pages = [
   { file: 'index.html', src: 'Index.html', page: 'index', name: 'Gaunt', manifest: 'manifest.webmanifest', icon: 'gantt' },
   { file: 'tracker.html', src: 'tracker/App.html', page: 'tracker', name: 'Time Tracker', manifest: 'tracker.webmanifest', icon: 'tracker' }
@@ -101,7 +103,7 @@ const externalize = html => process.env.PWA_INLINE ? html : html.replace(/<scrip
   return '<script src="' + name + '"></script>';
 });
 const built = pages.map(p => ({ p, html: externalize(minify(smallIcons(render(read(p.src))))) }));
-const build = crypto.createHash('sha1').update(api + JSON.stringify(fbCfg) + shimSrc + read('tools/pwa/sw.js.txt') + built.map(b => b.html).join('')).digest('hex').slice(0, 12);
+const build = crypto.createHash('sha1').update(api + JSON.stringify(fbCfg) + shimSrc + aiSrc + read('tools/pwa/sw.js.txt') + built.map(b => b.html).join('')).digest('hex').slice(0, 12);
 
 for (const { p, html } of built) {
   const shim = shimSrc.replace('__API__', api).replace('__PAGE__', p.page).replace('__BUILD__', build)
@@ -116,6 +118,7 @@ for (const { p, html } of built) {
   let doc = html.replace(/<head>/i, '<head>' + head)
     .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*">/, `<meta name="apple-mobile-web-app-title" content="${p.name}">`);
   doc = /<title>/i.test(doc) ? doc.replace(/<title>[^<]*<\/title>/i, `<title>${p.name}</title>`) : doc.replace(/<\/head>/i, `  <title>${p.name}</title>\n</head>`);
+  if (p.page === 'index') doc = doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => '<script>' + aiSrc + '</script>\n</body>');
   if (/<\?/.test(doc.replace(/<script>[\s\S]*?<\/script>/g, ''))) throw new Error(p.src + ': an Apps Script scriptlet was left unrendered');
   fs.writeFileSync(path.join(out, p.file), doc);
   fs.writeFileSync(path.join(out, p.manifest), JSON.stringify({

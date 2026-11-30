@@ -367,6 +367,7 @@ export function makeCal(api, db) {
         }
       }
       const body = Object.assign({ summary: w.title, reminders: { useDefault: false, overrides: [] } }, apiTimes(w));
+      if (/^(11|5|9)$/.test(String((req && req.colorId) || ''))) body.colorId = String(req.colorId); // urgency color (Gaunt AI, 2026-11-29)
       const tags = {};
       if (w.allDay) tags[ORD_TAG] = String(Number(req.ord) || Date.now()); // new all-day = bottom
       const tid = String((req && req.tid) || '').replace(/[^\w-]/g, '').slice(0, 60); // linked task (2026-11-23)

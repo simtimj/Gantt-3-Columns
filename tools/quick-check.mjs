@@ -32,7 +32,8 @@ const MAP = [
   [/^Drafts\.html$/, ['drafts', 'pwa-days']],
   [/^tracker\//, ['tracker']],
   [/^functions\//, ['pwa-d2']],
-  [/^tools\/quick-check\.mjs$/, []]
+  [/^tools\/quick-check\.mjs$/, []],
+  [/^(tools\/ai-bench\.mjs|tools\/functions-test\.mjs|\.github\/workflows\/(functions|ai-bench)\.yaml)$/, []]
 ];
 const suites = new Set(); let unknown = full;
 for (const f of files) {

@@ -19,6 +19,9 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - **Backlog batch done 2026-11-25** (Julius overrode the one-focus rule for one session, "do it anyway, all of it"): Send to Backlog, subtask fold, multi-select, Keep In Mind tab in the full calendar, Blocks Quick Add, Unaccounted time view. All 🧪 in README. NOTES → "Backlog batch 2026-11-25".
 - Dropped by Julius 2026-11-25: Soon / Later drag lanes (Ordered / Unordered replaced them). Already built before: quick-add on the empty all-day strip, small calendar drag / resize, pop-out panel (📅 = full screen), Blocks child timers + Break.
 
+## Gaunt AI (2026-11-29, 🧪, NOTES "Gaunt AI")
+- ✨ chat panel in the PWA → Cloud Function → Groq gpt-oss-20b (fast no-AI path for simple "CE …"). Waiting on: Julius adds `GROQ_API_KEY` secret + re-runs "Deploy Cloud Functions", then runs "Gaunt AI benchmark".
+
 ## Next (in order)
 Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").
 - A. Phone check: everything 🧪 above + Gaunt name on the installed app, task log tabs, faster Keep In Mind (🧪 11/25–26).

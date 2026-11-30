@@ -10,6 +10,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { google } from 'googleapis';
 import { makeCal, Fallback, MAIN, EVENTS_CAL } from './cal-core.mjs';
+import { makeAi } from './ai-core.mjs';
 
 initializeApp();
 const OWNER = 'juliussimtim@gmail.com';
@@ -17,7 +18,13 @@ const ORIGINS = ['https://simtimj.github.io'];
 const REGION = 'us-west1';
 const SA = 'gantt-functions@gantt-2ee94.iam.gserviceaccount.com'; // runtime service account; the calendars are shared with it (NOTES I)
 
-let api = null;
+let api = null, aiRun = null, aiOps = null;
+// One runner per warm instance (keeps its 60 s config cache); it creates events through this request's calendar ops.
+function ai(ops) {
+  aiOps = ops;
+  if (!aiRun) aiRun = makeAi({ calPanelCreateEvent: q => aiOps.calPanelCreateEvent(q) }, getFirestore());
+  return aiRun;
+}
 function calendar() {
   if (!api) api = google.calendar({ version: 'v3', auth: new google.auth.GoogleAuth({ scopes: ['https://www.googleapis.com/auth/calendar'] }) });
   return api;
@@ -56,7 +63,13 @@ export const cal = onRequest({ region: REGION, serviceAccount: SA, memory: '256M
     if (String(who.email || '').toLowerCase() !== OWNER || !who.email_verified) return res.status(403).json({ ok: false, e: 'Not allowed' });
   } catch (e) { return res.status(401).json({ ok: false, e: 'Sign in again' }); }
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-  const ops = makeCal(calendar(), getFirestore()).OPS, f = ops[body.fn];
+  const ops = makeCal(calendar(), getFirestore()).OPS;
+  // Gaunt AI (2026-11-29, NOTES "Gaunt AI"): aiCommand / aiStats. Never falls back to Apps Script (it has no AI).
+  if (body.fn === 'aiCommand' || body.fn === 'aiStats') {
+    try { return res.json({ ok: true, r: await ai(ops)[body.fn](...(Array.isArray(body.a) ? body.a : [])) }); }
+    catch (e) { return res.json({ ok: false, e: e.message || String(e) }); }
+  }
+  const f = ops[body.fn];
   if (!f) return res.json({ fallback: 'not here: ' + body.fn });
   const t0 = Date.now();
   try {

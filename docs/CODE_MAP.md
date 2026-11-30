@@ -74,6 +74,9 @@ Only file allowed to touch the Sheet / Properties (ratchet: `tools/store-guard.m
 ## PWA (2026-11-21, NOTES H)
 `tools/build-pwa.mjs` (static build) · `tools/pwa/shim.js.txt` (google.script.run → fetch, cache open, offline, update button) · `tools/pwa/sw.js.txt` · `tools/pwa-api/` (router project + deploy.sh) · Code.gs `PWA API` banner (`apiCall`, `ss_`, `pwaSetupPage_`). Smoke: `SMOKE_ONLY=pwa`.
 
+## Gaunt AI (2026-11-29)
+`functions/ai-core.mjs` (fastParse, SYSTEM / SCHEMA, PROVIDERS, interpret, validate, makeAi → aiCommand / aiStats) · `functions/index.mjs` (`aiCommand` route) · `tools/pwa/ai.js.txt` (panel, PWA only) · shim `window.fwAiRun` · `tools/ai-bench.mjs` + `.github/workflows/ai-bench.yaml`.
+
 ## Tests
 
 `tools/check.mjs` = syntax. `tools/smoke.mjs` suites: `main`, `snap`, `drafts`, `tracker`, `calendar`, `resume`, `calcache` (run one with `SMOKE_ONLY=calendar`). The calendar suite's fake server is `calStub` (seeded events: Dentist 9:00, Standup, Gig, All-day A…). Main suite runs in Pacific time like Julius's browser.

@@ -1,0 +1,32 @@
+name: Gaunt AI benchmark
+
+# 2026-11-29 (docs/NOTES.md → "Gaunt AI"): ~30 calendar commands through each model, dry run (no events created).
+# Run by hand: Actions → "Gaunt AI benchmark" → Run workflow. Results show on the run's summary page.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Models (space-separated)'
+        default: 'openai/gpt-oss-20b openai/gpt-oss-120b'
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      MODELS: ${{ inputs.models }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Benchmark
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then echo "::error::Add the GROQ_API_KEY secret first (Settings → Secrets and variables → Actions)"; exit 1; fi
+          node tools/ai-bench.mjs $MODELS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-bench
+          path: ai-bench.json
+          if-no-files-found: ignore

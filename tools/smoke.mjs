@@ -3570,6 +3570,35 @@ if (only('pwa')) {
   if (!off.banner) errs.push('offline: no "Offline · read-only" banner');
   if (off.blocked === false) errs.push('offline: typing was not blocked');
   await ctx.setOffline(false); netOff = false;
+  // 2b) Gaunt AI panel (2026-11-29): ✨ opens it, Enter sends, reply shows, the box stays ready, a failed send retries with the SAME id.
+  await pg.reload(); await pg.waitForTimeout(1500);
+  const aiRes = await pg.evaluate(async () => {
+    const out = {}, sent = []; let n = 0;
+    window.fwAiRun = (fn, a) => { sent.push([fn, a[0]]); n++;
+      if (n === 2) return Promise.reject(new Error('No answer'));
+      return Promise.resolve({ reply: '✓ ' + a[0].text + ' — tomorrow, all day', created: [{ id: 'x' }], failed: [], path: 'fast', ms: { ai: 0 } }); };
+    const fab = document.getElementById('aiFab'); out.fab = !!fab && fab.offsetWidth > 0;
+    fab.click(); await new Promise(r => setTimeout(r, 80));
+    const panel = document.getElementById('aiPanel'), box = document.getElementById('aiIn');
+    out.open = panel.offsetHeight > 0; out.focus = document.activeElement === box;
+    out.fits = panel.getBoundingClientRect().right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+    box.value = 'CE tomorrow. Wash car'; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await new Promise(r => setTimeout(r, 60));
+    out.cleared = box.value === ''; out.reply = [...document.querySelectorAll('#aiList .ai-a')].map(b => b.textContent).join('|');
+    box.value = 'second one'; document.getElementById('aiSend').click(); await new Promise(r => setTimeout(r, 60));
+    const retry = document.querySelector("#aiList .ai-retry"); out.retryShown = !!retry;
+    retry.click(); await new Promise(r => setTimeout(r, 60));
+    out.sameId = sent[1][1].id === sent[2][1].id && sent[0][1].id !== sent[1][1].id;
+    out.hist = JSON.parse(localStorage.getItem('fwAiHist') || '[]').length;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); out.closed = panel.offsetHeight === 0;
+    return out;
+  });
+  if (!aiRes.fab || !aiRes.open) errs.push('AI: ✨ button / panel did not open ' + JSON.stringify(aiRes));
+  if (!aiRes.fits) errs.push('AI: panel wider than the phone screen');
+  if (!aiRes.cleared || !/Wash car/.test(aiRes.reply)) errs.push('AI: Enter did not send / show the reply ' + JSON.stringify(aiRes));
+  if (!aiRes.retryShown || !aiRes.sameId) errs.push('AI: failed send has no Retry, or Retry used a new id (could double-create)');
+  if (aiRes.hist < 4) errs.push('AI: history not kept (' + aiRes.hist + ')');
+  if (!aiRes.closed) errs.push('AI: Escape did not close the panel');
   // 3) Wrong key → key box. 4) Time Tracker page opens.
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await pg.waitForTimeout(1500);
   if (!(await pg.evaluate(() => !!document.getElementById('pwaKeyBox')))) errs.push('wrong key: no key box');

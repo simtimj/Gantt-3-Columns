@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SA_KEY: ${{ secrets.FIREBASE_SA_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +38,8 @@ jobs:
       - name: Deploy
         if: env.SA_KEY != ''
         run: |
+          # Gaunt AI (2026-11-29): the Groq key goes onto the function only (functions/.env, never committed / never in the app).
+          if [ -n "$GROQ_API_KEY" ]; then printf 'GROQ_API_KEY=%s\n' "$GROQ_API_KEY" > functions/.env; else echo "::warning::GROQ_API_KEY secret not set: Gaunt AI will only do the no-AI 'CE today. …' commands"; fi
           printf '%s' "$SA_KEY" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           # The Firebase CLI checks the billing plan through the Cloud Billing API, which it doesn't switch on itself.
@@ -46,7 +49,7 @@ jobs:
           npx -y firebase-tools@13 deploy --only functions --project gantt-2ee94 --non-interactive --force
           # Old build images deleted after a day (otherwise they slowly cost storage).
           npx -y firebase-tools@13 functions:artifacts:setpolicy --location us-west1 --days 1 --project gantt-2ee94 --force --non-interactive || echo "cleanup policy not set"
-          rm -f "$RUNNER_TEMP/sa.json"
+          rm -f "$RUNNER_TEMP/sa.json" functions/.env
 
       - name: Health check
         if: env.SA_KEY != ''

@@ -324,3 +324,96 @@ console.log('✓ functions M: hold-menu fields on the database (save, prune, urg
   assert.deepEqual([r.mode, ops()[0].v, ops()[0].logDay], ['delete', 'deleted', undefined]);
 }
 console.log('✓ functions P: Schedule (create, again = move, slot, lost link finds the tagged event), Move to date (length / clock time kept), rows + links follow, Backlog place / bulk / fresh / done / drop / delete');
+
+// ---- Gaunt AI (functions/ai-core.mjs, 2026-11-29): fast path, AI path (fake Groq), validation, no duplicates, stats, cap
+{
+  const ai = await import('../functions/ai-core.mjs');
+  const T = '2026-11-29'; // a Sunday
+  const now = core.wallMs(2026, 11, 29, 21, 30);
+  const fp = s => { const r = ai.fastParse(s, T); return r && r.events.map(e => e.title + '@' + e.date); };
+  assert.deepEqual(fp('CE tomorrow. Check Rodrigo text.'), ['Check Rodrigo text@2026-11-30']);
+  assert.deepEqual(fp('CE today. Wash face.'), ['Wash face@2026-11-29']);
+  assert.deepEqual(fp('CE Friday. Clean garage.'), ['Clean garage@2026-12-04']);
+  assert.deepEqual(fp('ce sunday: wash car'), ['Wash car@2026-11-29'], 'named day = today counts');
+  assert.deepEqual(fp('Add clean bathroom today.'), ['Clean bathroom@2026-11-29']);
+  assert.deepEqual(fp('CE wash face'), ['Wash face@2026-11-29']);
+  assert.deepEqual(fp('CE tomorrow call Bo'), ['Call Bo@2026-11-30']);
+  for (const s of ['CE make coffee and wash face', 'CE tomorrow at 2 PM. Call Andrew.', 'Add a dentist appointment next Tuesday at 3 PM for one hour.',
+    'Tomorrow, add clean garage, buy groceries, and check email.', 'CE today. Gym 5pm', 'CE today', 'add groceries', 'CE tomorrow. Red: pay rent'])
+    assert.equal(ai.fastParse(s, T), null, 'goes to AI: ' + s);
+  assert.ok(ai.userMsg('x', now).includes('Mon 2026-11-30 (tomorrow)') && ai.userMsg('x', now).includes('Now: 21:30'));
+
+  // validate: all-day, timed + minutes, timed default length, overnight, color, bad date / time → clarify
+  let v = ai.validate({ action: 'create', question: '', events: [
+    { title: 'dentist', date: '2026-12-01', start: '15:00', end: '', minutes: 60, color: 'none' },
+    { title: 'Call Andrew', date: '2026-11-30', start: '14:00', end: '', minutes: 0, color: 'red' },
+    { title: 'Party', date: '2026-11-29', start: '22:00', end: '01:00', minutes: 0, color: 'none' },
+    { title: 'Groceries', date: '2026-11-30', start: '', end: '', minutes: 0, color: 'blue' }] }, T);
+  assert.deepEqual(v.reqs.map(q => [q.title, q.allDay, q.start, q.end, q.colorId]), [
+    ['Dentist', false, '2026-12-01T15:00', '2026-12-01T16:00', ''], ['Call Andrew', false, '2026-11-30T14:00', '2026-11-30T15:00', '11'],
+    ['Party', false, '2026-11-29T22:00', '2026-11-30T01:00', ''], ['Groceries', true, '2026-11-30', '2026-12-01', '9']]);
+  assert.ok(ai.validate({ action: 'create', question: '', events: [{ title: 'x', date: '2026-02-30', start: '', end: '', minutes: 0, color: 'none' }] }, T).clarify);
+  assert.ok(ai.validate({ action: 'create', question: '', events: [{ title: 'x', date: '2026-11-30', start: '25:00', end: '', minutes: 0, color: 'none' }] }, T).clarify);
+  assert.ok(ai.validate({ action: 'create', question: '', events: [{ title: 'x', date: '2031-01-01', start: '', end: '', minutes: 0, color: 'none' }] }, T).clarify);
+  assert.equal(ai.validate({ action: 'clarify', question: 'Which day?', events: [] }, T).clarify, 'Which day?');
+  assert.equal(ai.describe(v.reqs[1], T), 'tomorrow 2pm–3pm'); assert.equal(ai.describe(v.reqs[0], T), 'Tue 12/1 3pm–4pm'); assert.equal(ai.describe(v.reqs[3], T), 'tomorrow, all day');
+
+  // runner: fake Groq
+  const { S, db, cal } = setup();
+  let groqCalls = 0, lastBody = null, answer = null;
+  const fakeFetch = async (url, o) => {
+    groqCalls++; lastBody = JSON.parse(o.body);
+    if (answer === 'boom') return { ok: false, status: 500, json: async () => ({ error: { message: 'down' } }) };
+    return { ok: true, status: 200, json: async () => ({ usage: { prompt_tokens: 400, completion_tokens: 80 }, choices: [{ message: { content: JSON.stringify(answer) } }] }) };
+  };
+  const run = ai.makeAi(cal.OPS, db, { fetch: fakeFetch, key: 'k', now: () => now });
+  // fast path: no AI call
+  let r = await run.aiCommand({ text: 'CE tomorrow. Check Rodrigo text.', id: 'c1' });
+  assert.equal(groqCalls, 0); assert.equal(r.path, 'fast'); assert.equal(r.created.length, 1); assert.equal(r.reply, '✓ Check Rodrigo text — tomorrow, all day');
+  assert.equal(Object.values(S.items)[0].start.date, '2026-11-30'); assert.ok(r.copyAt);
+  // same id again (double tap / retry) = no second event, no stats
+  r = await run.aiCommand({ text: 'CE tomorrow. Check Rodrigo text.', id: 'c1' });
+  assert.equal(r.repeat, true); assert.equal(Object.keys(S.items).length, 1);
+  // AI path: two events, one timed with color
+  answer = { action: 'create', question: '', events: [{ title: 'Make coffee', date: T, start: '', end: '', minutes: 0, color: 'none' },
+    { title: 'Call Andrew', date: '2026-11-30', start: '14:00', end: '', minutes: 0, color: 'red' }] };
+  r = await run.aiCommand({ text: 'make coffee, and tomorrow 2pm red call Andrew', id: 'c2' });
+  assert.equal(groqCalls, 1); assert.equal(r.path, 'ai'); assert.equal(r.created.length, 2); assert.equal(r.tokens.in, 400);
+  assert.equal(lastBody.model, 'openai/gpt-oss-20b'); assert.equal(lastBody.reasoning_effort, 'low'); assert.equal(lastBody.response_format.json_schema.strict, true);
+  assert.equal(Object.values(S.items).find(i => i.summary === 'Call Andrew').colorId, '11');
+  // retry of c2 after a lost answer: same reading reused, no AI call, no new events
+  r = await run.aiCommand({ text: 'make coffee, and tomorrow 2pm red call Andrew', id: 'c2' });
+  assert.equal(groqCalls, 1); assert.equal(Object.keys(S.items).length, 3);
+  // clarify: nothing created
+  answer = { action: 'clarify', question: 'Which day is the dentist?', events: [] };
+  r = await run.aiCommand({ text: 'dentist sometime', id: 'c3' });
+  assert.equal(r.clarify, true); assert.equal(r.reply, 'Which day is the dentist?'); assert.equal(Object.keys(S.items).length, 3);
+  // AI down: one retry, then a clear error; counted as a failure
+  answer = 'boom'; groqCalls = 0;
+  await assert.rejects(run.aiCommand({ text: 'something odd', id: 'c4' }), /AI error: down/); assert.equal(groqCalls, 2);
+  // partial success: a bad calendar keeps the others
+  const bad = { calPanelCreateEvent: async q => { if (q.title === 'B') throw new Error('nope'); return cal.OPS.calPanelCreateEvent(q); } };
+  answer = { action: 'create', question: '', events: ['A', 'B', 'C'].map(t => ({ title: t, date: T, start: '', end: '', minutes: 0, color: 'none' })) };
+  r = await ai.makeAi(bad, db, { fetch: fakeFetch, key: 'k', now: () => now }).aiCommand({ text: 'a, b and c', id: 'c5' });
+  assert.deepEqual([r.created.length, r.failed.length], [2, 1]); assert.ok(/✗ B — nope/.test(r.reply));
+  // stats
+  const st = await run.aiStats();
+  assert.equal(st.month, '2026-11'); assert.equal(st.fast, 1); assert.ok(st.ai >= 3); assert.equal(st.fails, 1); assert.ok(st.usd > 0 && st.usd < 0.001); assert.ok(st.totP50 != null);
+  // daily cap (config doc) — fast path still works
+  db.D['gantt/aiCfg'] = { dailyCap: 1 };
+  const capped = ai.makeAi(cal.OPS, db, { fetch: fakeFetch, key: 'k', now: () => now });
+  await assert.rejects(capped.aiCommand({ text: 'something new', id: 'c6' }), /Daily AI limit/);
+  assert.equal((await capped.aiCommand({ text: 'CE today. Wash face', id: 'c7' })).path, 'fast');
+  // model from the config doc
+  db.D['gantt/aiCfg'] = { model: 'openai/gpt-oss-120b' };
+  answer = { action: 'create', question: '', events: [{ title: 'Z', date: T, start: '', end: '', minutes: 0, color: 'none' }] };
+  await ai.makeAi(cal.OPS, db, { fetch: fakeFetch, key: 'k', now: () => now }).aiCommand({ text: 'zz thing', id: 'c8' });
+  assert.equal(lastBody.model, 'openai/gpt-oss-120b');
+}
+console.log('✓ functions AI: fast path, AI path, validation, color, no duplicates on retry, clarify, AI down, partial success, stats, daily cap, model from config');
+{ // fast path never guesses past a second part or a date word
+  const ai = await import('../functions/ai-core.mjs');
+  for (const s of ['CE in two days. Oil change', 'CE Dec 3. Renew registration', 'CE dentist: 3pm', 'CE weekend trip', 'CE today. Call Bo! Then gym'])
+    assert.equal(ai.fastParse(s, '2026-11-29'), null, 'goes to AI: ' + s);
+  assert.equal(ai.fastParse('CE tomorrow. Email landlord about the leak', '2026-11-29').events[0].title, 'Email landlord about the leak');
+}

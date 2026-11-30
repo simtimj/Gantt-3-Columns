@@ -1,0 +1,176 @@
+/* Gaunt AI panel (PWA only, 2026-11-29, docs/NOTES.md → "Gaunt AI"). ✨ button → chat panel → window.fwAiRun('aiCommand')
+   on the Cloud Function. Each command gets an id once; Retry resends the same id, so it can never create events twice.
+   History: last 30 messages on this device (localStorage, best effort). Injected by tools/build-pwa.mjs (index page). */
+(function () {
+  if (window.__fwAi) return; window.__fwAi = 1;
+  var HIST = 'fwAiHist', css = document.createElement('style');
+  css.id = 'aiCss';
+  css.textContent = [
+    '#aiFab{position:fixed;right:14px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 58px);z-index:2147482990;width:46px;height:46px;border-radius:50%;',
+    ' border:1px solid var(--border,#3a3f48);background:var(--panel,#1b1e24);color:var(--text,#e8eaed);font-size:21px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.35);',
+    ' display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.92}',
+    '#aiFab:active{transform:scale(.94)} body.ai-open #aiFab{display:none}',
+    '#aiPanel{position:fixed;z-index:2147482995;left:0;right:0;bottom:0;height:min(72vh,560px);display:none;flex-direction:column;',
+    ' background:var(--panel,#1b1e24);color:var(--text,#e8eaed);border-top:1px solid var(--border,#3a3f48);border-radius:14px 14px 0 0;',
+    ' box-shadow:0 -8px 30px rgba(0,0,0,.4);font:15px/1.4 system-ui,-apple-system,sans-serif}',
+    'body.ai-open #aiPanel{display:flex}',
+    '@media (min-width:760px){#aiPanel{left:auto;right:16px;bottom:16px;width:400px;height:540px;border:1px solid var(--border,#3a3f48);border-radius:14px}}',
+    '#aiPanel .ai-head{display:flex;align-items:center;gap:6px;padding:8px 10px 6px 14px;border-bottom:1px solid var(--border,#3a3f48)}',
+    '#aiPanel .ai-head b{flex:1;font-size:15px}',
+    '#aiPanel .ai-head button{border:0;background:none;color:var(--muted,#9aa0a6);font-size:18px;padding:6px 8px;border-radius:8px;cursor:pointer}',
+    '#aiList{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}',
+    '#aiList .ai-m{max-width:86%;padding:8px 11px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}',
+    '#aiList .ai-u{align-self:flex-end;background:var(--accent,#2f6fde);color:#fff;border-bottom-right-radius:4px}',
+    '#aiList .ai-a{align-self:flex-start;background:color-mix(in srgb,var(--text,#e8eaed) 9%,transparent);border-bottom-left-radius:4px}',
+    '#aiList .ai-ok{border-left:3px solid #2e9e5b}',
+    '#aiList .ai-err{border-left:3px solid #d6336c}',
+    '#aiList .ai-ask{border-left:3px solid #e6ba57}',
+    '#aiList .ai-meta{display:block;margin-top:3px;font-size:11px;color:var(--muted,#9aa0a6)}',
+    '#aiList .ai-retry{margin-top:6px;border:1px solid var(--border,#3a3f48);background:none;color:inherit;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px}',
+    '#aiList .ai-hint{align-self:center;text-align:center;color:var(--muted,#9aa0a6);font-size:13px;max-width:92%;margin:auto 0}',
+    '#aiList .ai-dots::after{content:"…";display:inline-block;animation:aiDot 1s steps(3) infinite;width:1.2em;overflow:hidden;vertical-align:bottom}',
+    '@keyframes aiDot{0%{width:0}100%{width:1.2em}}',
+    '#aiPanel .ai-bar{display:flex;align-items:flex-end;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--border,#3a3f48)}',
+    '#aiIn{flex:1;resize:none;max-height:120px;min-height:40px;box-sizing:border-box;padding:9px 12px;border-radius:20px;border:1px solid var(--border,#3a3f48);',
+    ' background:var(--bg,#111317);color:var(--text,#e8eaed);font:16px/1.35 system-ui,sans-serif;outline:none}',
+    '#aiPanel .ai-bar button{flex:0 0 40px;height:40px;border-radius:50%;border:0;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '#aiMic{background:none;color:var(--muted,#9aa0a6)} #aiMic.on{background:#d6336c;color:#fff}',
+    '#aiSend{background:var(--accent,#2f6fde);color:#fff}',
+    '#aiStats{font-size:13px;line-height:1.5}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  var fab = el('button', { id: 'aiFab', title: 'Gaunt AI (calendar quick add)', 'aria-label': 'Gaunt AI' }, '✨');
+  var panel = el('div', { id: 'aiPanel', role: 'dialog', 'aria-label': 'Gaunt AI' });
+  panel.innerHTML = '<div class="ai-head"><b>✨ Gaunt AI</b><button data-k="stats" title="Speed and cost">📊</button>' +
+    '<button data-k="clear" title="Clear chat">🗑</button><button data-k="close" title="Close">✕</button></div>' +
+    '<div id="aiList"></div><div class="ai-bar"><button id="aiMic" title="Speak">🎤</button>' +
+    '<textarea id="aiIn" rows="1" placeholder="CE tomorrow. Call Andrew" enterkeyhint="send" autocomplete="off"></textarea>' +
+    '<button id="aiSend" title="Send">➤</button></div>';
+  function mount() { if (!document.body) return setTimeout(mount, 50); document.body.appendChild(fab); document.body.appendChild(panel); restore(); }
+  var list = panel.querySelector('#aiList'), input = panel.querySelector('#aiIn'), mic = panel.querySelector('#aiMic');
+
+  function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text) e.textContent = text; return e; }
+  function open() {
+    document.body.classList.add('ai-open');
+    setTimeout(function () { try { input.focus(); } catch (e) {} list.scrollTop = list.scrollHeight; }, 30);
+  }
+  function close() { document.body.classList.remove('ai-open'); try { input.blur(); } catch (e) {} stopMic(); }
+  fab.addEventListener('click', open);
+  panel.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === 'close') close();
+    else if (b.dataset.k === 'clear') { hist = []; save(); list.innerHTML = ''; hint(); }
+    else if (b.dataset.k === 'stats') stats();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('ai-open')) close(); });
+  // Phone keyboard: keep the panel above it.
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () {
+    var vv = window.visualViewport, gap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    panel.style.bottom = window.innerWidth < 760 ? gap + 'px' : '';
+    if (window.innerWidth < 760) panel.style.height = gap ? Math.min(vv.height - 8, 560) + 'px' : '';
+    list.scrollTop = list.scrollHeight;
+  });
+
+  // ---- history (best effort)
+  var hist = [];
+  function save() { try { localStorage.setItem(HIST, JSON.stringify(hist.slice(-30))); } catch (e) {} }
+  function restore() {
+    try { hist = JSON.parse(localStorage.getItem(HIST) || '[]') || []; } catch (e) { hist = []; }
+    hist.forEach(function (m) { bubble(m.who, m.text, m.cls, m.meta); });
+    if (!hist.length) hint();
+  }
+  function hint() { list.appendChild(el('div', { class: 'ai-hint' }, 'Add calendar events in plain words.\n"CE tomorrow. Check Rodrigo text"\n"Dentist next Tuesday 3pm for an hour"\n"Tomorrow: clean garage, groceries, check email"')); }
+  function bubble(who, text, cls, meta) {
+    var h = list.querySelector('.ai-hint'); if (h) h.remove();
+    var b = el('div', { class: 'ai-m ' + (who === 'u' ? 'ai-u' : 'ai-a') + (cls ? ' ' + cls : '') }, text);
+    if (meta) b.appendChild(el('span', { class: 'ai-meta' }, meta));
+    list.appendChild(b); list.scrollTop = list.scrollHeight;
+    return b;
+  }
+  function remember(who, text, cls, meta) { hist.push({ who: who, text: text, cls: cls || '', meta: meta || '' }); save(); }
+
+  // ---- send
+  function newId() { return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function send() {
+    var text = input.value.replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    input.value = ''; grow();
+    bubble('u', text); remember('u', text);
+    run(text, newId());
+    try { input.focus(); } catch (e) {}
+  }
+  function run(text, id, oldBubble) {
+    var b = oldBubble || bubble('a', 'Working', 'ai-dots');
+    b.className = 'ai-m ai-a ai-dots'; b.textContent = 'Working';
+    var t0 = Date.now();
+    if (typeof window.fwAiRun !== 'function') return fail(b, text, id, 'The AI isn’t available on this page', t0);
+    window.fwAiRun('aiCommand', [{ text: text, id: id }]).then(function (r) {
+      var cls = r.clarify ? 'ai-ask' : r.failed && r.failed.length ? (r.created.length ? 'ai-ask' : 'ai-err') : 'ai-ok';
+      var meta = (r.path === 'ai' ? 'AI ' + (r.ms.ai / 1000).toFixed(1) + 's' : r.path === 'fast' ? 'instant (no AI)' : 'already done') +
+        ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's total';
+      b.className = 'ai-m ai-a ' + cls; b.textContent = r.reply || 'Done';
+      b.appendChild(el('span', { class: 'ai-meta' }, meta));
+      remember('a', r.reply || 'Done', cls, meta);
+      if (r.failed && r.failed.length && !r.created.length) addRetry(b, text, id);
+      if (r.created && r.created.length) refresh();
+      list.scrollTop = list.scrollHeight;
+    }, function (e) { fail(b, text, id, (e && e.message) || 'Something went wrong', t0); });
+  }
+  function fail(b, text, id, msg, t0) {
+    b.className = 'ai-m ai-a ai-err'; b.textContent = msg;
+    b.appendChild(el('span', { class: 'ai-meta' }, ((Date.now() - t0) / 1000).toFixed(1) + 's'));
+    addRetry(b, text, id);
+    remember('a', msg, 'ai-err');
+  }
+  function addRetry(b, text, id) {
+    var r = el('button', { class: 'ai-retry' }, '↻ Retry');
+    r.addEventListener('click', function () { run(text, id, b); });
+    b.appendChild(document.createElement('br')); b.appendChild(r);
+  }
+  function refresh() {
+    try { if (typeof loadCenterCalendar === 'function') loadCenterCalendar(null, true); } catch (e) {}
+    try { if (window.fwCalendar && window.fwCalendar.refresh) window.fwCalendar.refresh(); } catch (e) {}
+  }
+  function stats() {
+    var b = bubble('a', 'Loading stats', 'ai-dots');
+    if (typeof window.fwAiRun !== 'function') { b.className = 'ai-m ai-a ai-err'; b.textContent = 'Not available'; return; }
+    window.fwAiRun('aiStats', []).then(function (s) {
+      var sec = v => v == null ? '–' : (v / 1000).toFixed(1) + 's';
+      b.className = 'ai-m ai-a'; b.id = 'aiStats';
+      b.textContent = s.month + ' · ' + s.model + '\n' +
+        s.req + ' commands (' + s.fast + ' instant, ' + s.ai + ' AI), ' + s.fails + ' failed\n' +
+        'Today ' + s.today + ' / ' + s.dailyCap + ' cap\n' +
+        'AI time p50 ' + sec(s.aiP50) + ' · p95 ' + sec(s.aiP95) + '\n' +
+        'Total p50 ' + sec(s.totP50) + ' · p95 ' + sec(s.totP95) + ' · calendar ' + sec(s.calP50) + '\n' +
+        'Tokens ' + s.inTok + ' in / ' + s.outTok + ' out · $' + s.usd.toFixed(4) + ' this month';
+    }, function (e) { b.className = 'ai-m ai-a ai-err'; b.textContent = (e && e.message) || 'Stats failed'; });
+  }
+
+  // ---- input
+  function grow() { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; }
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  panel.querySelector('#aiSend').addEventListener('click', send);
+  // Keep the keyboard up: the send / mic taps shouldn't steal focus from the box.
+  ['#aiSend', '#aiMic'].forEach(function (s) { panel.querySelector(s).addEventListener('mousedown', function (e) { e.preventDefault(); }); });
+
+  // ---- voice (where the browser has it)
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  if (!SR) mic.style.display = 'none';
+  function stopMic() { if (rec) try { rec.stop(); } catch (e) {} }
+  mic.addEventListener('click', function () {
+    if (rec) return stopMic();
+    rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false;
+    var base = input.value ? input.value.replace(/\s*$/, ' ') : '';
+    mic.classList.add('on');
+    rec.onresult = function (ev) {
+      var s = ''; for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
+      input.value = base + s; grow();
+    };
+    rec.onend = function () { mic.classList.remove('on'); rec = null; try { input.focus(); } catch (e) {} };
+    rec.onerror = function () { mic.classList.remove('on'); rec = null; };
+    try { rec.start(); } catch (e) { mic.classList.remove('on'); rec = null; }
+  });
+  mount();
+})();

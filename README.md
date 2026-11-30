@@ -60,6 +60,12 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Sort: Original order, Title A–Z, Last modified.
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
+## 🧪 To be confirmed (2026-11-29)
+- History: no day color in dark mode; same dark gray as the other cells.
+- Fun tab: header line (🌴 Fun · count, + Category) at the very top, above the add row; no ↕ tab on the thin New things box.
+- Full calendar: date moved small into the All day header (right of the count, day color); task log Keep In Mind tab = ★.
+- Squarer buttons: pill / circle buttons (calendar +, Wk3D, zoom, ↻ ✕, chips) now 6px corners like the rest.
+
 ## 🧪 To be confirmed (2026-11-25)
 
 - **Swiping the calendar works when you start on an event** (2026-11-29): a sideways swipe that began on an event used to do nothing; now it changes the day like anywhere else (holding still still picks the event up).

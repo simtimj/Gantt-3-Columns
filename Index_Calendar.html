@@ -1810,7 +1810,7 @@
         if(onBox){ if(!document.querySelector('.urg-picker') && !(dn && dn.held)) toggleDone(schOrig(info.event)); return; }
         if(!pending) showDetail(schOrig(info.event), info.el); },
       eventDidMount: a => { a.el.dataset.lkEv = a.event.id; if(a.el.classList.contains('cp-glass')) a.el.style.setProperty('--cp-evbg', a.event.backgroundColor || a.el.style.backgroundColor || 'var(--cp-blue,#1a73e8)'); cpFitWatch(a.el, true); cpGroupsSoon(); }, eventWillUnmount: a => { cpFitWatch(a.el, false); cpGroupsSoon(); },
-      datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); }
+      datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); }
     });
     cal.render();
     window.addEventListener('fw-holdms', () => { try{ cal.setOption('eventLongPressDelay', window.fwHoldMs()); }catch(err){} }); // Options slider
@@ -2038,7 +2038,7 @@
     if(bh && !bh.querySelector('[data-bl-selmode]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-selmode title="Tick several rows, then send them together">Select</button>');
     if(bh && !bh.querySelector('[data-bl-sort]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-sort title="Group by date (newest first) / by urgency">Date</button>');
     if(bh && !bh.querySelector('[data-bl-side]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blside" data-bl-side title="Phone: show the backlog on the left or under the calendar"></button><button type="button" class="cp-blclose" data-bl-close title="Close the backlog" aria-label="Close the backlog">✕</button>');
-    if(bh && !bh.querySelector('[data-bl-tab]')){ const b0 = bh.querySelector(':scope > b'); if(b0) b0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="kim" title="Show Keep In Mind here">KIM</button>'); }
+    if(bh && !bh.querySelector('[data-bl-tab]')){ const b0 = bh.querySelector(':scope > b'); if(b0) b0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="kim" title="Show Keep In Mind here" aria-label="Keep In Mind">★</button>'); }
     // Prev tab (2026-11-26, Julius): order KIM · Prev · BL.
     if(bh && !bh.querySelector('[data-bl-tab="prev"]')){ const c0 = bh.querySelector(':scope > b'); if(c0) c0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="prev" title="Yesterday’s unfinished all-day tasks">Prev <span data-prev-n></span></button>'); }
     blEl.addEventListener('click', e => {
@@ -2236,7 +2236,7 @@
   }, {passive: false});
   // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
   const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
-  fadEl.innerHTML = '<div class="cp-fadh">All day <span class="cp-fadn" data-fad-n></span><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
+  fadEl.innerHTML = '<div class="cp-fadh">All day <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
   const fadGrip = document.createElement('div'); fadGrip.className = 'cp-fadgrip'; fadGrip.title = 'Drag to share the column between all-day tasks and the backlog (double-tap = default)';
   cpBodyEl.insertBefore(fadEl, cpBodyEl.firstChild); cpBodyEl.insertBefore(fadGrip, fadEl.nextSibling);
   // Left column ⇆ calendar line (2026-11-14, Julius: "half left, half right — let's resize it"): drag it; remembered
@@ -2344,6 +2344,9 @@
     // touchend (it goes to the removed node), so the drop would never finish (2026-11-15).
     if(fadDrag && fadDrag.fad){ fadHeld = true; return; }
     requestAnimationFrame(sunPaint);
+    // Date in the All day header (2026-11-29, Julius): the timeline's date line moved here, small; same text + day color.
+    { const ft = document.querySelector('#calPanel .fc-toolbar-title'), fd = fadEl.querySelector('[data-fad-date]');
+      if(ft && fd){ fd.textContent = ft.textContent; if(ft.dataset.dow) fd.dataset.dow = ft.dataset.dow; else delete fd.dataset.dow; } }
     const body = fadEl.querySelector('[data-fad-body]'), n = fadEl.querySelector('[data-fad-n]');
     const days = []; let d = luxon.DateTime.fromISO(viewStart, {zone: 'UTC'}); const end = luxon.DateTime.fromISO(viewEnd, {zone: 'UTC'});
     for(let i = 0; d < end && i < 14; i++, d = d.plus({days: 1})) days.push(d.toISODate());

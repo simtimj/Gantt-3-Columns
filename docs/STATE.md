@@ -26,6 +26,7 @@ Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; U
 - C. ~~CI calendar flake~~ fixed 11/28; 0 drag retries in the 3 CI runs since. New one-off 11/28 (8a95bf0, passed on rerun): calendar desktop `resize: width not restored after reload (679 → 880)`; first time seen. Hardened 11/29: the width also saves on `lostpointercapture`. Also fixed 11/29: swipe starting on an event now changes the day (🧪); divider grip re-placed when the view box changes (CI one-off 'grip not on the line').
 - D. Julius: close the old /dev desktop tab (still syncing hourly).
 - F. Reference cards read only changes on open (11/29, 🧪, NOTES "Reference card catch-up"): next phone open, `imports` row rpcMs vs 1.1–2.3 s.
+- G. UI tweaks 11/29 (🧪 README): History dark gray, Fun header on top + no ↕, full-calendar date in the All day header, ★ Keep In Mind tab, squarer buttons. Captured: rename again (voice hears "Cairn" as "Karen").
 - E. ~~First save after open = `conflict`~~ fixed 11/28 (device copy follows saves). Re-check: next phone open rows' day saves should be `ok` (none yet as of 11/29 09:41).
 
 ## Index_Main split (done 2026-11-25)

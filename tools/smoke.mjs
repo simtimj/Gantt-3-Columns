@@ -815,7 +815,7 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     if(!/Done 1/.test(document.getElementById('funList').textContent)) return ['tick did not move it to Done'];
     // Categories: make "Shows" (prompt stubbed), add an item into it → it sits under the Shows header.
     window.prompt = () => 'Shows';
-    document.querySelector('#funList .fun-newcat').click(); await wait(50);
+    document.querySelector('#funHead .fun-newcat').click(); await wait(50);
     if(document.getElementById('funCat').selectedOptions[0].textContent !== 'Shows') return ['new category not picked'];
     inp.value = 'Watch Severance'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(700);
     const sec = [...document.querySelectorAll('#funList .fun-cat[data-cat]')].find(x => x.querySelector('.fun-cat-n').textContent === 'Shows');

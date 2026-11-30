@@ -1421,6 +1421,8 @@
   #workspace .pane.pane-narrow{--ws-cell-pad:8px;}
   #toolbar{background:transparent!important;border-bottom:0!important;padding-left:max(var(--ws-gap),env(safe-area-inset-left))!important;padding-right:max(var(--ws-gap),env(safe-area-inset-right))!important;}
   html body #workspace > .pane{background:var(--ws-surface)!important;}
+  /* History (2026-11-29, Julius): no day color in dark mode, the same dark gray as the rest of the cells. */
+  html:not([data-theme=light]) body #workspace #todayScroll .day-row[class*="dow-"]{background:var(--ws-surface)!important;}
 
   /* Dividers: one 1px line between cells, never doubled. */
   html body #workspace > .pane{border-right:0!important;border-left:0!important;box-shadow:none!important;}
@@ -1620,4 +1622,21 @@
     #calPanel .fc .fc-timegrid-slot-label-cushion,#calPanel .fc .fc-timegrid-axis-cushion,
     #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b,#calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:var(--cal-axis);}
   }
+  /* Full calendar (2026-11-29, Julius): the timeline's date line takes too much room, so the date sits small in the
+     All day header, right of the count (same text + day color); the toolbar keeps only its buttons. */
+  #calPanel.cp-full .fc .fc-toolbar-title{display:none!important;}
+  #calPanel .cp-faddate{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-faddate:empty{display:none;}
+  #calPanel .cp-faddate[data-dow]{color:var(--dowc)!important;}
+  /* Squarer buttons (2026-11-29, Julius: "everything is a little too round"): the pill / circle buttons get the
+     Google-style 6px corners most buttons already have; dots, color swatches and the day-number circle stay round. */
+  html body :is(
+    #calPanel .cp-fadadd,#calPanel .fc .fc-button,#calPanel .fc .fc-toolbar-chunk:last-child .fc-button-group,
+    #calPanel .cp-fnav button,#calPanel .cp-fbtns button,#calPanel .cp-zfloat button,#calPanel .cp-zb,#calPanel .cp-head button,
+    #calPanel .cp-state button,#calPanel .cp-ib,#calPanel .cp-pbtn button,#calPanel .cp-ph .cp-padd,
+    #calPanel .cp-detail .cp-seg button,#calPanel .cp-detail .cp-plan-ev button,#calPanel .cp-detail .cp-da a,#calPanel .cp-detail .cp-da button,
+    #calPanel .cp-equick button,.cp-blbtn,.cp-blsort,.cp-blbar button,
+    #centerDownScroll .ce-head button.ce-dk,#centerCalendarList .ce-zoom button,#centerCalendarList .ce-hidn,#centerCalendarList .ce-chip,
+    #b3Strip .b3-up button,.urg-cat
+  ){border-radius:6px!important;}
 </style>

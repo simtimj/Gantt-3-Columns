@@ -1020,6 +1020,8 @@
     const bar = (el,key) => el && out.push({el, axis:'y', go:() => window.splitBarRestore && window.splitBarRestore(key)});
     bar(document.getElementById('refTopScroll'),'fw.refSplit'); bar(document.getElementById('referenceScroll'),'fw.refSplit');
     ['journalScroll','weatherScroll','dayReviewScroll','funScroll','newScroll','kimScroll'].forEach(id => { const el = document.getElementById(id); if(shown(el)) bar(el,'fw.notesSplit2'); });
+    // Fun tab (2026-11-29, Julius): the New things box there still tucks when thin, but with no ↕ bring-back tab.
+    out.forEach(it => { if(it.el.id === 'newScroll' && it.el.closest('#journalPane[data-ctab="fun"]')) it.noTab = true; });
     bar(document.getElementById('blocksScroll'),'fw.notesSplit2');
     const od = document.querySelector('body.one-day #todayScroll .od-on');
     if(od){ bar(od.querySelector(':scope > .od-top'),'fw.odSplit'); bar(od.querySelector(':scope > .timer-slot'),'fw.odSplit'); }
@@ -1032,7 +1034,7 @@
       if(!shown(it.el)) return;
       const r = it.el.getBoundingClientRect(), thin = it.axis === 'x' ? r.width < TH : r.height < TH;
       it.el.classList.toggle('fw-tucked', thin);
-      if(!thin) return;
+      if(!thin || it.noTab) return;
       seen.add(it.el);
       let t = tabs.get(it.el);
       if(!t){ t = document.createElement('button'); t.type = 'button'; t.className = 'fw-tuck-tab'; t.setAttribute('aria-label','Bring this back'); t.title = 'Tap to bring it back (or drag the line)'; document.body.appendChild(t); tabs.set(it.el, t); }

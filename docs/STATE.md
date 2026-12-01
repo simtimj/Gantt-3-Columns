@@ -1,4 +1,4 @@
-# Current state (read this first; updated 2026-11-30)
+# Current state (read this first; updated 2026-12-01)
 
 App name: **Gaunt** (Julius 2026-11-29: back from "Cairn", which voice heard as "Karen"; no further rename planned). Name shows in title, manifest, toolbar wordmark, setup page. Repo + Sheet names stay.
 
@@ -32,7 +32,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 **Double-tap to create 11/30 night (🧪)**: empty-spot tap needs a 2nd tap on the same slot within 400 ms (`emptyDbl` / `emptyOneSlot` in Index_Calendar, dateClick + select). Smoke 'double-tap'. Needs: phone test.
 **Full-screen 3D drag + width line 11/30 night (🧪)**: `cp-full3` (Index_Calendar `fullWkSync`, CSS in Index_LateCss after the half/half lock): task log left with its own width `fw.calFull3Lw` / `--fl3-w` (default 30%, grip drags only in 3D), all-day strip on the grid, drag between days = FullCalendar's own. Smoke 'full 3D'. Needs: phone test. Not done: dragging past the 3 shown days (edge auto-scroll).
 **Full calendar polish 11/30 night (🧪, New Tasks row 38)**: square-bracket back-to-back link, rail on full-screen timeline left edge, ~4 px gap between left boxes, Prev = last 7 days grouped. NOTES "Full calendar polish". Needs: phone look.
-**Idea 11/30 night: full calendar as home + swipe-right 3-day view** (README 📋, NOTES "Idea: full calendar as home") — own session, start with the open questions there.
+**Full calendar is home + Day ⇄ 3D slide 12/1 (🧪)**: PWA opens on the full calendar; left boxes slide left = 3D, slide right = 3D → Day → Home; tap in 3D = focus in place (card on the left boxes). `fullStep` / `focusSet` / `homeCal` in Index_Calendar. NOTES "Idea: full calendar as home". Needs: phone test.
 **Faster inserts 11/30 night (🧪, Julius: top priority)**: form closes + event shows on Save, quick add / drops skip the re-read, Function create steps in parallel. NOTES "Faster inserts". Needs: phone feel test (+ functions deploy via functions.yaml).
 Shipped 11/30 midday, all 🧪 (README): open-save hold (E), calendar zoom always fills (full screen / resize), back-to-back events never cover (short one → side by side + link line), full-screen All day input row always shown (no + tap; stays for the next one). Evening (🧪): **Follow now** ◎ on the main + full calendar (keeps the now line in view, on by default, hand scroll pauses 2 min; NOTES "Follow now"). Captured to New Tasks (Can be later): main calendar mic button + ramble parsing.
 Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").

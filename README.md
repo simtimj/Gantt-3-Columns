@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -59,6 +59,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **+ Cell**, search box, drag handle to reorder (in Original order).
 - Sort: Original order, Title A–Z, Last modified.
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
+
+## 🧪 To be confirmed (2026-12-01)
+- **Full calendar is home + Day ⇄ 3D slide** (2026-12-01): the installed app (PWA) opens on the full calendar every time (/dev unchanged). On the left boxes (All day / task log): slide left = Day → 3D; slide right steps back 3D → Day → Home (Today / Notes / Reference). Swipes on the hours still change the day. 3D keeps the task log on the left. Tap an event in 3D = **focus**: it gets a light outline, the rest dim, and its card sits over the left boxes so the 3 days never move; closing the card ends it.
 
 ## 🧪 To be confirmed (2026-11-30)
 - **Short events show the title first** (2026-11-30 night, every calendar): on short one-line events (about 30 min or less) in narrow columns, like 3D in full screen, the title now gets the room first and the time only shows if there's space left. Before, some cards showed just the time.
@@ -221,7 +224,6 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Padding: Reference may need its own padding settings later, separate from Today/Notes.
 
 ## 📋 To do
-- **Full calendar as home + 3-day view** (idea 2026-11-30 night, own session): full calendar becomes the default page; swipe left = the old home (Today / Notes / Reference); swipe right from the full calendar = a Google-Calendar-style 3-day view (timelines, all-day events just above them, tap to focus). The top-left list (with Keep In Mind etc.) stays and selects for it; picking a day there doesn't change the 3-day timelines.
 
 - **Drag to calendar from Keep In Mind / Focus-Thinking** (2026-11-22, Julius; captured, Calendar is parked): drag a line from Keep In Mind or the Focus/Thinking section onto the calendar to schedule it; the line **stays where it is** (only he moves it), and gets a small "scheduled" mark so he can see what is and isn't on the calendar.
 - **Move to today's calendar button on Keep In Mind lines** (2026-11-22, Julius; captured, Calendar is parked; pairs with drag to calendar): one small button on the right of each Keep In Mind item; tapping it offers the hours still ahead today (e.g. at 11 am: 12, 1, 2 … 7) and puts the item on today's calendar at that hour. Exact picker look still to work out.

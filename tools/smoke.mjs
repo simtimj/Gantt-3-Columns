@@ -3533,6 +3533,23 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (Math.abs(f2 + 12 - g.bw / 2) > 6) errs.push('full screen: the fixed half / half split moved (' + Math.round(f2) + ')');
             await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await pg.waitForTimeout(200);
           }
+          // Day ⇄ 3D slide on the left boxes (2026-11-30 night, Julius): slide left on All day = 3D, slide right = back to Day.
+          if (name === 'phone') {
+            await pg.evaluate(() => window.fwCalendar.api().changeView('timeGridDay')); await pg.waitForTimeout(300);
+            const cdp = await pg.context().newCDPSession(pg);
+            const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+            const sw = async (x0, y, dx) => { await T('touchStart', x0, y); for (let i = 1; i <= 8; i++) { await T('touchMove', x0 + dx * i / 8, y); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(500); };
+            const fr = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-fadb, #calPanel .cp-fad').getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + Math.min(r.height / 2, 60) }; });
+            await sw(fr.x, fr.y, -120);
+            const v1 = await pg.evaluate(() => window.fwCalendar.api().view.type);
+            if (v1 !== 'timeGrid3') errs.push('full 3D: slide left on All day did not open 3D (' + v1 + ')');
+            else {
+              const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20 }; });
+              await sw(br.x, br.y, 100);
+              const v2 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
+              if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on the task log did not go back to Day (' + v2 + ')');
+            }
+          }
           // Full-screen 3D (2026-11-30 night, Julius): task log on the left with its own draggable width, all-day strip on
           // the 3 days, all 3 days in view, and an all-day event drags to the next day.
           {
@@ -3569,6 +3586,20 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 await pg.mouse.move(pts.x + 15, pts.y, { steps: 3 }); await pg.mouse.move(pts.tx, pts.ty, { steps: 10 }); await pg.waitForTimeout(80); await pg.mouse.up();
                 const ok = await pg.evaluate(async to => { for (let i = 0; i < 30; i++) { if (window.fwCalendar.api().getEvents().some(x => x.title === 'All-day A' && x.startStr.slice(0, 10) === to)) return true; await new Promise(r => setTimeout(r, 100)); } return false; }, pts.to);
                 if (!ok) errs.push('full 3D: dragging All-day A to the next day did not move it');
+              }
+            }
+            // 3D focus (2026-11-30 night): tap = outline in place, others dim, card on the left boxes; closing ends it.
+            {
+              const ep = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => { const r = n.getBoundingClientRect(); return r.height > 14 && r.top > 0 && r.bottom < innerHeight; });
+                if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(8, r.height / 2) }; });
+              if (ep) {
+                await pg.mouse.click(ep.x, ep.y); await pg.waitForTimeout(400);
+                const f = await pg.evaluate(() => { const p = document.getElementById('calPanel'), d = p.querySelector('.cp-detail'), b = p.querySelector('.cp-body').getBoundingClientRect();
+                  return { on: p.classList.contains('cp-focusing'), n: p.querySelectorAll('.fc-event.cp-focused').length, shown: d && !d.hidden, left: d ? d.getBoundingClientRect().left - b.left : -1 }; });
+                if (!f.on || f.n < 1) errs.push('full 3D: tapping an event did not focus it (' + f.on + ', ' + f.n + ')');
+                if (f.shown && f.left > 20) errs.push('full 3D: focused event card not on the left boxes (' + Math.round(f.left) + ')');
+                await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); }); await pg.waitForTimeout(300);
+                if (await pg.evaluate(() => document.getElementById('calPanel').classList.contains('cp-focusing'))) errs.push('full 3D: focus not cleared when the card closed');
               }
             }
             await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().today(); }); await pg.waitForTimeout(200);

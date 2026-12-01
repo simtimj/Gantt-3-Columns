@@ -1517,12 +1517,17 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Measured: phone full screen `.cp-fai` text 11.5px / 14.4px line, `.cp-chk` 16px → overflowed the card (overflow hidden). Desktop 12px text / 14px box (fit).
 - Fix (Index_LateCss after `.cp-full .cp-fai .cp-chk` float rule): box = 1.05em of the text, top margin .1em, ✓ .85em. Smoke (calendar, full-screen block): box inside its card and ≤ 1.25× the text size.
 
-## Idea: full calendar as home + 3-day view (2026-11-30 night, Julius; not started — own session)
+## Idea: full calendar as home + 3-day view (2026-11-30 night, Julius; built 2026-12-01, 🧪)
 - Full calendar view becomes the default page. Swipe left from it = the original home view (Today / Notes / Reference).
 - Swipe right from the full calendar = a 3-day timeline view like Google Calendar: timelines with the all-day events just above them; tap events to focus them.
 - The top-left section (all-day list, Keep In Mind etc. above/below) stays in that view and is where selecting happens; selecting there doesn't change the 3-day timelines.
 - Decided 2026-11-30 23:50 (Julius): full screen → 3D gesture = **slide left on the left boxes** (All day / task log); slide right there goes back (Day, then leaves full screen as now). Swipes on the hours keep changing the day. No full → 3D slide exists yet (he tried it; only the Day / 3D / Wk button switches).
-- Open questions for that session: swipe order exactly (home ← full → 3-day?), what "default" means on the PWA open vs /dev, whether 3-day keeps the task log, where focus mode shows.
+- Answered 2026-11-30 23:55 (Julius, choice boxes, all recommended picks):
+  - Swipe order on the left boxes: slide left = Day → 3D; slide right steps back: 3D → Day → Home (leaves full screen).
+  - Default: PWA only, every open lands on the full calendar; /dev unchanged.
+  - 3D keeps the task log: same left column (All day + task log, `--fl3-w` width, grip).
+  - Focus: tap an event in 3D = highlight in place (outline, others dimmed, details in the left box); timelines don't move.
+- Built 2026-12-01 (Index_Calendar): `fullStep(dir)` next to the full-screen swipe handlers (touch on `.cp-fad` / `.cp-bl`, and sideways wheel off the grid: > 150 = deeper, < -150 = back). Edge swipe (x < 30) only goes back. Focus: `focusSet(id)` + `focusId` before `popAt`; `cp-focusing` on the panel, `cp-focused` on the event (re-added in `eventDidMount`), cleared by a MutationObserver when the card hides; `popAt` docks the card top-left (width = task log width, min 260, max 340). CSS in Index_LateCss after the 3D lock. Home: `homeCal()` at the end of the calendar module — `window.__PWA__` only, skipped under webdriver or on non-https pages (smoke serves http://127.0.0.1) unless `fw.homeCalTest = 1` (keeps the other PWA smoke suites on Home). Smoke: 'full 3D: slide …' (phone) + 'full 3D: … focus'.
 
 ## Full calendar polish (2026-11-30 night, Julius, New Tasks row 38; his picks via choice boxes)
 - Connector (`cp-next`): square bracket — straight 2 px L, sharp corner, 4 px square stop (`::before`), event color. Options not picked: subway-dot line, dashed bridge.

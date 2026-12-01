@@ -475,6 +475,10 @@
   #calPanel.cp-full.cp-full3 .cp-flgrip::before{display:block;}
   #calPanel.cp-full.cp-full3 .cp-body:not(.bl-open){padding-left:0!important;}
   #calPanel.cp-full.cp-full3 .cp-body:not(.bl-open) .cp-flgrip{display:none!important;}
+  /* 3D focus (2026-11-30 night): tapped event outlined, the rest dimmed; dark mode first (light ring on dark). */
+  #calPanel.cp-full3.cp-focusing .fc-event:not(.cp-focused){opacity:.38;transition:opacity .15s;}
+  #calPanel.cp-full3 .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;z-index:6!important;box-shadow:0 0 0 4px rgba(0,0,0,.55);}
+  html[data-theme=light] #calPanel.cp-full3 .fc-event.cp-focused{outline-color:#202124;box-shadow:0 0 0 4px rgba(255,255,255,.7);}
   html[data-theme=dark] #calPanel.cp-full{--cp-line:#80868b;}
   /* 2026-11-21 11:42 (Julius): no line between the all-day box and the backlog, just the two boxes; the grip still drags
      (invisible, shows blue only while dragging). Was a 3 px top border on the minimized backlog + a visible grip bar. */

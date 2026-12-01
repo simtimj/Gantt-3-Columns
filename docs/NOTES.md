@@ -1527,6 +1527,7 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
   - Default: PWA only, every open lands on the full calendar; /dev unchanged.
   - 3D keeps the task log: same left column (All day + task log, `--fl3-w` width, grip).
   - Focus: tap an event in 3D = highlight in place (outline, others dimmed, details in the left box); timelines don't move.
+- Fix 2026-12-01: slide right in Day now goes **home** (`goHome`: workspace scroll back to 0, again at 320 ms after close's re-dock); before, `close()` alone landed on the half calendar. Smoke: 'slide right in Day did not go home' (phone).
 - Built 2026-12-01 (Index_Calendar): `fullStep(dir)` next to the full-screen swipe handlers (touch on `.cp-fad` / `.cp-bl`, and sideways wheel off the grid: > 150 = deeper, < -150 = back). Edge swipe (x < 30) only goes back. Focus: `focusSet(id)` + `focusId` before `popAt`; `cp-focusing` on the panel, `cp-focused` on the event (re-added in `eventDidMount`), cleared by a MutationObserver when the card hides; `popAt` docks the card top-left (width = task log width, min 260, max 340). CSS in Index_LateCss after the 3D lock. Home: `homeCal()` at the end of the calendar module — `window.__PWA__` only, skipped under webdriver or on non-https pages (smoke serves http://127.0.0.1) unless `fw.homeCalTest = 1` (keeps the other PWA smoke suites on Home). Smoke: 'full 3D: slide …' (phone) + 'full 3D: … focus'.
 
 ## Full calendar polish (2026-11-30 night, Julius, New Tasks row 38; his picks via choice boxes)

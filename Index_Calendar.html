@@ -2414,7 +2414,14 @@
     const vt = fullVt();
     if(dir > 0){ if(vt === 'timeGridDay'){ try { cal.changeView('timeGrid3'); } catch (e) {} return true; } return false; }
     if(vt === 'timeGrid3'){ try { cal.changeView('timeGridDay'); } catch (e) {} return true; }
-    close(); return true;
+    close(); goHome(); return true;
+  }
+  /* Home = Today / Notes / Reference (2026-12-01, Julius picked "straight home", not the half calendar): scroll the
+     app back to the start, again after close's own re-dock / backlog placement (≤ 260 ms) can put it back. */
+  function goHome(){
+    const w = document.getElementById('workspace'); if(!w) return;
+    const go = () => { try { w.scrollTo({left: 0, behavior: 'smooth'}); } catch (e) { w.scrollLeft = 0; } };
+    go(); setTimeout(go, 320);
   }
   panel.addEventListener('touchend', e => { const p = fsw; fsw = null; if(!p || !full || p.drag) return; const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
     if(Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;

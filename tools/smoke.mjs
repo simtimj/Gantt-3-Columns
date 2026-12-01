@@ -3554,6 +3554,12 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               await sw(br.x, br.y, 100);
               const v2 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
               if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on the task log did not go back to Day (' + v2 + ')');
+              else { // Day → Home = Today / Notes / Reference (2026-12-01), not the half calendar
+                await sw(br.x, br.y, 100); await pg.waitForTimeout(700);
+                const h = await pg.evaluate(() => [window.fwCalendar.isFull(), document.getElementById('workspace').scrollLeft]);
+                if (h[0] || h[1] > 4) errs.push('full 3D: slide right in Day did not go home (full ' + h[0] + ', scroll ' + h[1] + ')');
+                await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
+              }
             }
           }
           // Full-screen 3D (2026-11-30 night, Julius): task log on the left with its own draggable width, all-day strip on

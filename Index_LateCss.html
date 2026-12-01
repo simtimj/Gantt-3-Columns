@@ -449,8 +449,8 @@
   #calPanel.cp-full .cp-fasg{cursor:default;}
   #calPanel .cp-falg{cursor:default;} #calPanel .cp-falife{cursor:default;padding-left:8px;}
   #calPanel.cp-full .cp-fad.cp-fad-over{outline:3px dashed #1a73e8;outline-offset:-3px;background:rgba(26,115,232,.12);}
-  #calPanel.cp-full .cp-body.bl-open .cp-bl{top:calc(var(--fad-h) + 20px)!important;}
-  #calPanel.cp-full .cp-body.bl-open .cp-fadgrip{display:block;position:absolute;left:6px;width:calc(var(--blw) - 12px);top:calc(var(--fad-h) + 6px);height:14px;cursor:ns-resize;touch-action:none;z-index:3;}
+  #calPanel.cp-full .cp-body.bl-open .cp-bl{top:calc(var(--fad-h) + 10px)!important;} /* ~4 px gap (was 14, Julius 11/30 night) */
+  #calPanel.cp-full .cp-body.bl-open .cp-fadgrip{display:block;position:absolute;left:6px;width:calc(var(--blw) - 12px);top:calc(var(--fad-h) + 1px);height:14px;cursor:ns-resize;touch-action:none;z-index:3;}
   #calPanel.cp-full .cp-fadgrip::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--cp-axis-line);border-radius:1px;}
   #calPanel.cp-full .cp-fadgrip::before{content:"";position:absolute;left:50%;width:36px;margin-left:-18px;top:4px;height:6px;border-radius:3px;background:var(--cp-axis-line);}
   /* Quadrant separators (2026-11-14 night, Julius: "make them white so it's very visible"): solid white 3px lines
@@ -531,6 +531,7 @@
   #calPanel.cp-full.cp-aitab:not(.cp-blmin) .cp-aiv{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;padding:1px 4px 3px;}
   #calPanel.cp-full.cp-aitab .cp-blb,#calPanel.cp-full.cp-aitab .cp-blbar,#calPanel.cp-full.cp-aitab .cp-blhint,#calPanel.cp-full.cp-aitab [data-bl-selmode],#calPanel.cp-full.cp-aitab [data-bl-sort],#calPanel.cp-full.cp-aitab .cp-kimv,#calPanel.cp-full.cp-aitab .cp-prevv{display:none!important;}
   #calPanel .cp-prevh{font-size:11px;color:var(--cp-muted,var(--muted));padding:2px 0 3px;}
+  #calPanel .cp-prevr + .cp-prevh{margin-top:6px;border-top:1px solid var(--cp-line);padding-top:5px;} /* day groups in the 7-day Prev list (11/30 night) */
   #calPanel .cp-prevr{display:flex;align-items:flex-start;gap:6px;padding:3px 0;cursor:pointer;}
   #calPanel .cp-prevr > input{margin:2px 0 0;flex:none;}
   /* BL label (2026-11-26): the box says "BL n" in full screen, "Backlog n" elsewhere. */
@@ -810,7 +811,10 @@
   /* Right after (2026-11-30, Julius): an event beside the one before it only because that one is short (no real overlap)
      gets a small link line on its top-left edge, pointing back to the block it follows. */
   #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event{overflow:visible;}
-  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{content:'';position:absolute;left:-7px;top:-1px;width:7px;height:7px;border-left:2px solid var(--cp-evbg,var(--cp-muted));border-bottom:2px solid var(--cp-evbg,var(--cp-muted));border-bottom-left-radius:4px;pointer-events:none;}
+  /* Square bracket (2026-11-30 night, Julius picked it over the rounded hook): a straight 2 px rail with a sharp 90°
+     corner, down from a small square stop by the block it follows, then straight into this one's left edge. */
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{content:'';position:absolute;left:-9px;top:-4px;width:9px;height:11px;border-left:2px solid var(--cp-evbg,var(--cp-muted));border-bottom:2px solid var(--cp-evbg,var(--cp-muted));border-radius:0;box-sizing:border-box;pointer-events:none;z-index:6;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{content:'';position:absolute;left:-10px;top:-6px;width:4px;height:4px;background:var(--cp-evbg,var(--cp-muted));box-shadow:0 0 0 1px var(--cp-bg);pointer-events:none;z-index:6;}
   #calPanel .fc .fc-timegrid-event-harness:has(>.fc-timegrid-event-short){z-index:4!important;}
   #calPanel .fc .fc-timegrid-event-harness:has(>.cp-tiny){z-index:5!important;}
   /* Zoomed out (2026-11-21 12:48, Julius: "small events too close merge into one"): a short event drawn taller than its
@@ -1695,6 +1699,6 @@
   #calPanel .fc .fc-timegrid-slot-label .cp-sl{align-items:flex-end!important;}
   /* Main calendar (2026-11-30, Julius: "a thin line on the left of the timeline markers, fits the rounded sections"):
      a thin rounded rail just left of the hour numbers, the full height of the day, same grey as the tiles' edges. */
-  #calPanel.cp-docked .fc .fc-timegrid-body::before{content:'';position:absolute;left:2px;top:3px;bottom:3px;width:3px;border:1px solid var(--cp-line);border-right:0;border-radius:6px 0 0 6px;pointer-events:none;z-index:3;}
-  #calPanel.cp-docked .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:'';position:absolute;left:2px;top:3px;bottom:3px;width:3px;border:1px solid var(--cp-line);border-right:0;border-radius:6px 0 0 6px;pointer-events:none;z-index:3;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
 </style>

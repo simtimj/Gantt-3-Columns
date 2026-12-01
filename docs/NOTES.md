@@ -1522,3 +1522,9 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Swipe right from the full calendar = a 3-day timeline view like Google Calendar: timelines with the all-day events just above them; tap events to focus them.
 - The top-left section (all-day list, Keep In Mind etc. above/below) stays in that view and is where selecting happens; selecting there doesn't change the 3-day timelines.
 - Open questions for that session: swipe order exactly (home ← full → 3-day?), what "default" means on the PWA open vs /dev, whether 3-day keeps the task log, where focus mode shows.
+
+## Full calendar polish (2026-11-30 night, Julius, New Tasks row 38; his picks via choice boxes)
+- Connector (`cp-next`): square bracket — straight 2 px L, sharp corner, 4 px square stop (`::before`), event color. Options not picked: subway-dot line, dashed bridge.
+- Left edge: the main calendar's rounded rail (`.fc-timegrid-body::before`) now also on `.cp-full`.
+- Gap upper-left / bottom-left: `.cp-bl` top `--fad-h + 10px` (was +20), fad grip moved up to stay centered in the gap. Smoke checks 1–7 px.
+- Prev tab: `PREV_DAYS = 7`, grouped by start day, newest first; count on the tab = all 7 days.

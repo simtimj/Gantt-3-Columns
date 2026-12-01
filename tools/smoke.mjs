@@ -3160,6 +3160,8 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               if (!p.classList.contains('cp-prevtab') || p.classList.contains('cp-blmin')) out.push('Prev tab did not open');
               else if (!p.querySelector('.cp-prevv').offsetParent) out.push('Prev list not shown');
               else if (getComputedStyle(pt).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('Prev tab not shaded when open');
+              { const g = p.querySelector('.cp-bl').getBoundingClientRect().top - p.querySelector('.cp-fad').getBoundingClientRect().bottom; // ~4 px (11/30 night)
+                if (g > 7 || g < 1) out.push('gap between all-day box and task log is ' + Math.round(g) + ' px (want ~4)'); }
               pt.click(); await w(80); if (p.classList.contains('cp-blmin')) out.push('tapping the open Prev tab minimized (only ▾ should)');
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }

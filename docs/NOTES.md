@@ -1521,6 +1521,7 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Full calendar view becomes the default page. Swipe left from it = the original home view (Today / Notes / Reference).
 - Swipe right from the full calendar = a 3-day timeline view like Google Calendar: timelines with the all-day events just above them; tap events to focus them.
 - The top-left section (all-day list, Keep In Mind etc. above/below) stays in that view and is where selecting happens; selecting there doesn't change the 3-day timelines.
+- Decided 2026-11-30 23:50 (Julius): full screen → 3D gesture = **slide left on the left boxes** (All day / task log); slide right there goes back (Day, then leaves full screen as now). Swipes on the hours keep changing the day. No full → 3D slide exists yet (he tried it; only the Day / 3D / Wk button switches).
 - Open questions for that session: swipe order exactly (home ← full → 3-day?), what "default" means on the PWA open vs /dev, whether 3-day keeps the task log, where focus mode shows.
 
 ## Full calendar polish (2026-11-30 night, Julius, New Tasks row 38; his picks via choice boxes)

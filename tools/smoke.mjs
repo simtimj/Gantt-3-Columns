@@ -1696,6 +1696,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
       const pg = await ctx.newPage();
       const errs = [];
       pg.on('pageerror', e => errs.push(e.message));
+      // Fixed time of day (2026-12-01): the fake events sit at set hours and follow-now / popups scroll to the now line,
+      // so the real clock made 'follow now' + 'popup covers the event' fail after midnight / in the morning. Today 8 pm
+      // Pacific (CI was green 3 pm – 11:40 pm), clock still ticks.
+      { const la = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()), off = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName').value.replace('GMT', '') || '+0';
+        const [, sg, hh] = off.match(/([+-])(\d+)/); await pg.clock.install({ time: new Date(la + 'T20:00:00' + sg + hh.padStart(2, '0') + ':00') }); }
       await pg.addInitScript(() => { try { if (!sessionStorage.getItem('smoke.tabSeeded')) { sessionStorage.setItem('smoke.tabSeeded', '1'); localStorage.setItem('fw.centerTab', 'notes'); } } catch (e) {} }); // last tab ≠ Keep In Mind
       await pg.addInitScript(src => { window.__aiSrc = src; }, fs.readFileSync('tools/pwa/ai.js.txt', 'utf8')); // run only by the ✦ tab check
       await pg.goto('file://' + cOut);

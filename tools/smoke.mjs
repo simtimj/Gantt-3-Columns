@@ -1790,7 +1790,13 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (!timed) out.push('timed event missing: ' + evText());
             else {
               if (!/(^|[^\d:])9(:00)?(\s?am| – 10(:00)?\s?am)/i.test(timed.textContent)) out.push('timed event not at 9:00 Los Angeles time: ' + timed.textContent);
-              if (getComputedStyle(timed).backgroundColor !== 'rgb(213, 0, 0)') out.push('timed event not solid in its color (2026-11-21 11:30): ' + getComputedStyle(timed).backgroundColor);
+              // Dark mode = outline look (2026-12-01): page-colored fill, the event color as outline + title; light = solid fill.
+              if (document.documentElement.getAttribute('data-theme') === 'dark') {
+                const ts = getComputedStyle(timed), tt = getComputedStyle(timed.querySelector('.cp-ev-t'));
+                if (ts.outlineColor !== 'rgb(213, 0, 0)' || ts.outlineStyle !== 'solid') out.push('dark: timed event outline not its color (2026-12-01): ' + ts.outlineColor + ' ' + ts.outlineStyle);
+                if (tt.color !== 'rgb(213, 0, 0)') out.push('dark: timed event title not its color (2026-12-01): ' + tt.color);
+                if (ts.backgroundColor === 'rgb(213, 0, 0)') out.push('dark: timed event still solid (2026-12-01)');
+              } else if (getComputedStyle(timed).backgroundColor !== 'rgb(213, 0, 0)') out.push('timed event not solid in its color (2026-11-21 11:30): ' + getComputedStyle(timed).backgroundColor);
               // Title fills the card (2026-11-25): --cp-tl = whole lines that fit above the time; the title stays inside the card.
               await until(() => timed.querySelector('.cp-ev-t').style.getPropertyValue('--cp-tl'), 1500);
               const ft = timed.querySelector('.cp-ev-t'), fm = timed.querySelector('.cp-ev-m'), fn = Number(ft.style.getPropertyValue('--cp-tl'));

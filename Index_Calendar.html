@@ -201,7 +201,11 @@
     const n = parseInt(m[1], 16), mix = c => Math.round(dark ? c * (1 - k) + 0x16 * k : c + (255 - c) * k);
     const r = mix(n >> 16), g = mix((n >> 8) & 255), b = mix(n & 255);
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return { bg: '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1), fg: lum > 0.62 ? '#1f1f1f' : '#fff' };
+    const col = '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+    // Outline look in dark mode (2026-12-01, Julius: "too colorful"): fill = page background, border + text + checkbox
+    // border = the event color. Light mode keeps the solid fill. bd = border color for every caller.
+    if(dark) return { bg: 'var(--cp-bg)', fg: col, bd: col };
+    return { bg: col, fg: lum > 0.62 ? '#1f1f1f' : '#fff', bd: col };
   };
   const urgRank = x => ({1: 1, 2: 2, 3: 3})[x.urg] || 4; // checkbox order (2026-11-11): Urgent → Next → Later → not set
   /* Ordered group (2026-11-22, Julius: "split all-day into Unordered and Ordered — Ordered = ones I arrange myself and
@@ -217,7 +221,7 @@
   // 1-based place of an Ordered event in its (start) day's Ordered group; 0 = not found yet (cpGroups fills it in).
   function ordNum(ev){ try { const d = (ev.startStr || '').slice(0, 10); return adDayList(d).filter(e => isOrd(e.extendedProps)).findIndex(e => e.id === ev.id) + 1; } catch (e) { return 0; } }
   const toFc = x => { const c = softColor(x.color, x.done); x.urgRank = urgRank(x); x.cpSch = 0; x.ordKey = ordKeyOf(x.ord); x.lifeK = isLife(x) ? 0 : 1; return { id: x.id, title: x.title, start: x.start, end: x.end, allDay: !!x.allDay,
-    backgroundColor: c.bg, borderColor: c.bg, textColor: c.fg,
+    backgroundColor: c.bg, borderColor: c.bd, textColor: c.fg,
     classNames: x.done ? ['cp-done'] : [], editable: !!x.editable && !x.done, extendedProps: x }; };
   /* Scheduled (2026-11-15, Julius: "drag an all-day task into my calendar but keep it in the all-day section… when
      it's scheduled, make it its own category below"): a timed event that came from an all-day task (`sched`, a private
@@ -589,7 +593,7 @@
     detail.querySelectorAll('.cp-ecolors button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
     const dot = detail.querySelector('.cp-etitle .cp-dot'); if(dot && sw) dot.style.background = sw[2];
     if(sw) detail.style.setProperty('--evc', sw[2]);
-    if(sw){ const k = softColor(sw[2], false); ev.setProp('backgroundColor', k.bg); ev.setProp('borderColor', k.bg); ev.setProp('textColor', k.fg); }
+    if(sw){ const k = softColor(sw[2], false); ev.setProp('backgroundColor', k.bg); ev.setProp('borderColor', k.bd); ev.setProp('textColor', k.fg); try { mount.querySelectorAll('[data-lk-ev="' + CSS.escape(ev.id) + '"]').forEach(el => { el.style.setProperty('--cp-evline', k.bd); el.style.setProperty('--cp-evbg', k.bg); }); } catch (e) {} }
     cardRun('calPanelSetColor', {calId: x.calId, eventId: x.eventId, startMs: x.startMs, recurring: !!x.recurring, colorId: c}, (sw ? sw[1] : 'Calendar color') + ' ✓', {eventId: x.eventId, startMs: x.startMs});
   }
   function cardDone(ev){
@@ -1225,7 +1229,7 @@
     blData.items = blData.items.filter(x => !ids.has(x.id)); if(blSel) reqs.forEach(r => blSel.delete(r.id)); blRender();
     const tmps = [];
     if(cal) reqs.forEach((r, k) => { try { const it = items[k], c = softColor(it.color, false);
-      tmps.push(cal.addEvent({id: 'bltmp-' + r.id, title: it.title, start: r.allDay ? r.start : r.start, end: r.allDay ? null : r.end, allDay: !!r.allDay, backgroundColor: c.bg, borderColor: c.bg, textColor: c.fg, editable: false, extendedProps: {urg: it.urg, blTmp: true, ordKey: 0, ord: r.ord || 0}})); } catch (e) {} });
+      tmps.push(cal.addEvent({id: 'bltmp-' + r.id, title: it.title, start: r.allDay ? r.start : r.start, end: r.allDay ? null : r.end, allDay: !!r.allDay, backgroundColor: c.bg, borderColor: c.bd, textColor: c.fg, editable: false, extendedProps: {urg: it.urg, blTmp: true, ordKey: 0, ord: r.ord || 0}})); } catch (e) {} });
     if(typeof fadSoon === 'function') fadSoon();
     flash(msg || 'Sent ✓');
     window.__fwBlPending = (window.__fwBlPending || 0) + 1;
@@ -1948,7 +1952,7 @@
         const onBox = (info.jsEvent.target.closest && info.jsEvent.target.closest('.cp-chk')) || (dn && dn.id === x.eventId && dn.ms === String(x.startMs) && Date.now() - dn.t < 1200);
         if(onBox){ if(!document.querySelector('.urg-picker') && !(dn && dn.held)) toggleDone(schOrig(info.event)); return; }
         if(!pending){ focusSet(full && panel.classList.contains('cp-full3') ? info.event.id : ''); showDetail(schOrig(info.event), info.el); } },
-      eventDidMount: a => { a.el.dataset.lkEv = a.event.id; if(focusId && a.event.id === focusId) a.el.classList.add('cp-focused'); if(a.el.classList.contains('cp-glass')) a.el.style.setProperty('--cp-evbg', a.event.backgroundColor || a.el.style.backgroundColor || 'var(--cp-blue,#1a73e8)'); cpFitWatch(a.el, true); cpGroupsSoon(); }, eventWillUnmount: a => { cpFitWatch(a.el, false); cpGroupsSoon(); },
+      eventDidMount: a => { a.el.dataset.lkEv = a.event.id; if(focusId && a.event.id === focusId) a.el.classList.add('cp-focused'); if(a.el.classList.contains('cp-glass')) a.el.style.setProperty('--cp-evbg', a.event.backgroundColor || a.el.style.backgroundColor || 'var(--cp-blue,#1a73e8)'); a.el.style.setProperty('--cp-evline', a.event.borderColor || 'transparent'); cpFitWatch(a.el, true); cpGroupsSoon(); }, eventWillUnmount: a => { cpFitWatch(a.el, false); cpGroupsSoon(); },
       datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); if(typeof followSoon === 'function') setTimeout(() => followSoon(false), 80); }
     });
     cal.render();

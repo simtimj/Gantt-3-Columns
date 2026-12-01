@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-01)
+- **Send to day + Undo (task log)**: in the full calendar, tap a Backlog or Prev task's text → it goes to the day on screen as an all-day event (3D: today if shown). Keep In Mind: a ➜ button at the end of the line you're on does the same (line stays, linked). Every send, Backlog ✕ / Done / Delete, Prev tick and Keep In Mind line delete / tick shows a 10 s Undo.
 - **Full calendar is home + Day ⇄ 3D slide** (2026-12-01): the installed app (PWA) opens on the full calendar every time (/dev unchanged). On the left boxes (All day / task log): slide left = Day → 3D; slide right steps back 3D → Day → Home (Today / Notes / Reference). Swipes on the hours still change the day. 3D keeps the task log on the left. Tap an event in 3D = **focus**: it gets a light outline, the rest dim, and its card sits over the left boxes so the 3 days never move; closing the card ends it.
 - **Darker event colors in dark mode** (2026-12-01, Julius: "too bright"): events keep the solid color fill (the outline look from that morning is undone), mixed 10 % toward the page dark (halved 12:19) so they're a little less bright. Light mode keeps Google's exact colors.
 

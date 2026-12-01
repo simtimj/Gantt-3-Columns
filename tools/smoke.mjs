@@ -3184,6 +3184,65 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                     else if (ap.getBoundingClientRect().right > p.querySelector('.cp-bl').getBoundingClientRect().right + 1) out.push('✦ AI panel wider than the box');
                     pt.click(); await w(80); if (ap.closest('#calPanel') || ap.classList.contains('ai-docked')) out.push('AI panel did not go back after leaving ✦'); } }
                 if (!/^BL\b/.test((p.querySelector('.cp-blh > b').innerText || '').trim())) out.push('BL tab label: ' + p.querySelector('.cp-blh > b').innerText); }
+              { // Send to day + 10 s Undo (2026-12-01): Prev text tap, Backlog row tap, KIM ➜. Saves are captured, not applied.
+                const api = window.fwCalendar.api(), waits = () => api.getEvents().filter(e => /^udwait-/.test(e.id)).length;
+                const toast = () => (document.querySelector('[data-bl-undo]:not([hidden])') || {}).textContent || '';
+                const srv = window.__calSrv; window.__sendCap = [];
+                window.__calSrv = (m, a) => m === 'calPanelMoveEvent' ? (window.__sendCap.push(a[0]), { ok: true }) : srv(m, a);
+                const day = window.fwSendToDay.day();
+                if (day !== window.fwCalendar.api().view.activeStart.toISOString().slice(0, 10) && api.view.type === 'timeGridDay') out.push('send: day is ' + day);
+                pt.click(); await w(150);
+                const ps = p.querySelector('.cp-prevr [data-prev-send]');
+                if (!ps) out.push('Prev send: no row');
+                else { const id = ps.closest('[data-prev-id]').dataset.prevId, row = () => p.querySelector('[data-prev-id="' + CSS.escape(id) + '"]');
+                  ps.click(); await w(150);
+                  if (!/Sent to/.test(toast())) out.push('Prev send: toast ' + JSON.stringify(toast()));
+                  if (row()) out.push('Prev send: row still shown'); if (!waits()) out.push('Prev send: no stand-in card');
+                  if (row() && row().querySelector('input').checked) out.push('Prev send: text tap ticked it');
+                  window.fwUndo.undo(); await w(150);
+                  if (!row()) out.push('Prev send: Undo did not bring the row back'); if (waits()) out.push('Prev send: stand-in stays after Undo');
+                  if (window.__sendCap.length) out.push('Prev send: saved despite Undo');
+                  row().querySelector('[data-prev-send]').click(); await w(80); window.fwUndo.flush(); await w(250);
+                  const mv = window.__sendCap[0];
+                  if (!mv || !mv.allDay || mv.start !== day) out.push('Prev send: move not saved for ' + day + ': ' + JSON.stringify(mv));
+                  // Tick = done after the Undo window
+                  await w(1000); const r2 = row(), n0 = window.__calls.filter(c => c[0] === 'setCalendarEventDone').length;
+                  if (r2) { const id2 = r2.dataset.prevId; r2.querySelector('input').click(); await w(150);
+                    if (!/Done/.test(toast())) out.push('Prev tick: no Undo toast');
+                    window.fwUndo.undo(); await w(150);
+                    if (!p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]') || window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0) out.push('Prev tick: Undo did not keep it open'); } }
+                // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
+                window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
+                window.fwCalendar.blReload(); await w(300);
+                p.querySelector('.cp-blh > b').click(); await w(150);
+                const br = [...p.querySelectorAll('.cp-bli .cp-blt')].find(x => x.offsetParent);
+                if (!br) out.push('Backlog send: no row');
+                else { const bid = br.closest('[data-blid]').dataset.blid, has = () => !!p.querySelector('.cp-bli[data-blid="' + CSS.escape(bid) + '"]');
+                  br.click(); await w(150);
+                  if (has() || !/Sent to/.test(toast()) || !waits()) out.push('Backlog send: ' + JSON.stringify({ row: has(), t: toast(), w: waits() }));
+                  window.fwUndo.undo(); await w(150);
+                  if (!has() || waits()) out.push('Backlog send: Undo did not put it back'); }
+                window.__calSrv = srv; window.fwCalendar.blReload(); await w(300);
+                // KIM ➜: caret on a task line → ➜ shows; tap → toast + stand-in; flush → linked drop for the day.
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(150);
+                const ln = [...document.querySelectorAll('#kimScroll .check-line')].find(l => (l.textContent || '').trim() && l.offsetParent);
+                if (!ln) { if (innerWidth > 700) out.push('KIM ➜: no task line in the test list'); } // phone: Keep In Mind isn't loaded by this point
+                else { const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
+                  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); document.dispatchEvent(new Event('selectionchange')); await w(120);
+                  const go = p.querySelector('[data-kim-go]');
+                  if (!go || go.hidden) out.push('KIM ➜: button not shown on the caret line');
+                  else { const gr = go.getBoundingClientRect(), lr = ln.getBoundingClientRect();
+                    if (gr.top > lr.bottom || gr.bottom < lr.top) out.push('KIM ➜: button not on its line');
+                    const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = { l, tg }; return true; };
+                    go.click(); await w(150);
+                    if (!/Sent to/.test(toast()) || !waits()) out.push('KIM ➜: ' + JSON.stringify({ t: toast(), w: waits() }));
+                    window.fwUndo.flush(); await w(100);
+                    if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent for ' + day + ': ' + JSON.stringify(got && got.tg));
+                    if (waits()) out.push('KIM ➜: stand-in stays after the save');
+                    window.fwCalTaskDrop = real; }
+                  sel.removeAllRanges(); }
+                pt.click(); await w(80);
+              }
               p.querySelector('[data-bl-min]').click(); await w(80); if (!p.classList.contains('cp-blmin')) out.push('▾ did not minimize');
               p.querySelector('.cp-blh > b').click(); await w(80);
               if (p.classList.contains('cp-prevtab') || p.classList.contains('cp-kimtab')) out.push('Backlog tab did not switch back');
@@ -3322,7 +3381,14 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               if (!x) errs.push('backlog ✕: no ✕ on the test row');
               else {
                 if (view.hasTouch) await pg.touchscreen.tap(x.x, x.y); else await pg.mouse.click(x.x, x.y);
-                await pg.waitForTimeout(600);
+                await pg.waitForTimeout(300);
+                // 2026-12-01: ✕ now waits 10 s with Undo — row gone + toast at once, nothing sent yet; Undo puts it back.
+                const u = await pg.evaluate(() => ({ p: window.__blPlaced, left: [...document.querySelectorAll('.cp-bli')].some(r => /Backlog bulk D/.test(r.textContent)), t: (document.querySelector('[data-bl-undo]:not([hidden])') || {}).textContent || '' }));
+                if (u.p || u.left || !/Removed/.test(u.t)) errs.push('backlog ✕ undo: ' + JSON.stringify(u));
+                await pg.evaluate(() => window.fwUndo.undo()); await pg.waitForTimeout(200);
+                if (!await pg.evaluate(() => [...document.querySelectorAll('.cp-bli')].some(r => /Backlog bulk D/.test(r.textContent)))) errs.push('backlog ✕ undo: Undo did not put the row back');
+                if (view.hasTouch) await pg.touchscreen.tap(x.x, x.y); else await pg.mouse.click(x.x, x.y);
+                await pg.waitForTimeout(200); await pg.evaluate(() => window.fwUndo.flush()); await pg.waitForTimeout(400);
                 const r2 = await pg.evaluate(() => ({ p: window.__blPlaced, left: [...document.querySelectorAll('.cp-bli')].some(r => /Backlog bulk D/.test(r.textContent)), menu: !!document.querySelector('[data-bl-menu]:not([hidden])') }));
                 if (!r2.p || r2.p.id !== 'bl-3' || !r2.p.drop) errs.push('backlog ✕ (' + x.where + '): tap did not remove — sent ' + JSON.stringify(r2.p) + (r2.menu ? ', opened the hold menu' : ''));
                 else if (r2.left) errs.push('backlog ✕: row still shown after removing');
@@ -3351,7 +3417,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 if (await gone()) errs.push('backlog done: Undo did not put it back');
                 if (await pg.evaluate(() => window.__blDone)) errs.push('backlog done: saved despite Undo');
                 await hold(); e = await pick('Done · Delete'); if (e) errs.push('backlog done: ' + e);
-                await pg.evaluate(() => window.fwBlDone.flush()); await pg.waitForTimeout(300);
+                await pg.evaluate(() => window.fwUndo.flush()); await pg.waitForTimeout(300);
                 const d = await pg.evaluate(() => window.__blDone), today = await pg.evaluate(() => luxon.DateTime.now().setZone('America/Los_Angeles').toISODate());
                 if (!d || d.id !== 'bl-2' || d.mode !== 'delete' || d.day !== today) errs.push('backlog done: sent ' + JSON.stringify(d));
                 if (await pg.evaluate(() => { const x = document.querySelector('[data-bl-undo]'); return x && !x.hidden; })) errs.push('backlog done: toast still up after save');

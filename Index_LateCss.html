@@ -1705,6 +1705,12 @@
      a thin rounded rail just left of the hour numbers, the full height of the day, same grey as the tiles' edges. */
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:'';position:absolute;left:2px;top:3px;bottom:3px;width:3px;border:1px solid var(--cp-line);border-right:0;border-radius:6px 0 0 6px;pointer-events:none;z-index:3;}
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
+  /* KIM ➜ send button (2026-12-01): right end of the caret's task line, full calendar task log only */
+  #calPanel .cp-kimv{position:relative;}
+  #calPanel .cp-kimgo{position:absolute;right:4px;z-index:6;width:26px;height:22px;padding:0;border:0;border-radius:6px;background:#3c4043;color:#8ab4f8;font-size:14px;line-height:22px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+  #calPanel .cp-kimgo[hidden]{display:none;}
+  #calPanel .cp-kimv #kimScroll > .kim-editor{padding-right:30px!important;} /* room for ➜ */
+  html[data-theme=light] #calPanel .cp-kimgo{background:#e8f0fe;color:#1a73e8;box-shadow:0 1px 2px rgba(0,0,0,.2);}
   /* 3D focus outline (2026-12-01; the dark outline-event look was undone the same day) */
   html[data-theme=dark] #calPanel.cp-full3 .fc .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;} /* 3D focus outline stays on top */
 </style>

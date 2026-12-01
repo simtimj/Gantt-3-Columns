@@ -1191,12 +1191,15 @@
     blRender(); if(!blEl.hidden) blLoad(false);
     setTimeout(() => cal && cal.updateSize(), 0);
   }
+  let blHoldAt = 0;
   if(blBody) blBody.addEventListener('click', e => {
     if(blSel && !e.target.closest('[data-bl-x]')){ const r = e.target.closest('[data-bl-drag]'); if(r){ e.stopPropagation(); const id = r.dataset.blid; blSel.has(id) ? blSel.delete(id) : blSel.add(id); blRender(); } return; }
-    const b = e.target.closest('[data-bl-x]'); if(!b || moveBusy) return;
+    const b = e.target.closest('[data-bl-x]');
+    // Full calendar: a plain tap on a row = send it to the day on screen (2026-12-01); not right after a hold / drag.
+    if(!b){ const r = e.target.closest('[data-bl-drag]'); if(r && full && Date.now() - blHoldAt > 600 && !document.querySelector('[data-bl-menu]')){ e.stopPropagation(); blTapSend(r.dataset.blid); } return; }
+    if(moveBusy) return;
     const id = b.dataset.blX; e.stopPropagation();
-    google.script.run.withSuccessHandler(() => { blData.items = blData.items.filter(x => x.id !== id); blRender(); })
-      .withFailureHandler(err => moveFail('Couldn’t remove — ' + errText(err))).calBacklogPlace({id: id, drop: true});
+    blRemove(id);
   });
   // Full screen: an All day box row dropped on the timeline = scheduled (15 min; a Scheduled row keeps its length).
   function dropFad(info){
@@ -1312,51 +1315,94 @@
     item('📌 Send to Today', () => blSendToday(id));
     document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
   }
-  /* Done with Undo (2026-11-16, Julius): the row leaves at once, a toast offers Undo for 6 s, then the save runs
-     (calBacklogComplete). A newer Done, or leaving the page, sends the waiting one right away. */
-  let blDoneJob = null;
-  function blDoneToast(job){
+  /* Undo for the task lists (2026-11-16 Backlog Done; generalized 2026-12-01, Julius: "an undo button if I
+     accidentally deleted something"): the change shows at once, a toast offers Undo for 10 s, then the save runs.
+     A newer action, leaving the page or hiding the tab saves the waiting one right away. One job at a time.
+     job = {label, commit(), revert(), kind}. window.fwUndo(job) for other parts (Keep In Mind). */
+  const UNDO_MS = 10000;
+  let undoJob = null;
+  function undoToast(job){
     let t = document.querySelector('[data-bl-undo]');
     if(!t){ t = document.createElement('div'); t.className = 'cp-bltoast'; t.setAttribute('data-bl-undo', '');
       t.innerHTML = '<span data-bl-undo-t></span><button type="button" data-bl-undo-b>Undo</button>'; document.body.appendChild(t);
-      t.querySelector('[data-bl-undo-b]').addEventListener('click', e => { e.stopPropagation(); blDoneUndo(); }); }
-    const d = L().fromISO(job.day), today = L().now().setZone(TZ).toISODate();
-    t.querySelector('[data-bl-undo-t]').textContent = (job.mode === 'delete' ? '🗑 Deleted' : '✓ Done · archived') +
-      (job.mode === 'delete' || job.day === today ? '' : ' (' + (d.isValid ? d.toFormat('M/d') : job.day) + ')');
-    t.hidden = false;
+      t.addEventListener('pointerdown', e => e.preventDefault()); // keep the caret in Keep In Mind
+      t.querySelector('[data-bl-undo-b]').addEventListener('click', e => { e.stopPropagation(); undoNow(); }); }
+    t.querySelector('[data-bl-undo-t]').textContent = job.label; t.hidden = false;
   }
-  function blDoneHide(){ const t = document.querySelector('[data-bl-undo]'); if(t) t.hidden = true; }
-  function blDoneSend(job){
+  function undoHide(){ const t = document.querySelector('[data-bl-undo]'); if(t) t.hidden = true; }
+  function undoCommit(job){
     if(!job || job.sent) return; job.sent = true; clearTimeout(job.t);
-    if(blDoneJob === job){ blDoneJob = null; blDoneHide(); }
-    window.__fwBlPending = (window.__fwBlPending || 0) + 1;
-    google.script.run.withSuccessHandler(() => { window.__fwBlPending--; if(cal) refetchFresh(); })
-      .withFailureHandler(err => { window.__fwBlPending--;
-        if(blData && !blById(job.it.id)){ blData.items.push(job.it); blRender(); if(typeof fadSoon === 'function') fadSoon(); }
-        moveFail('Couldn’t mark done — put back in the backlog. ' + errText(err)); })
-      .calBacklogComplete({id: job.it.id, mode: job.mode, day: job.day});
+    if(undoJob === job){ undoJob = null; undoHide(); }
+    try { job.commit && job.commit(); } catch (e) { moveFail('Couldn’t save — ' + errText(e)); }
   }
+  function undoStart(job){
+    if(undoJob) undoCommit(undoJob);
+    undoJob = job; job.t = setTimeout(() => undoCommit(job), UNDO_MS);
+    undoToast(job); return job;
+  }
+  function undoNow(){
+    const job = undoJob; if(!job || job.sent) return;
+    clearTimeout(job.t); undoJob = null; undoHide(); job.sent = true;
+    try { job.revert && job.revert(); } catch (e) {}
+    flash('Undone');
+  }
+  window.addEventListener('pagehide', () => { if(undoJob) undoCommit(undoJob); });
+  document.addEventListener('visibilitychange', () => { if(document.hidden && undoJob) undoCommit(undoJob); });
+  window.fwUndo = Object.assign(job => undoStart(job), {undo: undoNow, flush: () => undoJob && undoCommit(undoJob), current: () => undoJob});
+  const blPutBack = it => { if(!blData) blData = {items: []}; if(!blById(it.id)) blData.items.push(it); blRender(); if(typeof fadSoon === 'function') fadSoon(); };
+  function blOut(id){ blData.items = blData.items.filter(x => x.id !== id); if(blSel) blSel.delete(id); blRender(); if(typeof fadSoon === 'function') fadSoon(); }
   function blDone(id, mode, day){
     const it = blById(id); if(!it) return;
-    if(blDoneJob) blDoneSend(blDoneJob);
-    blData.items = blData.items.filter(x => x.id !== id); if(blSel) blSel.delete(id); blRender();
-    if(typeof fadSoon === 'function') fadSoon();
-    const job = {it: it, mode: mode, day: day}; blDoneJob = job;
-    job.t = setTimeout(() => blDoneSend(job), 6000);
-    blDoneToast(job);
+    if(undoJob) undoCommit(undoJob);
+    blOut(id);
+    const d = L().fromISO(day), today = L().now().setZone(TZ).toISODate();
+    undoStart({kind: 'bl', label: (mode === 'delete' ? '🗑 Deleted' : '✓ Done · archived') + (mode === 'delete' || day === today ? '' : ' (' + (d.isValid ? d.toFormat('M/d') : day) + ')'),
+      revert: () => blPutBack(it),
+      commit: () => {
+        window.__fwBlPending = (window.__fwBlPending || 0) + 1;
+        google.script.run.withSuccessHandler(() => { window.__fwBlPending--; if(cal) refetchFresh(); })
+          .withFailureHandler(err => { window.__fwBlPending--; blPutBack(it); moveFail('Couldn’t mark done — put back in the backlog. ' + errText(err)); })
+          .calBacklogComplete({id: it.id, mode: mode, day: day});
+      }});
   }
-  function blDoneUndo(){
-    const job = blDoneJob; if(!job || job.sent) return;
-    clearTimeout(job.t); blDoneJob = null; blDoneHide();
-    if(blData && !blById(job.it.id)) blData.items.push(job.it);
-    blRender(); if(typeof fadSoon === 'function') fadSoon(); flash('Undone');
+  // ✕ on a backlog row (2026-12-01): was instant with no way back; now the same 10 s Undo.
+  function blRemove(id){
+    const it = blById(id); if(!it) return;
+    if(undoJob) undoCommit(undoJob);
+    blOut(id);
+    undoStart({kind: 'bl', label: '✕ Removed from backlog', revert: () => blPutBack(it),
+      commit: () => google.script.run.withFailureHandler(err => { blPutBack(it); moveFail('Couldn’t remove — put back. ' + errText(err)); }).calBacklogPlace({id: it.id, drop: true})});
   }
-  window.addEventListener('pagehide', () => { if(blDoneJob) blDoneSend(blDoneJob); });
-  document.addEventListener('visibilitychange', () => { if(document.hidden && blDoneJob) blDoneSend(blDoneJob); });
-  window.fwBlDone = {done: blDone, undo: blDoneUndo, flush: () => blDoneJob && blDoneSend(blDoneJob)};
+  /* Send to day (2026-12-01, Julius: "click on a task [in KIM / Prev / BL] and send it to the current day as an
+     event"): all-day at the bottom of the day on screen (3D: today when it's one of the 3 days, else the first).
+     A stand-in card shows during the 10 s Undo; the real save runs after. */
+  function sendDay(){
+    const today = L().now().setZone(TZ).toISODate();
+    if(cal && cal.view.type === 'timeGrid3' && viewStart && today >= viewStart && today < viewEnd) return today;
+    return viewStart || today;
+  }
+  const dayLbl = d => { try { return d === L().now().setZone(TZ).toISODate() ? 'today' : L().fromISO(d, {zone: TZ}).toFormat('ccc M/d'); } catch (e) { return d; } };
+  let waitN = 0;
+  function waitCard(title, day, color){
+    if(!cal) return null;
+    try { const c = color ? softColor(color, false) : null;
+      return cal.addEvent(Object.assign({id: 'udwait-' + (++waitN), title: String(title || ''), start: day, allDay: true, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: Date.now()}},
+        c ? {backgroundColor: c.bg, borderColor: c.bd || c.bg, textColor: c.fg} : {})); } catch (e) { return null; }
+  }
+  const dropCard = t => { try { t && t.remove(); } catch (e) {} if(typeof fadSoon === 'function') fadSoon(); };
+  function blTapSend(id){
+    const it = blById(id); if(!it) return;
+    if(undoJob) undoCommit(undoJob);
+    const day = sendDay(); blOut(id);
+    const tmp = waitCard(it.title, day, it.color); if(typeof fadSoon === 'function') fadSoon();
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day),
+      revert: () => { dropCard(tmp); blPutBack(it); },
+      commit: () => { dropCard(tmp); if(blData && !blById(it.id)) blData.items.push(it); blSendMany([it.id], day); }});
+  }
+  window.fwSendToDay = {bl: blTapSend, day: sendDay};
   if(blBody){
     let bh = null;
-    const bhEnd = () => { const h = bh; bh = null; if(!h) return; clearTimeout(h.t);
+    const bhEnd = () => { const h = bh; bh = null; if(!h) return; clearTimeout(h.t); if(h.held || h.moved) blHoldAt = Date.now();
       if(h.held && !h.moved && !blSel && !document.querySelector('[data-bl-menu]')) blMenu(h.id, h.x, h.y); };
     blBody.addEventListener('pointerdown', e => {
       const r = e.target.closest('[data-bl-drag]'); if(!r || e.target.closest('[data-bl-x]') || (e.pointerType === 'mouse' && e.button !== 0)) { bh = null; return; }
@@ -2257,10 +2303,52 @@
     setTimeout(() => window.dispatchEvent(new Event('resize')), 0); // repaint the group borders at the new width
   }
   function kimDetach(){
+    kimGo.hidden = true; kimGoLine = null;
     const sc = document.getElementById('kimScroll');
     if(kimHome && sc && sc.parentNode === kimView){ const a = document.activeElement; if(a && sc.contains(a)) a.blur(); kimHome.replaceWith(sc); setTimeout(() => window.dispatchEvent(new Event('resize')), 0); }
     kimHome = null;
   }
+  /* KIM ➜ (2026-12-01, Julius: send a Keep In Mind task to the day; picked "➜ button on the line"). Full calendar
+     only: a small ➜ sits at the right end of the task line holding the caret; tap = all-day on the day on screen,
+     linked like a drag (line stays, badge), after the 10 s Undo. The button lives in kimView, never in the saved list. */
+  const kimGo = document.createElement('button'); kimGo.type = 'button'; kimGo.className = 'cp-kimgo'; kimGo.hidden = true;
+  kimGo.textContent = '➜'; kimGo.title = 'Send to the day on screen'; kimGo.setAttribute('aria-label', 'Send to the day on screen'); kimGo.setAttribute('data-kim-go', '');
+  kimView.appendChild(kimGo);
+  let kimGoLine = null;
+  function kimCaretLine(){
+    if(!full || !kimTabOn()) return null;
+    const sc = document.getElementById('kimScroll'); if(!sc || sc.parentNode !== kimView) return null;
+    let el = null; try { const n = getSelection().focusNode; el = n && (n.nodeType === 1 ? n : n.parentElement); } catch (e) {}
+    const l = el && el.closest && el.closest('#kimScroll .check-line');
+    if(!l || l.closest('[data-render-kd]')) return null;
+    const tx = l.querySelector(':scope > .check-text') || l;
+    return (tx.textContent || '').trim() ? l : null;
+  }
+  function kimGoPlace(){
+    if(kimGo.parentNode !== kimView) kimView.appendChild(kimGo); // kimRender replaces the box's children
+    const l = kimCaretLine(); kimGoLine = l;
+    if(!l){ kimGo.hidden = true; return; }
+    const r = l.getBoundingClientRect(), v = kimView.getBoundingClientRect();
+    if(r.bottom < v.top || r.top > v.bottom){ kimGo.hidden = true; return; }
+    kimGo.hidden = false;
+    kimGo.style.top = Math.round(r.top - v.top + kimView.scrollTop + Math.min(r.height, 22) / 2 - 11) + 'px';
+  }
+  document.addEventListener('selectionchange', () => { if(full) kimGoPlace(); });
+  kimView.addEventListener('scroll', () => { if(!kimGo.hidden) kimGoPlace(); }, true);
+  kimGo.addEventListener('pointerdown', e => e.preventDefault()); // keep the caret (and the line) where it is
+  kimGo.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); kimSend(kimGoLine); });
+  function kimSend(line){
+    const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
+    if(!line || !ed || !ed.contains(line) || typeof window.fwCalTaskDrop !== 'function') return;
+    if(!canRun()){ moveFail('Not connected — try again in a moment.'); return; }
+    if(undoJob) undoCommit(undoJob);
+    const day = sendDay(), tx = line.querySelector(':scope > .check-text') || line;
+    const tmp = waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
+    line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day), revert: () => dropCard(tmp),
+      commit: () => { dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, ed, {calDrop: true, allDay: true, date: day, life: false}); }});
+  }
+  window.fwSendToDay.kim = kimSend;
   /* Prev tab (2026-11-26, Julius: "another tab like the backlog: the previous day's all-day events that are
      incomplete"). Full screen only. Yesterday (LA date) from the calendar copy; same filter as the backlog sweep (open,
      not recurring, not the red Events calendar). The box ticks it done on the calendar. The count shows on the tab. */
@@ -2274,11 +2362,12 @@
   function prevItems(){
     const d0 = prevFrom(), d = prevDay(), d1 = addDays(d, 1), seen = new Set();
     return cacheGet(d0, d1).filter(x => { const s0 = String((x && x.start) || '').slice(0, 10);
-      if(!x || !x.allDay || x.done || x.schCopy || x.recurring || isLife(x) || s0 > d || s0 < d0 || seen.has(x.id)) return false;
+      if(!x || !x.allDay || x.done || x.schCopy || x.recurring || isLife(x) || s0 > d || s0 < d0 || seen.has(x.id) || prevHide.has(x.id)) return false;
       seen.add(x.id); return true; })
       .sort((a, b) => String(b.start || '').slice(0, 10).localeCompare(String(a.start || '').slice(0, 10)) || (urgRank(a) - urgRank(b)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
   let prevBusy = false, prevSoonT = 0;
+  const prevHide = new Set(); // rows waiting on a 10 s Undo (sent to the day / ticked), 2026-12-01
   function prevLoad(){
     const d = prevFrom(), d1 = addDays(prevDay(), 1);
     prevRender();
@@ -2296,20 +2385,41 @@
     let last = '';
     prevView.innerHTML = items.map(x => {
       const day = String(x.start || '').slice(0, 10), h = day !== last ? '<div class="cp-prevh">' + esc(fmtDay(day)) + '</div>' : ''; last = day;
-      return h + '<label class="cp-prevr" data-prev-id="' + esc(x.id) + '"><input type="checkbox"><span class="cp-prevt">' + esc(String(x.title || '(no title)').replace(/^↪\s*/, '')) + '</span></label>'; }).join('');
+      // div, not label (2026-12-01): a tap on the text sends it to the day on screen; only the box ticks it done.
+      return h + '<div class="cp-prevr" data-prev-id="' + esc(x.id) + '"><input type="checkbox"><span class="cp-prevt" data-prev-send title="Tap = send to the day on screen">' + esc(String(x.title || '(no title)').replace(/^↪\s*/, '')) + '</span></div>'; }).join('');
   }
   prevView.addEventListener('click', e => {
+    const send = e.target.closest('[data-prev-send]');
+    if(send){ const row = send.closest('[data-prev-id]'), x = row && evById.get(row.dataset.prevId); if(x) prevSend(x); return; }
     const box = e.target.closest('input[type=checkbox]'); if(!box) return;
     const row = box.closest('[data-prev-id]'), x = row && evById.get(row.dataset.prevId);
     if(!x || !x.eventId){ flash('This one can’t be ticked here'); box.checked = false; return; }
     if(!canRun()){ box.checked = false; return; }
-    row.classList.add('cp-prevdone'); x.done = true;
+    // Tick = done with a 10 s Undo (2026-12-01); the save runs after.
+    if(undoJob) undoCommit(undoJob);
+    row.classList.add('cp-prevdone'); prevHide.add(x.id);
+    setTimeout(() => { if(prevHide.has(x.id)) prevRender(); }, 400);
     const fe = cal && cal.getEventById(x.id); if(fe){ fe.setExtendedProp('done', true); fe.setProp('classNames', ['cp-done']); }
-    google.script.run.withSuccessHandler(() => { setTimeout(prevRender, 400); refetchFresh(); flash('Done ✓'); }).withFailureHandler(err => {
-      x.done = false; if(fe){ fe.setExtendedProp('done', false); fe.setProp('classNames', []); } prevRender();
-      setState('error', 'Couldn’t mark it done: ' + errText(err));
-    }).setCalendarEventDone(x.calId, x.eventId, x.startMs, true);
+    const back = () => { prevHide.delete(x.id); x.done = false; if(fe){ fe.setExtendedProp('done', false); fe.setProp('classNames', []); } prevRender(); };
+    undoStart({kind: 'prev', label: '✓ Done', revert: back, commit: () => {
+      x.done = true;
+      google.script.run.withSuccessHandler(() => { prevHide.delete(x.id); prevRender(); refetchFresh(); })
+        .withFailureHandler(err => { back(); setState('error', 'Couldn’t mark it done: ' + errText(err)); })
+        .setCalendarEventDone(x.calId, x.eventId, x.startMs, true); }});
   });
+  // Prev → the day on screen (2026-12-01): the event moves there (all-day), stand-in card during the 10 s Undo.
+  function prevSend(x){
+    if(!x || !x.eventId || !x.editable || x.recurring){ flash('This one can’t be moved here'); return; }
+    if(!canRun()) return;
+    if(undoJob) undoCommit(undoJob);
+    const day = sendDay(); prevHide.add(x.id); prevRender();
+    const tmp = waitCard(String(x.title || '').replace(/^↪\s*/, ''), day, x.color);
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day), revert: () => { dropCard(tmp); prevHide.delete(x.id); prevRender(); },
+      commit: () => google.script.run.withSuccessHandler(() => { refetchFresh(); setTimeout(() => { dropCard(tmp); prevHide.delete(x.id); prevRender(); }, 900); })
+        .withFailureHandler(err => { dropCard(tmp); prevHide.delete(x.id); prevRender(); moveFail('Couldn’t move it — ' + errText(err)); })
+        .calPanelMoveEvent({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one', allDay: true, start: day, end: addDays(day, 1), ord: Date.now()})});
+  }
+  window.fwSendToDay.prev = id => { const x = evById.get(id); if(x) prevSend(x); };
   const blWidth = () => blCol ? (blCol.getBoundingClientRect().width || 260) : 260;
   function blMode(){
     if(!docked) return 'home';

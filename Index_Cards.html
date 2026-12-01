@@ -2705,6 +2705,35 @@
       if(deferred){ const d = deferred; deferred = null; setTimeout(() => merge(d.html, d.h), 100); }
     }, true);
     ed.addEventListener('input', schedule);
+    /* Undo in Keep In Mind (2026-12-01, Julius: "when I delete or mark something complete… an undo button"): a delete
+       that removes a line with text, or a tick, shows the shared 10 s Undo toast (window.fwUndo, Index_Calendar).
+       Delete undo = the list as it was just before (any later typing closes the toast, so nothing newer is lost);
+       tick undo = untick the same box. Joining lines or removing empty ones stays quiet. */
+    const kLines = () => ed.querySelectorAll('.check-line, :scope > div').length;
+    const kText = () => (ed.textContent || '').replace(/\s+/g, '').length;
+    let kSnap = null;
+    ed.addEventListener('beforeinput', e => {
+      if(!loaded || !/^delete/.test(e.inputType || '')) return;
+      if(!kSnap || Date.now() - kSnap.at > 300) kSnap = {html: ed.innerHTML, n: kLines(), t: kText(), at: Date.now()};
+    });
+    ed.addEventListener('input', e => {
+      const u = window.fwUndo, cur = u && u.current && u.current();
+      const snap = kSnap; kSnap = null;
+      if(snap && /^delete/.test(e.inputType || '') && kLines() < snap.n && kText() < snap.t && u){
+        const n = snap.n - kLines();
+        u({kind: 'kim-del', label: '🗑 ' + (n > 1 ? n + ' lines' : 'Line') + ' deleted', commit: () => {},
+          revert: () => { replaceEditorHtml(ed, snap.html); wireBoxes(); if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed); schedule(); }});
+        return;
+      }
+      if(cur && cur.kind === 'kim-del' && !cur.sent) u.flush(); // newer typing: that snapshot would undo it too
+    });
+    ed.addEventListener('change', e => {
+      const cb = e.target; if(!loaded || !cb || cb.type !== 'checkbox' || !cb.checked || !window.fwUndo) return;
+      const l = cb.closest('.check-line'), tx = l && (l.querySelector(':scope > .check-text') || l);
+      const name = tx ? (tx.textContent || '').trim().slice(0, 30) : '';
+      window.fwUndo({kind: 'kim-tick', label: '✓ Done' + (name ? ' · ' + name : ''), commit: () => {},
+        revert: () => { if(cb.isConnected && cb.checked) cb.click(); }});
+    }, true);
     ed.addEventListener('focusout', () => { if(pending) save(); });
     window.fwResume && fwResume.add('kim', () => load(false)); // back in view: calm-return queue
     window.fwKimReload = () => load(false); // PWA database step (2026-11-22, NOTES H3): another device saved

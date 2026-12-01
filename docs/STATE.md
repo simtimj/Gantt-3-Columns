@@ -29,7 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
-**Outline events, dark mode 12/1 (🧪)**: `softColor` in Index_Calendar returns bg `var(--cp-bg)` + fg / bd = event color when dark; CSS outline (`--cp-evline`) at the end of Index_LateCss. Julius may switch to border-only. Needs: phone look.
+**Darker event fills, dark mode 12/1 (🧪)**: outline look undone; `softColor` (Index_Calendar) mixes the fill 20 % toward #161616 when dark (`k`). Tune `k` if still too bright / too dull.
 **Double-tap to create 11/30 night (🧪)**: empty-spot tap needs a 2nd tap on the same slot within 400 ms (`emptyDbl` / `emptyOneSlot` in Index_Calendar, dateClick + select). Smoke 'double-tap'. Needs: phone test.
 **Full-screen 3D drag + width line 11/30 night (🧪)**: `cp-full3` (Index_Calendar `fullWkSync`, CSS in Index_LateCss after the half/half lock): task log left with its own width `fw.calFull3Lw` / `--fl3-w` (default 30%, grip drags only in 3D), all-day strip on the grid, drag between days = FullCalendar's own. Smoke 'full 3D'. Needs: phone test. Not done: dragging past the 3 shown days (edge auto-scroll).
 **Full calendar polish 11/30 night (🧪, New Tasks row 38)**: square-bracket back-to-back link, rail on full-screen timeline left edge, ~4 px gap between left boxes, Prev = last 7 days grouped. NOTES "Full calendar polish". Needs: phone look.

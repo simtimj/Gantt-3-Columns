@@ -197,14 +197,13 @@
   // from how light the result is, so yellow / pale fills get dark text and stay readable.
   const softColor = (hex, done) => {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if(!m) return { bg: hex, fg: '#fff' };
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark', k = 0; // colors come exactly as Google shows them (Code.gs CAL_PANEL_COLORS_, 2026-11-10 c); only text color is picked here
+    // Light: Google's exact colors (Code.gs CAL_PANEL_COLORS_, 2026-11-10 c). Dark (2026-12-01, Julius: "too bright,
+    // a little darker"): solid fill mixed 20 % toward the page dark (#161616); the outline look of that morning is undone.
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark', k = dark ? 0.2 : 0;
     const n = parseInt(m[1], 16), mix = c => Math.round(dark ? c * (1 - k) + 0x16 * k : c + (255 - c) * k);
     const r = mix(n >> 16), g = mix((n >> 8) & 255), b = mix(n & 255);
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     const col = '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
-    // Outline look in dark mode (2026-12-01, Julius: "too colorful"): fill = page background, border + text + checkbox
-    // border = the event color. Light mode keeps the solid fill. bd = border color for every caller.
-    if(dark) return { bg: 'var(--cp-bg)', fg: col, bd: col };
     return { bg: col, fg: lum > 0.62 ? '#1f1f1f' : '#fff', bd: col };
   };
   const urgRank = x => ({1: 1, 2: 2, 3: 3})[x.urg] || 4; // checkbox order (2026-11-11): Urgent → Next → Later → not set

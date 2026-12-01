@@ -1705,10 +1705,6 @@
      a thin rounded rail just left of the hour numbers, the full height of the day, same grey as the tiles' edges. */
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:'';position:absolute;left:2px;top:3px;bottom:3px;width:3px;border:1px solid var(--cp-line);border-right:0;border-radius:6px 0 0 6px;pointer-events:none;z-index:3;}
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
-  /* Outline events in dark mode (2026-12-01, Julius: "too colorful"): dark fill, event color for the border, text and
-     checkbox border (softColor sends bg = --cp-bg, text = the color). Outline (not border) so sizes don't change. */
-  html[data-theme=dark] #calPanel .fc .fc-event{outline:1.5px solid var(--cp-evline,currentColor);outline-offset:-1.5px;}
-  html[data-theme=dark] #calPanel .fc .fc-timegrid-event.cp-glass .cp-evc,html[data-theme=dark] #calPanel .fc .fc-timegrid-event.cp-glass .cp-ev-t,html[data-theme=dark] #calPanel .fc .fc-timegrid-event.cp-glass .cp-ev-m{color:var(--cp-evline,#e3e3e3)!important;}
-  html[data-theme=dark] :is(#calPanel,#blCol,#calBlLeft) :is(.cp-fai,.cp-bli){outline:1.5px solid currentColor;outline-offset:-1.5px;}
+  /* 3D focus outline (2026-12-01; the dark outline-event look was undone the same day) */
   html[data-theme=dark] #calPanel.cp-full3 .fc .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;} /* 3D focus outline stays on top */
 </style>

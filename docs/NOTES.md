@@ -1504,3 +1504,11 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Code: Index_Calendar after the pinch handlers (`followNow` / `followSoon` / `followPaint`, key `fw.calFollow`). Scrolls only when the line leaves the 12–70 % band; checked every 30 s, on return to the app, datesSet, dock restore, ResizeObserver. Hand scroll = a scroll in `.fc-timegrid` within 1.5 s of touch / wheel / pointer / key input and not our own scroll (900 ms window). ◉ Today (full screen) always turns it on.
 - CSS Index_LateCss after the now-indicator rules: `.cp-fol-on` red, `.cp-fol-paused` faint red.
 - Smoke (calendar suite): on (or paused) by default, hand scroll pauses, ◎ resumes + line in view, second tap = off and saved.
+
+## Faster inserts (2026-11-30 night, Julius: "when I insert calendar events, is it possible to make it any faster? … prioritize that")
+- App (Index_Calendar): New event form (`save`, new events only) closes at once with a stand-in (`fqtmp-<opId>`); `form.dataset.sent` blocks a second send; failure → stand-in removed, form reopens with the text, same opId (server dedupes), "Retry save". Edits keep the old wait-for-reply flow.
+- `placeReal(tmp, out, title, day)`: the create's answer (event shape, same from the Function and Apps Script) → `cacheReplace` + `redrawWhenSafe` (cache redraw, no server read) + `dropWhenReal`. No answer / `repeat` → old `refetchFresh`. Used by the form, quick add (`qaSend`) and task drops (`fwCalTaskDrop`).
+- `placed` + `withPlaced(r, at)`: a forced read that started before the insert and lands after it keeps the new event (60 s; a read started later is the truth; `refetchFresh` clears it). Lesson: never `cal.addEvent` a real event by hand — it survives refetches next to the source copy (duplicates).
+- Function (cal-core `calPanelCreateEvent`): calendar check + opId check in parallel; opId record + copy write in parallel. `intoCopyMany`: nothing to drop → only the months the event covers; month reads/writes in parallel (was one month after another, ~4 round trips each way).
+- Smoke (calendar phase 2): form closes at once; waits for the real event (no `fqtmp-` left) before the edit checks.
+- Not measured live yet: check Speed Log / feel on the phone.

@@ -235,6 +235,31 @@
       if(real || Date.now() - t0 > 5000){ try { tmp.remove(); } catch (e) {} } else setTimeout(tick, 120); };
     tick();
   }
+  /* Faster inserts (2026-11-30, Julius: "when I insert calendar events… make it any faster"): the save's answer is the
+     new event's own shape, so it goes straight into the cache and onto the calendar in place of the stand-in — no
+     second full re-read of the dates on screen (that re-read could wait on the server while the copy caught up).
+     Falls back to the old re-read when the answer has no event (repeat op / older server). NOTES "Faster inserts". */
+  // A read that started before an insert can answer after it: events placed since then are kept (60 s window).
+  const placed = new Map(); // panel id → {x, t}
+  function withPlaced(r, at){
+    if(!r || !Array.isArray(r.events) || !placed.size) return r;
+    const now = Date.now(), have = new Set(r.events.map(x => x && x.id));
+    let add = [];
+    // A read that started after the insert is the truth (and any later edit re-reads via refetchFresh, which clears these).
+    for(const [id, p] of placed){ if(now - p.t > 60000 || at >= p.t){ placed.delete(id); continue; } if(!have.has(id)) add.push(p.x); }
+    return add.length ? Object.assign({}, r, {events: r.events.concat(add)}) : r;
+  }
+  function placeReal(tmp, out, title, day){
+    if(!out || !out.id || out.repeat || !out.start){ refetchFresh(); dropWhenReal(tmp, title, day); return false; }
+    window.__fwPlaceReal = (window.__fwPlaceReal || 0) + 1;
+    placed.set(out.id, {x: out, t: Date.now()});
+    cacheReplace(tmp ? tmp.id : '', out);
+    // Redraw from the cache (answers at once, no server read; never under an open card / drag); the stand-in goes
+    // once the real one is drawn.
+    redrawWhenSafe(0);
+    dropWhenReal(tmp, title, day);
+    return true;
+  }
   function adCmp(a, b){ const x = a.extendedProps || {}, y = b.extendedProps || {};
     return (isLife(x) ? 0 : 1) - (isLife(y) ? 0 : 1) || (x.done ? 1 : 0) - (y.done ? 1 : 0) || (Number(x.ordKey) || 0) - (Number(y.ordKey) || 0) || urgRank(x) - urgRank(y) || (Number(x.ord) || 0) - (Number(y.ord) || 0) || String(a.title).localeCompare(String(b.title)); }
   function adDayList(day){ return cal ? cal.getEvents().filter(e => { const x = e.extendedProps || {}; if(!e.allDay || x.schCopy || x.done || x.blTmp || x.fqTmp || isLife(x)) return false;
@@ -299,7 +324,7 @@
   // After a save / ↻ / Retry: read the dates on screen from Google before drawing (only those days are marked old;
   // the rest of the cache stays as is until its 15-minute freshness runs out).
   function refetchFresh(){
-    gen++;
+    gen++; placed.clear();
     if(viewStart && viewEnd) daysIn(viewStart, viewEnd).forEach(d => { if(dayAt.has(d)) dayAt.set(d, 0); });
     else for(const d of dayAt.keys()) dayAt.set(d, 0);
     forceNext = true;
@@ -331,6 +356,7 @@
     if(!canRun()){ fail(new Error('Not connected to the server')); return; }
     google.script.run.withSuccessHandler(r => {
       if(seq !== loadSeq) return;
+      r = withPlaced(r, at);
       if(g === gen) cacheApply(r, ws, we, at);
       else cacheApply(r, ws, we, 0);
       ok(addSch(((r && r.events) || []).filter(x => overlaps(x, s, e)).map(toFc)));
@@ -651,12 +677,30 @@
   }
   const errText = err => String((err && err.message) || err || 'Unknown error').replace(/^Exception:\s*/, '');
   function save(form){
-    if(pending) return; // double tap / Enter + click: one request only
+    if(pending || form.dataset.sent) return; // double tap / Enter + click: one request only
     const r = readForm(form), errEl = form.querySelector('[data-cal-ferr]'), btn = form.querySelector('[data-cal-save]');
     if(r.err){ errEl.textContent = r.err; return; }
     const x = sheetEv && sheetEv.extendedProps, req = Object.assign({opId: form.dataset.op}, r);
     if(x){ req.eventId = x.eventId; req.startMs = x.startMs; req.calId = x.calId; const sc = form.querySelector('input[name=scope]:checked'); if(sc) req.scope = sc.value; }
     else if(form.elements.cal) req.calId = form.elements.cal.value;
+    if(!x && cal){ // Faster inserts (2026-11-30): a new event closes the form and shows at once; a failed save reopens it with the text.
+      const day = r.start.slice(0, 10), back = formFromRange(r.allDay, r.start, r.end);
+      let tmp = null;
+      try { tmp = cal.addEvent({id: 'fqtmp-' + form.dataset.op, title: r.title, start: r.start, end: r.end, allDay: r.allDay, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: Date.now()}}); } catch (e) {}
+      if(tmp){
+        form.dataset.sent = '1'; // the closed form can still get a second tap / submit: one request only
+        detail.hidden = true; sheetEv = null; flash('Added ✓');
+        google.script.run.withSuccessHandler(out => { placeReal(tmp, out, r.title, day); loadPlan(true); })
+          .withFailureHandler(err => {
+            try { tmp.remove(); } catch (e) {}
+            openForm(back); const f2 = detail.querySelector('[data-cal-form]');
+            if(f2){ f2.dataset.op = form.dataset.op; f2.elements.title.value = r.title; if(req.calId && f2.elements.cal) f2.elements.cal.value = req.calId;
+              const e2 = f2.querySelector('[data-cal-ferr]'), b2 = f2.querySelector('[data-cal-save]'); if(b2) b2.textContent = 'Retry save';
+              if(e2) e2.textContent = 'Not saved: ' + errText(err) + '. Your text is still here — tap Retry save.'; }
+          }).calPanelCreateEvent(req);
+        return;
+      }
+    }
     pending = true; btn.disabled = true; btn.textContent = 'Saving…'; errEl.textContent = '';
     google.script.run.withSuccessHandler(() => {
       pending = false;
@@ -2554,7 +2598,7 @@
     if(cal) try { tmp = cal.addEvent({id: 'fqtmp-' + opId, title: title, start: day, allDay: true, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: ordNow}}); } catch (e) {}
     i.value = ''; i.focus(); flash('Saved ✓');
     const drop = () => { if(tmp) try { tmp.remove(); } catch (e) {} };
-    google.script.run.withSuccessHandler(() => { refetchFresh(); dropWhenReal(tmp, title, day); })
+    google.script.run.withSuccessHandler(out => { placeReal(tmp, out, title, day); })
       .withFailureHandler(err => { drop(); if(!i.value) i.value = title; moveFail('Couldn’t save — ' + errText(err)); })
       .calPanelCreateEvent({opId: opId, ord: ordNow, title: title, allDay: true, start: day, end: L().fromISO(day, {zone: TZ}).plus({days: 1}).toISODate()});
   }
@@ -2860,8 +2904,8 @@
     line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
     window.__fwLinkDrops = (window.__fwLinkDrops || 0) + 1;
     google.script.run.withSuccessHandler(out => {
-      if(out && out.id && !out.repeat){ evById.set(out.id, out); lkSoon(50); }
-      refetchFresh(); dropWhenReal(tmp, title, t.date);
+      if(out && out.id && !out.repeat) lkSoon(50);
+      placeReal(tmp, out, title, t.date);
     }).withFailureHandler(err => { if(tmp) try { tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); })
       .calPanelCreateEvent(req);
     return true;

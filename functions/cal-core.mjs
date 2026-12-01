@@ -148,14 +148,18 @@ export function makeCal(api, db) {
     const now = Date.now(), months = list(m.months);
     const ch = changes.map(c => ({ drop: typeof c.drop === 'function' ? c.drop : e => c.drop.indexOf(e.id) >= 0, entry: c.entry }));
     const hits = (c, mo) => c.entry && String(c.entry.start).slice(0, 7) <= mo && String(c.entry.end).slice(0, 7) >= mo;
-    for (const mo of months) {
+    // Faster inserts (2026-11-30): nothing to drop (a new event) → only the months it covers; reads and writes run
+    // side by side instead of one month after another.
+    const noDrop = changes.every(c => Array.isArray(c.drop) && !c.drop.length);
+    const touch = noDrop ? months.filter(mo => ch.some(c => hits(c, mo))) : months;
+    await Promise.all(touch.map(async mo => {
       const ref = db.doc('ganttCal/' + mo), s = await ref.get();
-      if (!s.exists) continue;
+      if (!s.exists) return;
       const evs = list(s.data().ev), kept = evs.filter(e => !ch.some(c => c.drop(e))), add = ch.filter(c => hits(c, mo)).map(c => c.entry);
       kept.push(...add);
-      if (kept.length === evs.length && !add.length) continue;
+      if (kept.length === evs.length && !add.length) return;
       await ref.set({ ev: JSON.stringify(kept), n: kept.length, fnAt: now, at: now }, { merge: true });
-    }
+    }));
     await db.doc('ganttCal/meta').set({ at: now, fnAt: now }, { merge: true });
     return now;
   }
@@ -356,10 +360,10 @@ export function makeCal(api, db) {
     async calPanelCreateEvent(req) {
       const w = when(req), opId = String((req && req.opId) || '').replace(/[^\w-]/g, '').slice(0, 60);
       const calId = String((req && req.life) ? EVENTS_CAL : (req && req.calId) || MAIN);
-      await writable(calId);
       const opRef = opId ? db.doc('ganttCalOps/' + opId) : null;
+      // Faster inserts (2026-11-30): the calendar check and the repeat check run side by side.
+      const [, done] = await Promise.all([writable(calId), opRef ? opRef.get() : null]);
       if (opRef) {
-        const done = await opRef.get();
         if (done.exists) {
           const d = done.data();
           try { return Object.assign(await panel(await find(d.calId, d.eventId, d.startMs), d.calId, null), { repeat: true }); }
@@ -375,8 +379,8 @@ export function makeCal(api, db) {
       if (Object.keys(tags).length) body.extendedProperties = { private: tags };
       const it = (await ev.insert({ calendarId: calId, requestBody: body })).data;
       const out = await panel(it, calId, null);
-      if (opRef) await opRef.set({ eventId: out.eventId, startMs: out.startMs, calId, at: Date.now() });
-      return withCopy(out, await intoCopy([], out));
+      const [, at] = await Promise.all([opRef ? opRef.set({ eventId: out.eventId, startMs: out.startMs, calId, at: Date.now() }) : null, intoCopy([], out)]);
+      return withCopy(out, at);
     },
     async calPanelUpdateEvent(req) {
       const w = when(req), calId = String(req.calId || MAIN);

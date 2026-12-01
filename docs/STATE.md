@@ -29,6 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
+**Faster inserts 11/30 night (🧪, Julius: top priority)**: form closes + event shows on Save, quick add / drops skip the re-read, Function create steps in parallel. NOTES "Faster inserts". Needs: phone feel test (+ functions deploy via functions.yaml).
 Shipped 11/30 midday, all 🧪 (README): open-save hold (E), calendar zoom always fills (full screen / resize), back-to-back events never cover (short one → side by side + link line), full-screen All day input row always shown (no + tap; stays for the next one). Evening (🧪): **Follow now** ◎ on the main + full calendar (keeps the now line in view, on by default, hand scroll pauses 2 min; NOTES "Follow now"). Captured to New Tasks (Can be later): main calendar mic button + ramble parsing.
 Shipped 11/27–28, all 🧪 (README): return sync doesn't wait on the server; Update ready waits for saves + reloads at activation (Speed Log `updTapMs`); card subject words box grows; calendar smaller event text, compact New event pop-up closes on outside tap, time line drops weekday then am/pm when tight; Keep In Mind tighter; held-event redraw fix (NOTES "Held-event redraw").
 - A. Phone check: everything 🧪 above + Gaunt name on the installed app, task log tabs, faster Keep In Mind (🧪 11/25–26).

@@ -2045,8 +2045,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         // Create a timed event; double tap Save → one request, one event.
         set('title', 'Test lunch'); set('sd', day); set('ed', day); set('st', '11:00'); set('et', '12:00');
         const save = form().querySelector('[data-cal-save]'); save.click(); save.click();
-        form().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        if (!await until(() => evEl('Test lunch'))) out.push('created event not shown after save');
+        // Faster inserts (2026-11-30): the form closes and a stand-in shows at once; wait for the real (server) event.
+        form()?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        if (!det.hidden) out.push('form did not close at once on save');
+        if (!await until(() => byTitle('Test lunch').length && evEl('Test lunch') && !api.getEvents().some(e => /^fqtmp-/.test(e.id)))) out.push('created event not shown after save');
         if (calls('calPanelCreateEvent').length !== 1 || byTitle('Test lunch').length !== 1) out.push('double tap made ' + calls('calPanelCreateEvent').length + ' requests / ' + byTitle('Test lunch').length + ' events');
         if (!det.hidden) out.push('form stayed open after a good save');
         if (!/(^|[^\d:])11(:00)?\s?am/i.test((evEl('Test lunch') || {}).textContent || '')) out.push('created event not at 11:00');
@@ -2060,7 +2062,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         const rb = form() && form().querySelector('[data-cal-save]');
         if (!rb || rb.disabled || !/Retry/.test(rb.textContent)) out.push('no Retry save button after failure');
         else { rb.click(); await until(() => det.hidden); }
-        await until(() => evEl('Lost reply'));
+        await until(() => evEl('Lost reply') && !api.getEvents().some(e => /^fqtmp-/.test(e.id)));
         if (byTitle('Lost reply').length !== 1) out.push('retry after a lost reply made ' + byTitle('Lost reply').length + ' events');
         // Plain failure → message, nothing created, then success.
         window.__calFailWrite = 1;
@@ -2070,7 +2072,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         await until(() => /Not saved/.test(det.querySelector('[data-cal-ferr]')?.textContent || ''));
         if (byTitle('Fails first').length) out.push('failed save still created an event');
         window.__calFailWrite = 0; form().querySelector('[data-cal-save]').click();
-        await until(() => det.hidden && evEl('Fails first'));
+        await until(() => det.hidden && evEl('Fails first') && byTitle('Fails first').length && !api.getEvents().some(e => /^fqtmp-/.test(e.id))); // stand-in replaced by the real one
         if (byTitle('Fails first').length !== 1) out.push('save after failure: ' + byTitle('Fails first').length + ' events');
         // Edit right in the card (2026-11-15 13:08, Julius): no second window; same event id, new title + time
         // (end keeps the length), the card stays open on the saved event; ✎ just focuses the title.

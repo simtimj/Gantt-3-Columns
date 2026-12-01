@@ -2,6 +2,10 @@
 
 Updated 2026-11-10. This is the current engineering handoff, not a declaration that the whole efficiency project or actual-device verification is finished. Read the latest `main`, deployment result and confirmation queue before changing code. Keep this guide current when resuming work.
 
+## Faster inserts — 2026-11-30 (implemented + smoke-tested, not measured live; NOTES "Faster inserts")
+
+New events show at once (form closes on Save; quick add / drops skip the post-save full re-read); Cloud Function create runs its Firestore steps in parallel and only touches the months the event covers. Expected: event visible ~0 ms after Save (was the full server round trip), server reply a few hundred ms shorter. Resume: Julius phone feel test; a Speed Log row for create time if it still feels slow.
+
 ## Speed plan 2 — 2026-11-23 (going fully database; docs/NOTES.md → "H5")
 
 Status: **D implemented 2026-11-23 (untested live)**: opening + past days built from Firestore in the PWA. **C implemented 2026-11-23 (untested live).** **E implemented 2026-11-23 (untested live)**: imports on a 5-min server trigger (`importsTick`), not on open/return; return jobs' reads batched into one `batchCalls`. Next: C. **A implemented 2026-11-23 (untested live)**: main-column day list kept on the device (`fw.ceCache.v1`), painted at once, quiet re-read, dropped with the in-memory copy on any save; PWA service worker keeps pinned jsdelivr calendar libs in cache `libs-v1`. The big calendar already had its device cache (`fw.calCache.v2`). Order A (calendar cache) → E (fewer Apps Script calls) → C (Reference + Archive on Firestore) → D (full Days history) → F (the rest) → B (calendar direct) → G (editable local-first). One per session.

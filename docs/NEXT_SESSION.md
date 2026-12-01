@@ -24,4 +24,4 @@ Into areas from docs/CODE_MAP.md (days/editors, saving/sync, Reference, layout, 
 2026-11-25: there were no PWA load rows (fixed, they log from now on). After a day of use: read the `load` rows with `source: device`.
 
 ## Parked (Calendar focus is parked behind the PWA)
-- O — follow the now line (questions in docs/NOTES.md history / ask fresh).
+- O — follow the now line: DONE 2026-11-30 (🧪, NOTES "Follow now").

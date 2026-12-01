@@ -905,6 +905,9 @@
   #calPanel .fc .fc-timegrid-now-indicator-line{border-width:2px 0 0;border-color:#ea4335;}
   #calPanel .fc .fc-timegrid-now-indicator-line::before{content:"";position:absolute;left:-6px;top:-7px;width:12px;height:12px;border-radius:50%;background:#ea4335;}
   #calPanel .fc .fc-timegrid-now-indicator-arrow{display:none;}
+  /* Follow now ◎ (2026-11-30): red like the now line while following, faint while paused by a hand scroll */
+  #calPanel [data-cal-follow].cp-fol-on{color:#ea4335;border-color:color-mix(in srgb,#ea4335 60%,var(--cp-line));}
+  #calPanel [data-cal-follow].cp-fol-paused{color:#ea4335;opacity:.45;}
   /* Selection while dragging out a new event. */
   #calPanel .fc .fc-highlight{background:var(--cp-blue-soft);opacity:.6;border-radius:4px;}
   /* Event card / form: a Google-style floating sheet (no border, soft shadow, pill buttons). */

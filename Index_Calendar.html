@@ -16,7 +16,7 @@
   <div class="cp-state" data-cal-state hidden></div>
   <div class="cp-body">
     <section class="cp-cals folded" data-cal-cals aria-label="Calendars">
-      <button type="button" class="cp-cfold" data-cals-fold><span class="cp-parr">▸</span> Calendars <span class="cp-ccnt" data-cals-count></span></button><span class="cp-zrow"><button type="button" class="cp-zb" data-cal-zoom="-1" title="Zoom out (or pinch)" aria-label="Zoom out">−</button><button type="button" class="cp-zb" data-cal-zoom="1" title="Zoom in (or pinch)" aria-label="Zoom in">+</button><button type="button" class="cp-blbtn" data-bl-toggle title="Backlog: show / hide past unfinished tasks">BL <span data-bl-n></span></button></span>
+      <button type="button" class="cp-cfold" data-cals-fold><span class="cp-parr">▸</span> Calendars <span class="cp-ccnt" data-cals-count></span></button><span class="cp-zrow"><button type="button" class="cp-zb" data-cal-zoom="-1" title="Zoom out (or pinch)" aria-label="Zoom out">−</button><button type="button" class="cp-zb" data-cal-zoom="1" title="Zoom in (or pinch)" aria-label="Zoom in">+</button><button type="button" class="cp-zb cp-follow" data-cal-follow title="Follow now: keep the now line in view" aria-label="Follow now">◎</button><button type="button" class="cp-blbtn" data-bl-toggle title="Backlog: show / hide past unfinished tasks">BL <span data-bl-n></span></button></span>
       <div class="cp-cbody" data-cals-body></div>
     </section>
     <section class="cp-plan" data-cal-plan aria-label="Daily plan">
@@ -29,7 +29,7 @@
       <div class="cp-blb" data-bl-body></div>
     </section>
     <div class="cp-detail" data-cal-detail hidden></div>
-    <div class="cp-fnav"><button type="button" data-fnav="today" title="Today" aria-label="Today">◉</button><button type="button" data-fnav="out" title="Zoom out (or pinch)" aria-label="Zoom out">−</button><button type="button" data-fnav="in" title="Zoom in (or pinch)" aria-label="Zoom in">+</button></div>
+    <div class="cp-fnav"><button type="button" data-cal-follow title="Follow now: keep the now line in view" aria-label="Follow now">◎</button><button type="button" data-fnav="today" title="Today" aria-label="Today">◉</button><button type="button" data-fnav="out" title="Zoom out (or pinch)" aria-label="Zoom out">−</button><button type="button" data-fnav="in" title="Zoom in (or pinch)" aria-label="Zoom in">+</button></div>
   </div>
   <div class="cp-fbtns"><button type="button" data-cal-refresh title="Reload events from Google Calendar" aria-label="Reload events">↻</button><button type="button" data-cal-close title="Close (Esc) and go back to the Gantt" aria-label="Close calendar">✕</button></div>
 </aside>
@@ -1365,6 +1365,51 @@
     setZoom(pinch.px * pd(e.touches) / pinch.d, mid);
   }, {passive: false, capture: true});
   mount.addEventListener('touchend', e => { if(e.touches.length < 2) pinch = null; }, {passive: true, capture: true});
+  /* Follow now (2026-11-30, Julius: "zoom in to a spot, set it to follow through the day so the line is always in view").
+     On by default, main + full screen. While today is on screen, the timeline keeps the now line about a third from
+     the top: checked every 30 s, on return to the app, on view / size change; it only scrolls when the line drifts
+     out of the middle band. Scrolling by hand pauses it for 2 min (◎ goes faint). ◎ (main) / ◉ (full screen):
+     tap while following = off; tap while off or paused = on and jump to now. Full screen ◉ Today also turns it on. Key fw.calFollow. */
+  const FOLLOW_PAUSE = 120000;
+  let followOn = lsGet('fw.calFollow') !== '0', followPaused = 0, followOurs = 0, followInput = 0, followRaf = 0;
+  const followScroller = () => mount.querySelector('.fc-timegrid .fc-scroller-liquid-absolute') || zoomSc();
+  function followPaint(){
+    const paused = followOn && Date.now() < followPaused;
+    panel.querySelectorAll('[data-cal-follow]').forEach(b => {
+      b.classList.toggle('cp-fol-on', followOn && !paused); b.classList.toggle('cp-fol-paused', paused);
+      b.setAttribute('aria-pressed', followOn && !paused ? 'true' : 'false');
+    });
+  }
+  function followNow(jump){
+    if(!cal || !followOn || (!jump && Date.now() < followPaused)) return;
+    const sc = followScroller(), line = mount.querySelector('.fc-timegrid-now-indicator-line');
+    if(!sc || !line || !sc.clientHeight) return; // today not on screen (or not a time view): leave it alone
+    const h = sc.clientHeight, y = line.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+    if(!jump && y >= h * .12 && y <= h * .7) return;
+    const top = Math.max(0, Math.round(sc.scrollTop + y - h / 3));
+    if(Math.abs(top - sc.scrollTop) < 2) return;
+    followOurs = Date.now() + 900;
+    try { sc.scrollTo({top, behavior: jump ? 'auto' : 'smooth'}); } catch (e) { sc.scrollTop = top; }
+    if(docked && !full) dockTop = top;
+  }
+  function followSoon(jump){ cancelAnimationFrame(followRaf); followRaf = requestAnimationFrame(() => { try { followNow(jump); } catch (e) {} }); }
+  ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach(t => mount.addEventListener(t, () => { followInput = Date.now(); }, {passive: true, capture: true}));
+  mount.addEventListener('scroll', e => {
+    if(!followOn || Date.now() < followOurs || Date.now() - followInput > 1500) return;
+    const t = e.target; if(!t || !t.closest || !t.closest('.fc-timegrid')) return;
+    followPaused = Date.now() + FOLLOW_PAUSE; followPaint();
+  }, {passive: true, capture: true});
+  panel.addEventListener('click', e => {
+    const b = e.target.closest('[data-cal-follow],[data-fnav="today"]'); if(!b) return;
+    const active = followOn && Date.now() >= followPaused;
+    if(b.matches('[data-fnav="today"]')) followOn = true; // ◉ Today always (re)starts following
+    else { e.stopPropagation(); followOn = !active; }
+    followPaused = 0; lsSet('fw.calFollow', followOn ? '1' : '0'); followPaint();
+    if(followOn) setTimeout(() => followSoon(true), 60);
+  });
+  setInterval(() => { if(document.hidden) return; if(followPaused && Date.now() >= followPaused){ followPaused = 0; followPaint(); } followNow(false); }, 30000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(() => followSoon(false), 300); });
+  followPaint();
   if(lsGet('fw.calBacklog') === '1'){ blEl.hidden = false; panel.querySelector('.cp-body').classList.add('bl-open'); }
   // Sweep on app load (cheap: once a day server side), when the device is idle.
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => blLoad(false), {timeout: 5000}) : blLoad(false)), 9000);
@@ -1838,7 +1883,7 @@
         if(onBox){ if(!document.querySelector('.urg-picker') && !(dn && dn.held)) toggleDone(schOrig(info.event)); return; }
         if(!pending) showDetail(schOrig(info.event), info.el); },
       eventDidMount: a => { a.el.dataset.lkEv = a.event.id; if(a.el.classList.contains('cp-glass')) a.el.style.setProperty('--cp-evbg', a.event.backgroundColor || a.el.style.backgroundColor || 'var(--cp-blue,#1a73e8)'); cpFitWatch(a.el, true); cpGroupsSoon(); }, eventWillUnmount: a => { cpFitWatch(a.el, false); cpGroupsSoon(); },
-      datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); }
+      datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); if(typeof followSoon === 'function') setTimeout(() => followSoon(false), 80); }
     });
     cal.render();
     window.addEventListener('fw-holdms', () => { try{ cal.setOption('eventLongPressDelay', window.fwHoldMs()); }catch(err){} }); // Options slider
@@ -2028,7 +2073,7 @@
       else if(date && cal.view.currentStart && luxon.DateTime.fromJSDate(cal.view.currentStart, {zone: 'UTC'}).toISODate() !== date) cal.gotoDate(date);
       cal.updateSize();
     } catch (e) {}
-    restoreDockTop(); setTimeout(restoreDockTop, 0); requestAnimationFrame(sunPaint);
+    restoreDockTop(); setTimeout(restoreDockTop, 0); requestAnimationFrame(sunPaint); setTimeout(() => followSoon(false), 120);
     blPlace();
     return true;
   }
@@ -2308,7 +2353,7 @@
   let zoomFitRaf = 0;
   if(window.ResizeObserver) new ResizeObserver(() => {
     if(full && cal) try { cal.updateSize(); } catch (e) {}
-    cancelAnimationFrame(zoomFitRaf); zoomFitRaf = requestAnimationFrame(() => { try { zoomFit(); } catch (e) {} });
+    cancelAnimationFrame(zoomFitRaf); zoomFitRaf = requestAnimationFrame(() => { try { zoomFit(); followNow(false); } catch (e) {} });
   }).observe(mount);
   const FAD_KEY = 'fw.calFullAdR';
   let fadR = Number(lsGet(FAD_KEY)) || .45, fadList = [], fadT = 0, fadTap = 0;

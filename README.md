@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-11-30)
+- **Follow now** (2026-11-30, main + full screen): the calendar keeps the red now line in view through the day, about a third from the top, even zoomed in. On by default. Scrolling by hand pauses it for 2 min (◎ goes faint). ◎ (next to − + on the main calendar, bottom right in full screen): tap while red = off, tap while off / faint = on and jump to now. Full screen ◉ Today turns it on too.
 - **Full screen: the All day input row is always there** (2026-11-30): no need to tap + first; tap the row (or +) and type, Enter / ➤ saves and the row stays for the next one. ✕ / Esc just clear it and drop the keyboard.
 - **Back-to-back events never run into each other** (2026-11-30, every calendar): a short event (e.g. 2:00–2:10) drawn taller than its time used to cover the top of the next one (2:10–2:30). Now the next one moves beside it (left / right blocks) instead, with a small link line on its top-left corner meaning "right after", so it doesn't read as a real overlap. Real overlaps look the same as before.
 - **Calendar always fills the screen** (2026-11-30, main + full screen): going to full screen (or rotating / resizing) from a zoom that filled the smaller calendar no longer leaves empty space under the timeline; the zoom grows to fill on its own. Your own zoom choice is kept and comes back on the smaller view.
@@ -218,7 +219,6 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Drag to calendar from Keep In Mind / Focus-Thinking** (2026-11-22, Julius; captured, Calendar is parked): drag a line from Keep In Mind or the Focus/Thinking section onto the calendar to schedule it; the line **stays where it is** (only he moves it), and gets a small "scheduled" mark so he can see what is and isn't on the calendar.
 - **Move to today's calendar button on Keep In Mind lines** (2026-11-22, Julius; captured, Calendar is parked; pairs with drag to calendar): one small button on the right of each Keep In Mind item; tapping it offers the hours still ahead today (e.g. at 11 am: 12, 1, 2 … 7) and puts the item on today's calendar at that hour. Exact picker look still to work out.
 
-- **Follow the now line** (2026-11-21, idea): a setting that keeps the calendar's current-time line in view through the day when zoomed in (auto-scroll as time passes). Open questions in docs/NOTES.md → Google-style event pop-up section.
 
 
 - **Calendar backlog** (wanted 2026-11-11, design pending): unfinished calendar tasks from past days go to a backlog (kept, struck through on their old day, colors kept); a Backlog button opens a list on the left of the 📅 panel to drag tasks back onto a day. Built 2026-11-11 (see 🧪). See `docs/NOTES.md` → "Calendar backlog".

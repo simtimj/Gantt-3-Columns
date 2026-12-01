@@ -2799,6 +2799,30 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         }
         await pg.evaluate(async z => { window.fwCalendar.close(); await new Promise(r => setTimeout(r, 900)); if (z != null) localStorage.setItem('fw.calZoom', z); }, saved.z == null ? null : saved.z);
       }
+      // Follow now (2026-11-30): on by default; a hand scroll pauses it (◎ faint); tap ◎ = back on + now line in view;
+      // tap again = off (saved).
+      {
+        const f = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], was = localStorage.getItem('fw.calFollow');
+          localStorage.removeItem('fw.calFollow');
+          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return ['no 📅 button'];
+          btn.click(); await wait(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await wait(500);
+          const fb = document.querySelector('#calPanel .cp-fnav [data-cal-follow]'); if (!fb) return ['no ◎ in full screen'];
+          const sc = () => document.querySelector('#calPanel .fc-timegrid .fc-scroller-liquid-absolute') || document.querySelector('#calPanel .fc-timegrid-body').closest('.fc-scroller');
+          const inView = () => { const l = document.querySelector('#calPanel .fc-timegrid-now-indicator-line'), s = sc(); if (!l || !s) return null; const y = l.getBoundingClientRect().top - s.getBoundingClientRect().top; return y >= 0 && y <= s.clientHeight; };
+          if (!fb.classList.contains('cp-fol-on') && !fb.classList.contains('cp-fol-paused')) out.push('not on by default'); // paused is fine: the zoom test above used ctrl + wheel
+          const s = sc(), far = s.scrollTop > s.scrollHeight / 2 ? 0 : s.scrollHeight;
+          s.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true })); s.scrollTop = far; await wait(300);
+          if (!fb.classList.contains('cp-fol-paused')) out.push('hand scroll did not pause it');
+          fb.click(); await wait(500);
+          if (!fb.classList.contains('cp-fol-on')) out.push('tap did not resume');
+          const v = inView(); if (v === false) out.push('now line not in view after ◎');
+          fb.click(); await wait(200);
+          if (fb.classList.contains('cp-fol-on') || localStorage.getItem('fw.calFollow') !== '0') out.push('second tap did not turn it off');
+          window.fwCalendar.close(); await wait(700);
+          if (was == null) localStorage.removeItem('fw.calFollow'); else localStorage.setItem('fw.calFollow', was);
+          return out; });
+        errs.push(...f.map(x => 'follow now: ' + x));
+      }
       // 📅 button = the newer full-screen calendar, phone too (2026-11-24, Julius: "do the most recent one").
       {
         const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700);

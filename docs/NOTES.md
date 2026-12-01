@@ -1498,3 +1498,9 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 ## Full-screen quick add always shown (2026-11-30 14:38, Julius: "always show the input area when I'm adding events, in the full screen calendar")
 - `fadAddOpen(false)` at init (no focus = no keyboard pop); + focuses instead of toggling; `fadAddClose` = clear + blur, row stays. The docked / big calendar tap / hold rows (`qaOpen`) unchanged.
 - Smoke calendar quick add: row shown before tapping +; Esc clears, row stays, full screen stays.
+
+## Follow now (2026-11-30 evening, Julius: "keep it rolling"; idea from 2026-11-21 "zoom in to a spot, set it to follow through the day")
+- Open questions answered by best reading (unattended run): toggle = ◎ next to − + on the main calendar and in the full-screen bottom-right row; line sits ~1/3 from the top; a hand scroll pauses it 2 min (◎ faint), then it picks up again; main + full screen; **on by default** (main calendar is his landing page).
+- Code: Index_Calendar after the pinch handlers (`followNow` / `followSoon` / `followPaint`, key `fw.calFollow`). Scrolls only when the line leaves the 12–70 % band; checked every 30 s, on return to the app, datesSet, dock restore, ResizeObserver. Hand scroll = a scroll in `.fc-timegrid` within 1.5 s of touch / wheel / pointer / key input and not our own scroll (900 ms window). ◉ Today (full screen) always turns it on.
+- CSS Index_LateCss after the now-indicator rules: `.cp-fol-on` red, `.cp-fol-paused` faint red.
+- Smoke (calendar suite): on (or paused) by default, hand scroll pauses, ◎ resumes + line in view, second tap = off and saved.

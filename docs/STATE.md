@@ -29,6 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
+**Double-tap to create 11/30 night (🧪)**: empty-spot tap needs a 2nd tap on the same slot within 400 ms (`emptyDbl` / `emptyOneSlot` in Index_Calendar, dateClick + select). Smoke 'double-tap'. Needs: phone test.
 **Full-screen 3D drag + width line 11/30 night (🧪)**: `cp-full3` (Index_Calendar `fullWkSync`, CSS in Index_LateCss after the half/half lock): task log left with its own width `fw.calFull3Lw` / `--fl3-w` (default 30%, grip drags only in 3D), all-day strip on the grid, drag between days = FullCalendar's own. Smoke 'full 3D'. Needs: phone test. Not done: dragging past the 3 shown days (edge auto-scroll).
 **Idea 11/30 night: full calendar as home + swipe-right 3-day view** (README 📋, NOTES "Idea: full calendar as home") — own session, start with the open questions there.
 **Faster inserts 11/30 night (🧪, Julius: top priority)**: form closes + event shows on Save, quick add / drops skip the re-read, Function create steps in parallel. NOTES "Faster inserts". Needs: phone feel test (+ functions deploy via functions.yaml).

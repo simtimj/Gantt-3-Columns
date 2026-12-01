@@ -866,6 +866,13 @@
     #calPanel .fc .fc-timegrid-event .fc-event-main{display:flex;align-items:safe center;padding-top:0!important;padding-bottom:0!important;} /* safe: text that doesn't fit starts at the top (2026-11-21 11:40, Julius) */
     #calPanel .fc .fc-timegrid-event .fc-event-main > .cp-ev{flex:1 1 auto;min-width:0;}
   }
+  /* Title first on short cards (2026-11-30 night, Julius: "some events only show the time"): in narrow columns the
+     one-line title + time row gave the time its full width and squeezed the title to nothing. Now the title takes the
+     room it needs (ellipsis at the card edge) and the time only fills what's left, cut off when there's none. */
+  @container cpev (max-height:34px){
+    #calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-t{flex:0 0 auto;max-width:100%;}
+    #calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-m{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:clip;}
+  }
   @container cpev (max-height:21px){
     #calPanel .fc .fc-timegrid-event .fc-event-main{padding-top:0!important;padding-bottom:0!important;}
     #calPanel .fc .fc-timegrid-event .cp-ev{font-size:9.5px!important;line-height:1.05;}

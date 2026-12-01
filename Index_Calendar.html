@@ -1906,11 +1906,16 @@
          scrolling"): touch → no hold-to-select at all; a quick tap on empty space (dateClick, < 400 ms, nothing open)
          opens New event (1 h, or all-day in the all-day row). Mouse keeps drag-to-select too. */
       selectable: finePointer(), selectMirror: true, selectLongPressDelay: 500, unselectAuto: true,
+      /* 2026-11-30 night (Julius: "I keep accidentally tapping it and opening event boxes"): an empty spot needs a
+         double-tap (two taps on the same slot within ~0.4 s) to open New event / the all-day quick add, on every
+         calendar. A single tap does nothing. Mouse: a plain click needs a double-click too; drag-to-select is unchanged. */
       dateClick: info => { const t0 = gridDown; gridDown = null;
         if(finePointer() || !t0 || t0.cardOpen || Date.now() - t0.at > 400 || pending || moveBusy) return; // mouse: select handles clicks
+        if(!emptyDbl((info.allDay ? 'd' : 't') + info.dateStr)) return;
         if(qaTap(info.allDay, info.dateStr)) return;
         openForm(formFromRange(info.allDay, info.dateStr, '')); },
       select: info => { if(Date.now() < qaSkipSel){ cal.unselect(); return; }
+        if(finePointer() && !pending && emptyOneSlot(info)){ emptyPend = {allDay: info.allDay, start: info.startStr, end: info.endStr, at: Date.now()}; cal.unselect(); return; } // single click = nothing; dblclick below opens it
         if(!pending && info.allDay && L().fromISO(info.endStr.slice(0, 10)).diff(L().fromISO(info.startStr.slice(0, 10)), 'days').days <= 1 && qaTap(true, info.startStr)){ cal.unselect(); return; }
         if(!pending){ const at = finePointer() ? mount.querySelector('.fc-event-mirror,.fc-highlight') : null; openForm(formFromRange(info.allDay, info.startStr, info.endStr)); if(at) popAt(at); } cal.unselect(); },
       firstDay: 0, expandRows: false, stickyHeaderDates: true, navLinks: true,
@@ -2019,7 +2024,19 @@
   }
   // Tap vs hold on empty grid (dateClick above): when the finger / button went down, and whether a card was open then
   // (that tap only closes the card).
-  let gridDown = null;
+  let gridDown = null, emptyLast = null, emptyPend = null;
+  // Mouse: a double-click on an empty slot opens what a single click used to (the click's slot comes from select above).
+  mount.addEventListener('dblclick', e => { const p = emptyPend; emptyPend = null;
+    if(!p || Date.now() - p.at > 800 || pending || moveBusy || (e.target.closest && e.target.closest('.fc-event'))) return;
+    if(p.allDay && L().fromISO(p.end.slice(0, 10)).diff(L().fromISO(p.start.slice(0, 10)), 'days').days <= 1 && qaTap(true, p.start)) return;
+    openForm(formFromRange(p.allDay, p.start, p.end)); });
+  // Double-tap gate for empty spots (2026-11-30 night): true on the 2nd tap / click on the same slot within 400 ms.
+  function emptyDbl(key){ const now = Date.now(), p = emptyLast;
+    if(p && p.key === key && now - p.at < 400){ emptyLast = null; return true; }
+    emptyLast = {key, at: now}; return false; }
+  // A mouse click (not a drag): one slot timed, one day all-day.
+  function emptyOneSlot(info){ try { const a = L().fromISO(info.startStr), b = L().fromISO(info.endStr), m = b.diff(a, 'minutes').minutes;
+    return info.allDay ? m <= 1440 : m <= 30; } catch (e) { return false; } }
   mount.addEventListener('pointerdown', e => { gridDown = e.target.closest && e.target.closest('.fc-event') ? null : {at: Date.now(), cardOpen: !detail.hidden}; }, true);
   let unselT = 0;
   function unselEv(){ clearTimeout(unselT); try { const d = cal && cal.getCurrentData && cal.getCurrentData(); if(d && d.dispatch && d.eventSelection) d.dispatch({type: 'UNSELECT_EVENT'}); } catch (e) {} }

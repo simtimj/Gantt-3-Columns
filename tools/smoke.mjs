@@ -1973,6 +1973,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
       // End time always visible on timed events, even one-line / narrow ones (2026-11-21, Julius).
       { const hid = await pg.evaluate(() => [...document.querySelectorAll('#calPanel .fc-timegrid-event:not(.fc-event-mirror) .cp-tend')].filter(e => getComputedStyle(e).display === 'none').map(e => e.closest('.fc-event').textContent.slice(0, 30)));
         if (hid.length) errs.push('end time hidden on: ' + hid.join(' | ')); }
+      // Title first (2026-11-30 night, Julius): every timed card with room shows part of its title, never just the time.
+      { const bare = await pg.evaluate(() => [...document.querySelectorAll('#calPanel .fc-timegrid-event:not(.fc-event-mirror) .cp-evc')].filter(c => { const t = c.querySelector('.cp-ev-t'), r = c.getBoundingClientRect();
+          return t && t.textContent.trim() && r.width > 50 && r.height > 8 && t.getBoundingClientRect().width < 12; }).map(c => c.textContent.slice(0, 30)));
+        if (bare.length) errs.push('title squeezed out (time only) on: ' + bare.join(' | ')); }
       // Event card border = event color; a real tap outside the open card only closes it on touch (no focus →
       // no phone keyboard), while a mouse click still lands (2026-11-21, Julius).
       {
@@ -2019,6 +2023,24 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             const u = await pg.evaluate(() => ({ n: window.__calls.filter(c => c[0] === 'setCalendarEventDone' && c[1][3] === false).length, left: [...document.querySelectorAll('#calPanel .fc-timegrid-event.cp-done')].filter(e => e.querySelector('.cp-ev')?.dataset.ceId === window.__rtId).length }));
             if (u.n !== 1 || u.left) errs.push('real tap: second tap did not undo done (' + JSON.stringify(u) + ')'); }
           await pg.evaluate(async () => { window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone'); document.querySelector('#calPanel [data-cal-close]')?.click(); await new Promise(r => setTimeout(r, 400)); });
+        }
+      }
+      // Empty spot needs a double-tap / double-click to open New event (2026-11-30 night, Julius).
+      {
+        const pt = await pg.evaluate(() => { const l = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="05:00:00"]'); if (!l) return null; l.scrollIntoView({block: 'center'});
+          const r = l.getBoundingClientRect(), cols = [...document.querySelectorAll('#calPanel td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect()); const c = cols[cols.length - 1];
+          return { x: (c ? c.left : r.left) + (c ? c.width : r.width) * 0.6, y: r.top + r.height / 2 }; });
+        if (!pt) errs.push('double-tap: no 5:00 slot');
+        else {
+          const formOpen = () => pg.evaluate(() => { const f = document.querySelector('#calPanel [data-cal-form]'); return !!(f && !f.hidden && f.getBoundingClientRect().height); });
+          if (view.hasTouch) await pg.touchscreen.tap(pt.x, pt.y); else await pg.mouse.click(pt.x, pt.y);
+          await pg.waitForTimeout(600);
+          if (await formOpen()) errs.push('double-tap: a single ' + (view.hasTouch ? 'tap' : 'click') + ' on empty space opened New event');
+          await pg.waitForTimeout(200);
+          if (view.hasTouch) { await pg.touchscreen.tap(pt.x, pt.y); await pg.waitForTimeout(120); await pg.touchscreen.tap(pt.x, pt.y); } else await pg.mouse.dblclick(pt.x, pt.y);
+          await pg.waitForTimeout(600);
+          if (!(await formOpen())) errs.push('double-tap: two quick ' + (view.hasTouch ? 'taps' : 'clicks') + ' on empty space did not open New event');
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
         }
       }
       // Phase 2 (2026-11-08): create / edit / delete on the main calendar, duplicates, failures, read-only repeats.
@@ -2641,8 +2663,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           const c2 = await pg.evaluate(() => { const d = document.querySelector('#calPanel .fc-timegrid .fc-daygrid-day[data-date="2026-11-20"]'); const b = d.getBoundingClientRect(); return { x: b.x + b.width - 30, y: b.bottom - 4 }; });
           if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c2.x, y: c2.y }] }); await pg.waitForTimeout(60);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await pg.waitForTimeout(120); // double-tap (2026-11-30 night)
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c2.x, y: c2.y }] }); await pg.waitForTimeout(60);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-          } else { await pg.mouse.click(c2.x, c2.y); }
+          } else { await pg.mouse.dblclick(c2.x, c2.y); }
           await pg.waitForTimeout(400);
           const tp = await pg.evaluate(() => ({ row: !!document.querySelector('#calPanel .cp-adqa[data-adqa="2026-11-20"] input'), focus: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.cp-adqa')), form: !!document.querySelector('#calPanel [data-cal-form]') && !document.querySelector('#calPanel .cp-detail[hidden]') }));
           if (!tp.row) errs.push('tap add: no blank row after a tap');
@@ -2927,7 +2951,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(900); await T('touchEnd'); await pg.waitForTimeout(500);
             if (await formOpen()) errs.push('empty grid: holding opened New event');
             await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(500);
-            if (!(await formOpen())) errs.push('empty grid: a quick tap did not open New event');
+            if (await formOpen()) errs.push('empty grid: a single tap opened New event (needs a double-tap, 2026-11-30 night)');
+            await pg.waitForTimeout(300);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(120);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(500);
+            if (!(await formOpen())) errs.push('empty grid: a double-tap did not open New event');
             // Compact form + tap outside closes it (2026-11-28, Julius).
             if (await formOpen()) {
               const fm = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), r = d.getBoundingClientRect(), t = d.querySelector('input[name=title]').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), th: Math.round(t.height) }; });

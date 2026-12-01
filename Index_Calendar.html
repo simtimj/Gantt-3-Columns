@@ -198,8 +198,8 @@
   const softColor = (hex, done) => {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if(!m) return { bg: hex, fg: '#fff' };
     // Light: Google's exact colors (Code.gs CAL_PANEL_COLORS_, 2026-11-10 c). Dark (2026-12-01, Julius: "too bright,
-    // a little darker"): solid fill mixed 20 % toward the page dark (#161616); the outline look of that morning is undone.
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark', k = dark ? 0.2 : 0;
+    // a little darker"; 12:19 "halfway back"): solid fill mixed 10 % toward the page dark (#161616); the outline look of that morning is undone.
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark', k = dark ? 0.1 : 0;
     const n = parseInt(m[1], 16), mix = c => Math.round(dark ? c * (1 - k) + 0x16 * k : c + (255 - c) * k);
     const r = mix(n >> 16), g = mix((n >> 8) & 255), b = mix(n & 255);
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;

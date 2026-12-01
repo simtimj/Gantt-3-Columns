@@ -62,7 +62,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-12-01)
 - **Full calendar is home + Day ⇄ 3D slide** (2026-12-01): the installed app (PWA) opens on the full calendar every time (/dev unchanged). On the left boxes (All day / task log): slide left = Day → 3D; slide right steps back 3D → Day → Home (Today / Notes / Reference). Swipes on the hours still change the day. 3D keeps the task log on the left. Tap an event in 3D = **focus**: it gets a light outline, the rest dim, and its card sits over the left boxes so the 3 days never move; closing the card ends it.
-- **Darker event colors in dark mode** (2026-12-01, Julius: "too bright"): events keep the solid color fill (the outline look from that morning is undone), mixed 20 % toward the page dark so they're a little less bright. Light mode keeps Google's exact colors.
+- **Darker event colors in dark mode** (2026-12-01, Julius: "too bright"): events keep the solid color fill (the outline look from that morning is undone), mixed 10 % toward the page dark (halved 12:19) so they're a little less bright. Light mode keeps Google's exact colors.
 
 ## 🧪 To be confirmed (2026-11-30)
 - **Short events show the title first** (2026-11-30 night, every calendar): on short one-line events (about 30 min or less) in narrow columns, like 3D in full screen, the title now gets the room first and the time only shows if there's space left. Before, some cards showed just the time.

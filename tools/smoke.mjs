@@ -1798,7 +1798,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               // Dark mode = solid fill, 20 % darker (2026-12-01, outline look undone); light = Google's exact color.
               if (document.documentElement.getAttribute('data-theme') === 'dark') {
                 const ts = getComputedStyle(timed);
-                if (ts.backgroundColor !== 'rgb(175, 4, 4)') out.push('dark: timed event not solid, 20 % darker (2026-12-01): ' + ts.backgroundColor);
+                if (ts.backgroundColor !== 'rgb(194, 2, 2)') out.push('dark: timed event not solid, 10 % darker (2026-12-01): ' + ts.backgroundColor);
                 if (ts.outlineStyle === 'solid' && !timed.classList.contains('cp-focused')) out.push('dark: timed event still outlined (2026-12-01)');
               } else if (getComputedStyle(timed).backgroundColor !== 'rgb(213, 0, 0)') out.push('timed event not solid in its color (2026-11-21 11:30): ' + getComputedStyle(timed).backgroundColor);
               // Title fills the card (2026-11-25): --cp-tl = whole lines that fit above the time; the title stays inside the card.

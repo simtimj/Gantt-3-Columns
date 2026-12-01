@@ -2766,6 +2766,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return out.concat('no 📅 button');
           btn.click(); await wait(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
           const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await wait(400);
+          // Full screen top-left list (2026-11-30): the checkbox stays inside its card and about the text's size.
+          [...document.querySelectorAll('#calPanel.cp-full .cp-fai')].forEach(f => { const c = f.querySelector('.cp-chk'), t = f.querySelector('.cp-ev-t'); if (!c || !t) return;
+            const cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(), px = parseFloat(getComputedStyle(t).fontSize);
+            if (cr.bottom > fr.bottom + .5 || cr.top < fr.top - .5) out.push('top-left checkbox cut off in ' + t.textContent);
+            if (cr.height > px * 1.25) out.push('top-left checkbox ' + cr.height + 'px for ' + px + 'px text'); });
           const halfOn = () => !!document.querySelector('#calPanel.cp-full .fc-timegrid-slot-label.cp-half'); let zin = 0; // zoom in only until :30 labels show, then undo exactly that (zoom is saved per device)
           while (!halfOn() && zin < 6) { const z = document.querySelector('#calPanel .fc-cpZoomIn-button'); if (!z) break; z.click(); zin++; await wait(150); }
           await wait(300);

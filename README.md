@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-11-30)
+- **Full screen top-left checkboxes match the text** (2026-11-30 night): the boxes in the top-left list are now sized to the text (about 12px on phone instead of 16px) and centred on the first line, so they no longer get cut off at the card edge.
 - **Faster event inserts** (2026-11-30 night, every calendar): the New event form closes and the event shows the moment you tap Save (a failed save reopens the form with your text and Retry save). Quick add and task drops no longer re-read the whole day after saving — the server's answer goes straight onto the calendar. Server side, the create does its checks and copy writes side by side instead of one after another.
 - **Follow now** (2026-11-30, main + full screen): the calendar keeps the red now line in view through the day, about a third from the top, even zoomed in. On by default. Scrolling by hand pauses it for 2 min (◎ goes faint). ◎ (next to − + on the main calendar, bottom right in full screen): tap while red = off, tap while off / faint = on and jump to now. Full screen ◉ Today turns it on too.
 - **Full screen: the All day input row is always there** (2026-11-30): no need to tap + first; tap the row (or +) and type, Enter / ➤ saves and the row stays for the next one. ✕ / Esc just clear it and drop the keyboard.
@@ -216,6 +217,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Padding: Reference may need its own padding settings later, separate from Today/Notes.
 
 ## 📋 To do
+- **Full calendar as home + 3-day view** (idea 2026-11-30 night, own session): full calendar becomes the default page; swipe left = the old home (Today / Notes / Reference); swipe right from the full calendar = a Google-Calendar-style 3-day view (timelines, all-day events just above them, tap to focus). The top-left list (with Keep In Mind etc.) stays and selects for it; picking a day there doesn't change the 3-day timelines.
 
 - **Drag to calendar from Keep In Mind / Focus-Thinking** (2026-11-22, Julius; captured, Calendar is parked): drag a line from Keep In Mind or the Focus/Thinking section onto the calendar to schedule it; the line **stays where it is** (only he moves it), and gets a small "scheduled" mark so he can see what is and isn't on the calendar.
 - **Move to today's calendar button on Keep In Mind lines** (2026-11-22, Julius; captured, Calendar is parked; pairs with drag to calendar): one small button on the right of each Keep In Mind item; tapping it offers the hours still ahead today (e.g. at 11 am: 12, 1, 2 … 7) and puts the item on today's calendar at that hour. Exact picker look still to work out.

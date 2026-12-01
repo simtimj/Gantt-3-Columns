@@ -543,6 +543,10 @@
   #calPanel.cp-full .cp-fai{display:block;padding:1px 2px;margin:0 0 2.5px;} /* 2.5px gap between cards (2026-11-15, Julius: a bit more space) */
   #calPanel.cp-full .cp-fai::after,#calPanel.cp-full .cp-pi::after{content:"";display:block;clear:both;}
   #calPanel.cp-full .cp-fai .cp-chk{float:left;margin:1px 4px -8px 0;}
+  /* Full screen top-left list (2026-11-30, Julius: "match the size of the text… the box is getting cut off from the cell"):
+     the box follows the text size (like the task log's boxes) and sits centred on the first line, so it never pokes out. */
+  #calPanel.cp-full .cp-fai .cp-chk{width:1.05em!important;height:1.05em!important;margin:.1em .35em -8px 0;}
+  #calPanel.cp-full .cp-fai .cp-done .cp-chk::after,#calPanel.cp-full .cp-fai.cp-done .cp-chk::after{font-size:.85em;}
   #calPanel.cp-full .cp-fai .cp-ev-t{display:inline;}
   #calPanel.cp-full .cp-bli{padding:2px 3px;margin:0 0 2.5px;}
   #calPanel.cp-full .cp-plan{margin:0 2px 4px 2px;}

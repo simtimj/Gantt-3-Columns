@@ -1512,3 +1512,13 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - Function (cal-core `calPanelCreateEvent`): calendar check + opId check in parallel; opId record + copy write in parallel. `intoCopyMany`: nothing to drop → only the months the event covers; month reads/writes in parallel (was one month after another, ~4 round trips each way).
 - Smoke (calendar phase 2): form closes at once; waits for the real event (no `fqtmp-` left) before the edit checks.
 - Not measured live yet: check Speed Log / feel on the phone.
+
+## Top-left checkboxes match the text (2026-11-30 night, Julius: "I like the size of the check boxes [in KIM / Prev / BL]… make sure those boxes match the size of the text… the box is getting cut off from the cell")
+- Measured: phone full screen `.cp-fai` text 11.5px / 14.4px line, `.cp-chk` 16px → overflowed the card (overflow hidden). Desktop 12px text / 14px box (fit).
+- Fix (Index_LateCss after `.cp-full .cp-fai .cp-chk` float rule): box = 1.05em of the text, top margin .1em, ✓ .85em. Smoke (calendar, full-screen block): box inside its card and ≤ 1.25× the text size.
+
+## Idea: full calendar as home + 3-day view (2026-11-30 night, Julius; not started — own session)
+- Full calendar view becomes the default page. Swipe left from it = the original home view (Today / Notes / Reference).
+- Swipe right from the full calendar = a 3-day timeline view like Google Calendar: timelines with the all-day events just above them; tap events to focus them.
+- The top-left section (all-day list, Keep In Mind etc. above/below) stays in that view and is where selecting happens; selecting there doesn't change the 3-day timelines.
+- Open questions for that session: swipe order exactly (home ← full → 3-day?), what "default" means on the PWA open vs /dev, whether 3-day keeps the task log, where focus mode shows.

@@ -2004,7 +2004,7 @@
   function close(){
     if(!isOpen()) return;
     if(full){
-      full = false; panel.classList.remove('cp-full', 'cp-fullwk'); document.body.classList.remove('cal-full');
+      full = false; panel.classList.remove('cp-full', 'cp-fullwk', 'cp-full3'); document.body.classList.remove('cal-full');
       if(typeof kimDetach === 'function') kimDetach(); // Keep In Mind back to its own pane
       if(typeof aiDetach === 'function') aiDetach(); // AI panel back to its floating spot
       try { if(cal) cal.setOption('allDaySlot', true); } catch (e) {}
@@ -2314,9 +2314,14 @@
      + backlog) hides, and the all-day strip goes back on top of the grid. Day view keeps the left column. */
   function fullWkSync(){
     if(!cal) return;
-    const wk = full && cal.view && cal.view.type !== 'timeGridDay'; // Week, 3D and 4D: full width, all-day strip on top
-    panel.classList.toggle('cp-fullwk', wk);
-    const want = !full || wk;
+    const vt = cal.view && cal.view.type;
+    /* 3D keeps the left column (2026-11-30 night, Julius: drag events between the 3 days, all of them in view, and a
+       slider for calendar vs left width): the all-day strip sits on the grid (so all-day events drag between days),
+       the left column shows only the task log, and the grip line sets its width (own share, fw.calFull3Lw). Week
+       stays full width. */
+    const three = full && vt === 'timeGrid3', wk = full && !!vt && vt !== 'timeGridDay' && !three;
+    panel.classList.toggle('cp-fullwk', wk); panel.classList.toggle('cp-full3', three);
+    const want = !full || wk || three;
     try { if(cal.getOption('allDaySlot') !== want) setTimeout(() => { try { cal.setOption('allDaySlot', want); cal.updateSize(); } catch (e) {} }, 0); else cal.updateSize(); } catch (e) {}
   }
   // force (📅 button / badge tap, 2026-11-24 Julius: "do the most recent one"): from anywhere, phone too, not only the slide.
@@ -2375,20 +2380,21 @@
   // per device (fw.calFullLw, a share of the width), double-tap = back to half.
   const flGrip = document.createElement('div'); flGrip.className = 'cp-flgrip'; flGrip.title = 'Drag to resize the left column and the calendar (double-tap = half)';
   cpBodyEl.insertBefore(flGrip, cpBodyEl.firstChild);
-  const FL_KEY = 'fw.calFullLw';
-  let flW = Number(lsGet(FL_KEY)) || .5, flTap = 0;
-  const flApply = () => panel.style.setProperty('--fl-w', (flW * 100).toFixed(2) + '%');
+  const FL_KEY = 'fw.calFullLw', FL3_KEY = 'fw.calFull3Lw', FL3_DEF = .3; // 3D has its own share (2026-11-30 night)
+  let flW = Number(lsGet(FL_KEY)) || .5, flW3 = Number(lsGet(FL3_KEY)) || FL3_DEF, flTap = 0;
+  const flApply = () => { panel.style.setProperty('--fl-w', (flW * 100).toFixed(2) + '%'); panel.style.setProperty('--fl3-w', (flW3 * 100).toFixed(2) + '%'); };
   flApply();
   flGrip.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); flGrip.setPointerCapture(e.pointerId); panel.classList.add('cp-flresizing');
-    const r = cpBodyEl.getBoundingClientRect(), x0 = e.clientX; let moved = false;
+    const r = cpBodyEl.getBoundingClientRect(), x0 = e.clientX, is3 = panel.classList.contains('cp-full3'); let moved = false;
     const move = ev => { if(Math.abs(ev.clientX - x0) > 4) moved = true; if(!moved) return;
-      flW = Math.max(.15, Math.min(.8, (ev.clientX - r.left) / Math.max(1, r.width))); flApply(); };
+      const v = Math.max(is3 ? .12 : .15, Math.min(is3 ? .7 : .8, (ev.clientX - r.left) / Math.max(1, r.width)));
+      if(is3) flW3 = v; else flW = v; flApply(); };
     const up = () => {
       flGrip.removeEventListener('pointermove', move); flGrip.removeEventListener('pointerup', up); flGrip.removeEventListener('pointercancel', up);
       panel.classList.remove('cp-flresizing');
-      if(!moved){ const t = Date.now(); if(t - flTap < 350){ flTap = 0; flW = .5; try { localStorage.removeItem(FL_KEY); } catch (err) {} flApply(); } else { flTap = t; return; } }
-      else lsSet(FL_KEY, flW.toFixed(3));
+      if(!moved){ const t = Date.now(); if(t - flTap < 350){ flTap = 0; if(is3) flW3 = FL3_DEF; else flW = .5; try { localStorage.removeItem(is3 ? FL3_KEY : FL_KEY); } catch (err) {} flApply(); } else { flTap = t; return; } }
+      else lsSet(is3 ? FL3_KEY : FL_KEY, (is3 ? flW3 : flW).toFixed(3));
       try { if(cal) cal.updateSize(); } catch (err) {}
     };
     flGrip.addEventListener('pointermove', move); flGrip.addEventListener('pointerup', up); flGrip.addEventListener('pointercancel', up);

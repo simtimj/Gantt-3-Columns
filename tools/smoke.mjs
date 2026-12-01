@@ -3503,6 +3503,46 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (Math.abs(f2 + 12 - g.bw / 2) > 6) errs.push('full screen: the fixed half / half split moved (' + Math.round(f2) + ')');
             await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await pg.waitForTimeout(200);
           }
+          // Full-screen 3D (2026-11-30 night, Julius): task log on the left with its own draggable width, all-day strip on
+          // the 3 days, all 3 days in view, and an all-day event drags to the next day.
+          {
+            await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().changeView('timeGrid3'); }); await pg.waitForTimeout(400);
+            const g = await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-body'), bl = p.querySelector('.cp-bl'), gr = p.querySelector('.cp-flgrip');
+              const br = b.getBoundingClientRect(), m = p.querySelector('#calMount').getBoundingClientRect(), cols = [...p.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
+              const gv = gr && getComputedStyle(gr).display !== 'none' ? gr.getBoundingClientRect() : null;
+              return { on: p.classList.contains('cp-full3') && !p.classList.contains('cp-fullwk'), blOpen: b.classList.contains('bl-open'), bw: br.width, bl: br.left, blw: bl ? bl.getBoundingClientRect().width : 0,
+                fad: getComputedStyle(p.querySelector('.cp-fad')).display, strip: !!p.querySelector('#calMount .fc-daygrid-body'), n: cols.length,
+                inView: cols.every(c => c.left >= m.left - 1 && c.right <= m.right + 1), gx: gv ? gv.x + gv.width / 2 : 0, gy: gv ? gv.y + gv.height / 2 : 0 }; });
+            if (!g.on) errs.push('full 3D: cp-full3 layout not on');
+            if (g.fad !== 'none') errs.push('full 3D: All day box still shown in the left column');
+            if (!g.strip) errs.push('full 3D: no all-day strip on the 3 days');
+            if (g.n !== 3 || !g.inView) errs.push('full 3D: 3 days not all in view (' + g.n + ', ' + g.inView + ')');
+            if (g.blOpen) {
+              if (Math.abs(g.blw + 12 - g.bw * 0.3) > 8) errs.push('full 3D: task log not 30% wide (' + Math.round(g.blw) + ' of ' + Math.round(g.bw) + ')');
+              await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.45, g.gy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
+              const w2 = await pg.evaluate(() => ({ w: document.querySelector('#calPanel .cp-bl').getBoundingClientRect().width, k: localStorage.getItem('fw.calFull3Lw') }));
+              if (Math.abs(w2.w + 12 - g.bw * 0.45) > 10 || !w2.k) errs.push('full 3D: dragging the line did not resize the task log (' + Math.round(w2.w) + ', ' + w2.k + ')');
+            }
+            // All-day event → next day in the strip.
+            const d = await pg.evaluate(() => { const api = window.fwCalendar.api(), e = api.getEvents().find(x => x.title === 'All-day A' && x.allDay && (x.extendedProps || {}).editable); if (!e) return null;
+              api.gotoDate(e.startStr.slice(0, 10)); return { id: e.id, day: e.startStr.slice(0, 10) }; });
+            if (!d) errs.push('full 3D: no editable All-day A to drag');
+            else {
+              await pg.waitForTimeout(300);
+              const pts = await pg.evaluate(day => { const el = [...document.querySelectorAll('#calPanel #calMount .fc-daygrid-event')].find(x => /All-day A/.test(x.textContent) && x.closest('[data-date="' + day + '"]'));
+                const days = [...document.querySelectorAll('#calPanel #calMount .fc-daygrid-day[data-date]')]; const i = days.findIndex(x => x.getAttribute('data-date') === day);
+                if (!el || i < 0 || !days[i + 1]) return null; const a = el.getBoundingClientRect(), b = days[i + 1].getBoundingClientRect();
+                return { x: a.x + Math.min(20, a.width / 2), y: a.y + a.height / 2, tx: b.x + b.width / 2, ty: a.y + a.height / 2, to: days[i + 1].getAttribute('data-date') }; }, d.day);
+              if (!pts) errs.push('full 3D: All-day A or the next day not drawn');
+              else {
+                await pg.mouse.move(pts.x, pts.y); await pg.mouse.down(); await pg.waitForTimeout(80);
+                await pg.mouse.move(pts.x + 15, pts.y, { steps: 3 }); await pg.mouse.move(pts.tx, pts.ty, { steps: 10 }); await pg.waitForTimeout(80); await pg.mouse.up();
+                const ok = await pg.evaluate(async to => { for (let i = 0; i < 30; i++) { if (window.fwCalendar.api().getEvents().some(x => x.title === 'All-day A' && x.startStr.slice(0, 10) === to)) return true; await new Promise(r => setTimeout(r, 100)); } return false; }, pts.to);
+                if (!ok) errs.push('full 3D: dragging All-day A to the next day did not move it');
+              }
+            }
+            await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().today(); }); await pg.waitForTimeout(200);
+          }
           await pg.evaluate(() => window.fwCalendar.api().changeView('timeGridWeek')); await pg.waitForTimeout(200);
           await pg.keyboard.press('Escape'); await pg.waitForTimeout(1200);
           a = await st();

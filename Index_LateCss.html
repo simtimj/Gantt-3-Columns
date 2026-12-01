@@ -465,6 +465,16 @@
   #calPanel.cp-full{--blw:50%!important;}
   #calPanel.cp-full .cp-flgrip{pointer-events:none;cursor:default;}
   #calPanel.cp-full .cp-flgrip::before{display:none;}
+  /* Full-screen 3D (2026-11-30 night, Julius: drag between the 3 days, all in view, slider for calendar vs left): the
+     left column = task log only, and its line drags again (own width --fl3-w, double-tap = 30%); all-day events stay
+     in the strip on top of the 3 days so they drag between days. Task log closed = the 3 days take the full width. */
+  #calPanel.cp-full.cp-full3{--blw:var(--fl3-w,30%)!important;}
+  #calPanel.cp-full.cp-full3 :is(.cp-fad,.cp-fadgrip){display:none!important;}
+  #calPanel.cp-full.cp-full3 .cp-body.bl-open .cp-bl{top:6px!important;}
+  #calPanel.cp-full.cp-full3 .cp-flgrip{pointer-events:auto;cursor:ew-resize;}
+  #calPanel.cp-full.cp-full3 .cp-flgrip::before{display:block;}
+  #calPanel.cp-full.cp-full3 .cp-body:not(.bl-open){padding-left:0!important;}
+  #calPanel.cp-full.cp-full3 .cp-body:not(.bl-open) .cp-flgrip{display:none!important;}
   html[data-theme=dark] #calPanel.cp-full{--cp-line:#80868b;}
   /* 2026-11-21 11:42 (Julius): no line between the all-day box and the backlog, just the two boxes; the grip still drags
      (invisible, shows blue only while dragging). Was a 3 px top border on the minimized backlog + a visible grip bar. */

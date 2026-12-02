@@ -1800,7 +1800,7 @@
   /* Faster scroll while dragging (2026-12-02, Julius: "sliding up and down the timeline is slow while I drag"): on
      top of FullCalendar's own slow edge scroll, an event held near (or past) the top / bottom of the hours scrolls
      them up to ~1,600 px/s, faster the closer to the edge. Runs only between drag / resize start and stop. */
-  const edge = {on: false, y: 0, raf: 0, last: 0};
+  const edge = {on: false, y: 0, raf: 0, last: 0, armed: false};
   const edgeMove = e => { const t = e.touches ? e.touches[0] : e; if(t) edge.y = t.clientY; };
   function edgeScroller(){ const sl = mount.querySelector('.fc-timegrid-slots'); return sl && sl.closest('.fc-scroller'); }
   function edgeTick(now){
@@ -1808,15 +1808,18 @@
     const dt = Math.min(50, now - (edge.last || now)); edge.last = now;
     const sc = edgeScroller();
     if(sc && edge.y){
-      const r = sc.getBoundingClientRect(), Z = Math.min(90, r.height / 4), MAX = 1600;
+      // Only inside the hours (a drag from the all-day row starts above them), and only once the finger has been in
+      // the middle part, so picking up an event near an edge doesn't start a scroll by itself.
+      const r = sc.getBoundingClientRect(), Z = Math.min(60, r.height / 5), MAX = 1600;
+      if(edge.y > r.top + Z && edge.y < r.bottom - Z) edge.armed = true;
       const up = r.top + Z - edge.y, dn = edge.y - (r.bottom - Z);
-      const k = up > 0 ? -Math.min(1, up / Z) : dn > 0 ? Math.min(1, dn / Z) : 0;
+      const k = !edge.armed || edge.y < r.top || edge.y > r.bottom ? 0 : up > 0 ? -Math.min(1, up / Z) : dn > 0 ? Math.min(1, dn / Z) : 0;
       if(k) sc.scrollTop += k * Math.abs(k) * MAX * dt / 1000;
     }
     edge.raf = requestAnimationFrame(edgeTick);
   }
   function edgeScroll(on){
-    edge.on = on; edge.last = 0;
+    edge.on = on; edge.last = 0; edge.armed = false;
     if(on){ document.addEventListener('pointermove', edgeMove, true); document.addEventListener('touchmove', edgeMove, {capture: true, passive: true}); if(!edge.raf) edge.raf = requestAnimationFrame(edgeTick); }
     else { edge.y = 0; document.removeEventListener('pointermove', edgeMove, true); document.removeEventListener('touchmove', edgeMove, {capture: true, passive: true}); }
   }

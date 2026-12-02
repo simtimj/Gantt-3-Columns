@@ -2203,7 +2203,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         evEl('Lunch moved').click(); await wait(60);
         det.querySelector('[data-cal-del]').click(); await wait(60);
         window.fwUndo.flush();
-        await until(() => det.hidden && !evEl('Lunch moved') && calls('calPanelDeleteEvent').length);
+        await until(() => det.hidden && !evEl('Lunch moved') && calls('calPanelDeleteEvent').length && !byTitle('Lunch moved').length);
         if (byTitle('Lunch moved').length || evEl('Lunch moved')) out.push('deleted event still there');
         if (calls('calPanelDeleteEvent').length !== 1) out.push('delete sent ' + calls('calPanelDeleteEvent').length + ' requests');
         // Google-style popup (2026-11-14, Julius): notes shown; one-tap All day ⇄ timed keeps the card open and comes
@@ -2510,8 +2510,13 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           await touch('touchEnd', [p]); await pg.waitForTimeout(300); await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click();
             // 2026-11-13: a hold now also opens the hold menu (🗑 Delete); check it, then shut it the way a tap outside would.
             const m = document.querySelector('.urg-picker'), del = m && m.querySelector('.urg-del'); if (del) del.click();
-            const ask = d.querySelector('[data-cal-del-yes]'); window.__holdMenuDel = !!(del && ask && !d.hidden); if (ask) d.querySelector('[data-cal-detail-close]').click(); const m2 = document.querySelector('.urg-picker'); if (m2) m2.remove(); }); await pg.waitForTimeout(100);
-          if (!(await pg.evaluate(() => window.__holdMenuDel))) out.push('hold on Dentist → 🗑 Delete did not ask to delete it'); }
+            // 12/2 fast delete: no confirm; the event leaves with a 10 s Undo, which brings it back here.
+            const toast = document.querySelector('[data-bl-undo]'); window.__holdMenuDel = !!(del && toast && !toast.hidden && /Deleted/.test(toast.textContent)); if (window.fwUndo && window.fwUndo.current()) window.fwUndo.undo(); const m2 = document.querySelector('.urg-picker'); if (m2) m2.remove(); }); await pg.waitForTimeout(100);
+          await waitIdle(); await pg.waitForTimeout(300);
+          // Hold again to select it for the resize (the Undo redraw cleared the selection).
+          { const p2 = await evPt('Dentist', 'middle'); await touch('touchStart', [p2]); await pg.waitForTimeout(600); await touch('touchEnd', [p2]); await pg.waitForTimeout(300);
+            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); }); await pg.waitForTimeout(100); }
+          if (!(await pg.evaluate(() => window.__holdMenuDel))) out.push('hold on Dentist → 🗑 Delete did not delete it with Undo'); }
         else { const p = await evPt('Dentist'); await pg.mouse.move(p.x, p.y + 10); await pg.waitForTimeout(150); }
         const rz = await evPt('Dentist', 'resizer'), s1 = await slotPt(day, '11:30'), s2 = await slotPt(day, '12:00');
         if (!rz || !s1) out.push('no resize handle on Dentist');

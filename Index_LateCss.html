@@ -554,6 +554,35 @@
   #calPanel.cp-full .cp-prevr{padding:2px 0;}
   #calPanel .cp-prevr.cp-prevdone .cp-prevt{opacity:.55;text-decoration:line-through;}
   #calPanel .cp-prevt[data-dow],#calPanel .cp-prevh[data-dow]{color:var(--dowc);} /* Prev: weekday colors (12/1 21:55) */
+  /* Task-log cells + folds (2026-12-01 23:34, Julius): Prev and (full calendar) Backlog rows read as plain text; the cell
+     border shows only on the picked one (.cp-cellon). Headers / labels fold (▾ / ▸). */
+  #calPanel .cp-prevr{border:1px solid transparent;border-radius:6px;padding-left:2px;padding-right:2px;}
+  #calPanel .cp-prevr.cp-cellon,#calPanel.cp-full .cp-bli.cp-cellon{border-color:#8ab4f8;background:rgba(138,180,248,.08)!important;}
+  html[data-theme=light] #calPanel .cp-prevr.cp-cellon,html[data-theme=light] #calPanel.cp-full .cp-bli.cp-cellon{border-color:#1a73e8;background:rgba(26,115,232,.06)!important;}
+  #calPanel :is(.cp-prevh,.cp-prevg)[data-prev-fold],#calPanel .cp-blg[data-bl-fold]{cursor:pointer;user-select:none;-webkit-user-select:none;}
+  #calPanel .cp-prevday.cp-fold > :not(.cp-prevh),#calPanel .cp-prevgrp.cp-fold > .cp-prevr{display:none!important;}
+  #calPanel .cp-prevday + .cp-prevday{margin-top:6px;border-top:1px solid var(--cp-line);padding-top:5px;}
+  #calPanel .cp-prevr[data-prev-drag]{touch-action:pan-y;}
+  #calPanel.cp-full .cp-bli{background:none!important;border:1px solid transparent;color:var(--cp-text);}
+  #calPanel.cp-full .cp-bli[data-urg="1"] .cp-blt,#calPanel.cp-full .cp-blg[data-urg="1"]{color:#f28b82;}
+  #calPanel.cp-full .cp-bli[data-urg="2"] .cp-blt,#calPanel.cp-full .cp-blg[data-urg="2"]{color:#fdd663;}
+  #calPanel.cp-full .cp-bli[data-urg="3"] .cp-blt,#calPanel.cp-full .cp-blg[data-urg="3"]{color:#8ab4f8;}
+  html[data-theme=light] #calPanel.cp-full .cp-bli[data-urg="1"] .cp-blt,html[data-theme=light] #calPanel.cp-full .cp-blg[data-urg="1"]{color:#c5221f;}
+  html[data-theme=light] #calPanel.cp-full .cp-bli[data-urg="2"] .cp-blt,html[data-theme=light] #calPanel.cp-full .cp-blg[data-urg="2"]{color:#b06000;}
+  html[data-theme=light] #calPanel.cp-full .cp-bli[data-urg="3"] .cp-blt,html[data-theme=light] #calPanel.cp-full .cp-blg[data-urg="3"]{color:#1967d2;}
+  #calPanel.cp-full .cp-bli .cp-blx,#calPanel.cp-full .cp-bli .cp-bld{color:var(--cp-muted,var(--muted));}
+  /* Google-style resize circles (2026-12-01 23:35, Julius: "when I select a calendar event in the timeline… a little circle
+     on the top left, and on the bottom right the circle to pull to stretch the event"): shown on a picked-up (held) event,
+     and on hover with a mouse. Top-left = start, bottom-right = end (eventResizableFromStart). */
+  #calPanel .fc-timegrid-event .fc-event-resizer{display:none;}
+  #calPanel .fc-timegrid-event.fc-event-selected .fc-event-resizer{display:block;}
+  @media (hover:hover){ #calPanel .fc-timegrid-event:hover .fc-event-resizer{display:block;} }
+  #calPanel .fc .fc-timegrid-event .fc-event-resizer.fc-event-resizer-start,#calPanel .fc .fc-timegrid-event .fc-event-resizer.fc-event-resizer-end{
+    width:12px!important;height:12px!important;border-radius:50%!important;background:#fff!important;border:2px solid #1a73e8!important;box-sizing:border-box;z-index:9;cursor:ns-resize;}
+  #calPanel .fc .fc-timegrid-event .fc-event-resizer.fc-event-resizer-start{top:-6px!important;left:32px!important;right:auto!important;bottom:auto!important;margin:0!important;}
+  #calPanel .fc .fc-timegrid-event .fc-event-resizer.fc-event-resizer-end{bottom:-6px!important;right:10px!important;left:auto!important;top:auto!important;margin:0!important;}
+  #calPanel .fc .fc-timegrid-event.fc-event-selected .fc-event-resizer::before{content:'';position:absolute;inset:-8px;} /* bigger finger target, only once picked up (a mouse grabs the circle itself, so dragging the card still moves it); the start circle sits right of the checkbox */
+  html[data-theme=dark] #calPanel .fc .fc-timegrid-event .fc-event-resizer{border-color:#8ab4f8!important;background:#202124!important;}
   #calPanel .cp-prevh[data-dow]{font-weight:600;}
   #calPanel .cp-prevg{font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--cp-muted,var(--muted));padding:3px 0 1px 2px;opacity:.85;text-decoration:underline;text-underline-offset:2px;} /* Not done / ✓ Done per day (12/1 night) */
   #calPanel .cp-prevg[data-prev-g="done"]{margin-top:3px;}

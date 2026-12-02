@@ -3207,6 +3207,12 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 const ps = p.querySelector('.cp-prevr [data-prev-send]');
                 if (!ps) out.push('Prev send: no row');
                 else { const id = ps.closest('[data-prev-id]').dataset.prevId, row = () => p.querySelector('[data-prev-id="' + CSS.escape(id) + '"]');
+                  // Cells (12/1 23:34): 1st tap picks (border, nothing sent), 2nd tap on it sends.
+                  ps.click(); await w(120);
+                  if (!row() || !row().classList.contains('cp-cellon')) out.push('Prev cell: 1st tap did not pick it');
+                  if (/Sent to/.test(toast())) out.push('Prev cell: 1st tap already sent it');
+                  { const r0 = row(), r1 = [...p.querySelectorAll('.cp-prevr')].find(x => x !== r0); if (r1) { r1.querySelector('.cp-prevt').click(); await w(80);
+                      if (r0.classList.contains('cp-cellon') || !r1.classList.contains('cp-cellon')) out.push('Prev cell: picking another did not move the border'); r0.querySelector('.cp-prevt').click(); await w(80); } }
                   ps.click(); await w(150);
                   if (!/Sent to/.test(toast())) out.push('Prev send: toast ' + JSON.stringify(toast()));
                   if (row()) out.push('Prev send: row still shown'); if (!waits()) out.push('Prev send: no stand-in card');
@@ -3214,7 +3220,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                   window.fwUndo.undo(); await w(150);
                   if (!row()) out.push('Prev send: Undo did not bring the row back'); if (waits()) out.push('Prev send: stand-in stays after Undo');
                   if (window.__sendCap.length) out.push('Prev send: saved despite Undo');
-                  row().querySelector('[data-prev-send]').click(); await w(80); window.fwUndo.flush(); await w(250);
+                  row().querySelector('[data-prev-send]').click(); await w(60); row().querySelector('[data-prev-send]').click(); await w(80); window.fwUndo.flush(); await w(250);
                   const mv = window.__sendCap[0];
                   if (!mv || !mv.allDay || mv.start !== day) out.push('Prev send: move not saved for ' + day + ': ' + JSON.stringify(mv));
                   // Tick = done after the Undo window
@@ -3228,6 +3234,18 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                     window.fwUndo.undo(); await w(250);
                     { const ro = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
                       if (!ro || ro.querySelector('input').checked || window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0) out.push('Prev tick: Undo did not keep it open'); } } }
+                // Folds (12/1 23:34): a day header and a Not done label fold their rows; tapping again unfolds.
+                { const fh = p.querySelector('.cp-prevh[data-prev-fold]');
+                  if (!fh) out.push('Prev fold: no day header');
+                  else { const k = fh.dataset.prevFold, dayEl = () => p.querySelector('.cp-prevh[data-prev-fold="' + CSS.escape(k) + '"]').closest('.cp-prevday');
+                    fh.click(); await w(80);
+                    if (!dayEl().classList.contains('cp-fold') || [...dayEl().querySelectorAll('.cp-prevr')].some(r => r.offsetParent)) out.push('Prev fold: day did not fold');
+                    dayEl().querySelector('.cp-prevh').click(); await w(80);
+                    if (dayEl().classList.contains('cp-fold')) out.push('Prev fold: day did not unfold');
+                    const gl = dayEl().querySelector('.cp-prevg[data-prev-fold]');
+                    if (gl) { const gk = gl.dataset.prevFold; gl.click(); await w(80); const g2 = p.querySelector('.cp-prevg[data-prev-fold="' + CSS.escape(gk) + '"]').closest('.cp-prevgrp');
+                      if (!g2.classList.contains('cp-fold') || [...g2.querySelectorAll('.cp-prevr')].some(r => r.offsetParent)) out.push('Prev fold: Not done / Done label did not fold');
+                      g2.querySelector('.cp-prevg').click(); await w(80); } } }
                 // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
                 window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
                 window.fwCalendar.blReload(); await w(300);
@@ -3235,10 +3253,20 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 const br = [...p.querySelectorAll('.cp-bli .cp-blt')].find(x => x.offsetParent);
                 if (!br) out.push('Backlog send: no row');
                 else { const bid = br.closest('[data-blid]').dataset.blid, has = () => !!p.querySelector('.cp-bli[data-blid="' + CSS.escape(bid) + '"]');
+                  br.click(); await w(120); // 1st tap = pick (12/1 23:34)
+                  if (!has() || !br.closest('.cp-bli').classList.contains('cp-cellon') || waits()) out.push('Backlog cell: 1st tap did not just pick it');
+                  if (getComputedStyle(br.closest('.cp-bli')).backgroundImage !== 'none' || br.closest('.cp-bli').style.background) out.push('Backlog cell: row still filled in the full calendar');
                   br.click(); await w(150);
                   if (has() || !/Sent to/.test(toast()) || !waits()) out.push('Backlog send: ' + JSON.stringify({ row: has(), t: toast(), w: waits() }));
                   window.fwUndo.undo(); await w(150);
-                  if (!has() || waits()) out.push('Backlog send: Undo did not put it back'); }
+                  if (!has() || waits()) out.push('Backlog send: Undo did not put it back');
+                  // Fold (12/1 23:34): tap the group header → its rows hide; tap again → back. Urgency font color on the row.
+                  { const g = p.querySelector('.cp-blg[data-bl-fold]'); if (!g) out.push('Backlog fold: no group header');
+                    else { const k = g.dataset.blFold; g.click(); await w(100);
+                      if (has() || !p.querySelector('.cp-blg[data-bl-fold="' + CSS.escape(k) + '"]').classList.contains('cp-fold')) out.push('Backlog fold: group did not fold');
+                      p.querySelector('.cp-blg[data-bl-fold="' + CSS.escape(k) + '"]').click(); await w(100);
+                      if (!has()) out.push('Backlog fold: group did not unfold'); } }
+                  { const r = p.querySelector('.cp-bli[data-blid="' + CSS.escape(bid) + '"]'); if (r && r.dataset.urg !== '1') out.push('Backlog: row has no urgency (' + r.dataset.urg + ')'); } }
                 window.__calSrv = srv; window.fwCalendar.blReload(); await w(300);
                 // KIM ➜: caret on a task line → ➜ shows; tap → toast + stand-in; flush → linked drop for the day.
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(150);

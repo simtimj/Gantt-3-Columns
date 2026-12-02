@@ -1144,6 +1144,10 @@
       if(n){ if(cal){ flash(n + ' past task' + (n > 1 ? 's' : '') + ' moved to Backlog'); refetchFresh(); } }
     }).withFailureHandler(() => { blBusy = false; }).calBacklogSync();
   }
+  // Folded groups (task log, 2026-12-01 23:34): Backlog 'u:1' / 'd:2026-11-30', Prev 'd:…' / 'g:…:open|done'.
+  const foldGet = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };
+  const foldFlip = (k, key) => { const f = foldGet(k); f.has(key) ? f.delete(key) : f.add(key); try { localStorage.setItem(k, JSON.stringify([...f].slice(-200))); } catch (e) {} };
+  const blFolded = key => foldGet('fw.blFold').has(key), blFoldToggle = key => foldFlip('fw.blFold', key);
   function blRender(){
     const items = (blData && blData.items) || [], btn = panel.querySelector('.fc-cpBacklog-button');
     // Count via data-n + CSS, never textContent: FullCalendar re-renders its own text node, so writing text doubled it ("BacklogBacklog").
@@ -1158,8 +1162,11 @@
     // 2026-11-15 (Julius): newest first. Date button on the Backlog row switches urgency groups ⇄ date groups ("11/06 Fri").
     const byDate = lsGet('fw.blSort') === 'date', newest = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
     const sb = blEl.querySelector('[data-bl-sort]'); if(sb) sb.classList.toggle('on', byDate);
-    const row = (x, showDate) => { const c = softColor(x.color, false), on = blSel && blSel.has(x.id);
-      return '<div class="cp-bli' + (on ? ' cp-blon' : '') + '" data-bl-drag data-blid="' + esc(x.id) + '" style="background:' + c.bg + ';color:' + c.fg + '" title="Hold and drag onto a day">' +
+    /* Full calendar look (2026-12-01 23:34, Julius: "all look just like the ones in Prev… not the colored borders, just
+       the simple fonts… urgent red / orange, next yellow, etc."): no fill, the font takes the urgency color (data-urg);
+       the cell border shows only when picked. The half calendar keeps its filled rows. Groups fold (fw.blFold). */
+    const row = (x, showDate) => { const c = softColor(x.color, false), on = blSel && blSel.has(x.id), u = BL_G.some(b => b[0] === x.urg) ? x.urg : '3';
+      return '<div class="cp-bli' + (on ? ' cp-blon' : '') + '" data-bl-drag data-blid="' + esc(x.id) + '" data-urg="' + u + '"' + (full ? '' : ' style="background:' + c.bg + ';color:' + c.fg + '"') + ' title="Hold and drag onto a day">' +
         (blSel ? '<span class="cp-blck" aria-hidden="true">' + (on ? '☑' : '☐') + '</span>' : '') +
         '<button type="button" class="cp-blx" data-bl-x="' + esc(x.id) + '" title="Remove from backlog" aria-label="Remove from backlog">✕</button>' +
         (showDate ? '<span class="cp-bld">' + esc(x.date.slice(5).replace('-', '/').replace(/^0/, '')) + '</span>' : '') + '<span class="cp-blt">' + esc(x.title) + '</span></div>'; };
@@ -1168,13 +1175,15 @@
       const all = items.slice().sort(newest), days = [...new Set(all.map(x => x.date))];
       days.forEach(d => { const g = all.filter(x => x.date === d), D = luxon.DateTime.fromISO(d);
         // 2026-11-15 (Julius): "NOV 14 Sat · 8", the date in that weekday's color (his per-day convention).
-        h += '<div class="cp-blg" data-blgi="' + (blGroups.push(g.map(x => x.id)) - 1) + '" title="Hold = select this whole day">' + (D.isValid ? '<span class="cp-blgd" data-dow="' + (D.weekday % 7) + '">' + esc(D.toFormat('LLL d').toUpperCase() + ' ' + D.toFormat('ccc')) + '</span>' : esc(d)) + ' · ' + g.length + '</div>';
-        g.forEach(x => { h += row(x, false); }); });
+        const fk = 'd:' + d, fo = blFolded(fk);
+        h += '<div class="cp-blg' + (fo ? ' cp-fold' : '') + '" data-bl-fold="' + esc(fk) + '" data-blgi="' + (blGroups.push(g.map(x => x.id)) - 1) + '" title="Tap = fold · hold = select this whole day">' + (fo ? '▸ ' : '▾ ') + (D.isValid ? '<span class="cp-blgd" data-dow="' + (D.weekday % 7) + '">' + esc(D.toFormat('LLL d').toUpperCase() + ' ' + D.toFormat('ccc')) + '</span>' : esc(d)) + ' · ' + g.length + '</div>';
+        if(!fo) g.forEach(x => { h += row(x, false); }); });
     } else BL_G.forEach(([u, name]) => {
       const g = items.filter(x => (BL_G.some(b => b[0] === x.urg) ? x.urg : '3') === u).sort(newest);
       if(!g.length) return;
-      h += '<div class="cp-blg" data-blgi="' + (blGroups.push(g.map(x => x.id)) - 1) + '" title="Hold = select this whole group">' + name + ' · ' + g.length + '</div>';
-      g.forEach(x => { h += row(x, true); });
+      const fk = 'u:' + u, fo = blFolded(fk);
+      h += '<div class="cp-blg' + (fo ? ' cp-fold' : '') + '" data-bl-fold="' + fk + '" data-urg="' + u + '" data-blgi="' + (blGroups.push(g.map(x => x.id)) - 1) + '" title="Tap = fold · hold = select this whole group">' + (fo ? '▸ ' : '▾ ') + name + ' · ' + g.length + '</div>';
+      if(!fo) g.forEach(x => { h += row(x, true); });
     });
     blBody.innerHTML = h;
   }
@@ -1185,12 +1194,16 @@
     blRender(); if(!blEl.hidden) blLoad(false);
     setTimeout(() => cal && cal.updateSize(), 0);
   }
-  let blHoldAt = 0;
+  let blHoldAt = 0, blgHoldAt = 0;
   if(blBody) blBody.addEventListener('click', e => {
+    // Group header tap = fold / unfold it (2026-12-01 23:34); a hold still selects the whole group.
+    const gh0 = !blSel && e.target.closest('.cp-blg[data-bl-fold]');
+    if(gh0){ e.stopPropagation(); if(Date.now() - blgHoldAt > 600){ blFoldToggle(gh0.dataset.blFold); blRender(); } return; }
     if(blSel && !e.target.closest('[data-bl-x]')){ const r = e.target.closest('[data-bl-drag]'); if(r){ e.stopPropagation(); const id = r.dataset.blid; blSel.has(id) ? blSel.delete(id) : blSel.add(id); blRender(); } return; }
     const b = e.target.closest('[data-bl-x]');
     // Full calendar: a plain tap on a row = send it to the day on screen (2026-12-01); not right after a hold / drag.
-    if(!b){ const r = e.target.closest('[data-bl-drag]'); if(r && full && Date.now() - blHoldAt > 600 && !document.querySelector('[data-bl-menu]')){ e.stopPropagation(); blTapSend(r.dataset.blid); } return; }
+    // Full calendar (12/1 23:34, Julius picked): 1st tap = pick the cell (border), 2nd tap on it = send to the day on screen.
+    if(!b){ const r = e.target.closest('[data-bl-drag]'); if(r && full && Date.now() - blHoldAt > 600 && !document.querySelector('[data-bl-menu]')){ e.stopPropagation(); if(cellPick(r)) blTapSend(r.dataset.blid); } return; }
     if(moveBusy) return;
     const id = b.dataset.blX; e.stopPropagation();
     blRemove(id);
@@ -1202,6 +1215,40 @@
     if(info.allDay){ unschedule(orig); return; }
     schMove(orig, slotReq(false, info.dateStr, '', orig.allDay ? 15 : evMinutes(orig)), orig.allDay ? 'Scheduled ✓' : 'Rescheduled ✓');
   }
+  /* Task-log cells (2026-12-01 23:34, Julius: "each of those items [Prev, Backlog] to be cells… keep the cells invisible,
+     regular text; when I click on it, it'll show the cell border; hold and drag to all day or into my calendar"). One
+     picked cell at a time across the task log (.cp-cellon); a 2nd tap on it sends it to the day on screen (his pick). */
+  function cellPick(el){ if(!blEl) return false; const on = el.classList.contains('cp-cellon');
+    blEl.querySelectorAll('.cp-cellon').forEach(n => n.classList.remove('cp-cellon')); if(!on) el.classList.add('cp-cellon'); return on; }
+  // Prev row dropped on the calendar: all-day → that day; a time → 30 min there (the event itself moves).
+  function dropPrev(info){
+    const x = evById.get(info.draggedEl.closest('[data-prev-id]').dataset.prevId); if(!x) return;
+    prevMove(x, info.allDay ? slotReq(true, info.dateStr.slice(0, 10), '', 0) : slotReq(false, info.dateStr, '', 30), info.allDay ? 'Moved ✓' : 'Scheduled ✓');
+  }
+  function prevMove(x, req, msg){
+    if(!x || !x.eventId || !x.editable || x.recurring){ flash('This one can’t be moved here'); return; }
+    if(!canRun()) return;
+    prevHide.add(x.id); prevRender(); flash(msg);
+    google.script.run.withSuccessHandler(() => { refetchFresh(); setTimeout(() => { prevHide.delete(x.id); prevRender(); }, 900); })
+      .withFailureHandler(err => { prevHide.delete(x.id); prevRender(); moveFail('Couldn’t move it — ' + errText(err)); })
+      .calPanelMoveEvent(Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one', ord: Date.now()}, req));
+  }
+  /* A FullCalendar Draggable row let go over the full calendar's All day box (outside the grid, so FullCalendar's own
+     drop never fires) → onDrop(row). Mouse: moved > 10 px; touch: held (fwHoldMs) then moved. */
+  function extFadDrop(src, sel, onDrop){
+    let cur = null;
+    const start = (x, y, t, touch) => { const r = t && t.closest && t.closest(sel); cur = r ? {r, x, y, at: Date.now(), moved: false, touch} : null; };
+    const move = (x, y) => { if(cur && Math.hypot(x - cur.x, y - cur.y) > 10) cur.moved = true; };
+    const end = (x, y) => { const c = cur; cur = null; if(!c || !c.moved || (c.touch && Date.now() - c.at < window.fwHoldMs())) return;
+      if(typeof fadOver === 'function' && fadOver(x, y)) setTimeout(() => onDrop(c.r), 0); };
+    src.addEventListener('mousedown', e => { if(e.button === 0) start(e.clientX, e.clientY, e.target, false); }, true);
+    document.addEventListener('mousemove', e => move(e.clientX, e.clientY), true);
+    document.addEventListener('mouseup', e => end(e.clientX, e.clientY), true);
+    src.addEventListener('touchstart', e => { const t = e.touches[0]; if(e.touches.length === 1) start(t.clientX, t.clientY, e.target, true); else cur = null; }, {capture: true, passive: true});
+    document.addEventListener('touchmove', e => { const t = e.touches[0]; if(t) move(t.clientX, t.clientY); }, {capture: true, passive: true});
+    document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if(t) end(t.clientX, t.clientY); }, {capture: true, passive: true});
+  }
+  window.fwTaskLogDrop = {fad: (sel, x, y) => typeof fadOver === 'function' && fadOver(x, y)}; // smoke hook
   function dropBacklog(info){
     const id = info.draggedEl.closest('[data-blid]').dataset.blid, it = blById(id);
     if(!it) return;
@@ -1285,7 +1332,7 @@
     let gh = null;
     blBody.addEventListener('pointerdown', e => { const g = e.target.closest('[data-blgi]'); if(!g || (e.pointerType === 'mouse' && e.button !== 0)) return;
       gh = {x: e.clientX, y: e.clientY, i: Number(g.dataset.blgi)}; const h = gh;
-      h.t = setTimeout(() => { if(gh !== h) return; gh = null; const ids = blGroups[h.i] || []; blSel = blSel || new Set(); const all = ids.every(x => blSel.has(x));
+      h.t = setTimeout(() => { if(gh !== h) return; gh = null; blgHoldAt = Date.now(); const ids = blGroups[h.i] || []; blSel = blSel || new Set(); const all = ids.every(x => blSel.has(x));
         ids.forEach(x => all ? blSel.delete(x) : blSel.add(x)); if(navigator.vibrate) try { navigator.vibrate(15); } catch (err) {} blRender(); }, window.fwHoldMs ? window.fwHoldMs() : 500); });
     const gEnd = () => { if(gh){ clearTimeout(gh.t); gh = null; } };
     blBody.addEventListener('pointermove', e => { if(gh && Math.hypot(e.clientX - gh.x, e.clientY - gh.y) > 10) gEnd(); });
@@ -1962,14 +2009,14 @@
       allDaySlot: true, dayMaxEvents: false,
       // Phase 3b: hold + drag (touch) or drag (mouse) moves an event, its bottom edge resizes it; timed ↔ all-day both
       // ways. Per event `editable` = main calendar, not repeating, not done (Graphite stays put). Plan rows drop in too.
-      editable: true, eventStartEditable: true, eventDurationEditable: true, eventResizableFromStart: false,
+      editable: true, eventStartEditable: true, eventDurationEditable: true, eventResizableFromStart: true, // 12/1 23:35: top-left handle stretches the start (Google-style circles, Index_LateCss)
       // 2026-11-16 (Julius: a dragged event kept floating after letting go): no slide-back animation — FullCalendar only
       // removes the floating copy when that animation ends, and it never ends if nothing moves or the calendar is off screen.
       dragRevertDuration: 0,
       eventLongPressDelay: window.fwHoldMs(), snapDuration: '00:15:00', defaultTimedEventDuration: '00:15:00', defaultAllDayEventDuration: {days: 1},
-      eventAllow: () => !moveBusy, droppable: true, dropAccept: '[data-plan-drag],[data-bl-drag],[data-fa-drag]',
+      eventAllow: () => !moveBusy, droppable: true, dropAccept: '[data-plan-drag],[data-bl-drag],[data-fa-drag],[data-prev-drag]',
       eventDragStart: () => { dropSeen = false; }, eventDragStop: info => { dragStopped(info); unselSoon(); }, eventResizeStop: () => unselSoon(),
-      eventDrop: info => { dropSeen = true; if((info.event.extendedProps || {}).schCopy) dropSchCopy(info); else moveEvent(info); }, eventResize: info => moveEvent(info), drop: info => (info.draggedEl && info.draggedEl.closest('[data-fa-drag]') ? dropFad(info) : info.draggedEl && info.draggedEl.closest('[data-blid]') ? dropBacklog(info) : dropPlan(info)),
+      eventDrop: info => { dropSeen = true; if((info.event.extendedProps || {}).schCopy) dropSchCopy(info); else moveEvent(info); }, eventResize: info => moveEvent(info), drop: info => (info.draggedEl && info.draggedEl.closest('[data-prev-id]') ? dropPrev(info) : info.draggedEl && info.draggedEl.closest('[data-fa-drag]') ? dropFad(info) : info.draggedEl && info.draggedEl.closest('[data-blid]') ? dropBacklog(info) : dropPlan(info)),
       // Phase 2: drag (desktop) or hold + drag (touch) on empty grid → New event form. Moving / resizing events is phase 3.
       /* 2026-11-15 (Julius: "holding on empty calendar space shouldn't open New event — only a single tap; it fights
          scrolling"): touch → no hold-to-select at all; a quick tap on empty space (dateClick, < 400 ms, nothing open)
@@ -2048,6 +2095,13 @@
       itemSelector: '[data-bl-drag]', longPressDelay: window.fwHoldMs(), minDistance: 5,
       eventData: el => { const it = blById(el.dataset.blid); return {title: it ? it.title : '', duration: {minutes: 30}, create: false}; }
     });
+    // Prev rows are cells too (2026-12-01 23:34): hold + drag onto the timeline / all-day strip, or the All day box.
+    if(FullCalendar.Draggable && typeof prevView !== 'undefined') new FullCalendar.Draggable(prevView, {
+      itemSelector: '[data-prev-drag]', longPressDelay: window.fwHoldMs(), minDistance: 5,
+      eventData: el => { const x = evById.get(el.dataset.prevId); return {title: x ? prevTitle(x) : '', duration: {minutes: 30}, create: false}; }
+    });
+    if(typeof prevView !== 'undefined') extFadDrop(prevView, '[data-prev-drag]', r => { const x = evById.get(r.dataset.prevId); if(x && viewStart) prevMove(x, slotReq(true, viewStart, '', 0), 'Moved to ' + dayLbl(viewStart) + ' ✓'); });
+    if(blBody) extFadDrop(blBody, '[data-bl-drag]', r => { const id = r.dataset.blid, ids = blSel && blSel.has(id) ? [id, ...[...blSel].filter(x => x !== id && blById(x))] : [id]; if(viewStart) blSendMany(ids, viewStart); });
     blRender();
     if(FullCalendar.Draggable && typeof fadEl !== 'undefined') new FullCalendar.Draggable(fadEl, {
       itemSelector: '[data-fa-drag]', longPressDelay: window.fwHoldMs(), minDistance: 5,
@@ -2419,18 +2473,27 @@
     // Weekday colors (2026-12-01 21:55, Julius: "color code the font of the tasks for that day… Sunday yellow, the colors
     // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
     const dowOf = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
-    const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
-      + (x.done ? '' : ' data-prev-send title="Tap = send to the day on screen"') + '>' + esc(prevTitle(x)) + '</span></div>';
+    const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"' + (x.done ? '' : ' data-prev-drag') + '><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
+      + (x.done ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag"') + '>' + esc(prevTitle(x)) + '</span></div>';
+    // Fold / unfold (2026-12-01 23:34): tap a day header or a Not done / ✓ Done label (fw.prevFold).
+    const pf = foldGet('fw.prevFold');
     prevView.innerHTML = days.map(day => {
       const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
-      return '<div class="cp-prevh" data-dow="' + dowOf(day) + '">' + esc(fmtDay(day)) + '</div>'
-        + (o.length ? '<div class="cp-prevg" data-prev-g="open">Not done · ' + o.length + '</div>' + o.map(row).join('') : '')
-        + (dn.length ? '<div class="cp-prevg" data-prev-g="done">✓ Done · ' + dn.length + '</div>' + dn.map(row).join('') : '');
+      const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
+        return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + list.map(row).join('') + '</div>'; };
+      return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + esc(fmtDay(day)) + ' · ' + xs.length + '</div>'
+        + grp('open', 'Not done', o) + grp('done', '✓ Done', dn) + '</div>';
     }).join('');
   }
+  let prevDownAt = 0;
+  prevView.addEventListener('pointerdown', () => { prevDownAt = Date.now(); }, true);
   prevView.addEventListener('click', e => {
-    const send = e.target.closest('[data-prev-send]');
-    if(send){ const row = send.closest('[data-prev-id]'), x = row && evById.get(row.dataset.prevId); if(x) prevSend(x); return; }
+    const fold = e.target.closest('[data-prev-fold]');
+    if(fold){ foldFlip('fw.prevFold', fold.dataset.prevFold); prevRender(); return; }
+    // Cell (2026-12-01 23:34): 1st tap picks it (border), 2nd tap on it sends it to the day on screen; a hold is a drag.
+    const pr = !e.target.closest('input[type=checkbox]') && e.target.closest('[data-prev-id]');
+    if(pr){ const held = prevDownAt && Date.now() - prevDownAt > 550 && Date.now() - prevDownAt < 10000; prevDownAt = 0; if(held) return; const x = evById.get(pr.dataset.prevId);
+      if(cellPick(pr) && x && !x.done) prevSend(x); return; }
     const box = e.target.closest('input[type=checkbox]'); if(!box) return;
     const row = box.closest('[data-prev-id]'), x = row && evById.get(row.dataset.prevId);
     if(!x || !x.eventId){ flash('This one can’t be ticked here'); box.checked = false; return; }

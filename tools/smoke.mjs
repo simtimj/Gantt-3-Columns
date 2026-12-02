@@ -3671,6 +3671,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(800);
                 const he = await half();
                 if (he[0] || Math.abs(he[1]) > 4) errs.push('full calendar: Esc did not land on the half view (full ' + he[0] + ', calendar edge off by ' + he[1] + ')');
+                // Quick add button (12/1 22:11): from the half view → full calendar with the All day "New task…" box focused.
+                const qa = await pg.evaluate(async () => { window.fwCalendar.quickAdd(); await new Promise(r => setTimeout(r, 400));
+                  const a = document.activeElement; return [window.fwCalendar.isFull(), !!(a && a.matches && a.matches('[data-fad-in]'))]; });
+                if (!qa[0] || !qa[1]) errs.push('quick add: ' + JSON.stringify({ full: qa[0], focused: qa[1] }));
+                await pg.evaluate(() => { const a = document.activeElement; if (a && a.blur) a.blur(); });
                 await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
               }
             }
@@ -3923,7 +3928,12 @@ if (only('pwa')) {
       if (n === 2) return Promise.reject(new Error('No answer'));
       return Promise.resolve({ reply: '✓ ' + a[0].text + ' — tomorrow, all day', created: [{ id: 'x' }], failed: [], path: 'fast', ms: { ai: 0 } }); };
     const fab = document.getElementById('aiFab'); out.fab = !!fab && fab.offsetWidth > 0;
+    // 12/1 22:11: the button = quick task add (fwCalendar.quickAdd); the chat panel only opens without it.
+    const cw = window.fwCalendar, qa0 = cw && cw.quickAdd; let qaHit = 0;
+    if (cw) { cw.quickAdd = () => (qaHit++, true); fab.click(); await new Promise(r => setTimeout(r, 80));
+      out.quick = qaHit === 1 && document.getElementById('aiPanel').offsetHeight === 0; cw.quickAdd = null; } else out.quick = 'no fwCalendar';
     fab.click(); await new Promise(r => setTimeout(r, 80));
+    if (cw) cw.quickAdd = qa0;
     const panel = document.getElementById('aiPanel'), box = document.getElementById('aiIn');
     out.open = panel.offsetHeight > 0; out.focus = document.activeElement === box;
     out.fits = panel.getBoundingClientRect().right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
@@ -3938,6 +3948,8 @@ if (only('pwa')) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); out.closed = panel.offsetHeight === 0;
     return out;
   });
+  Object.entries(aiRes).forEach(([k, v]) => { if (k !== 'reply' && k !== 'hist' && v !== true) errs.push('AI button / panel: ' + k + ' = ' + JSON.stringify(v)); });
+  if (!/Wash car/.test(aiRes.reply || '')) errs.push('AI panel: no reply (' + aiRes.reply + ')');
   // 3) Wrong key → key box. 4) Time Tracker page opens.
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await pg.waitForTimeout(1500);
   if (!(await pg.evaluate(() => !!document.getElementById('pwaKeyBox')))) errs.push('wrong key: no key box');

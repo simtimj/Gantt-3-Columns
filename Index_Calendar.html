@@ -3283,7 +3283,17 @@
     mount.addEventListener('click', e => { if(fill && mount.contains(e.target) && e.target.closest && e.target.closest('.fc-timegrid-body')){ e.stopPropagation(); e.preventDefault(); } }, true);
     document.addEventListener('keydown', e => { if(fill && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fillCancel(); } }, true);
   })();
-  window.fwCalendar = { canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
+  /* Quick add from the floating button (2026-12-01 22:11, Julius: "replace the AI button's functionality with a quick task
+     add: press it → the full calendar's input box in the event area"): full calendar on (if it isn't), All day "New task…"
+     row focused; Enter = all-day task on the day on screen (qaSend). The AI chat stays in the task log's ✦ tab. */
+  function quickAdd(){
+    if(!cal) { const n0 = Date.now(); if(window.fwCalendar && !isOpen()) open(); (function t(){ if(cal){ quickAdd(); return; } if(Date.now() - n0 < 8000) setTimeout(t, 100); })(); return true; }
+    if(!full) openFull(true);
+    fadAddOpen(true);
+    setTimeout(() => { const i = fadNew.querySelector('[data-fad-in]'); if(i && document.activeElement !== i) try { i.focus(); } catch (e) {} }, 120);
+    return true;
+  }
+  window.fwCalendar = { quickAdd, canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
   // One delegated listener each (never re-bound), so opening / closing repeatedly can't stack handlers.
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-cal-open],[data-cal-close],[data-cal-retry],[data-cal-refresh],[data-cal-detail-close],[data-cal-new],[data-cal-edit],[data-cal-del],[data-cal-del-yes]');

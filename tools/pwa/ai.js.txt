@@ -49,8 +49,11 @@
   document.head.appendChild(css);
 
   var SPARK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2C12.8 8.4 15.6 11.2 22 12C15.6 12.8 12.8 15.6 12 22C11.2 15.6 8.4 12.8 2 12C8.4 11.2 11.2 8.4 12 2Z" fill="currentColor"/></svg>';
-  var fab = el('button', { id: 'aiFab', title: 'Gaunt AI (calendar quick add)', 'aria-label': 'Gaunt AI' });
-  fab.innerHTML = SPARK;
+  /* The floating button = quick task add (2026-12-01 22:11, Julius): opens the full calendar with its All day "New task…" box
+     focused (Index_Calendar fwCalendar.quickAdd). The AI chat is still in the full calendar's task log ✦ tab; the old
+     panel opens only if the calendar isn't on this page. */
+  var fab = el('button', { id: 'aiFab', title: 'Quick add a task', 'aria-label': 'Quick add a task' });
+  fab.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" fill="currentColor"/></svg>';
   var panel = el('div', { id: 'aiPanel', role: 'dialog', 'aria-label': 'Gaunt AI' });
   panel.innerHTML = '<div class="ai-head"><b>' + SPARK + ' Gaunt AI</b><button data-k="stats" title="Speed and cost">📊</button>' +
     '<button data-k="clear" title="Clear chat">🗑</button><button data-k="close" title="Close">✕</button></div>' +
@@ -66,7 +69,7 @@
     setTimeout(function () { try { input.focus(); } catch (e) {} list.scrollTop = list.scrollHeight; }, 30);
   }
   function close() { document.body.classList.remove('ai-open'); try { input.blur(); } catch (e) {} stopMic(); }
-  fab.addEventListener('click', open);
+  fab.addEventListener('click', function () { var c = window.fwCalendar; if (c && typeof c.quickAdd === 'function' && c.quickAdd()) return; open(); });
   panel.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]'); if (!b) return;
     if (b.dataset.k === 'close') close();

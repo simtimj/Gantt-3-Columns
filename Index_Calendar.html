@@ -407,10 +407,41 @@
     panel.querySelectorAll('.cp-focused').forEach(n => n.classList.remove('cp-focused'));
     if(focusId) panel.querySelectorAll('.fc-event').forEach(n => { if(n.dataset.lkEv === focusId) n.classList.add('cp-focused'); });
   }
-  new MutationObserver(() => { if(detail.hidden && focusId) focusSet(''); }).observe(detail, {attributes: true, attributeFilter: ['hidden']});
+  /* Bottom sheet (2026-12-02, Julius: "opens its details as a bottom sheet, like Toggl Track, so it takes less room"):
+     on a phone (touch or narrow screen) the event card, the edit / new forms and the other detail cards slide up from
+     the bottom edge, full width, instead of sitting next to the event. Drag the top strip down (or tap outside) to
+     close; a dirty in-card edit saves, same as a tap outside. Mouse + wide screen keeps the popup. */
+  const bsheetOn = () => { try { return window.innerWidth <= 720 || !matchMedia('(pointer: fine)').matches; } catch (e) { return window.innerWidth <= 720; } };
+  function sheetSync(){
+    if(detail.hidden){ detail.classList.remove('cp-bsheet', 'cp-bsin'); detail.style.transform = ''; tpClose(); return; }
+    if(!bsheetOn()){ detail.classList.remove('cp-bsheet'); return; }
+    if(!detail.classList.contains('cp-bsheet')){ detail.classList.add('cp-bsheet', 'cp-bsin'); detail.scrollTop = 0; }
+    detail.classList.remove('cp-pop', 'cp-popfix');
+  }
+  detail.addEventListener('animationend', () => detail.classList.remove('cp-bsin'));
+  new MutationObserver(() => { if(detail.hidden && focusId) focusSet(''); sheetSync(); }).observe(detail, {attributes: true, attributeFilter: ['hidden']});
+  const sheetClose = () => {
+    if(pending) return;
+    const qf = detail.querySelector('[data-cal-qform].dirty'); if(qf){ qsave(qf); return; }
+    detail.hidden = true; sheetEv = null;
+  };
+  { // drag the sheet's top strip down to close
+    let d0 = null;
+    detail.addEventListener('pointerdown', e => {
+      if(!detail.classList.contains('cp-bsheet') || detail.scrollTop > 0) return;
+      if(e.target.closest && e.target.closest('button,input,select,textarea,a,label,.cp-tpop')) return;
+      if(e.clientY - detail.getBoundingClientRect().top > 34) return;
+      d0 = {y: e.clientY, id: e.pointerId}; try { detail.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    detail.addEventListener('pointermove', e => { if(!d0 || e.pointerId !== d0.id) return; const dy = Math.max(0, e.clientY - d0.y); detail.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; });
+    const end = e => { if(!d0 || e.pointerId !== d0.id) return; const dy = e.clientY - d0.y; d0 = null; detail.style.transform = ''; if(e.type === 'pointerup' && dy > 70) sheetClose(); };
+    detail.addEventListener('pointerup', end); detail.addEventListener('pointercancel', end);
+  }
   function popAt(el){
     const body = detail.parentElement;
     detail.classList.remove('cp-pop', 'cp-popfix');
+    if(bsheetOn()){ sheetSync(); return; }
+    detail.classList.remove('cp-bsheet');
     if(!el || !body || !el.getBoundingClientRect) return;
     // (3D used to put the card on the left boxes; 12/1 22:21 3D has none, so the card sits by its event like Day.)
     /* Half calendar (2026-11-15 13:25, Julius: "it can pop out further than its column allows; the focus is
@@ -432,11 +463,9 @@
   }
   // A tap outside the popup (not on another event) closes it.
   panel.addEventListener('pointerdown', e => {
-    if(detail.hidden || !detail.classList.contains('cp-evcard') || !detail.classList.contains('cp-pop')) return;
+    if(detail.hidden || !detail.classList.contains('cp-evcard') || !(detail.classList.contains('cp-pop') || detail.classList.contains('cp-bsheet'))) return;
     if(detail.contains(e.target) || (e.target.closest && e.target.closest('.fc-event,.urg-picker'))) return;
-    if(pending) return; // an action is saving: the card re-opens when it's done
-    const qf = detail.querySelector('[data-cal-qform].dirty'); if(qf){ qsave(qf); return; } // tap outside = keep the edit (2026-11-15)
-    detail.hidden = true; sheetEv = null;
+    sheetClose(); // tap outside = keep the edit (2026-11-15); an action still saving keeps it open
   }, true);
   /* Google Calendar-style event pop-up (2026-11-14, Julius: "as close to the functionality and look of Google
      Calendar"): icon row on top (edit · delete · ⋮ · close), color square + title, when, calendar, location, notes,
@@ -483,10 +512,7 @@
       const f = formFromRange(!!x.allDay, x.start, x.end);
       h += '<form class="cp-qform' + (f.allDay ? ' allday' : '') + '" data-cal-qform data-op="' + newOp() + '" novalidate>' +
         '<div class="cp-etitle">' + dotH + '<input type="text" name="title" class="cp-etin" maxlength="300" autocomplete="off" enterkeyhint="done" aria-label="Title" value="' + esc(ev.title) + '"></div>' +
-        '<input type="checkbox" name="allDay" hidden' + (f.allDay ? ' checked' : '') + '>' +
-        '<div class="cp-ewhen cp-ewin"><span class="cp-wpart"><input type="date" name="sd" value="' + f.sd + '" aria-label="Start date"><input type="time" name="st" step="300" value="' + f.st + '" aria-label="Start time"></span>' +
-        '<span class="cp-wsep">–</span><span class="cp-wpart"><input type="time" name="et" step="300" value="' + f.et + '" aria-label="End time"><input type="date" name="ed" value="' + f.ed + '" aria-label="End date"></span>' +
-        (x.recurring ? '<div class="cp-emuted">Repeats</div>' : '') + '</div>' +
+        '<div class="cp-ewhen cp-dtbox">' + dtHtml(f) + (x.recurring ? '<div class="cp-emuted">Repeats</div>' : '') + '</div>' +
         '<div class="cp-qsave">' + (x.recurring ? scopeHtml() : '') + '<div class="cp-ferr" data-cal-qerr></div>' +
         '<div class="cp-da"><button type="submit" class="cp-primary" data-cal-qsave>Save</button><button type="button" data-cal-qcancel>Cancel</button></div></div></form>';
     } else {
@@ -643,19 +669,80 @@
     detail.innerHTML = '<form class="cp-form' + (f.allDay ? ' allday' : '') + '" data-cal-form data-op="' + newOp() + '" novalidate>' +
       '<div class="cp-dt">' + (x ? 'Edit event' : 'New event') + calPick + '</div>' +
       '<input type="text" name="title" placeholder="Title" maxlength="300" autocomplete="off" enterkeyhint="done" value="' + esc(x ? ev.title : '') + '">' +
-      '<label class="cp-chk"><input type="checkbox" name="allDay"' + (f.allDay ? ' checked' : '') + '> All day</label>' +
-      '<div class="cp-row"><span>Start</span><input type="date" name="sd" value="' + f.sd + '"><input type="time" name="st" step="300" value="' + f.st + '"></div>' +
-      '<div class="cp-row"><span>End</span><input type="date" name="ed" value="' + f.ed + '"><input type="time" name="et" step="300" value="' + f.et + '"></div>' +
+      '<div class="cp-dtbox">' + dtHtml(f) + '</div>' +
       (x && x.recurring ? scopeHtml() : '') +
       '<div class="cp-ferr" data-cal-ferr></div>' +
       '<div class="cp-da"><button type="submit" class="cp-primary" data-cal-save>Save</button>' +
       (x ? '<button type="button" class="cp-danger" data-cal-del>Delete</button>' : '') +
       '<span class="cp-sp"></span><button type="button" data-cal-detail-close>Cancel</button></div>' +
       (x ? '' : '<div class="cp-note">Reminders off.</div>') + '</form>';
-    detail.hidden = false;
+    detail.hidden = false; sheetSync();
     const t = detail.querySelector('input[name=title]');
     setTimeout(() => { try { t.focus({preventScroll: true}); if(t.value) t.select(); } catch (e) {} }, 30);
   }
+  /* Date / time rows like Google Calendar's edit view (2026-12-02, Julius): All day switch, then "Wed, Dec 2, 2026"
+     with the time on its right, for start and end. The date opens the phone's own date picker (the real input sits
+     over the text, invisible); the time opens a small list (15-min steps, end shows the length) instead of the big
+     clock dialog. Picking a start keeps the length, like Google. Inputs keep their names: readForm is unchanged. */
+  const dtDay = d => { const v = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? L().fromISO(d, {zone: TZ}) : null; return v && v.isValid ? v.toFormat('EEE, MMM d, yyyy') : 'Pick a date'; };
+  const dtMin = t => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const dtTime = t => { const m = dtMin(t); if(m == null) return 'Time'; const h = Math.floor(m / 60) % 24; return ((h % 12) || 12) + ':' + String(m % 60).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
+  const dtHm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const dtLen = d => { const h = Math.floor(d / 60), m = d % 60; return m ? (h ? h + ' hr ' : '') + m + ' min' : h + (h > 1 ? ' hrs' : ' hr'); };
+  function dtHtml(f){
+    const row = (dn, tn, lab) => '<div class="cp-dtr"><label class="cp-dtd"><span data-dl="' + dn + '">' + esc(dtDay(f[dn])) + '</span>' +
+      '<input type="date" name="' + dn + '" value="' + f[dn] + '" aria-label="' + lab + ' date"></label>' +
+      '<button type="button" class="cp-dtt" data-tp="' + tn + '" aria-label="' + lab + ' time" aria-haspopup="listbox">' + esc(dtTime(f[tn])) + '</button>' +
+      '<input type="hidden" name="' + tn + '" value="' + f[tn] + '"></div>';
+    return '<label class="cp-dtr cp-dtall"><span>All day</span><span class="cp-sw"><input type="checkbox" name="allDay" role="switch"' + (f.allDay ? ' checked' : '') + '><i></i></span></label>' +
+      row('sd', 'st', 'Start') + row('ed', 'et', 'End');
+  }
+  function dtPaint(f){
+    if(!f || !f.elements) return;
+    f.querySelectorAll('[data-dl]').forEach(s => { const i = f.elements[s.dataset.dl]; if(i) s.textContent = dtDay(i.value); });
+    f.querySelectorAll('[data-tp]').forEach(b => { const i = f.elements[b.dataset.tp]; if(i) b.textContent = dtTime(i.value); });
+  }
+  let tpOpen = null;
+  function tpClose(){ if(tpOpen){ tpOpen.remove(); tpOpen = null; } }
+  function tpShow(btn){
+    const f = btn.form, name = btn.dataset.tp; if(!f || !f.elements[name]) return;
+    if(tpOpen && tpOpen.dataset.for === name){ tpClose(); return; }
+    tpClose();
+    const g = n => f.elements[n].value, cur = dtMin(g(name)), s0 = dtMin(g('st')), endList = name === 'et' && g('sd') === g('ed') && s0 != null;
+    let ms = []; for(let m = 0; m < 1440; m += 15) if(!endList || m > s0) ms.push(m);
+    if(cur != null && ms.indexOf(cur) < 0 && (!endList || cur > s0)){ ms.push(cur); ms.sort((a, b) => a - b); }
+    const pop = document.createElement('div');
+    pop.className = 'cp-tpop'; pop.setAttribute('role', 'listbox'); pop.dataset.for = name;
+    pop.innerHTML = ms.map(m => '<button type="button" role="option" data-tv="' + dtHm(m) + '"' + (m === cur ? ' class="on" aria-selected="true"' : '') + '>' +
+      dtTime(dtHm(m)) + (endList ? '<small>' + dtLen(m - s0) + '</small>' : '') + '</button>').join('');
+    pop._form = f; detail.appendChild(pop); tpOpen = pop;
+    const r = btn.getBoundingClientRect(), H = Math.min(220, pop.scrollHeight), W = pop.offsetWidth;
+    const top = r.bottom + 4 + H <= window.innerHeight - 8 ? r.bottom + 4 : Math.max(8, r.top - 4 - H);
+    pop.style.top = Math.round(top) + 'px'; pop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - W - 8, r.right - W))) + 'px';
+    const on = pop.querySelector('.on') || (endList ? pop.firstElementChild : pop.querySelector('[data-tv="' + dtHm(Math.floor((s0 == null ? 540 : s0) / 15) * 15) + '"]'));
+    if(on) pop.scrollTop = Math.max(0, on.offsetTop - H / 2 + on.offsetHeight / 2);
+  }
+  function tpPick(v){
+    const pop = tpOpen, f = pop && pop._form; if(!f) return;
+    const name = pop.dataset.for, g = n => f.elements[n];
+    if(name === 'st'){
+      const a = L().fromISO(g('sd').value + 'T' + (g('st').value || '00:00'), {zone: TZ}), b = L().fromISO(g('ed').value + 'T' + (g('et').value || '00:00'), {zone: TZ});
+      const len = a.isValid && b.isValid ? Math.max(15, Math.round(b.diff(a, 'minutes').minutes)) : 60;
+      g('st').value = v;
+      const a2 = L().fromISO(g('sd').value + 'T' + v, {zone: TZ});
+      if(a2.isValid){ const b2 = a2.plus({minutes: len}); g('ed').value = b2.toISODate(); g('et').value = b2.toFormat('HH:mm'); }
+    } else g(name).value = v;
+    f.classList.add('dirty'); tpClose(); dtPaint(f);
+    const q = f.querySelector('[data-cal-qerr],[data-cal-ferr]'); if(q) q.textContent = '';
+  }
+  detail.addEventListener('click', e => {
+    const tv = e.target.closest && e.target.closest('[data-tv]'); if(tv){ e.preventDefault(); tpPick(tv.dataset.tv); return; }
+    const tb = e.target.closest && e.target.closest('[data-tp]'); if(tb){ e.preventDefault(); tpShow(tb); return; }
+    const di = e.target.matches && e.target.matches('.cp-dtd input[type=date]') && e.target;
+    if(di && finePointer() && di.showPicker) try { di.showPicker(); } catch (er) {} // mouse: open the calendar on any click, not just the icon
+  });
+  detail.addEventListener('pointerdown', e => { if(tpOpen && !tpOpen.contains(e.target) && !(e.target.closest && e.target.closest('[data-tp]'))) tpClose(); }, true);
+  detail.addEventListener('scroll', () => tpClose(), {passive: true});
   function formFromRange(allDay, startStr, endStr){
     const a = L().fromISO(startStr, {zone: TZ}).setZone(TZ);
     let b = endStr ? L().fromISO(endStr, {zone: TZ}).setZone(TZ) : null;
@@ -750,14 +837,16 @@
   detail.addEventListener('input', e => { const f = e.target.form; if(f && f.matches('[data-cal-qform]')) f.classList.add('dirty'); });
   // Moving the start keeps the length (like Google); the end never lands before the start.
   detail.addEventListener('focusin', e => {
-    const f = e.target.form; if(!f || !f.matches('[data-cal-qform]') || !/^(sd|st)$/.test(e.target.name)) return;
+    const f = e.target.form; if(!f || !f.matches('[data-cal-qform],[data-cal-form]') || !/^(sd|st)$/.test(e.target.name)) return;
     const g = n => f.elements[n].value, a = L().fromISO(g('sd') + 'T' + (g('st') || '00:00'), {zone: TZ}), b = L().fromISO(g('ed') + 'T' + (g('et') || '00:00'), {zone: TZ});
     f.dataset.len = a.isValid && b.isValid ? Math.max(0, Math.round(b.diff(a, 'minutes').minutes)) : '';
   });
   detail.addEventListener('change', e => {
-    const f = e.target.form; if(!f || !f.matches('[data-cal-qform]')) return;
+    const f = e.target.form; if(!f || !f.matches('[data-cal-qform],[data-cal-form]')) return;
     f.classList.add('dirty');
-    if(!/^(sd|st)$/.test(e.target.name) || f.dataset.len === '') return;
+    if(e.target.name === 'allDay') f.classList.toggle('allday', e.target.checked);
+    queueMicrotask(() => dtPaint(f)); // after every change handler has moved the end
+    if(!/^(sd|st)$/.test(e.target.name) || !f.dataset.len) return;
     const g = n => f.elements[n], a = L().fromISO(g('sd').value + 'T' + (g('st').value || '00:00'), {zone: TZ});
     if(!a.isValid) return;
     const b = a.plus({minutes: Number(f.dataset.len) || 0});

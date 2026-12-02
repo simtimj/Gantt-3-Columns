@@ -1930,16 +1930,47 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             }
             await until(() => panel.querySelector('.fc-timegrid-event'));
             // Tap an event → detail card; read-only (no edit controls).
-            panel.querySelector('.fc-timegrid-event').click(); await wait(80);
+            panel.querySelector('.fc-timegrid-event').click(); await wait(phone ? 300 : 80); // phone: let the sheet finish sliding up
             const det = panel.querySelector('[data-cal-detail]');
             if (det.hidden) out.push('tapping an event shows no detail');
             else {
               // Popup card beside / under the event (2026-11-11), inside the panel, with a visible border.
               const dr = det.getBoundingClientRect(), br = det.parentElement.getBoundingClientRect(), er = panel.querySelector('.fc-timegrid-event').getBoundingClientRect();
-              if (!det.classList.contains('cp-pop')) out.push('detail is not a popup');
-              if (dr.left < br.left - 1 || dr.right > br.right + 1 || dr.top < br.top - 1 || dr.bottom > br.bottom + 1) out.push('popup outside the panel');
-              if (dr.left < er.right - 1 && dr.right > er.left + 1 && dr.top < er.bottom - 1 && dr.bottom > er.top + 1) out.push('popup covers the event');
+              if (phone) {
+                // Phone = bottom sheet (2026-12-02, Julius: "like Toggl Track"): full width, on the bottom edge, top border.
+                if (!det.classList.contains('cp-bsheet') || det.classList.contains('cp-pop')) out.push('phone detail is not a bottom sheet');
+                if (Math.abs(dr.left) > 1 || Math.abs(dr.right - innerWidth) > 1 || Math.abs(dr.bottom - innerHeight) > 2) out.push('bottom sheet not on the bottom edge: ' + JSON.stringify([dr.left, dr.right, dr.bottom, innerWidth, innerHeight].map(Math.round)));
+                if (dr.height > innerHeight * 0.8) out.push('bottom sheet too tall');
+              } else {
+                if (!det.classList.contains('cp-pop')) out.push('detail is not a popup');
+                if (dr.left < br.left - 1 || dr.right > br.right + 1 || dr.top < br.top - 1 || dr.bottom > br.bottom + 1) out.push('popup outside the panel');
+                if (dr.left < er.right - 1 && dr.right > er.left + 1 && dr.top < er.bottom - 1 && dr.bottom > er.top + 1) out.push('popup covers the event');
+              }
               if (parseFloat(getComputedStyle(det).borderTopWidth) < 1) out.push('popup has no border');
+              // Google-style date / time rows (2026-12-02): "Wed, Dec 2, 2026" + time button; the time list keeps the length.
+              const qf = det.querySelector('[data-cal-qform]');
+              if (qf) {
+                const dl = qf.querySelector('[data-dl=sd]'), tb = qf.querySelector('[data-tp=st]'), sw = qf.querySelector('.cp-sw input[name=allDay]');
+                if (!dl || !/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(dl.textContent)) out.push('date row not "Wed, Dec 2, 2026": ' + (dl && dl.textContent));
+                if (!sw) out.push('no All day switch');
+                if (tb && !qf.classList.contains('allday')) {
+                  if (!/^\d{1,2}:\d{2} [AP]M$/.test(tb.textContent)) out.push('time button text: ' + tb.textContent);
+                  const toM = v => +v.slice(0, 2) * 60 + +v.slice(3, 5), len0 = toM(qf.elements.et.value) - toM(qf.elements.st.value);
+                  tb.click(); await wait(50);
+                  const pop = det.querySelector('.cp-tpop');
+                  if (!pop || pop.children.length < 10) out.push('time list did not open');
+                  else {
+                    if (pop.getBoundingClientRect().height > 230) out.push('time list too tall');
+                    const pick = [...pop.querySelectorAll('[data-tv]')].find(b => b.dataset.tv !== qf.elements.st.value && b.dataset.tv >= '01:00' && b.dataset.tv <= '20:00');
+                    pick.click(); await wait(30);
+                    if (det.querySelector('.cp-tpop')) out.push('time list stayed open after a pick');
+                    if (qf.elements.st.value !== pick.dataset.tv) out.push('start time not set from the list');
+                    if (qf.elements.sd.value === qf.elements.ed.value && toM(qf.elements.et.value) - toM(qf.elements.st.value) !== len0) out.push('picking a start did not keep the length');
+                    if (!qf.classList.contains('dirty')) out.push('time pick did not show Save');
+                    det.querySelector('[data-cal-qcancel]').click(); await wait(50);
+                  }
+                }
+              }
             }
             const close = panel.querySelector('[data-cal-close]').getBoundingClientRect();
             if (close.top < 0 || close.right > innerWidth + 1 || close.height < 30) out.push('close button not reachable ' + JSON.stringify([innerWidth, Math.round(close.right), Math.round(close.height), [...panel.querySelectorAll('.fc-header-toolbar .fc-button')].map(b => b.className.match(/fc-(\w+)-button/)[1] + ':' + Math.round(b.getBoundingClientRect().width))]));
@@ -3042,7 +3073,8 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             // Compact form + tap outside closes it (2026-11-28, Julius).
             if (await formOpen()) {
               const fm = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), r = d.getBoundingClientRect(), t = d.querySelector('input[name=title]').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), th: Math.round(t.height) }; });
-              if (fm.w > 345 || fm.th > 34) errs.push('new event form not compact: ' + JSON.stringify(fm));
+              const sheet = await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').classList.contains('cp-bsheet'));
+              if (sheet ? fm.th > 40 : (fm.w > 345 || fm.th > 34)) errs.push('new event form not compact: ' + JSON.stringify(fm));
               const hdr = await pg.evaluate(() => { const r = document.getElementById('todayScroll').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 40 }; });
               await T('touchStart', hdr.x, hdr.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(300);
               if (await formOpen()) { await pg.mouse.click(hdr.x, hdr.y); await pg.waitForTimeout(300); }

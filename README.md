@@ -66,6 +66,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Calendar fast delete**: a one-off event leaves at once (no confirm), 10 s Undo, Google delete runs after. Repeating events still ask this / all.
 - **Calendar hold to move = half the hold time** (Options slider value ÷ 2, min 0.15 s).
 - **Faster scroll while dragging / resizing an event**: near or past the top / bottom of the hours, up to ~1,600 px/s.
+- **Event details as a bottom sheet (phone)**: tapping an event opens its card from the bottom edge, full width (like Toggl Track), instead of the popup beside the event; same for the New / Edit event forms. Drag the top strip down or tap outside to close (an unsaved edit saves). Mouse + wide screen keeps the popup. Everything in the card is the same.
+- **Google-style date / time rows** (event card + New / Edit form): All day switch, then "Wed, Dec 2, 2026" with the time on the right, for start and end. Date = the phone's date picker; time = a small list in 15-min steps (end shows the length, e.g. "1 hr 30 min"); picking a start keeps the length.
 
 ## 🧪 To be confirmed (2026-12-01)
 - **Keep In Mind: Completed menu, ↻ recurring, 🎯 Focus** (2026-12-01 23:42–44, Julius asked; picks via questions): tap a category's **Completed · n** → ▸ Fold or 🗑 Delete all completed (10 s Undo). A category whose title starts with **↻** is recurring: ticks stay in place (no Completed section) and tapping the ↻ unticks them all (10 s Undo). **🎯 Focus** = the pinned categories at the top, labelled "🎯 Focus · n topics" with a line under them; drag a category right above a Focus topic to add it, drag a Focus topic elsewhere to take it out (📌 Pin / Unpin in the hold menu still works).

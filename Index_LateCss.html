@@ -1022,6 +1022,41 @@
   #calPanel .cp-ewin input:hover,#calPanel .cp-ewin input:focus{border-color:var(--cp-line,var(--border));background:var(--cp-soft,transparent);outline:none;}
   #calPanel .cp-ewin .cp-emuted{flex-basis:100%;}
   #calPanel .cp-qform.allday .cp-ewin input[type=time]{display:none;}
+  /* Bottom sheet (2026-12-02, Julius: like Toggl Track): phone = event card / forms slide up from the bottom, full width. */
+  #calPanel .cp-detail.cp-bsheet{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:none!important;
+    max-height:78vh!important;max-height:78dvh!important;overflow:auto;overscroll-behavior:contain;z-index:3000!important;box-sizing:border-box;
+    border:0!important;border-top:3px solid var(--evc,#9aa0a6)!important;border-radius:16px 16px 0 0!important;
+    padding:18px 14px calc(12px + env(safe-area-inset-bottom,0px)) 14px!important;box-shadow:0 -6px 24px rgba(0,0,0,.35)!important;touch-action:pan-y;}
+  #calPanel .cp-detail.cp-bsheet:not(.cp-evcard){border-top-color:var(--cp-line)!important;}
+  #calPanel .cp-detail.cp-bsheet::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--cp-muted);opacity:.55;}
+  #calPanel .cp-detail.cp-bsheet.cp-bsin{animation:cpBsIn .2s ease-out;}
+  @keyframes cpBsIn{from{transform:translateY(100%);}to{transform:none;}}
+  #calPanel .cp-detail.cp-bsheet > .cp-form input[type=text]{font-size:17px;}
+  /* Date / time rows like Google Calendar's edit view (2026-12-02). */
+  #calPanel .cp-dtbox{display:flex;flex-direction:column;}
+  #calPanel .cp-form .cp-dtbox{margin:2px 0;}
+  #calPanel .cp-dtr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;font-size:14px;color:var(--cp-text);}
+  #calPanel .cp-dtall{cursor:pointer;}
+  #calPanel .cp-sw{position:relative;flex:none;width:34px;height:20px;}
+  #calPanel .cp-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+  #calPanel .cp-sw i{position:absolute;inset:0;border-radius:10px;background:var(--cp-line);transition:background .15s;pointer-events:none;}
+  #calPanel .cp-sw i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;}
+  #calPanel .cp-sw input:checked + i{background:#1a73e8;}
+  html[data-theme=dark] #calPanel .cp-sw input:checked + i{background:#a8c7fa;}
+  html[data-theme=dark] #calPanel .cp-sw input:checked + i::after{background:#062e6f;}
+  #calPanel .cp-sw input:checked + i::after{transform:translateX(14px);}
+  #calPanel .cp-sw input:focus-visible + i{outline:2px solid #1a73e8;outline-offset:2px;}
+  #calPanel .cp-dtd{position:relative;padding:5px 6px;margin-left:-6px;border-radius:6px;cursor:pointer;white-space:nowrap;}
+  #calPanel .cp-dtd input[type=date]{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;margin:0;padding:0!important;border:0;opacity:0;cursor:pointer;font-size:16px!important;}
+  #calPanel .cp-dtt{font:inherit;font-size:14px;color:inherit;background:transparent;border:0;padding:5px 6px;margin-right:-6px;border-radius:6px;cursor:pointer;white-space:nowrap;}
+  #calPanel .cp-dtd:hover,#calPanel .cp-dtt:hover,#calPanel .cp-dtt[aria-expanded=true]{background:var(--cp-hover,rgba(127,127,127,.15));}
+  #calPanel .allday .cp-dtt{visibility:hidden;}
+  #calPanel .cp-tpop{position:fixed;z-index:3100;max-height:220px;overflow:auto;overscroll-behavior:contain;background:var(--cp-bg);color:var(--cp-text);
+    border:1px solid var(--cp-line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:4px 0;min-width:104px;}
+  #calPanel .cp-tpop button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;line-height:1.2;padding:7px 12px;background:transparent;border:0;color:inherit;white-space:nowrap;cursor:pointer;}
+  #calPanel .cp-tpop button small{color:var(--cp-muted);font-size:12px;margin-left:6px;}
+  #calPanel .cp-tpop button.on{background:var(--cp-blue-soft,rgba(26,115,232,.18));color:var(--cp-blue-text,inherit);}
+  html[data-theme=dark] #calPanel .cp-tpop button.on{color:#d3e3fd;}
   #calPanel .cp-qsave{display:none;padding-left:34px;margin:-2px 0 8px;}
   #calPanel .cp-qform.dirty .cp-qsave{display:block;}
   #calPanel .cp-qsave .cp-da{display:flex;gap:8px;margin-top:4px;}

@@ -2413,11 +2413,14 @@
     if(!all.length){ prevView.innerHTML = '<div class="cp-blmsg">' + (covered(d0, d1) ? 'Nothing in the last ' + PREV_DAYS + ' days.' : 'Loading…') + '</div>'; return; }
     const days = [...new Set(all.map(x => String(x.start || '').slice(0, 10)))];
     // div, not label (2026-12-01): a tap on an open task's text sends it to the day on screen; only the box ticks it.
-    const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt"'
+    // Weekday colors (2026-12-01 21:55, Julius: "color code the font of the tasks for that day… Sunday yellow, the colors
+    // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
+    const dowOf = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
+    const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
       + (x.done ? '' : ' data-prev-send title="Tap = send to the day on screen"') + '>' + esc(prevTitle(x)) + '</span></div>';
     prevView.innerHTML = days.map(day => {
       const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
-      return '<div class="cp-prevh">' + esc(fmtDay(day)) + '</div>'
+      return '<div class="cp-prevh" data-dow="' + dowOf(day) + '">' + esc(fmtDay(day)) + '</div>'
         + (o.length ? '<div class="cp-prevg" data-prev-g="open">Not done · ' + o.length + '</div>' + o.map(row).join('') : '')
         + (dn.length ? '<div class="cp-prevg" data-prev-g="done">✓ Done · ' + dn.length + '</div>' + dn.map(row).join('') : '');
     }).join('');

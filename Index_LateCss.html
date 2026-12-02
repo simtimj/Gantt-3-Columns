@@ -549,6 +549,8 @@
   #calPanel.cp-full .cp-blh{padding:2px 3px 1px!important;}
   #calPanel.cp-full .cp-prevr{padding:2px 0;}
   #calPanel .cp-prevr.cp-prevdone .cp-prevt{opacity:.55;text-decoration:line-through;}
+  #calPanel .cp-prevt[data-dow],#calPanel .cp-prevh[data-dow]{color:var(--dowc);} /* Prev: weekday colors (12/1 21:55) */
+  #calPanel .cp-prevh[data-dow]{font-weight:600;}
   #calPanel .cp-prevg{font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--cp-muted,var(--muted));padding:3px 0 1px 2px;opacity:.85;text-decoration:underline;text-underline-offset:2px;} /* Not done / ✓ Done per day (12/1 night) */
   #calPanel .cp-prevg[data-prev-g="done"]{margin-top:3px;}
   #calPanel.cp-full .cp-fadh{padding:1px 3px 0;}

@@ -475,6 +475,10 @@
   #calPanel.cp-full.cp-full3 .cp-flgrip::before{display:block;}
   #calPanel.cp-full.cp-full3 .cp-body:not(.bl-open){padding-left:0!important;}
   #calPanel.cp-full.cp-full3 .cp-body:not(.bl-open) .cp-flgrip{display:none!important;}
+  /* 3D = only the 3 days (2026-12-01 22:21, Julius: "3-day view should completely cover the list on the left side"):
+     the task log + its width line hide; slide right on day 1 goes back to Day (Index_Calendar swEnd). */
+  #calPanel.cp-full.cp-full3 :is(.cp-bl,.cp-flgrip){display:none!important;}
+  #calPanel.cp-full.cp-full3 .cp-body,#calPanel.cp-full.cp-full3 .cp-body.bl-open{padding-left:0!important;}
   /* 3D focus (2026-11-30 night): tapped event outlined, the rest dimmed; dark mode first (light ring on dark). */
   #calPanel.cp-full3.cp-focusing .fc-event:not(.cp-focused){opacity:.38;transition:opacity .15s;}
   #calPanel.cp-full3 .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;z-index:6!important;box-shadow:0 0 0 4px rgba(0,0,0,.55);}

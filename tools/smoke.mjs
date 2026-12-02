@@ -3656,11 +3656,18 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             const v1 = await pg.evaluate(() => window.fwCalendar.api().view.type);
             if (v1 !== 'timeGrid3') errs.push('full 3D: slide left on All day did not open 3D (' + v1 + ')');
             else {
-              const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20 }; });
-              await sw(br.x, br.y, 100);
+              // 3D = only the 3 days (12/1 22:21): slide right on the 3rd day = days move, still 3D; on day 1 = back to Day.
+              const cx = await pg.evaluate(() => { const cs = [...document.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
+                const sc = document.querySelector('#calMount .fc-timegrid-body').getBoundingClientRect(); return { d1: cs[0].left + 12, d3: cs[2].left + 12, y: Math.max(sc.top + 80, Math.min(sc.bottom - 40, sc.top + 200)), s0: window.fwCalendar.api().view.activeStart.toISOString() }; });
+              await sw(cx.d3, cx.y, 90); await pg.waitForTimeout(300);
+              const v3 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.api().view.activeStart.toISOString()]);
+              if (v3[0] !== 'timeGrid3') errs.push('full 3D: slide right on day 3 left 3D (' + v3[0] + ')');
+              else if (v3[1] === cx.s0) errs.push('full 3D: slide right on day 3 did not change the days');
+              await sw(cx.d1, cx.y, 90);
               const v2 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
-              if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on the task log did not go back to Day (' + v2 + ')');
+              if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on day 1 did not go back to Day (' + v2 + ')');
               else { // Day → half view (2026-12-01 20:54, Julius): calendar column at the right edge, not the far left
+                const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20 }; });
                 await sw(br.x, br.y, 100); await pg.waitForTimeout(800);
                 const half = () => pg.evaluate(() => { const w = document.getElementById('workspace'), c = document.getElementById('calPane');
                   return [window.fwCalendar.isFull(), Math.round(c.getBoundingClientRect().right - w.getBoundingClientRect().right), w.scrollLeft]; });
@@ -3694,12 +3701,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (g.fad !== 'none') errs.push('full 3D: All day box still shown in the left column');
             if (!g.strip) errs.push('full 3D: no all-day strip on the 3 days');
             if (g.n !== 3 || !g.inView) errs.push('full 3D: 3 days not all in view (' + g.n + ', ' + g.inView + ')');
-            if (g.blOpen) {
-              if (Math.abs(g.blw + 12 - g.bw * 0.3) > 8) errs.push('full 3D: task log not 30% wide (' + Math.round(g.blw) + ' of ' + Math.round(g.bw) + ')');
-              await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.45, g.gy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
-              const w2 = await pg.evaluate(() => ({ w: document.querySelector('#calPanel .cp-bl').getBoundingClientRect().width, k: localStorage.getItem('fw.calFull3Lw') }));
-              if (Math.abs(w2.w + 12 - g.bw * 0.45) > 10 || !w2.k) errs.push('full 3D: dragging the line did not resize the task log (' + Math.round(w2.w) + ', ' + w2.k + ')');
-            }
+            // 3D = only the 3 days (12/1 22:21): no task log / width line, the days start at the body's left edge.
+            { const z = await pg.evaluate(() => { const p = document.getElementById('calPanel'), bl = p.querySelector('.cp-bl'), gr = p.querySelector('.cp-flgrip');
+                return { bl: bl ? getComputedStyle(bl).display : 'none', gr: gr ? getComputedStyle(gr).display : 'none', ml: p.querySelector('#calMount').getBoundingClientRect().left - p.querySelector('.cp-body').getBoundingClientRect().left }; });
+              if (z.bl !== 'none' || z.gr !== 'none') errs.push('full 3D: task log / width line still shown (' + z.bl + ', ' + z.gr + ')');
+              if (z.ml > 14) errs.push('full 3D: calendar does not start at the left edge (' + Math.round(z.ml) + ' px in)'); }
             // All-day event → next day in the strip.
             const d = await pg.evaluate(() => { const api = window.fwCalendar.api(), e = api.getEvents().find(x => x.title === 'All-day A' && x.allDay && (x.extendedProps || {}).editable); if (!e) return null;
               api.gotoDate(e.startStr.slice(0, 10)); return { id: e.id, day: e.startStr.slice(0, 10) }; });
@@ -3727,7 +3733,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 const f = await pg.evaluate(() => { const p = document.getElementById('calPanel'), d = p.querySelector('.cp-detail'), b = p.querySelector('.cp-body').getBoundingClientRect();
                   return { on: p.classList.contains('cp-focusing'), n: p.querySelectorAll('.fc-event.cp-focused').length, shown: d && !d.hidden, left: d ? d.getBoundingClientRect().left - b.left : -1 }; });
                 if (!f.on || f.n < 1) errs.push('full 3D: tapping an event did not focus it (' + f.on + ', ' + f.n + ')');
-                if (f.shown && f.left > 20) errs.push('full 3D: focused event card not on the left boxes (' + Math.round(f.left) + ')');
+                if (f.shown === false) errs.push('full 3D: focused event card not shown'); // 12/1 22:21: no left boxes in 3D; the card sits by its event
                 await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); }); await pg.waitForTimeout(300);
                 if (await pg.evaluate(() => document.getElementById('calPanel').classList.contains('cp-focusing'))) errs.push('full 3D: focus not cleared when the card closed');
               }

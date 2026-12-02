@@ -409,13 +409,7 @@
     const body = detail.parentElement;
     detail.classList.remove('cp-pop', 'cp-popfix');
     if(!el || !body || !el.getBoundingClientRect) return;
-    if(focusId && full && panel.classList.contains('cp-full3')){ // card on the left boxes, not over the 3 days
-      const B = body.getBoundingClientRect(), m = 6, lw = (cpBodyEl.querySelector('.cp-bl') || {}).offsetWidth || 0;
-      const w = Math.min(340, B.width - 2 * m, Math.max(lw - 2 * m, 260));
-      detail.style.setProperty('--pop-w', w + 'px'); detail.classList.add('cp-pop');
-      detail.style.setProperty('--pop-x', m + 'px'); detail.style.setProperty('--pop-y', m + 'px');
-      return;
-    }
+    // (3D used to put the card on the left boxes; 12/1 22:21 3D has none, so the card sits by its event like Day.)
     /* Half calendar (2026-11-15 13:25, Julius: "it can pop out further than its column allows; the focus is
        readability"): the docked column is narrow, so the card is placed against the whole screen (position:fixed,
        up to 380px wide) instead of being squeezed inside the column. */
@@ -1651,8 +1645,16 @@
     if(!swOk() || e.touches.length !== 1) { swp = null; return; }
     const t = e.touches[0];
     if(cal && cal.view.type === 'timeGridWeek'){ swp = {week: true, x: t.clientX, y: t.clientY, at: Date.now()}; return; } // Week: a quick swipe = next / previous week, as before
-    swp = {x: t.clientX, y: t.clientY, at: Date.now(), on: false, dx0: 0, last: [t.clientX, Date.now()], prev: [t.clientX, Date.now()]};
+    swp = {x: t.clientX, y: t.clientY, at: Date.now(), on: false, dx0: 0, last: [t.clientX, Date.now()], prev: [t.clientX, Date.now()], back: full3Back(t.clientX)};
   }, {passive: true});
+  /* 3D back (2026-12-01 22:21, Julius: "scroll back on the left side of the timeline on day 1 out of the 3 → go back; the
+     middle or the right → just the days"): a slide right that starts on the first day (or the hour labels) in the
+     full-screen 3D view = back to Day; anywhere else it changes days as before. */
+  function full3Back(x){
+    if(!full || !panel.classList.contains('cp-full3')) return false;
+    const c = mount.querySelector('td.fc-timegrid-col[data-date]'); if(!c) return false;
+    return x <= c.getBoundingClientRect().right;
+  }
   mount.addEventListener('touchmove', e => {
     const p = swp; if(!p || p.week || e.touches.length !== 1) return;
     const t = e.touches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
@@ -1677,6 +1679,7 @@
     if(!n && (Math.abs(v) > .35 || Math.abs(dx) > 50)) n = dx < 0 ? 1 : -1;
     if(!n || !cal || Date.now() < swpLock){ swp = {dx0: dx}; swPaint(0, true); swp = null; setTimeout(swReset, 180); return; }
     swpLock = Date.now() + 300;
+    if(p.back && dx > 0){ swp = {dx0: dx}; swPaint(0, true); swp = null; setTimeout(swReset, 180); fullStep(-1); return; } // 3D: day 1 slide right = back to Day
     swp = {dx0: dx}; swPaint(-n * w, true); swp = null;
     setTimeout(() => { swReset(); try { cal.incrementDate({days: n}); } catch (err) { n > 0 ? cal.next() : cal.prev(); } window.__fwSwipeDays = (window.__fwSwipeDays || 0) + n; }, 170);
   };

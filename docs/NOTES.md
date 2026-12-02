@@ -1572,3 +1572,9 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 ## Floating button = quick add (2026-12-01 22:11, Julius: "for the AI button… replace the functionality as a quick task add: press it → the full calendar input box of the event area")
 - ai.js: #aiFab icon ＋, title "Quick add a task"; click → `fwCalendar.quickAdd()` (Index_Calendar: calendar not built → open + wait ≤ 8 s; not full → openFull(true); `fadAddOpen(true)` + a refocus at 120 ms). Falls back to the old chat panel only when there's no quickAdd. Chat stays reachable via the ✦ task-log tab (fwAiDock).
 - Smoke: pwa (button calls quickAdd, panel stays shut; without it the panel opens — aiRes now actually asserted), calendar (quickAdd from the half view → full + `[data-fad-in]` focused).
+
+## 3D = only the 3 days (2026-12-01 22:21, Julius: "3-day view should completely cover the list on the left… if I scroll back on the left side of the timeline on day 1 out of the 3, I'll go back; the middle or the right does just the days")
+- CSS (Index_LateCss after the cp-full3 rules): `.cp-bl` + `.cp-flgrip` hidden in full 3D, `.cp-body` padding-left 0 (bl-open too). The 3D width line / `fw.calFull3Lw` are unused now (kept, harmless).
+- Swipe: timeline `touchstart` marks `back` when full 3D and the finger starts left of day 1's right edge (`full3Back`); `swEnd` with back + dx > 0 → snap back + `fullStep(-1)` (3D → Day). Day 1 slide left and the other days unchanged. Edge swipe (x < 30) still works too.
+- popAt: the 3D "card on the left boxes" branch removed; the card is placed by its event like Day.
+- Smoke (calendar phone): day 3 slide right = days move, still 3D; day 1 slide right = Day; 3D layout check = no task log / width line, calendar at the body's left edge.

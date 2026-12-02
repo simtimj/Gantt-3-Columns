@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-01)
+- **3-day view = just the 3 days** (2026-12-01 22:21, Julius asked): the task log on the left is gone in full-screen 3D, so the days fill the screen. Slide right starting on day 1 (the leftmost day) = back to Day; slide on the middle or right day = move through the days as before. The event card shows next to its event.
 - **＋ button = quick task add** (2026-12-01 22:11, Julius asked): the floating button (was ✨ Gaunt AI) is now a ＋. Tap it → the full calendar opens (if it isn't already) with the All day "New task…" box focused; Enter adds an all-day task on the day on screen. The AI chat is still in the task log's ✦ tab.
 - **No flicker on open** (2026-12-01 21:36, Julius asked why opening flickers through views): the app used to paint Home, then dock the calendar, then go full screen. The PWA now shows a plain dark screen from the first paint until the full calendar is laid out (8 s at most), then reveals it once it has stopped moving (12/1 22:10: waits for the calendar to settle, 3 s at most; 10 s overall fallback).
 - **Leaving the full calendar = half view** (2026-12-01 20:54, Julius asked): sliding right from Day (and ✕ / Esc) now lands on the half view — Keep In Mind / Focus on the left, calendar on the right — instead of going all the way left to the log and timer.

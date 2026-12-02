@@ -150,10 +150,11 @@ function doGet(e) {
 function runImportSteps_(t, req) {
   let snapshot = null;
   try { applyDeployedCodeLog_(); } catch (e) { console.error(e); } t.mark('deployLog');
-  try { applyClaudeDone_(t); } catch (e) { console.error(e); } t.mark('done');
+  try { importGate_(t, 'done', 'Done Log', typeof CLAUDE_DONE !== 'undefined' ? CLAUDE_DONE : null, () => applyClaudeDone_(t)); } catch (e) { console.error(e); } t.mark('done');
   try { applyClaudeNotes_(); } catch (e) { console.error(e); } t.mark('notes');
-  try { applyClaudeTasks_(); } catch (e) { console.error(e); } t.mark('tasks');
-  try { syncConfirmCard_(t); } catch (e) { console.error(e); } t.mark('confirm');
+  try { importGate_(t, 'tasks', 'New Tasks', typeof CLAUDE_TASKS !== 'undefined' ? CLAUDE_TASKS : null, () => applyClaudeTasks_()); } catch (e) { console.error(e); } t.mark('tasks');
+  // To Confirm is dropped (Julius 2026-11-21): its card sync runs at most every 6 h instead of every imports run.
+  try { importEvery_(t, 'confirm', 6 * 3600, () => syncConfirmCard_(t)); } catch (e) { console.error(e); } t.mark('confirm');
   try { syncStudyLog_(t); } catch (e) { console.error(e); } t.mark('study');
   try { if (req) snapshot = readScheduleForSync_(req, t); else moveScheduleToNotes_(); }
   catch (e) { snapshot = null; console.error(e); } t.mark('schedule');
@@ -1970,6 +1971,33 @@ function sheetTaskRows_(appliedIds) {
       added: intakeTime_(shown[x.i + 1][6]),
     };
   });
+}
+
+/* Imports skip (2026-12-01, Julius: "optimize everything"; Speed Log: imports every ~5 min took 2–8 s, the Done Log
+   step alone ~4 s = whole-tab read + id hashes + today check). A cheap signature (last row number + the last 5 rows'
+   shown text + the in-code list size + today's date) is compared with the one saved after the last full pass; same →
+   skip. Rows edited in place higher up still land: the saved signature lives 30 min, then a full pass runs. A failed
+   pass saves nothing, so the next run retries. */
+function importGate_(timer, key, tab, codeList, run) {
+  let sig = '', cache = null;
+  try {
+    cache = CacheService.getScriptCache();
+    sig = speedPart_(timer, key + '.sig', () => {
+      const sh = Store.sheetFirst(tab, { create: false }); if (!sh) return '';
+      const n = sh.getLastRow(), k = Math.min(5, Math.max(0, n - 1));
+      const tail = k ? sh.getRange(n - k + 1, 1, k, Math.min(8, Math.max(1, sh.getLastColumn()))).getDisplayValues() : [];
+      return cellHash_(JSON.stringify([n, tail, Array.isArray(codeList) ? codeList.length : -1, todayString_()]));
+    });
+    if (sig && cache.get('imp-sig:' + key) === sig) { speedPart_(timer, key + '.skip', () => {}); return; }
+  } catch (e) { sig = ''; }
+  run();
+  if (sig && cache) try { cache.put('imp-sig:' + key, sig, 1800); } catch (e) {}
+}
+function importEvery_(timer, key, secs, run) {
+  let cache = null;
+  try { cache = CacheService.getScriptCache(); if (cache.get('imp-ran:' + key)) { speedPart_(timer, key + '.skip', () => {}); return; } } catch (e) { cache = null; }
+  run();
+  if (cache) try { cache.put('imp-ran:' + key, '1', secs); } catch (e) {}
 }
 
 function applyClaudeDone_(timer) {

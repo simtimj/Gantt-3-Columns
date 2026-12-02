@@ -290,3 +290,8 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 - Re-check: next phone open's `imports` row `rpcMs` vs 1.1–2.3 s.
 - Same day, 14:05: settings (`kvMeta`) and Reference (`refMeta` + `__probe`) seed checks are remembered on the device (`pwa.kv.seen`, `pwa.ref.seen`), like Inbox's `SEEN`; the server never un-seeds. Up to 3 fewer server round trips per open. pwa-ref's "before the seed" step now models a fresh device.
 
+
+## Imports skip when nothing changed (2026-12-01 night, implemented + tested in import/sync/confirm/done tests, not yet tested live)
+- Speed Log 12/1: the 5-min imports run took 2–8 s (one 27.8 s rpc); the Done Log step alone ~4 s (whole-tab read 0.4 s, rows + id hashes 1 s, today check 0.9 s), To Confirm 1.5 s, New Tasks 0.5 s.
+- Code.gs `importGate_`: Done Log and New Tasks compare a cheap signature (last row no. + last 5 rows' shown text + in-code list size + today) with the one saved after the last full pass (CacheService, 30 min) → same = skip. `importEvery_`: To Confirm card sync (feature dropped 11/21) at most every 6 h. Speed Log steps `done.sig` / `done.skip`, `tasks.skip`, `confirm.skip` show it.
+- Re-check: next Speed Log imports rows should be well under 1 s most of the time, with a full pass about every 30 min.

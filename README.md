@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-01)
+- **Faster background imports** (2026-12-01 night): the every-few-minutes import run now skips the Done Log and New Tasks reads when their last rows haven't changed (full pass at least every 30 min), and the dropped To Confirm card syncs at most every 6 h. Should cut most runs from 2–8 s to under 1 s.
 - **Prev keeps done tasks** (2026-12-01 night, Julius asked): each day in the task log's Prev tab now shows **Not done** then **✓ Done**. Ticking a task moves it to ✓ Done (struck through) instead of removing it; unticking moves it back. Both have the 10 s Undo. The tab count is still open tasks only.
 - **✕ / Esc on the full calendar = Home** (2026-12-01, Julius asked): closing the full calendar with ✕ or Esc goes straight to Today / Notes / Reference, same as the slide right from Day. The half calendar's ✕ just closes, as before.
 - **Restore archived tasks** (2026-12-01): tap a day's 🗄 Archived row in the full calendar's All day box → a menu lists each archived task (↩ name) plus 📄 Details. ↩ puts the task back on its old day and time as a finished (gray) task with its notes, and takes it off the archive list (the list goes when empty). Very long archive lists only show the tasks in their first ~700 characters.

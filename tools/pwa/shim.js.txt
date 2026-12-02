@@ -18,7 +18,7 @@
   window.__PWA__ = { build: BUILD, page: PAGE };
   /* No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it flickering through multiple views
      until landing on the proper one?"). The app paints Home, then the calendar docks, then goes full screen (Index_Calendar
-     homeCal). Cover the page from the first paint until the full calendar is up (fwBootDone, Index_Calendar), 8 s at most.
+     homeCal). Cover the page from the first paint until the full calendar is up and settled (fwBootDone, Index_Calendar), 10 s at most.
      Same conditions as homeCal (main page, https, not a test browser unless fw.homeCalTest). */
   (function () {
     if (PAGE !== 'index') return;
@@ -29,7 +29,7 @@
     (document.head || de).appendChild(st);
     var done = false;
     window.fwBootDone = function () { if (done) return; done = true; de.classList.remove('fw-bootcal'); };
-    setTimeout(window.fwBootDone, 8000);
+    setTimeout(window.fwBootDone, 10000); // 12/1 22:10: room for the settle wait in Index_Calendar homeCal
   })();
 
   // Key from the setup link (#k=…): the fragment never reaches a server; save it, then strip it from the URL.

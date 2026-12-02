@@ -3327,7 +3327,22 @@
     if((navigator.webdriver || location.protocol !== 'https:') && !test) return; // local test pages stay on Home
     let n = 0;
     // Reveal the page once the full calendar has laid out (shim cover, 2026-12-01 21:36); also on give-up.
-    const reveal = () => { if(typeof window.fwBootDone === 'function') requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(window.fwBootDone, 60))); };
+    /* Reveal once it has settled (2026-12-01 22:10, Julius: "still jumping around when I turn it on… just show up when
+       it needs to"): after openFull, wait until the panel and the app's scroll have been quiet for 300 ms (events from
+       the device copy, scroll to now, zoom fit, dock / box placement), 3 s at most; then show it. */
+    let revealing = false;
+    const reveal = () => {
+      if(revealing || typeof window.fwBootDone !== 'function' || !document.documentElement.classList.contains('fw-bootcal')) return;
+      revealing = true;
+      const t0 = Date.now(), ws0 = document.getElementById('workspace');
+      let quietT = 0, capT = 0, mo = null;
+      const done = () => { clearTimeout(quietT); clearTimeout(capT); try { mo && mo.disconnect(); } catch (e) {}
+        document.removeEventListener('scroll', poke, true); window.fwBootDone(); };
+      const poke = () => { clearTimeout(quietT); quietT = setTimeout(done, Date.now() - t0 < 150 ? 450 : 300); };
+      try { mo = new MutationObserver(poke); mo.observe(panel, {subtree: true, childList: true, attributes: true, characterData: true}); if(ws0) mo.observe(ws0, {attributes: true, attributeFilter: ['class', 'style']}); } catch (e) {}
+      document.addEventListener('scroll', poke, true);
+      capT = setTimeout(done, 3000); poke();
+    };
     const go = () => { if(full){ reveal(); return; } if(cal) { openFull(true); reveal(); return; } open(); (function t(){ if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 150) setTimeout(t, 100); else reveal(); })(); };
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0)); else setTimeout(go, 0);
   })();

@@ -4611,11 +4611,11 @@ if (only('pwa-cal')) {
     await pg.reload({ waitUntil: 'domcontentloaded' });
     const c0 = await pg.evaluate(() => [document.documentElement.classList.contains('fw-bootcal'), getComputedStyle(document.body).visibility]);
     if (!c0[0] || c0[1] !== 'hidden') errs.push('open cover: not covered at first paint (' + c0 + ')');
-    let gone = false; for (let i = 0; i < 100 && !gone; i++) { await pg.waitForTimeout(100); gone = await pg.evaluate(() => !document.documentElement.classList.contains('fw-bootcal')); }
-    if (!gone) errs.push('open cover: still covered after 10 s');
+    let gone = false; for (let i = 0; i < 125 && !gone; i++) { await pg.waitForTimeout(100); gone = await pg.evaluate(() => !document.documentElement.classList.contains('fw-bootcal')); }
+    if (!gone) errs.push('open cover: still covered after 12.5 s');
     else { const f = await pg.evaluate(() => [getComputedStyle(document.body).visibility, !!(window.fwCalendar && window.fwCalendar.isFull()), !!(window.fwCalendar && window.fwCalendar.api())]);
       if (f[0] === 'hidden') errs.push('open cover: page still hidden');
-      if (!f[1] && f[2]) errs.push('open cover: revealed before the full calendar was up'); } // no calendar library here (offline CDN) = the 8 s fallback, which is fine
+      if (!f[1] && f[2]) errs.push('open cover: revealed before the full calendar was up'); } // no calendar library here (offline CDN) = the 10 s fallback, which is fine
     await pg.evaluate(() => localStorage.removeItem('fw.homeCalTest')); }
   await ctx.close(); srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa-cal:\n  ' + errs.join('\n  ')); }

@@ -236,7 +236,6 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 
 
-- **Calendar backlog** (wanted 2026-11-11, design pending): unfinished calendar tasks from past days go to a backlog (kept, struck through on their old day, colors kept); a Backlog button opens a list on the left of the 📅 panel to drag tasks back onto a day. Built 2026-11-11 (see 🧪). See `docs/NOTES.md` → "Calendar backlog".
 - **App cleanup** (wanted 2026-11-08): hide what isn't used, better grouping and sorting of the many panels / tabs First candidate: the **Cal Events** panel (center bottom), now covered by the 📅 calendar; decide what takes its spot.
 - **Task → calendar pipeline** (wanted 2026-11-08): how Lead Tasks, urgent items and scheduled tasks flow into the calendar and back, without duplicates.
 
@@ -246,7 +245,6 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 - **Pages over time** (Julius 2026-11-07): totals across days, e.g. pages this week / month, maybe per book.
 - **✨ New things: suggestions** (Julius 2026-11-07): ideas for new things to try, to think through next (e.g. per-type goals, "try something from the oldest chip" nudge).
-- **Blocks → today's calendar** (2026-11-04, Julius picked): an arrow on a block sends it to today's calendar as **one event per block**, named after the block, with its tasks in the description. Skip a block that's already on the calendar.
 - **History checkbox hold** (2026-11-04): holding a History checkbox didn't work on Julius's phone; not reproduced yet (which day unknown).
 - **Recurring blocks** (2026-11-04): a section at the bottom holding reusable blocks, so he can mark one as next, e.g. the usual morning block of stretch and coffee.
 - **Uniform look** (2026-11-04): come up with a way to make the separate sections look and work the same.
@@ -263,6 +261,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 ---
 
 ## 💤 Shelved
+
+- **Blocks → today's calendar** (2026-11-04, Julius picked): an arrow on a block sends it to today's calendar as **one event per block**, named after the block, with its tasks in the description. Skip a block that's already on the calendar. **Shelved 2026-12-01**: Blocks has been hidden since 11/12 (the Timer slot took its place), so there's nowhere for the arrow; revisit with the Timer / Blocks work.
 - **Speed: instant screen** (confirmed 2026-11-21 → removed 2026-11-25, bloat cleanup): the read-only "Syncing… · saved N min ago" picture of the last screen. The installed app already opens straight from the data saved on the phone, so the picture only helped the /dev backup page and cost a page copy after every sync. The early data request stays.
 - **Cal Events 4-box view** (2026-11-05 → removed 2026-11-11, Julius: "not gonna work right now"). Replaced by the 🕒 day view.
 - **Notes split + Review (hidden 2026-10-31, "for now"):** Notes column has two halves with a drag bar (double-tap = half and half), like Today and Reference. Top = Plan (the Notes cell: Suggested Day + Schedule). Bottom = live **Review** of the day shown in Today: Done n/m, what got focus (done tasks by Morning / Nap gap / Afternoon / Evening), what's at risk (open red/yellow tasks; on a past day everything still open = Slipped) and tomorrow's top 3 (open tasks, red → yellow → blue). Updates as you tick or edit; tap a line to jump to the task. Not saved anywhere.

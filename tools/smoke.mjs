@@ -3660,15 +3660,17 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               await sw(br.x, br.y, 100);
               const v2 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
               if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on the task log did not go back to Day (' + v2 + ')');
-              else { // Day → Home = Today / Notes / Reference (2026-12-01), not the half calendar
-                await sw(br.x, br.y, 100); await pg.waitForTimeout(700);
-                const h = await pg.evaluate(() => [window.fwCalendar.isFull(), document.getElementById('workspace').scrollLeft]);
-                if (h[0] || h[1] > 4) errs.push('full 3D: slide right in Day did not go home (full ' + h[0] + ', scroll ' + h[1] + ')');
+              else { // Day → half view (2026-12-01 20:54, Julius): calendar column at the right edge, not the far left
+                await sw(br.x, br.y, 100); await pg.waitForTimeout(800);
+                const half = () => pg.evaluate(() => { const w = document.getElementById('workspace'), c = document.getElementById('calPane');
+                  return [window.fwCalendar.isFull(), Math.round(c.getBoundingClientRect().right - w.getBoundingClientRect().right), w.scrollLeft]; });
+                const h = await half();
+                if (h[0] || Math.abs(h[1]) > 4) errs.push('full 3D: slide right in Day did not land on the half view (full ' + h[0] + ', calendar edge off by ' + h[1] + ', scroll ' + h[2] + ')');
                 await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
-                // ✕ / Esc from the full calendar = Home too (2026-12-01).
-                await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 500; }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
-                const he = await pg.evaluate(() => [window.fwCalendar.isFull(), document.getElementById('workspace').scrollLeft]);
-                if (he[0] || he[1] > 4) errs.push('full calendar: Esc did not go home (full ' + he[0] + ', scroll ' + he[1] + ')');
+                // ✕ / Esc from the full calendar = the same half view.
+                await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(800);
+                const he = await half();
+                if (he[0] || Math.abs(he[1]) > 4) errs.push('full calendar: Esc did not land on the half view (full ' + he[0] + ', calendar edge off by ' + he[1] + ')');
                 await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
               }
             }

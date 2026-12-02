@@ -29,6 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
+**12/1 night batch (🧪)**: imports skip unchanged Done Log / New Tasks + To Confirm every 6 h (`importGate_` / `importEvery_`); KIM hold ➜ = hour menu; Ref Inbox tab → Reference cards (`applyRefInbox_`, live-tested on the Buy card). Re-check: Speed Log imports rows mostly < 1 s. Imports every 5 min with w 983 come from the old /dev desktop tab (D).
 **Prev Not done / ✓ Done 12/1 night (🧪)**: ticked tasks stay in Prev under their day's ✓ Done. NOTES "Prev: Not done / ✓ Done". Needs: phone test.
 **✕ / Esc = Home + restore archived 12/1 evening (🧪)**: full calendar ✕ / Esc go Home (`closeOrHome`); 🗄 Archived row → ↩ per task restores it (Code.gs `calRestoreArchived`). NOTES "Close = Home + archive restore". Needs: phone test (restore needs the Apps Script push to be live).
 **Send to day + 10 s Undo 12/1 (🧪)**: task log tap (BL / Prev text) or KIM ➜ → all-day on the day on screen; Undo for sends, ✕, Done/Delete, Prev tick, KIM delete / tick (`undoStart`, `fwUndo`, `sendDay` in Index_Calendar; KIM part in Index_Cards initKim). NOTES "Send to day + Undo". Needs: phone test.

@@ -2744,7 +2744,7 @@
     function paintGroups(){
       kgRaf = 0;
       if(!scroller || scroller.offsetParent === null) return;
-      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin)').forEach(b => b.remove());
+      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add)').forEach(b => b.remove());
       const blank = n => !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
       const groups = []; let cur = null;
       [...ed.children].forEach(n => {
@@ -2767,6 +2767,22 @@
         pin.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         pin.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.kimUnpinHead) window.kimUnpinHead(n); });
         scroller.appendChild(pin);
+      });
+      /* ＋ per title (2026-12-02, Julius: "a plus button next to each Keep In Mind title, to quickly add a task to that
+         group"): render-only, just after the title text; tap = a new empty task at the end of the open tasks (above
+         Completed), caret in it. */
+      groups.forEach(([a]) => {
+        if(a.hasAttribute('data-karch') || a.hasAttribute('data-render-kd') || (a.classList.contains('check-line') && !a.hasAttribute('data-tl'))) return;
+        if(!(a.textContent || '').trim()) return;
+        let tr = null; try { const rg = document.createRange(); rg.selectNodeContents(a); const rs = rg.getClientRects(); tr = rs.length ? rs[rs.length - 1] : null; } catch (err) {}
+        const r = a.getBoundingClientRect(); if(!tr || !tr.width) tr = r;
+        const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
+        add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
+        add.style.left = Math.min(tr.right - sr.left + scroller.scrollLeft + 6, r.right - sr.left + scroller.scrollLeft - 40) + 'px';
+        add.style.top = (tr.top - sr.top + scroller.scrollTop + (tr.height - 18) / 2) + 'px';
+        add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+        add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
+        scroller.appendChild(add);
       });
       groups.forEach(([a,b]) => {
         // One border per section (2026-11-22, Julius: "looks doubled"): a section headed by a boxed title already has
@@ -2804,7 +2820,7 @@
         if(!g.length){ if(head){ head.remove(); changed = true; } return; }
         // Only categories (a title line on top); a run of bare tasks has no category to sit under.
         // ↻ recurring categories (2026-12-01 23:42) keep their ticks in place: no Completed section either.
-        if(kimRecurring(g[0]) || (g[0].classList.contains('check-line') && !g[0].hasAttribute('data-tl'))){ if(head){ head.remove(); changed = true; } g.forEach(n => { if(n.hasAttribute('data-kdhid')){ n.removeAttribute('data-kdhid'); changed = true; } }); return; }
+        if(kimRecurring(g[0]) || g[0].hasAttribute('data-karch') || (g[0].classList.contains('check-line') && !g[0].hasAttribute('data-tl'))){ if(head){ head.remove(); changed = true; } g.forEach(n => { if(n.hasAttribute('data-kdhid')){ n.removeAttribute('data-kdhid'); changed = true; } }); return; }
         const tasks = g.slice(1).filter(n => n.classList.contains('check-line'));
         const base = tasks.length ? Math.min(...tasks.map(lv)) : 0;
         // Units: a ticked task at the base level + the deeper lines right under it.
@@ -2888,9 +2904,119 @@
       if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'kimrecur', label: '↻ Reset ' + ticked.length, revert: () => { set(true); repaint(); schedule(); }, commit: () => {}});
       else setStatus('↻ Reset ' + ticked.length + ' ticks');
     }
+    /* Keep In Mind item cards (2026-12-02, Julius: "click a completed section → fold / unfold; hold → the delete
+       option… each entry a card: hold → delete or archive, hold-drag to other sections; keep the plain look").
+       Tap Completed · n = fold / unfold; hold it = the Fold / Delete all menu. Hold a task line (not the one you're typing
+       in) = 🗑 Delete · 🗄 Archive · ✎ Edit (· ➜ send in the full calendar); moving keeps the shared hold-drag.
+       Archive = the item moves to the top of a folded "🗄 Archive" title section at the bottom of Keep In Mind
+       (data-karch, saved, syncs; drag it back out to restore). Delete / Archive get the 10 s Undo. */
+    const kLv = n => Number(n.getAttribute('data-level')) || 0;
+    function kUnit(line){ const out = [line]; for(let n = line.nextElementSibling; n && n.classList.contains('check-line') && kLv(n) > kLv(line); n = n.nextElementSibling) out.push(n); return out; }
+    const kName = l => ((l.querySelector(':scope > .check-text') || l).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    function kAfterEdit(){ if(typeof refreshCards === 'function') try { refreshCards(ed); } catch (err) {} kdLayout(); repaint(); schedule(); }
+    function kUndo(kind, label, snap){
+      if(typeof window.fwUndo !== 'function'){ setStatus(label); return; }
+      window.fwUndo({kind, label, commit: () => {}, revert: () => { replaceEditorHtml(ed, snap); wireBoxes(); if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed); kAfterEdit(); }});
+    }
+    function kTakeOut(nodes){ // remove, closing a doubled blank line
+      const before = nodes[0].previousElementSibling, after = nodes[nodes.length - 1].nextElementSibling;
+      nodes.forEach(n => n.remove());
+      if(before && after && isBlankK(before) && isBlankK(after)) after.remove();
+    }
+    function kimItemDelete(line){
+      if(!line || !ed.contains(line)) return;
+      const snap = ed.innerHTML, name = kName(line), nodes = kUnit(line);
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      kTakeOut(nodes); kAfterEdit();
+      kUndo('kim-item-del', '🗑 Deleted' + (name ? ' · ' + name : ''), snap);
+    }
+    const kArchHead = () => ed.querySelector(':scope > [data-karch]');
+    function kimItemArchive(line){
+      if(!line || !ed.contains(line)) return;
+      const snap = ed.innerHTML, name = kName(line), nodes = kUnit(line), base = kLv(line);
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      kTakeOut(nodes);
+      let head = kArchHead();
+      if(!head){
+        const last = ed.lastElementChild;
+        if(last && !isBlankK(last)){ const gap = document.createElement('div'); gap.innerHTML = '<br>'; ed.appendChild(gap); }
+        head = document.createElement('div'); head.setAttribute('data-karch', ''); head.dataset.tl = '1'; head.dataset.fold = '1'; head.textContent = '🗄 Archive';
+        ed.appendChild(head);
+      }
+      nodes.forEach(n => { const v = kLv(n) - base; if(v > 0) n.setAttribute('data-level', String(v)); else n.setAttribute('data-level', '0'); n.removeAttribute('data-kpin'); n.removeAttribute('data-kdhid'); });
+      head.after(...nodes); // newest on top
+      kAfterEdit();
+      kUndo('kim-item-arch', '🗄 Archived' + (name ? ' · ' + name : ''), snap);
+    }
+    function kimItemEdit(line){
+      const tx = line.querySelector(':scope > .check-text') || line;
+      try { ed.focus({preventScroll: true}); const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (err) {}
+    }
+    window.fwKimAddTo = head => {
+      if(!head || !ed.contains(head)) return;
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      if(head.dataset.fold === '1') delete head.dataset.fold; // a folded title opens to show the new task
+      let last = head, lvl = null;
+      for(let n = head.nextElementSibling; n && !isBlankK(n) && !n.hasAttribute('data-render-kd'); n = n.nextElementSibling){
+        last = n; if(n.classList.contains('check-line') && (lvl === null || kLv(n) < lvl)) lvl = kLv(n);
+      }
+      const line = typeof createCheckboxLine === 'function' ? createCheckboxLine(lvl || 0) : null;
+      if(!line) return;
+      last.after(line); wireBoxes();
+      const tx = line.querySelector('.check-text') || line;
+      try { ed.focus({preventScroll: true}); if(typeof placeCaretInsideCheckbox === 'function') placeCaretInsideCheckbox(tx); else { const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } } catch (err) {}
+      try { line.scrollIntoView({block: 'nearest'}); } catch (err) {}
+      kAfterEdit();
+    };
+    let kMenuAt = 0, kMenuLine = null;
+    function kimItemMenu(line, x, y){
+      if(typeof hideUrgencyPicker === 'function') hideUrgencyPicker();
+      document.querySelectorAll('.kd-menu').forEach(m => m.remove());
+      try { getSelection().removeAllRanges(); } catch (err) {}
+      const m = document.createElement('div'); m.className = 'urg-picker fx-menu kd-menu kim-item-menu'; m.setAttribute('data-kim-item-menu', '');
+      const item = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(attr) b.setAttribute(attr, '');
+        b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', e => { e.stopPropagation(); m.remove(); if(typeof urgPicker !== 'undefined' && urgPicker === m) urgPicker = null; fn(); }); m.appendChild(b); };
+      const inArch = (() => { for(let p = line.previousElementSibling; p && !isBlankK(p); p = p.previousElementSibling) if(p.hasAttribute('data-karch')) return true; return false; })();
+      item('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
+      if(!inArch) item('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
+      item('✎ Edit text', () => kimItemEdit(line), 'data-kim-edit');
+      if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') item('➜ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
+      document.body.appendChild(m);
+      m.style.position = 'fixed'; m.style.zIndex = 100001;
+      if(typeof placeUrgPicker === 'function') placeUrgPicker(m, x, y);
+      else { m.style.left = Math.max(6, Math.min(innerWidth - (m.offsetWidth || 180) - 6, x - 10)) + 'px'; m.style.top = Math.max(6, y + 8) + 'px'; }
+      try { urgPicker = m; } catch (err) {} // a drag (or a tap outside) closes it like the other pickers
+      kMenuAt = Date.now(); kMenuLine = line;
+    }
+    // Called by the hold / right-click menu code (Index_Editors) before the text-format menu: true = handled here.
+    window.fwKimHold = (target, x, y) => {
+      const el = target && (target.nodeType === 1 ? target : target.parentElement);
+      if(!el || !el.closest || !ed.contains(el)) return false;
+      const h = el.closest('[data-render-kd]');
+      if(h){ if(Date.now() - kMenuAt > 700){ kMenuAt = Date.now(); kdMenu(h, x, y); } return true; }
+      const line = el.closest('.check-line');
+      if(!line || line.parentElement !== ed || !kName(line)) return false;
+      try { // the line you're typing in keeps the text menu
+        const s = getSelection(), n = s && s.rangeCount && !s.isCollapsed ? null : s && s.focusNode, f = n && (n.nodeType === 1 ? n : n.parentElement);
+        if(f && f.closest && f.closest('.check-line') === line && (document.activeElement === ed || ed.contains(document.activeElement)) && !document.body.classList.contains('urg-pressing')) return false;
+      } catch (err) {}
+      if(kMenuLine === line && Date.now() - kMenuAt < 800 && document.querySelector('[data-kim-item-menu]')) return true;
+      kimItemMenu(line, x, y);
+      return true;
+    };
+    // Completed · n: hold = its menu (tap folds, below).
+    let kdHoldT = 0, kdHeld = false;
+    ed.addEventListener('pointerdown', e => {
+      const h = e.target.closest && e.target.closest('[data-render-kd]'); kdHeld = false; clearTimeout(kdHoldT);
+      if(!h || !ed.contains(h)) return;
+      e.preventDefault(); // no caret, no keyboard
+      const x = e.clientX, y = e.clientY;
+      kdHoldT = setTimeout(() => { kdHeld = true; kMenuAt = Date.now(); kdMenu(h, x, y); }, (window.fwHoldMs && window.fwHoldMs()) || 450);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => ed.addEventListener(t, () => clearTimeout(kdHoldT)));
     ed.addEventListener('click', e => {
       const h = e.target.closest && e.target.closest('[data-render-kd]');
-      if(h && ed.contains(h)){ e.preventDefault(); e.stopPropagation(); kdMenu(h, e.clientX, e.clientY); return; }
+      if(h && ed.contains(h)){ e.preventDefault(); e.stopPropagation(); if(kdHeld){ kdHeld = false; return; } kdFoldFlip(h); return; }
       // ↻ title: a tap on the ↻ itself (its first ~1.6em) resets; elsewhere it's normal text editing.
       let line = e.target; while(line && line.parentElement !== ed) line = line.parentElement;
       if(!line || !kimRecurring(line)) return;

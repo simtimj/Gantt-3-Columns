@@ -139,6 +139,8 @@
       .catch(e => { libsPromise = null; throw e; });
     return libsPromise;
   }
+  // Timeline events pick up in half the app's hold time (2026-12-02, Julius: "shrink that by half"); ≥ 150 ms.
+  const evHoldMs = () => Math.max(150, Math.round((window.fwHoldMs ? window.fwHoldMs() : 500) / 2));
   // ---- Event cache (2026-11-08, Julius: "have this week already cached"). Days already read show at once; Google
   // is asked for the week before / this / after in one call and re-read quietly in the background when the copy is
   // over a minute old (redrawn only if something changed). After any save, refetchFresh() reads Google again before
@@ -177,7 +179,8 @@
     if(typeof prevSoon === 'function') prevSoon(); // Prev tab count / list (2026-11-26)
     return true;
   }
-  const cacheGet = (s, e) => [...evById.values()].filter(x => overlaps(x, s, e));
+  const delHide = new Set(); // events deleted on screen, waiting on their 10 s Undo (2026-12-02)
+  const cacheGet = (s, e) => [...evById.values()].filter(x => overlaps(x, s, e) && !delHide.has(x.id));
   const sig = list => list.map(x => JSON.stringify(x)).sort().join('\n');
   function cacheSave(){
     const t = todayLA(), s = addDays(t, -14), e = addDays(t, 35), days = {};
@@ -362,7 +365,7 @@
       r = withPlaced(r, at);
       if(g === gen) cacheApply(r, ws, we, at);
       else cacheApply(r, ws, we, 0);
-      ok(addSch(((r && r.events) || []).filter(x => overlaps(x, s, e)).map(toFc)));
+      ok(addSch(((r && r.events) || []).filter(x => overlaps(x, s, e) && !delHide.has(x.id)).map(toFc)));
       partial = ((r && r.failed) || []).length; loadErr = false;
       setTimeout(refreshState, 0);
       if(force) setTimeout(() => bgRefresh(s, e), 300);
@@ -769,7 +772,25 @@
     const f = e.target.form; if(!f || !f.matches('[data-cal-qform]')) return;
     if(e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT'){ e.preventDefault(); if(f.classList.contains('dirty')) qsave(f); else e.target.blur(); }
   });
+  /* Fast delete (2026-12-02, Julius: "deleting a task on the calendar takes a little time"): a one-off event leaves
+     the calendar at once, no confirm step; the 10 s Undo toast brings it back, and the Google delete runs when the
+     Undo window closes. Repeating events still ask which ones (this / all). */
+  function fastDelete(ev){
+    const x = ev.extendedProps || {}, id = ev.id, title = String(ev.title || '').replace(/^\[x\]\s*/i, '');
+    if(undoJob) undoCommit(undoJob);
+    delHide.add(id); detail.hidden = true; sheetEv = null;
+    try { ev.remove(); } catch (e) {}
+    if(typeof fadSoon === 'function') fadSoon();
+    const back = () => { delHide.delete(id); refetchFresh(); if(typeof fadSoon === 'function') fadSoon(); };
+    undoStart({kind: 'caldel', label: '🗑 Deleted' + (title ? ' · ' + title.slice(0, 28) : ''), revert: back,
+      commit: () => {
+        google.script.run.withSuccessHandler(() => { evById.delete(id); delHide.delete(id); clearTimeout(saveTimer); saveTimer = setTimeout(cacheSave, 400); loadPlan(true); })
+          .withFailureHandler(err => { back(); moveFail('Not deleted: ' + errText(err)); })
+          .calPanelDeleteEvent({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one'});
+      }});
+  }
   function askDelete(ev){
+    if(ev && !(ev.extendedProps || {}).recurring && canRun()){ fastDelete(ev); return; }
     sheetEv = ev; pending = false; detail.classList.remove('cp-evcard', 'cp-pop');
     detail.innerHTML = '<div class="cp-dt">Delete “' + esc(ev.title) + '”?</div><div class="cp-dm">' + esc(fmtWhen(ev)) + '</div>' +
       '<div class="cp-dm">It is removed from Google Calendar.</div>' + (ev.extendedProps.recurring ? scopeHtml() : '') + '<div class="cp-ferr" data-cal-ferr></div>' +
@@ -1752,7 +1773,7 @@
       const t = e.touches[0];
       if(Math.hypot(t.clientX - g.x, t.clientY - g.y) <= 10) return;
       g.done = true;
-      const hold = window.fwHoldMs ? window.fwHoldMs() : 500;
+      const hold = evHoldMs();
       if(Date.now() - g.at >= hold || document.querySelector('.fc-event-dragging,.fc-event-mirror,.fc-event-resizing')) return; // a real hold-and-drag
       try { g.el.dispatchEvent(new TouchEvent('touchcancel', {bubbles: true, cancelable: false, touches: [], targetTouches: [], changedTouches: [...e.changedTouches]})); } catch (err) {}
       window.__fwScrollNotDrag = (window.__fwScrollNotDrag || 0) + 1;
@@ -1776,6 +1797,29 @@
     ['touchend', 'touchcancel', 'mouseup'].forEach(k => document.addEventListener(k, up, {capture: true, passive: true}));
     window.fwSweepDragCopies = sweep;
   })();
+  /* Faster scroll while dragging (2026-12-02, Julius: "sliding up and down the timeline is slow while I drag"): on
+     top of FullCalendar's own slow edge scroll, an event held near (or past) the top / bottom of the hours scrolls
+     them up to ~1,600 px/s, faster the closer to the edge. Runs only between drag / resize start and stop. */
+  const edge = {on: false, y: 0, raf: 0, last: 0};
+  const edgeMove = e => { const t = e.touches ? e.touches[0] : e; if(t) edge.y = t.clientY; };
+  function edgeScroller(){ const sl = mount.querySelector('.fc-timegrid-slots'); return sl && sl.closest('.fc-scroller'); }
+  function edgeTick(now){
+    if(!edge.on){ edge.raf = 0; return; }
+    const dt = Math.min(50, now - (edge.last || now)); edge.last = now;
+    const sc = edgeScroller();
+    if(sc && edge.y){
+      const r = sc.getBoundingClientRect(), Z = Math.min(90, r.height / 4), MAX = 1600;
+      const up = r.top + Z - edge.y, dn = edge.y - (r.bottom - Z);
+      const k = up > 0 ? -Math.min(1, up / Z) : dn > 0 ? Math.min(1, dn / Z) : 0;
+      if(k) sc.scrollTop += k * Math.abs(k) * MAX * dt / 1000;
+    }
+    edge.raf = requestAnimationFrame(edgeTick);
+  }
+  function edgeScroll(on){
+    edge.on = on; edge.last = 0;
+    if(on){ document.addEventListener('pointermove', edgeMove, true); document.addEventListener('touchmove', edgeMove, {capture: true, passive: true}); if(!edge.raf) edge.raf = requestAnimationFrame(edgeTick); }
+    else { edge.y = 0; document.removeEventListener('pointermove', edgeMove, true); document.removeEventListener('touchmove', edgeMove, {capture: true, passive: true}); }
+  }
   let evHold = null, evHoldOpenAt = 0;
   mount.addEventListener('pointerdown', e => {
     if(evHold){ clearTimeout(evHold.timer); evHold = null; }
@@ -2013,9 +2057,9 @@
       // 2026-11-16 (Julius: a dragged event kept floating after letting go): no slide-back animation — FullCalendar only
       // removes the floating copy when that animation ends, and it never ends if nothing moves or the calendar is off screen.
       dragRevertDuration: 0,
-      eventLongPressDelay: window.fwHoldMs(), snapDuration: '00:15:00', defaultTimedEventDuration: '00:15:00', defaultAllDayEventDuration: {days: 1},
+      eventLongPressDelay: evHoldMs(), snapDuration: '00:15:00', defaultTimedEventDuration: '00:15:00', defaultAllDayEventDuration: {days: 1},
       eventAllow: () => !moveBusy, droppable: true, dropAccept: '[data-plan-drag],[data-bl-drag],[data-fa-drag],[data-prev-drag]',
-      eventDragStart: () => { dropSeen = false; }, eventDragStop: info => { dragStopped(info); unselSoon(); }, eventResizeStop: () => unselSoon(),
+      eventDragStart: () => { dropSeen = false; edgeScroll(true); }, eventDragStop: info => { edgeScroll(false); dragStopped(info); unselSoon(); }, eventResizeStart: () => edgeScroll(true), eventResizeStop: () => { edgeScroll(false); unselSoon(); },
       eventDrop: info => { dropSeen = true; if((info.event.extendedProps || {}).schCopy) dropSchCopy(info); else moveEvent(info); }, eventResize: info => moveEvent(info), drop: info => (info.draggedEl && info.draggedEl.closest('[data-prev-id]') ? dropPrev(info) : info.draggedEl && info.draggedEl.closest('[data-fa-drag]') ? dropFad(info) : info.draggedEl && info.draggedEl.closest('[data-blid]') ? dropBacklog(info) : dropPlan(info)),
       // Phase 2: drag (desktop) or hold + drag (touch) on empty grid → New event form. Moving / resizing events is phase 3.
       /* 2026-11-15 (Julius: "holding on empty calendar space shouldn't open New event — only a single tap; it fights
@@ -2051,7 +2095,7 @@
       datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); if(typeof followSoon === 'function') setTimeout(() => followSoon(false), 80); }
     });
     cal.render();
-    window.addEventListener('fw-holdms', () => { try{ cal.setOption('eventLongPressDelay', window.fwHoldMs()); }catch(err){} }); // Options slider
+    window.addEventListener('fw-holdms', () => { try{ cal.setOption('eventLongPressDelay', evHoldMs()); }catch(err){} }); // Options slider
     // Scroll vs pick up (2026-11-11, Julius): a held event stays "selected" (FullCalendar then moves it with no delay,
     // so a scroll that starts on it grabs it). Drop that selection 3 s after the last touch, and right away on scroll.
     mount.addEventListener('touchend', () => unselSoon(), {passive: true});

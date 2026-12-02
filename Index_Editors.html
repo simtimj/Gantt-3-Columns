@@ -1676,6 +1676,8 @@
     document.addEventListener('contextmenu',e => {
       if(expandLabel(e.target)){ e.preventDefault(); cancelLongPress(); return; }
       if(urgencyCheckbox(e.target)){ e.preventDefault(); cancelLongPress(); return; }
+      // Keep In Mind item cards (2026-12-02): a held task / Completed header gets its own menu, not the format one.
+      if(!e.shiftKey && window.fwKimHold && window.fwKimHold(e.target,e.clientX,e.clientY)){ e.preventDefault(); cancelLongPress(); return; }
       const ed = editorFromTarget(e.target);
       if(!ed) return;
       const type = e.pointerType || lastPointerType;
@@ -1698,10 +1700,11 @@
       const ed = editorFromTarget(e.target);
       if(!ed) return;
       const t = e.touches[0];
-      const press = {x:t.clientX,y:t.clientY,ed};
+      const press = {x:t.clientX,y:t.clientY,ed,target:e.target};
       press.timer = setTimeout(() => {
         if(longPress !== press) return;
         longPress = null;
+        if(window.fwKimHold && window.fwKimHold(press.target,press.x,press.y)) return;
         if(ctxMenu.hidden) showContextMenu(press.ed,press.x,press.y,true);
       },650);
       longPress = press;

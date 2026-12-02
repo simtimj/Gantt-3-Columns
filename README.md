@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -59,6 +59,13 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **+ Cell**, search box, drag handle to reorder (in Original order).
 - Sort: Original order, Title A–Z, Last modified.
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
+
+## 🧪 To be confirmed (2026-12-02)
+- **Keep In Mind item cards**: tap **Completed · n** = fold / unfold; hold it = Fold / 🗑 Delete all. Hold a task line (not the one you're typing in) = 🗑 Delete · 🗄 Archive · ✎ Edit text (· ➜ Send to the day in the full calendar), 10 s Undo. Archive = moves to a folded **🗄 Archive** title at the bottom of Keep In Mind (drag back out to restore). Hold-drag still moves items between sections. Plain look kept.
+- **＋ on each Keep In Mind title**: adds an empty task at the end of that group's open tasks (above Completed), caret in it.
+- **Calendar fast delete**: a one-off event leaves at once (no confirm), 10 s Undo, Google delete runs after. Repeating events still ask this / all.
+- **Calendar hold to move = half the hold time** (Options slider value ÷ 2, min 0.15 s).
+- **Faster scroll while dragging / resizing an event**: near or past the top / bottom of the hours, up to ~1,600 px/s.
 
 ## 🧪 To be confirmed (2026-12-01)
 - **Keep In Mind: Completed menu, ↻ recurring, 🎯 Focus** (2026-12-01 23:42–44, Julius asked; picks via questions): tap a category's **Completed · n** → ▸ Fold or 🗑 Delete all completed (10 s Undo). A category whose title starts with **↻** is recurring: ticks stay in place (no Completed section) and tapping the ↻ unticks them all (10 s Undo). **🎯 Focus** = the pinned categories at the top, labelled "🎯 Focus · n topics" with a line under them; drag a category right above a Focus topic to add it, drag a Focus topic elsewhere to take it out (📌 Pin / Unpin in the hold menu still works).

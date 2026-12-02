@@ -289,9 +289,11 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       if (!h() || !/Completed · 1/.test(h().textContent)) out.push('header: ' + (h() && h().textContent));
       const c = f('KD c'); c.classList.add('done'); c.querySelector('input').checked = true; window.fwKimDoneLayout(); await wait(50);
       if (order() !== 'cat,b,H,c,a,a sub' || !/· 2/.test(h().textContent)) out.push('tick: ' + order() + ' ' + h().textContent);
-      // 12/1 23:42: the header tap opens a menu (Fold / Delete all).
-      const menuPick = async attr => { h().click(); await wait(60); const m = document.querySelector('[data-kd-menu]'); if (!m) { out.push('Completed tap: no menu'); return false; }
-        const b = attr ? m.querySelector('[' + attr + ']') : m.querySelector('button'); b.click(); await wait(60); return true; };
+      // 12/2: tap the header = fold / unfold; hold it = the menu (Fold / Delete all).
+      const menuPick = async attr => { if (!attr) { h().click(); await wait(60); return true; }
+        const r = h().getBoundingClientRect(); if (!window.fwKimHold || !window.fwKimHold(h(), r.left + 5, r.top + 5)) { out.push('Completed hold: not handled'); return false; }
+        await wait(60); const m = document.querySelector('[data-kd-menu]'); if (!m) { out.push('Completed hold: no menu'); return false; }
+        m.querySelector('[' + attr + ']').click(); await wait(60); return true; };
       await menuPick();
       if (f('KD a').getBoundingClientRect().height || f('KD c').getBoundingClientRect().height) out.push('fold did not hide the completed ones');
       const saved = cardCleanHtml(ed);
@@ -305,6 +307,32 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       if (f('KD c') || h()) out.push('Delete all: ' + order());
       if (typeof window.fwUndo === 'function' && window.fwUndo.current && window.fwUndo.current()) { window.fwUndo.undo(); await wait(50); window.fwKimDoneLayout(); await wait(50);
         if (!f('KD c')) out.push('Delete all: Undo did not bring it back'); }
+      // 12/2 item cards: hold a task = Delete / Archive menu (Undo for both); ＋ on a title adds a task above Completed.
+      {
+        const holdPick = async (t, attr) => { const l = f(t), r = l.getBoundingClientRect(); getSelection().removeAllRanges(); document.activeElement && document.activeElement.blur && document.activeElement.blur();
+          if (!window.fwKimHold(l.querySelector('.check-text'), r.left + 20, r.top + 4)) { out.push('item hold not handled: ' + t); return; }
+          await wait(40); const m = document.querySelector('[data-kim-item-menu]'); if (!m) { out.push('item hold: no menu'); return; }
+          const b = m.querySelector('[' + attr + ']'); if (!b) { out.push('item menu missing ' + attr); return; } b.click(); await wait(80); };
+        await holdPick('KD b', 'data-kim-del');
+        if (f('KD b')) out.push('item Delete: still there');
+        if (typeof window.fwUndo === 'function' && window.fwUndo.current && window.fwUndo.current()) { window.fwUndo.undo(); await wait(60); if (!f('KD b')) out.push('item Delete: Undo did not bring it back'); }
+        await holdPick('KD b', 'data-kim-arch');
+        const ah = ed.querySelector(':scope > [data-karch]');
+        if (!ah || ah.nextElementSibling !== f('KD b')) out.push('item Archive: not under 🗄 Archive');
+        else if (f('KD b').getBoundingClientRect().height) out.push('Archive section not folded');
+        if (!/data-karch/.test(cardCleanHtml(ed))) out.push('Archive section not saved');
+        if (window.fwUndo && window.fwUndo.flush) window.fwUndo.flush();
+        captureBeforeEdit(ed); [ah.previousElementSibling, ah, f('KD b')].forEach(x => x && isEmptyLine && x.remove()); finishEditorEdit(ed); window.fwKimDoneLayout(); await wait(50);
+        window.kimRepaintGroups(); await wait(80);
+        const cat = f('KD cat'), cr = cat.getBoundingClientRect();
+        const add = [...document.querySelectorAll('#kimScroll .kg-add')].find(x => Math.abs(x.getBoundingClientRect().top + 9 - (cr.top + Math.min(cr.height, 24) / 2)) < 12);
+        if (!add) out.push('no ＋ beside the title');
+        else { add.click(); await wait(80);
+          const nl = [...ed.querySelectorAll('.check-line')].find(l => l.previousElementSibling === f('KD a sub') || false);
+          const hd = h(); const prev = hd && hd.previousElementSibling;
+          if (!prev || !prev.matches('.check-line') || (prev.textContent || '').trim()) out.push('＋: new empty task not right above Completed (' + order() + ')');
+          else { captureBeforeEdit(ed); prev.remove(); finishEditorEdit(ed); } }
+      }
       // ↻ recurring category: ticks stay in place (no Completed); a tap on the ↻ unticks all.
       ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">↻ KD daily</div>' + L('KD r1', 1, false, true) + L('KD r2', 1));
       refreshCards(ed); window.fwKimDoneLayout(); await wait(80);
@@ -2163,16 +2191,19 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           if (calls('calPanelCreateEvent').length !== nCreate || calls('calPanelUpdateEvent').length !== 1) out.push('in-card edit did not update in place (create calls ' + (calls('calPanelCreateEvent').length - nCreate) + ', updates ' + calls('calPanelUpdateEvent').length + ')');
           det.querySelector('[data-cal-detail-close]').click(); await wait(60);
         }
-        // Delete: asks first; Cancel keeps it; Delete removes it.
+        // Delete (12/2 fast delete): a one-off event leaves at once, no confirm; Undo brings it back with no request;
+        // a second delete sends one request when the Undo window closes.
+        evEl('Lunch moved').click(); await wait(60);
+        det.querySelector('[data-cal-del]').click(); await wait(80);
+        if (det.querySelector('[data-cal-del-yes]')) out.push('one-off delete still asks to confirm');
+        if (evEl('Lunch moved')) out.push('deleted event not gone at once');
+        if (calls('calPanelDeleteEvent').length) out.push('delete sent before the Undo window closed');
+        window.fwUndo.undo(); await until(() => evEl('Lunch moved'));
+        if (!evEl('Lunch moved') || calls('calPanelDeleteEvent').length) out.push('Undo did not bring the event back');
         evEl('Lunch moved').click(); await wait(60);
         det.querySelector('[data-cal-del]').click(); await wait(60);
-        if (!det.querySelector('[data-cal-del-yes]')) out.push('delete did not ask to confirm');
-        det.querySelector('[data-cal-detail-close]').click(); await wait(60);
-        if (calls('calPanelDeleteEvent').length || !byTitle('Lunch moved').length) out.push('Cancel still deleted');
-        evEl('Lunch moved').click(); await wait(60);
-        det.querySelector('[data-cal-del]').click(); await wait(60);
-        det.querySelector('[data-cal-del-yes]').click();
-        await until(() => det.hidden && !evEl('Lunch moved'));
+        window.fwUndo.flush();
+        await until(() => det.hidden && !evEl('Lunch moved') && calls('calPanelDeleteEvent').length);
         if (byTitle('Lunch moved').length || evEl('Lunch moved')) out.push('deleted event still there');
         if (calls('calPanelDeleteEvent').length !== 1) out.push('delete sent ' + calls('calPanelDeleteEvent').length + ' requests');
         // Google-style popup (2026-11-14, Julius): notes shown; one-tap All day ⇄ timed keeps the card open and comes

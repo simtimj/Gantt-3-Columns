@@ -1645,6 +1645,10 @@
   #kimScroll .kg-pin{position:absolute;z-index:2;width:16px;height:16px;padding:0;margin:0;border:0;background:none;font-size:11px;line-height:16px;
     text-align:center;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent;}
   #kimScroll .kg-pin:hover{opacity:1;}
+  #kimScroll .kg-add{position:absolute;z-index:2;padding:0;margin:0;border:0;background:none;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;width:18px;height:18px;line-height:16px;font-size:15px;font-weight:600;border-radius:5px;color:#8ab4f8;opacity:.75;} /* ＋ per title (12/2) */
+  html[data-theme=light] #kimScroll .kg-add{color:#1a73e8;}
+  #kimScroll .kg-add::before{content:'';position:absolute;inset:-8px;} /* bigger tap spot */
+  .kim-item-menu .urg-goto{min-width:150px;text-align:left;}
   /* Keep In Mind (⭐) tighter (2026-11-28, Julius: "a lot of unnecessary empty space; checkbox and font a little smaller"):
      smaller text + checkboxes, less padding, empty lines between groups only a sliver tall. */
   html body #workspace #kimScroll > .kim-editor,#calPanel .cp-kimv > #kimScroll > .kim-editor{font-size:calc(var(--paragraph-size) * .84)!important;line-height:1.3!important;padding-top:3px!important;}

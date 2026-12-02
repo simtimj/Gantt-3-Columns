@@ -3760,10 +3760,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               const b = p.querySelector('.cp-body').getBoundingClientRect(), f = p.querySelector('.cp-fad').getBoundingClientRect(), gr = p.querySelector('.cp-flgrip').getBoundingClientRect();
               return { bw: b.width, bl: b.left, fw: f.width, gx: gr.x + gr.width / 2, gy: gr.y + gr.height / 2 }; });
             if (Math.abs(g.fw + 12 - g.bw / 2) > 6) errs.push('full screen: left column not half (' + Math.round(g.fw) + ' of ' + Math.round(g.bw) + ')');
-            // 2026-11-15 (Julius): the split is fixed half / half now — dragging the line must not move it.
+            // 2026-12-02 (Julius): the line drags again (was fixed half / half 11-15) and is remembered.
             await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.3, g.gy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
-            const f2 = await pg.evaluate(() => document.querySelector('#calPanel .cp-fad').getBoundingClientRect().width);
-            if (Math.abs(f2 + 12 - g.bw / 2) > 6) errs.push('full screen: the fixed half / half split moved (' + Math.round(f2) + ')');
+            const f2 = await pg.evaluate(() => ({ w: document.querySelector('#calPanel .cp-fad').getBoundingClientRect().width, ls: Number(localStorage.getItem('fw.calFullLw')) }));
+            if (Math.abs(f2.w + 12 - g.bw * 0.3) > 8) errs.push('full screen: dragging the line to 30 % did not resize (' + Math.round(f2.w) + ' of ' + Math.round(g.bw) + ')');
+            if (Math.abs(f2.ls - 0.3) > 0.03) errs.push('full screen: line position not remembered (' + f2.ls + ')');
             await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await pg.waitForTimeout(200);
           }
           // Day ⇄ 3D slide on the left boxes (2026-11-30 night, Julius): slide left on All day = 3D, slide right = back to Day.

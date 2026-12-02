@@ -29,6 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
+**12/2 afternoon (🧪)**: full-screen Day left | right line drags again (`--blw: var(--fl-w)`, flGrip / `fw.calFullLw`, double-tap = half; wider grip on touch). Was locked at half since 11-15.
 **12/2 late morning (🧪)**: event card = bottom sheet on the phone (`bsheetOn` / `sheetSync`, `.cp-bsheet`, drag top strip down to close); Google-style date / time rows in the card + forms (`dtHtml` / `dtPaint`, time list `tpShow` / `tpPick`, `.cp-dtr` / `.cp-tpop`). NOTES "Bottom sheet + date rows". Needs: phone test.
 **12/2 morning (🧪)**: KIM item cards (tap Completed = fold, hold = menu; hold task = Delete / Archive / Edit / Send; 🗄 Archive section), ＋ per KIM title; calendar fast delete + Undo, event hold ÷ 2, faster edge scroll while dragging. NOTES "KIM item cards + calendar speed". Captured to New Tasks (next sessions): Focus 'Goals for today' section.
 **12/1 night batch (🧪)**: imports skip unchanged Done Log / New Tasks + To Confirm every 6 h (`importGate_` / `importEvery_`); KIM hold ➜ = hour menu; Ref Inbox tab → Reference cards (`applyRefInbox_`, live-tested on the Buy card). Re-check: Speed Log imports rows mostly < 1 s. Imports every 5 min with w 983 come from the old /dev desktop tab (D).

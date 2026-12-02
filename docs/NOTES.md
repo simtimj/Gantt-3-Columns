@@ -1603,3 +1603,6 @@ Julius (New Tasks 12/2, Calendar UI friction): event details as a bottom sheet l
 - Date rows: `dtHtml(f)` (All day switch + start / end rows), used by the in-card edit form and `openForm`. Date = real `<input type=date>` invisible over the label (phone picker; mouse uses `showPicker`). Time = hidden input + button → `.cp-tpop` list, 15-min steps plus the current value, end list starts after the start (same day) and shows the length. Start pick keeps the length; sd change keeps it via the old focusin/change handlers (now also on the New form). Input names unchanged → `readForm` untouched.
 - Kept: the card's one-tap All day quick button (saves at once) next to the switch (pending edit + Save).
 - Smoke: calendar phone expects `.cp-bsheet` on the bottom edge; card checks the date label format, time list opens ≤ 230 px, start pick keeps the length.
+
+## Full-screen slider back (2026-12-02)
+Julius: "a slider between the left half and right half so I can experiment … the calendar is hard to make sense of unless it was longer." Undid the 11-15 half / half lock: `#calPanel.cp-full{--blw:var(--fl-w,50%)}`; the existing flGrip drag (15–80 %, `fw.calFullLw`, double-tap = half) works again; 24 px grip on touch. 3D keeps its own share (`--fl3-w`). Smoke: drag to 30 % resizes + is stored.

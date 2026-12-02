@@ -3323,7 +3323,9 @@
     let test = false; try { test = localStorage.getItem('fw.homeCalTest') === '1'; } catch (e) {}
     if((navigator.webdriver || location.protocol !== 'https:') && !test) return; // local test pages stay on Home
     let n = 0;
-    const go = () => { if(full) return; if(cal) { openFull(true); return; } open(); (function t(){ if(full) return; if(cal && isOpen()){ openFull(true); return; } if(++n < 150) setTimeout(t, 100); })(); };
+    // Reveal the page once the full calendar has laid out (shim cover, 2026-12-01 21:36); also on give-up.
+    const reveal = () => { if(typeof window.fwBootDone === 'function') requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(window.fwBootDone, 60))); };
+    const go = () => { if(full){ reveal(); return; } if(cal) { openFull(true); reveal(); return; } open(); (function t(){ if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 150) setTimeout(t, 100); else reveal(); })(); };
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0)); else setTimeout(go, 0);
   })();
 })();

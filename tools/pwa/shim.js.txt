@@ -16,6 +16,21 @@
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
   window.__PWA__ = { build: BUILD, page: PAGE };
+  /* No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it flickering through multiple views
+     until landing on the proper one?"). The app paints Home, then the calendar docks, then goes full screen (Index_Calendar
+     homeCal). Cover the page from the first paint until the full calendar is up (fwBootDone, Index_Calendar), 8 s at most.
+     Same conditions as homeCal (main page, https, not a test browser unless fw.homeCalTest). */
+  (function () {
+    if (PAGE !== 'index') return;
+    if ((navigator.webdriver || location.protocol !== 'https:') && ls.get('fw.homeCalTest') !== '1') return;
+    var de = document.documentElement; de.classList.add('fw-bootcal');
+    var st = document.createElement('style'); st.id = 'fwBootCss';
+    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body{visibility:hidden!important}';
+    (document.head || de).appendChild(st);
+    var done = false;
+    window.fwBootDone = function () { if (done) return; done = true; de.classList.remove('fw-bootcal'); };
+    setTimeout(window.fwBootDone, 8000);
+  })();
 
   // Key from the setup link (#k=…): the fragment never reaches a server; save it, then strip it from the URL.
   var m = location.hash.match(/[#&]k=([^&]+)/);

@@ -1562,3 +1562,8 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 
 ## Leave full = half view (2026-12-01 20:54, Julius: "when I scroll to the left [in the full calendar] I want to go back to the half calendar, half Keep In Mind and Focus… currently it goes all the way to the left, which is the log and the timer")
 - Replaces 12/1's "straight home" pick: `fullStep(-1)` from Day and `closeOrHome` (✕ / Esc) → `close()` + `goHalf()` (workspace scrolled so #calPane's right edge = the workspace's right edge, again at 320 ms after the re-dock). `goHome` removed. Smoke: both land with the calendar edge within 4 px and not full.
+
+## No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it kind of flickering through multiple views until landing on the proper one?")
+- Why: PWA open = Home paints from the device copy → homeCal `open()` (half / pop-out while FullCalendar loads) → `openFull(true)`. Three looks in ~1–2 s.
+- Fix: shim (first script, before body paint) adds `html.fw-bootcal` + a style (`body{visibility:hidden}`, dark #1f1f1f / light #fff background) on the main page under homeCal's own conditions; `window.fwBootDone` removes it, 8 s fallback. homeCal calls it after openFull + 2 frames + 60 ms, and when it gives up. Layout still runs under visibility:hidden, so the calendar measures normally.
+- Smoke pwa-cal: covered at DOMContentLoaded, uncovered within 10 s; if the calendar library loaded, it must be full when revealed (the test server has no CDN, so it checks the fallback path).

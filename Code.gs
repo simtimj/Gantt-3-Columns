@@ -152,6 +152,7 @@ function runImportSteps_(t, req) {
   try { applyDeployedCodeLog_(); } catch (e) { console.error(e); } t.mark('deployLog');
   try { importGate_(t, 'done', 'Done Log', typeof CLAUDE_DONE !== 'undefined' ? CLAUDE_DONE : null, () => applyClaudeDone_(t)); } catch (e) { console.error(e); } t.mark('done');
   try { applyClaudeNotes_(); } catch (e) { console.error(e); } t.mark('notes');
+  try { importGate_(t, 'refInbox', 'Ref Inbox', null, () => applyRefInbox_()); } catch (e) { console.error(e); } t.mark('refInbox');
   try { importGate_(t, 'tasks', 'New Tasks', typeof CLAUDE_TASKS !== 'undefined' ? CLAUDE_TASKS : null, () => applyClaudeTasks_()); } catch (e) { console.error(e); } t.mark('tasks');
   // To Confirm is dropped (Julius 2026-11-21): its card sync runs at most every 6 h instead of every imports run.
   try { importEvery_(t, 'confirm', 6 * 3600, () => syncConfirmCard_(t)); } catch (e) { console.error(e); } t.mark('confirm');
@@ -1734,6 +1735,57 @@ function applyDeployedCodeLog_() {
    CONFIRM_CARD_ID). Ticking a line there marks its row Status = works with today's date on the next load,
    and the line leaves the card. Status 'broken' keeps the row open with a ⚠. Rows are the source of truth. */
 const CONFIRM_HEADERS = ['Date', 'Project', 'Change', 'How to check', 'Status', 'Checked on'];
+
+/* Ref Inbox (2026-12-01, New Tasks "Gaunt Ref inbox"; Julius: "keep it rolling"): a Sheet tab where Claude / ChatGPT add
+   rows (Date · Card = the card's ID or exact title · HTML to add · Status). Each imports run appends a row's HTML to
+   the end of that Reference card (old content backed up first) and writes Status "applied YYYY-MM-DD" — or
+   "error: …" (no card, two cards with that title, empty HTML); fix the row and clear Status to retry. Scripts, styles
+   and on…= handlers are stripped. docs/RULES.md "Ref Inbox". */
+const REF_INBOX_HEADERS = ['Date', 'Card (ID or exact title)', 'HTML to add', 'Status'];
+function refInboxClean_(html) {
+  return String(html || '')
+    .replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|link|meta)\b[^>]*>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*(["']?)\s*javascript:[^"'\s>]*\2/gi, '$1="#"')
+    .trim();
+}
+function applyRefInbox_() {
+  const sh = Store.sheetFirst('Ref Inbox', { create: false });
+  if (!sh) return 0;
+  const n = sh.getLastRow(); if (n < 2) return 0;
+  const rows = sh.getRange(2, 1, n - 1, 4).getValues();
+  const todo = rows.map((r, i) => ({ key: String(r[1] || '').trim(), html: String(r[2] || ''), row: i + 2, status: String(r[3] || '').trim() }))
+    .filter(x => !x.status && (x.key || x.html.trim()));
+  if (!todo.length) return 0;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return 0; // next run retries
+  let done = 0;
+  try {
+    const cards = Store.ref.list();
+    todo.forEach(x => {
+      let status;
+      try {
+        const html = refInboxClean_(x.html);
+        if (!x.key) throw new Error('no card named');
+        if (!html) throw new Error('nothing to add');
+        let hits = cards.filter(c => c.id === x.key);
+        if (!hits.length) hits = cards.filter(c => String(c.title || '').trim().toLowerCase() === x.key.toLowerCase());
+        if (!hits.length) throw new Error('no card "' + x.key + '"');
+        if (hits.length > 1) throw new Error(hits.length + ' cards titled "' + x.key + '" — use the card ID');
+        const rec = Store.ref.get(hits[0].id);
+        if (!rec.exists) throw new Error('card gone');
+        const cur = String(rec.content || '');
+        if (cur) backupCell_('Reference ' + rec.id, 'Content', 'Ref Inbox append', cur, true);
+        Store.ref.update(rec.id, { content: cur + html }, rec);
+        const c = cards.find(k => k.id === rec.id); if (c) c.content = cur + html;
+        status = 'applied ' + todayString_(); done++;
+      } catch (e) { status = 'error: ' + String(e && e.message || e).slice(0, 200); }
+      sh.getRange(x.row, 4).setValue(status);
+    });
+  } finally { lock.releaseLock(); }
+  return done;
+}
 const CONFIRM_CARD_ID = 'p-to-confirm';
 
 function confirmRows_(sheet, timer, phase) {

@@ -23,6 +23,7 @@ on:
       - 'tools/focus-recovery.mjs'
       - 'tools/import-read-test.mjs'
       - 'tools/confirm-read-test.mjs'
+      - 'tools/ref-inbox-test.mjs'
       - 'tools/sync-test.mjs'
       - 'tools/setup-test.mjs'
       - 'tools/initial-read-test.mjs'
@@ -55,6 +56,7 @@ on:
       - 'tools/focus-recovery.mjs'
       - 'tools/import-read-test.mjs'
       - 'tools/confirm-read-test.mjs'
+      - 'tools/ref-inbox-test.mjs'
       - 'tools/sync-test.mjs'
       - 'tools/setup-test.mjs'
       - 'tools/initial-read-test.mjs'
@@ -86,6 +88,7 @@ jobs:
       - run: node tools/focus-storage-test.mjs
       - run: node tools/import-read-test.mjs
       - run: node tools/confirm-read-test.mjs
+      - run: node tools/ref-inbox-test.mjs
       - run: node tools/sync-test.mjs
       - run: node tools/setup-test.mjs
       - run: node tools/initial-read-test.mjs

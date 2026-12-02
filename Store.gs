@@ -223,7 +223,8 @@ const STORE_SHEET_FIRST_ = {
   'Study Review': () => STUDY_REVIEW_HEADERS,
   'Speed Log': () => SPEED_HEADERS,
   'Backup': () => ['Saved', 'Where', 'Column', 'Reason', 'Content'],
-  'Looks': () => ['Slot', 'Device', 'Saved', 'Settings (JSON)']
+  'Looks': () => ['Slot', 'Device', 'Saved', 'Settings (JSON)'],
+  'Ref Inbox': () => REF_INBOX_HEADERS // AIs append rows; importsTick adds them to Reference cards (2026-12-01)
 };
 
 const Store = {

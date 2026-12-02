@@ -8,6 +8,11 @@ Open only the section you need: `grep -n "^## " docs/RULES.md`.
 ## Reference cards
 - **Reference cards** (Julius 2026-11-04): a one-line "How to use" at the top, sections, short `<b>Name</b>: details` lines, done items out of the list, machine-only notes under a bottom `🔒 DB — don't touch` heading. Back up the old HTML to the Backup tab (copyPaste, then check `=E=…`) before a rewrite. Over ~8k characters → condense.
 
+## Ref Inbox (2026-12-01): adding to a Reference card without the app
+- Append a row to the **Ref Inbox** tab of New Gantt Sheet: Date · Card (the card's ID, or its exact title if only one card has it) · HTML to add · Status (leave empty).
+- The 5-min imports run appends the HTML to the end of that card (old content backed up first) and writes Status `applied YYYY-MM-DD`, or `error: …` (no card / two cards with that title / nothing to add). Fix the row and clear Status to retry. Usually lands within ~5 min, at most ~35.
+- HTML like the cards use: `<h3>`, `<div>` lines, `<div class="check-line">` for checkboxes. Scripts, styles and on…= handlers are stripped. Follow "Reference cards" above for layout.
+
 ## Central Data Hub card (2026-10-29, Julius: permanent rule)
 
 - Reference card titled **Central Data Hub** (Sheet "New Gantt Sheet" → `Reference`; title in column D, HTML in column E — find it by title, never by row number) is the home for cross-AI integration: shared master instructions, source-of-truth architecture, sync between ChatGPT / Claude / Gemini / Gantt / Calendar / GitHub / Docs / Sheets.

@@ -289,15 +289,40 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       if (!h() || !/Completed · 1/.test(h().textContent)) out.push('header: ' + (h() && h().textContent));
       const c = f('KD c'); c.classList.add('done'); c.querySelector('input').checked = true; window.fwKimDoneLayout(); await wait(50);
       if (order() !== 'cat,b,H,c,a,a sub' || !/· 2/.test(h().textContent)) out.push('tick: ' + order() + ' ' + h().textContent);
-      h().click(); await wait(50);
+      // 12/1 23:42: the header tap opens a menu (Fold / Delete all).
+      const menuPick = async attr => { h().click(); await wait(60); const m = document.querySelector('[data-kd-menu]'); if (!m) { out.push('Completed tap: no menu'); return false; }
+        const b = attr ? m.querySelector('[' + attr + ']') : m.querySelector('button'); b.click(); await wait(60); return true; };
+      await menuPick();
       if (f('KD a').getBoundingClientRect().height || f('KD c').getBoundingClientRect().height) out.push('fold did not hide the completed ones');
       const saved = cardCleanHtml(ed);
       if (/data-render-kd|data-kdhid|Completed ·/.test(saved)) out.push('render-only bits saved');
-      h().click(); await wait(50);
+      await menuPick();
       if (!f('KD a').getBoundingClientRect().height) out.push('unfold did not show them');
       f('KD a').classList.remove('done'); window.fwKimDoneLayout(); await wait(50);
       if (order() !== 'cat,b,a,a sub,H,c') out.push('untick: ' + order());
-      captureBeforeEdit(ed); const cat = f('KD cat'); const kill = [cat.previousElementSibling]; for (let n = cat; n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) kill.push(n); kill.forEach(x => x && x.remove()); finishEditorEdit(ed);
+      // 🗑 Delete all completed → c goes, header goes; Undo (when the calendar's Undo is loaded) brings it back.
+      await menuPick('data-kd-delall');
+      if (f('KD c') || h()) out.push('Delete all: ' + order());
+      if (typeof window.fwUndo === 'function' && window.fwUndo.current && window.fwUndo.current()) { window.fwUndo.undo(); await wait(50); window.fwKimDoneLayout(); await wait(50);
+        if (!f('KD c')) out.push('Delete all: Undo did not bring it back'); }
+      // ↻ recurring category: ticks stay in place (no Completed); a tap on the ↻ unticks all.
+      ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">↻ KD daily</div>' + L('KD r1', 1, false, true) + L('KD r2', 1));
+      refreshCards(ed); window.fwKimDoneLayout(); await wait(80);
+      const rt = [...ed.children].find(n => /↻ KD daily/.test(n.textContent));
+      if (rt.nextElementSibling !== f('KD r1') || (rt.nextElementSibling && rt.nextElementSibling.matches('[data-render-kd]'))) out.push('recurring: tick moved / got a Completed section');
+      { const r = rt.getBoundingClientRect(), pl = parseFloat(getComputedStyle(rt).paddingLeft) || 0;
+        rt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + pl + 4, clientY: r.top + r.height / 2 })); await wait(80); }
+      if (f('KD r1').classList.contains('done')) out.push('recurring: ↻ tap did not untick');
+      if (window.fwUndo && window.fwUndo.flush) window.fwUndo.flush();
+      captureBeforeEdit(ed); { const kill = [rt.previousElementSibling]; for (let n = rt; n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) kill.push(n); kill.forEach(x => x && x.remove()); } finishEditorEdit(ed);
+      // 🎯 Focus: pinned categories get the label with a topic count; marks never saved.
+      ed.insertAdjacentHTML('afterbegin', '<div data-tl="1" data-kpin="1">KD focus A</div>' + L('KD fa', 1) + '<div><br></div><div data-tl="1" data-kpin="2">KD focus B</div><div><br></div>');
+      refreshCards(ed); if (window.fwKimFocusLayout) window.fwKimFocusLayout(); await wait(80);
+      const fa = [...ed.children].find(n => /KD focus A/.test(n.textContent));
+      if (!fa || fa.getAttribute('data-kfocus') !== '🎯 Focus · 2 topics') out.push('Focus label: ' + (fa && fa.getAttribute('data-kfocus')));
+      if (/data-kfocus/.test(cardCleanHtml(ed))) out.push('Focus marks saved');
+      captureBeforeEdit(ed); [...ed.children].filter(n => /KD focus|KD fa/.test(n.textContent)).forEach(n => { const nx = n.nextElementSibling; n.remove(); if (nx && !nx.textContent.trim() && !nx.matches('.check-line')) nx.remove(); }); finishEditorEdit(ed);
+      captureBeforeEdit(ed); const cat = f('KD cat'); if (!cat) { finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await wait(200); return out; } const kill = [cat.previousElementSibling]; for (let n = cat; n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) kill.push(n); kill.forEach(x => x && x.remove()); finishEditorEdit(ed);
       try { localStorage.removeItem('fw.kimDoneFold'); } catch (e) {}
       document.querySelector('[data-ctab="notes"]').click(); await wait(200);
       return out; });

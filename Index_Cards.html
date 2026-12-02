@@ -2803,7 +2803,8 @@
         const head = g0.find(isHead), g = g0.filter(n => !isHead(n));
         if(!g.length){ if(head){ head.remove(); changed = true; } return; }
         // Only categories (a title line on top); a run of bare tasks has no category to sit under.
-        if(g[0].classList.contains('check-line') && !g[0].hasAttribute('data-tl')){ if(head){ head.remove(); changed = true; } g.forEach(n => { if(n.hasAttribute('data-kdhid')){ n.removeAttribute('data-kdhid'); changed = true; } }); return; }
+        // ↻ recurring categories (2026-12-01 23:42) keep their ticks in place: no Completed section either.
+        if(kimRecurring(g[0]) || (g[0].classList.contains('check-line') && !g[0].hasAttribute('data-tl'))){ if(head){ head.remove(); changed = true; } g.forEach(n => { if(n.hasAttribute('data-kdhid')){ n.removeAttribute('data-kdhid'); changed = true; } }); return; }
         const tasks = g.slice(1).filter(n => n.classList.contains('check-line'));
         const base = tasks.length ? Math.min(...tasks.map(lv)) : 0;
         // Units: a ticked task at the base level + the deeper lines right under it.
@@ -2839,13 +2840,106 @@
       if(moved) schedule();
       return moved || changed;
     }
+    const kdFoldFlip = h => { const f = kdFold(), k = h.dataset.kdKey || ''; if(f[k]) delete f[k]; else f[k] = 1;
+      try { localStorage.setItem(KD_LS, JSON.stringify(f)); } catch (err) {} kdLayout(); repaint(); };
+    /* Completed · n tap → small menu (2026-12-01 23:42, Julius: "click the completed section to delete everything"; picked
+       "Fold / Delete all"): 🗑 Delete all removes that category's ticked tasks (with their subtasks), 10 s Undo when the
+       calendar's Undo bar is there. */
+    function kdMenu(h, x, y){
+      document.querySelectorAll('.kd-menu').forEach(m => m.remove());
+      const m = document.createElement('div'); m.className = 'urg-picker fx-menu kd-menu'; m.setAttribute('data-kd-menu', '');
+      const item = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(attr) b.setAttribute(attr, '');
+        b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', e => { e.stopPropagation(); m.remove(); fn(); }); m.appendChild(b); };
+      const folded = /^▸/.test(h.textContent || '');
+      item(folded ? '▾ Show' : '▸ Fold', () => kdFoldFlip(h));
+      item('🗑 Delete all completed', () => kdDeleteAll(h), 'data-kd-delall');
+      document.body.appendChild(m);
+      const W = m.offsetWidth || 180, H = m.offsetHeight || 80;
+      m.style.position = 'fixed'; m.style.left = Math.max(6, Math.min(innerWidth - W - 6, x - 10)) + 'px'; m.style.top = Math.max(6, Math.min(innerHeight - H - 6, y + 8)) + 'px'; m.style.zIndex = 100001;
+      setTimeout(() => document.addEventListener('pointerdown', function off(e){ if(!m.contains(e.target)){ m.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
+    }
+    function kdDeleteAll(h){
+      const lines = []; let n = h.nextElementSibling;
+      while(n && n.classList.contains('check-line') && n.classList.contains('done') || (n && n.classList.contains('check-line') && lines.length && (Number(n.getAttribute('data-level')) || 0) > (Number(lines[0].getAttribute('data-level')) || 0))){ lines.push(n); n = n.nextElementSibling; }
+      if(!lines.length) return;
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      const anchor = h.previousElementSibling, saved = lines.slice();
+      lines.forEach(l => l.remove()); h.remove();
+      kdLayout(); repaint(); schedule();
+      const put = () => { let at = anchor && anchor.isConnected ? anchor : null; saved.forEach(l => { if(at) at.after(l); else ed.prepend(l); at = l; }); wireBoxes(); kdLayout(); repaint(); schedule(); };
+      if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'kimdel', label: '🗑 Deleted ' + saved.filter(l => l.classList.contains('done')).length + ' completed', revert: put, commit: () => {}});
+      else setStatus('Deleted the completed tasks');
+    }
+    /* ↻ Recurring categories (2026-12-01 23:42, Julius: "another category that is recurring, so I can mark them complete,
+       but it'll come again… click the recurring title line, and then I can undo all the check marks"; picked "title
+       starts with ↻"). Ticks stay in place (no Completed section); tapping the ↻ at the start of the title unticks every
+       task in the category (10 s Undo). */
+    function kimRecurring(n){ return !!n && !n.classList.contains('check-line') || (n && n.hasAttribute && n.hasAttribute('data-tl')) ? /^\s*↻/.test(((n.querySelector && n.querySelector('.check-text')) || n).textContent || '') : false; }
+    window.kimRecurring = kimRecurring;
+    function recurGroup(head){ const out = []; let n = head.nextElementSibling;
+      while(n && !(n.classList && !n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.textContent.trim() && !n.querySelector('input,img'))){ if(n.classList.contains('check-line')) out.push(n); n = n.nextElementSibling; }
+      return out; }
+    function recurReset(head){
+      const ticked = recurGroup(head).filter(l => l.classList.contains('done'));
+      if(!ticked.length){ setStatus('Nothing ticked in this recurring list'); return; }
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      const set = v => ticked.forEach(l => { l.classList.toggle('done', v); const cb = l.querySelector(':scope > input[type=checkbox]'); if(cb) cb.checked = v; });
+      set(false); repaint(); schedule();
+      if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'kimrecur', label: '↻ Reset ' + ticked.length, revert: () => { set(true); repaint(); schedule(); }, commit: () => {}});
+      else setStatus('↻ Reset ' + ticked.length + ' ticks');
+    }
     ed.addEventListener('click', e => {
-      const h = e.target.closest && e.target.closest('[data-render-kd]'); if(!h || !ed.contains(h)) return;
-      e.preventDefault(); e.stopPropagation();
-      const f = kdFold(), k = h.dataset.kdKey || ''; if(f[k]) delete f[k]; else f[k] = 1;
-      try { localStorage.setItem(KD_LS, JSON.stringify(f)); } catch (err) {}
-      kdLayout(); repaint();
+      const h = e.target.closest && e.target.closest('[data-render-kd]');
+      if(h && ed.contains(h)){ e.preventDefault(); e.stopPropagation(); kdMenu(h, e.clientX, e.clientY); return; }
+      // ↻ title: a tap on the ↻ itself (its first ~1.6em) resets; elsewhere it's normal text editing.
+      let line = e.target; while(line && line.parentElement !== ed) line = line.parentElement;
+      if(!line || !kimRecurring(line)) return;
+      const r = line.getBoundingClientRect(), pl = parseFloat(getComputedStyle(line).paddingLeft) || 0;
+      if(e.clientX - r.left > pl + 22) return;
+      e.preventDefault(); e.stopPropagation(); recurReset(line);
     });
+    /* 🎯 Focus (2026-12-01 23:44, Julius: "pinned to the top as a section focus… a count of how many blue blocks are in
+       there… 3 topics… that I hold and click drag in there"; picked: topics = title blocks, pinned top of the KIM tab).
+       Focus = the pinned block (📌 data-kpin, already kept at the top). Render-only marks (stripped on save):
+       data-kfocus on the first pinned line ("🎯 Focus · n topics" above it), data-kfocusend on the block's last line (a
+       divider under it). Drag: a category dropped right above a Focus topic joins Focus; a Focus topic dragged anywhere
+       else leaves it (the hold menu's 📌 Pin / Unpin still works). */
+    const isBlankK = n => !n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.textContent.trim() && !n.querySelector('input,img');
+    function kfGroups(){ const gs = []; let cur = null; [...ed.children].forEach(n => { if(n.hasAttribute('data-render-kd')) { if(cur) cur.push(n); return; } if(isBlankK(n)){ cur = null; return; } if(!cur){ cur = []; gs.push(cur); } cur.push(n); }); return gs; }
+    let kfPrev = null, kfPrevPin = null;
+    function kfLayout(){
+      if(!loaded || dictating) return;
+      const gs = kfGroups(), heads = gs.map(g => g[0]);
+      // Drag in / out: compare with the last layout's order (one moved group, found as the one off the longest common order).
+      if(kfPrev){
+        const common = heads.filter(h => kfPrev.includes(h)), prevC = kfPrev.filter(h => common.includes(h));
+        if(common.length > 1 && common.length === prevC.length){
+          const pos = new Map(prevC.map((h, i) => [h, i])), seq = common.map(h => pos.get(h));
+          // LIS over seq → the ones not in it moved.
+          const tails = [], prevIdx = new Array(seq.length), tailIdx = [];
+          seq.forEach((v, i) => { let lo = 0, hi = tails.length; while(lo < hi){ const m = (lo + hi) >> 1; if(tails[m] < v) lo = m + 1; else hi = m; } tails[lo] = v; tailIdx[lo] = i; prevIdx[i] = lo ? tailIdx[lo - 1] : -1; });
+          const keep = new Set(); for(let i = tailIdx[tails.length - 1]; i >= 0; i = prevIdx[i]) keep.add(common[i]);
+          const moved = common.filter(h => !keep.has(h));
+          if(moved.length === 1 && kfPrevPin && kfPrevPin.has(moved[0]) === moved[0].hasAttribute('data-kpin')){ // a 📌 menu toggle also moves it: leave those
+            const h = moved[0], i = heads.indexOf(h), next = heads[i + 1];
+            const want = !!(next && next.hasAttribute('data-kpin')) && !isTaskOnly(gs[i]);
+            if(want !== h.hasAttribute('data-kpin')){ if(want) h.setAttribute('data-kpin', String(Date.now())); else h.removeAttribute('data-kpin'); schedule(); setStatus(want ? '🎯 Added to Focus' : 'Out of Focus'); }
+          }
+        }
+      }
+      kfPrev = heads; kfPrevPin = new Set(heads.filter(h => h.hasAttribute('data-kpin')));
+      ed.querySelectorAll(':scope > [data-kfocus],:scope > [data-kfocusend]').forEach(n => { n.removeAttribute('data-kfocus'); n.removeAttribute('data-kfocusend'); });
+      const pinned = []; for(const g of gs){ if(!g[0].hasAttribute('data-kpin')) break; pinned.push(g); }
+      if(!pinned.length) return;
+      const topics = pinned.filter(g => !isTaskOnly(g)).length;
+      pinned[0][0].setAttribute('data-kfocus', '🎯 Focus · ' + topics + (topics === 1 ? ' topic' : ' topics'));
+      const lastG = pinned[pinned.length - 1]; lastG[lastG.length - 1].setAttribute('data-kfocusend', '');
+    }
+    const isTaskOnly = g => g[0].classList.contains('check-line') && !g[0].hasAttribute('data-tl');
+    let kfT = 0;
+    const kfSoon = () => { clearTimeout(kfT); kfT = setTimeout(() => { try { kfLayout(); } catch (e) {} }, 300); };
+    new MutationObserver(kfSoon).observe(ed, {childList: true, attributes: true, attributeFilter: ['data-kpin']});
+    window.fwKimFocusLayout = kfLayout;
     let kdBusy = false;
     const kdRun = () => { if(kdBusy) return; kdBusy = true; try { kdLayout(); } finally { setTimeout(() => { kdBusy = false; }, 0); } };
     let kdT = 0;

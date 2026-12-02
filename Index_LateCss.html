@@ -1626,6 +1626,14 @@
      − / count button. */
   #kimScroll .kim-editor > [data-kpin].check-line > .check-text{text-indent:17px;}
   #kimScroll .kim-editor > [data-kpin]:not(.check-line){padding-right:20px!important;}
+  /* 🎯 Focus (2026-12-01 23:44): label above the pinned block, divider under it (render-only attributes, Index_Cards kfLayout). */
+  #kimScroll .kim-editor > [data-kfocus]::before{content:attr(data-kfocus);display:block;font-size:11px;font-weight:700;letter-spacing:.3px;color:#8ab4f8;margin:0 0 4px;text-indent:0;pointer-events:none;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-kfocus]::before{color:#1a73e8;}
+  #kimScroll .kim-editor > [data-kfocusend]{box-shadow:0 8px 0 -6px transparent;}
+  #kimScroll .kim-editor > [data-kfocusend]::after{content:'';display:block;height:0;border-bottom:2px solid rgba(138,180,248,.45);margin:7px 0 2px;pointer-events:none;}
+  /* ↻ recurring title (12/1 23:42): the ↻ is the reset button. */
+  #kimScroll .kim-editor > :not(.check-line)[data-tl],#kimScroll .kim-editor > div:not(.check-line){-webkit-tap-highlight-color:transparent;}
+  .kd-menu{min-width:190px;}
   /* Keep In Mind boxes (2026-11-22, Julius): thinner line, squarer corners to match the checkboxes. */
   #kimScroll .kg-box{border-radius:4px!important;}
   /* Dark mode (2026-11-22, Julius: "a little too dark, brighten it up"; "Focus / Thinking should be the same gray, not

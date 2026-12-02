@@ -1633,9 +1633,15 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         delete S.ev[r.eventId];if(!r.allDay&&e.allDay)e.sched=true;if(r.allDay)delete e.sched;e.allDay=!!r.allDay;e.start=r.allDay?r.start:iso(r.start);e.end=r.allDay?r.end:iso(r.end);e.startMs=ms(e.start);put(e);relink(e);return Object.assign({},e);}
       if(m==='calPanelDeleteEvent'){const e=S.ev[r.eventId];if(e&&(e.recurring||!e.editable))throw new Error('read-only');delete S.ev[r.eventId];return {ok:true};}
       // Done ▸ Archive / Delete (2026-11-29): Graphite tasks leave; archive adds the day's "✅ Completed Tasks — " event.
-      if(m==='calClearDone'){let n=0;(r.items||[]).forEach(x=>{const e=S.ev[x.eventId];if(e&&e.colorId==='8'&&!e.recurring&&e.editable){delete S.ev[x.eventId];n++;}});
-        if(r.mode==='archive'&&n){const id='arc-'+r.date;if(!S.ev[id])put({eventId:id,title:'✅ Completed Tasks — '+r.date,allDay:true,start:r.date,end:L.fromISO(r.date).plus({days:1}).toISODate(),startMs:ms(r.date),color:'#616161',colorId:'8',done:true,cal:'Main',calId:'main',editable:true});}
+      if(m==='calClearDone'){let n=0;const gone=[];(r.items||[]).forEach(x=>{const e=S.ev[x.eventId];if(e&&e.colorId==='8'&&!e.recurring&&e.editable){delete S.ev[x.eventId];gone.push(e);n++;}});
+        if(r.mode==='archive'&&n){const id='arc-'+r.date;if(!S.ev[id])put({eventId:id,title:'✅ Completed Tasks — '+r.date,allDay:true,start:r.date,end:L.fromISO(r.date).plus({days:1}).toISODate(),startMs:ms(r.date),color:'#616161',colorId:'8',done:true,cal:'Main',calId:'main',editable:true,desc:''});
+          const A=S.ev[id];A.desc=(A.desc?A.desc+'\\n':'')+gone.map(e=>'[x] '+e.title+'\\n    all day · ⟦id '+e.eventId+'@'+e.startMs+'⟧').join('\\n');}
         return {ok:true,mode:r.mode,archived:r.mode==='archive'?n:0,deleted:n,skipped:0,errors:[]};}
+      // Restore one archived task (2026-12-01): same entry format as Code.gs calRestoreArchived.
+      if(m==='calRestoreArchived'){const A=S.ev['arc-'+r.date];if(!A)throw new Error('Archive not found');const ls=String(A.desc||'').split('\\n');
+        const at=ls.findIndex((l,i)=>/^\\[x\\] /.test(l)&&(ls[i+1]||'').indexOf(r.marker)>=0);if(at<0)throw new Error('Not in the archive');let en=at+2;while(en<ls.length&&!/^\\[x\\] /.test(ls[en]))en++;
+        const e=put({eventId:'rs'+(++S.n),title:ls[at].slice(4),allDay:true,start:r.date,end:L.fromISO(r.date).plus({days:1}).toISODate(),startMs:ms(r.date),color:'#616161',colorId:'8',done:true,cal:'Main',calId:'main',editable:true});
+        const rest=ls.slice(0,at).concat(ls.slice(en)).join('\\n').trim();if(rest)A.desc=rest;else delete S.ev[A.eventId];return {ok:true,eventId:e.eventId,listGone:!rest};}
       // Phase 3a plan (same rules as Code.gs: one row per ref, Big / Stretch ≤ 3 per day, Schedule = one all-day event per task).
       S.plan=S.plan||[];const P=S.plan,MAX={big:3,stretch:3,next:500,backlog:500},DATED={stretch:1};
       const evInfo=link=>{const mm=String(link||'').match(/^(.+)@([0-9]+)$/);if(!mm)return null;const e=S.ev[mm[1]];if(!e)return {eventId:mm[1],startMs:+mm[2],gone:true};
@@ -2638,10 +2644,16 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         await pg.mouse.move(g.x, g.y); await pg.mouse.down(); await pg.mouse.move(g.x + 200, g.y, { steps: 6 }); await pg.mouse.up();
         const w1 = await pg.evaluate(() => document.getElementById('calPanel').getBoundingClientRect().width);
         if (Math.abs(w1 - Math.max(280, g.w - 200)) > 12) errs.push('resize: drag did not narrow the calendar (' + g.w + ' → ' + w1 + ')');
+        // 2026-12-01 (flake 11/28, 679 → 880): wait for the save itself before reloading, then poll the width after
+        // reopening (the open slide / first layout can still be settling at a fixed 400 ms) instead of one fixed read.
+        const savedW = await pg.waitForFunction(() => Number(localStorage.getItem('fw.calWidth')) || 0, null, { timeout: 2000 }).then(h => h.jsonValue()).catch(() => 0);
+        if (!savedW) errs.push('resize: width not saved after the drag (' + w1 + ')');
+        else if (Math.abs(savedW - w1) > 3) errs.push('resize: saved width ' + savedW + ' ≠ shown ' + w1);
         await pg.reload(); await pg.waitForTimeout(2500);
-        await pg.evaluate(() => window.fwCalendar.open()); await pg.waitForTimeout(400);
-        const w2 = await pg.evaluate(() => document.getElementById('calPanel').getBoundingClientRect().width);
-        if (Math.abs(w2 - w1) > 3) errs.push('resize: width not restored after reload (' + w1 + ' → ' + w2 + ')');
+        await pg.evaluate(() => window.fwCalendar.open());
+        const w2 = await pg.waitForFunction(w => { const x = document.getElementById('calPanel').getBoundingClientRect().width; return Math.abs(x - w) <= 3 ? x : 0; }, w1, { timeout: 3000 })
+          .then(h => h.jsonValue()).catch(() => pg.evaluate(() => document.getElementById('calPanel').getBoundingClientRect().width));
+        if (Math.abs(w2 - w1) > 3) errs.push('resize: width not restored after reload (' + w1 + ' → ' + w2 + ', saved ' + savedW + ', style ' + await pg.evaluate(() => document.getElementById('calPanel').style.width || '-') + ')');
       }
       // Hold to quick add (2026-11-22, Julius): hold on empty space in a half-calendar all-day cell → blank row in that
       // cell; type + Enter = all-day task on that day; a quick tap still opens New event (touch) / no row.
@@ -3300,9 +3312,17 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 if (!b) out.push('Done menu: no Archive all'); else { b.click(); await w(1200);
                   if (/Finished Y/.test(f.textContent)) out.push('archive: finished task still in the Done group');
                   if (!/🗄 Archived/.test(f.textContent)) out.push('archive: no Archived row for the day');
-                  if (S.ev['dz-' + day]) out.push('archive: server did not get the task'); }
+                  if (S.ev['dz-' + day]) out.push('archive: server did not get the task');
+                  // Restore (2026-12-01): tap 🗄 Archived → ↩ Finished Y → back on the day as a finished task, list gone.
+                  const ar = f.querySelector('.cp-faarc');
+                  if (!ar) out.push('restore: no Archived row to tap'); else { ar.click(); await w(200);
+                    const rb = [...document.querySelectorAll('[data-fad-arcmenu] [data-arc-restore]')].find(x => /Finished Y/.test(x.textContent));
+                    if (!rb) out.push('restore: Archived menu has no ↩ Finished Y'); else { rb.click(); await w(1500);
+                      if (!Object.values(S.ev).some(x => x.title === 'Finished Y' && x.colorId === '8')) out.push('restore: server did not get the restore');
+                      if (S.ev['arc-' + day]) out.push('restore: empty archive list not removed');
+                      if (!/Finished Y/.test(f.textContent)) out.push('restore: task not back in the All day box'); } } }
               }
-              delete S.ev['arc-' + day]; window.fwCalendar.refresh(); await w(800); }
+              delete S.ev['arc-' + day]; Object.keys(S.ev).forEach(k => { if (S.ev[k].title === 'Finished Y') delete S.ev[k]; }); window.fwCalendar.refresh(); await w(800); }
             // Events group (2026-11-23): a birthday on the Events calendar sits on top, alone, with no checkbox.
             { const api = window.fwCalendar.api(), d0 = api.view.currentStart, bd = api.addEvent({ title: 'Bday Q', allDay: true, start: d0, extendedProps: { allDay: true, life: true, cal: 'Events' } }); await w(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], li = kids.findIndex(k => k.hasAttribute('data-fa-life')), bi = kids.findIndex(k => /Bday Q/.test(k.textContent)), oi = kids.findIndex(k => k.hasAttribute('data-fa-og'));
@@ -3628,6 +3648,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 await sw(br.x, br.y, 100); await pg.waitForTimeout(700);
                 const h = await pg.evaluate(() => [window.fwCalendar.isFull(), document.getElementById('workspace').scrollLeft]);
                 if (h[0] || h[1] > 4) errs.push('full 3D: slide right in Day did not go home (full ' + h[0] + ', scroll ' + h[1] + ')');
+                await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
+                // ✕ / Esc from the full calendar = Home too (2026-12-01).
+                await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 500; }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
+                const he = await pg.evaluate(() => [window.fwCalendar.isFull(), document.getElementById('workspace').scrollLeft]);
+                if (he[0] || he[1] > 4) errs.push('full calendar: Esc did not go home (full ' + he[0] + ', scroll ' + he[1] + ')');
                 await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
               }
             }

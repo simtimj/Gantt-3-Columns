@@ -2532,6 +2532,9 @@
     const go = () => { try { w.scrollTo({left: 0, behavior: 'smooth'}); } catch (e) { w.scrollLeft = 0; } };
     go(); setTimeout(go, 320);
   }
+  /* ✕ / Esc from the full calendar = Home too (2026-12-01, Julius: same as the Day slide right); from the half
+     calendar it just closes as before. */
+  function closeOrHome(){ const wasFull = full; close(); if(wasFull) goHome(); }
   panel.addEventListener('touchend', e => { const p = fsw; fsw = null; if(!p || !full || p.drag) return; const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
     if(Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
     if(dx > 0) fullStep(-1); else if(p.x >= 30) fullStep(1); }, {passive: true, capture: true});
@@ -2717,8 +2720,32 @@
     const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;
     e.stopPropagation();
     if(e.target.closest('.cp-chk')){ const dn = fadDown; fadDown = null; if(!document.querySelector('.urg-picker') && !(dn && dn.held)) { toggleDone(ev); fadSoon(); } return; }
+    if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
     if(!pending) showDetail(ev, it);
   });
+  /* 🗄 Archived row (2026-12-01, Done group clear follow-up): tap = menu with each archived task (↩ = restore it to
+     its old day and time as a finished task, Code.gs calRestoreArchived) and 📄 Details (the full list as before). */
+  function fadArcList(ev){ const d = String(((ev && ev.extendedProps) || {}).desc || '').split('\n'), out = [];
+    d.forEach((l, i) => { const m = /^\[x\] (.*)$/.exec(l), k = m && /⟦id [^⟧]+@\d+⟧/.exec(d[i + 1] || ''); if(m && k) out.push({name: m[1].trim() || '(no title)', marker: k[0]}); });
+    return out; }
+  function fadArcMenu(ev, it, x, y){
+    const list = fadArcList(ev); if(!list.length || typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function') return false;
+    const day = String(((ev.extendedProps || {}).start || ev.startStr || '')).slice(0, 10) || (ev.start ? L().fromJSDate(ev.start).setZone(TZ).toISODate() : '');
+    hideUrgencyPicker();
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-arcmenu', '');
+    const item = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(attr) b.setAttribute(attr, '');
+      b.addEventListener('pointerdown', e2 => e2.preventDefault()); b.addEventListener('click', e2 => { e2.stopPropagation(); hideUrgencyPicker(); fn(); }); m.appendChild(b); };
+    list.forEach(a => item('↩ ' + a.name, () => fadRestore(day, a), 'data-arc-restore'));
+    item('📄 Details', () => { if(!pending) showDetail(ev, it); });
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m; return true;
+  }
+  function fadRestore(day, a){
+    if(!day || !canRun()) return;
+    flash('↩ Restoring ' + a.name + '…');
+    google.script.run.withSuccessHandler(r => { refetchFresh(); flash('↩ Restored ' + a.name); if(r && r.warn) console.warn('calRestoreArchived', r.warn); })
+      .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t restore — ' + errText(err)); })
+      .calRestoreArchived({date: day, marker: a.marker});
+  }
   const fadFoldToggle = () => { lsSet('fw.calFadDoneFold', lsGet('fw.calFadDoneFold') === '1' ? '0' : '1'); fadRender(); };
   function fadDoneMenu(day, x, y){
     const dn = (fadDoneBy[day] || []).map(schOrig).filter(Boolean);
@@ -3225,7 +3252,7 @@
     if(!t) return;
     e.preventDefault();
     if(t.hasAttribute('data-cal-open')) window.fwCalendar.toggle();
-    else if(t.hasAttribute('data-cal-close')) close();
+    else if(t.hasAttribute('data-cal-close')) closeOrHome();
     else if(t.hasAttribute('data-cal-detail-close')){ if(!pending){ detail.hidden = true; sheetEv = null; } }
     else if(t.hasAttribute('data-cal-new')){ if(cal && !pending) newEvent(); }
     else if(t.hasAttribute('data-cal-edit')){ if(sheetEv) editEvent(sheetEv); }
@@ -3247,7 +3274,7 @@
     if(pending) return;
     if(typeof fadNew !== 'undefined' && !fadNew.hidden && fadNew.contains(e.target)){ fadAddClose(); return; } // quick-add row: Esc closes just the row
     if(qaRow && qaRow.contains(e.target)){ qaClose(); return; } // hold-to-add row in the half calendar: same
-    if(!detail.hidden){ detail.hidden = true; sheetEv = null; } else close();
+    if(!detail.hidden){ detail.hidden = true; sheetEv = null; } else closeOrHome();
   }, true);
   // Swipes / holds inside the panel never reach the workspace's own swipe and hold-to-zoom handlers.
   // touchmove is let through (like pointermove): FullCalendar cancels page scrolling during a touch drag from a

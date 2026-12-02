@@ -3259,6 +3259,50 @@ function calClearDone(req) {
   } finally { lock.releaseLock(); }
 }
 
+/* Restore one archived task (2026-12-01, Done group clear follow-up: "viewable + restorable"): req = { date, marker }
+   where marker = the entry's ⟦id …@startMs⟧. The task comes back on its old day and time as a finished (Graphite)
+   event with its notes and place, then the entry leaves the day's "✅ Completed Tasks — " list (the list event goes
+   when it is empty). Create first, edit the list second, so a failure never loses the task. */
+function calRestoreArchived(req) {
+  const r = req || {}, date = String(r.date || ''), marker = String(r.marker || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date');
+  const mm = marker.match(/^⟦id .+@(\d+)⟧$/); if (!mm) throw new Error('Bad marker');
+  const tz = Session.getScriptTimeZone(), lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const cal = CalendarApp.getCalendarById(ARCHIVE_CAL); if (!cal) throw new Error('Main calendar not found');
+    const title = ARCHIVE_PREFIX + date;
+    const arc = cal.getEvents(parseDate_(date), parseDate_(addDaysToDateString_(date, 1))).filter(e => e.isAllDayEvent() && e.getTitle() === title)[0];
+    if (!arc) throw new Error('Archive not found');
+    const lines = String(arc.getDescription() || '').split('\n');
+    // Entries start at a "[x] " line; the next line holds "when · place · marker"; indented lines after are its notes.
+    let at = -1;
+    for (let i = 0; i < lines.length; i++) if (/^\[x\] /.test(lines[i]) && lines[i + 1] && lines[i + 1].indexOf(marker) >= 0) { at = i; break; }
+    if (at < 0) throw new Error('Not in the archive (already restored?)');
+    let end = at + 2; while (end < lines.length && !/^\[x\] /.test(lines[end])) end++;
+    const name = lines[at].slice(4).trim() || '(no title)';
+    const meta = lines[at + 1].trim().replace(' · ' + marker, '').replace(marker, '').trim();
+    const parts = meta.split(' · '), when = parts[0] || '', loc = parts.slice(1).join(' · ');
+    const notes = lines.slice(at + 2, end).map(l => l.replace(/^ {4}/, '')).join('\n').replace(/\s+$/, '');
+    const startMs = Number(mm[1]), day = Utilities.formatDate(new Date(startMs), tz, 'yyyy-MM-dd'), opts = {};
+    if (notes) opts.description = notes; if (loc) opts.location = loc;
+    let ev;
+    if (when === 'all day' || !/–/.test(when)) ev = cal.createAllDayEvent(name, parseDate_(day), opts);
+    else {
+      const s = new Date(startMs); let e = Utilities.parseDate(day + ' ' + when.split('–')[1].trim(), tz, 'yyyy-MM-dd h:mm a');
+      if (!(e > s)) e = new Date(e.getTime() + 24 * 3600 * 1000);
+      ev = cal.createEvent(name, s, e, opts);
+    }
+    try { ev.setColor('8'); } catch (e) {}
+    try { ev.removeAllReminders(); } catch (e) {}
+    const rest = lines.slice(0, at).concat(lines.slice(end)).join('\n').replace(/^\s+|\s+$/g, '');
+    let listGone = false;
+    try { if (rest) arc.setDescription(rest); else { arc.deleteEvent(); listGone = true; } }
+    catch (e) { return { ok: true, eventId: ev.getId(), warn: 'Restored, but the archive list kept it: ' + e.message }; }
+    return { ok: true, eventId: ev.getId(), listGone: listGone };
+  } finally { lock.releaseLock(); }
+}
+
 // Run once from the script editor if the app ever asks for calendar access.
 function authorizeCalendar() {
   return CalendarApp.getDefaultCalendar().getName();

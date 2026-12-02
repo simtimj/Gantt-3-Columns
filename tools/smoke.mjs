@@ -3256,6 +3256,17 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                     window.fwUndo.flush(); await w(100);
                     if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent for ' + day + ': ' + JSON.stringify(got && got.tg));
                     if (waits()) out.push('KIM ➜: stand-in stays after the save');
+                    // Hold ➜ = hour picker (12/1 night): All day + whole hours; an hour → a timed linked drop.
+                    { kimGoPlaceAgain: { document.dispatchEvent(new Event('selectionchange')); await w(80); }
+                      got = null; const g2 = p.querySelector('[data-kim-go]'), b2 = g2.getBoundingClientRect(), o = { bubbles: true, clientX: b2.left + 5, clientY: b2.top + 5, pointerId: 7 };
+                      g2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(900); g2.dispatchEvent(new PointerEvent('pointerup', o)); g2.click(); await w(100);
+                      const menu = document.querySelector('[data-kim-hours]'), hb = menu && [...menu.querySelectorAll('button[data-time]')].pop();
+                      if (!menu) out.push('KIM ➜ hold: no hour menu');
+                      else if (!/^All day/.test(menu.querySelector('button').textContent)) out.push('KIM ➜ hold: first option is ' + menu.querySelector('button').textContent);
+                      else if (got) out.push('KIM ➜ hold: the release also sent it');
+                      else if (hb) { hb.click(); await w(120); window.fwUndo.flush(); await w(100);
+                        if (!got || got.tg.allDay || got.tg.time !== hb.dataset.time || got.tg.date !== day) out.push('KIM ➜ hour: ' + JSON.stringify(got && got.tg) + ' want ' + hb.dataset.time); }
+                      else { menu.querySelector('button').click(); window.fwUndo.flush(); await w(100); } }
                     window.fwCalTaskDrop = real; }
                   sel.removeAllRanges(); }
                 pt.click(); await w(80);

@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-01)
+- **Hold ➜ = pick an hour** (2026-12-01 night; from the To do "Move to today's calendar button on Keep In Mind lines"): in the full calendar's Keep In Mind tab, hold the ➜ on a task line → All day or a whole hour (today: from the next hour to 9 pm; other days 8 am–9 pm) on the day on screen. The line stays and gets its linked badge; 10 s Undo. Tap ➜ is still all-day. (The other To do, dragging Keep In Mind lines onto the calendar, was already built 11/23–24 as linked tasks, so it's off the list.)
 - **Faster background imports** (2026-12-01 night): the every-few-minutes import run now skips the Done Log and New Tasks reads when their last rows haven't changed (full pass at least every 30 min), and the dropped To Confirm card syncs at most every 6 h. Should cut most runs from 2–8 s to under 1 s.
 - **Prev keeps done tasks** (2026-12-01 night, Julius asked): each day in the task log's Prev tab now shows **Not done** then **✓ Done**. Ticking a task moves it to ✓ Done (struck through) instead of removing it; unticking moves it back. Both have the 10 s Undo. The tab count is still open tasks only.
 - **✕ / Esc on the full calendar = Home** (2026-12-01, Julius asked): closing the full calendar with ✕ or Esc goes straight to Today / Notes / Reference, same as the slide right from Day. The half calendar's ✕ just closes, as before.
@@ -231,8 +232,6 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 📋 To do
 
-- **Drag to calendar from Keep In Mind / Focus-Thinking** (2026-11-22, Julius; captured, Calendar is parked): drag a line from Keep In Mind or the Focus/Thinking section onto the calendar to schedule it; the line **stays where it is** (only he moves it), and gets a small "scheduled" mark so he can see what is and isn't on the calendar.
-- **Move to today's calendar button on Keep In Mind lines** (2026-11-22, Julius; captured, Calendar is parked; pairs with drag to calendar): one small button on the right of each Keep In Mind item; tapping it offers the hours still ahead today (e.g. at 11 am: 12, 1, 2 … 7) and puts the item on today's calendar at that hour. Exact picker look still to work out.
 
 
 

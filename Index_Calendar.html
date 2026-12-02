@@ -2335,18 +2335,42 @@
   }
   document.addEventListener('selectionchange', () => { if(full) kimGoPlace(); });
   kimView.addEventListener('scroll', () => { if(!kimGo.hidden) kimGoPlace(); }, true);
-  kimGo.addEventListener('pointerdown', e => e.preventDefault()); // keep the caret (and the line) where it is
-  kimGo.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); kimSend(kimGoLine); });
-  function kimSend(line){
+  /* Hold ➜ = pick an hour (2026-12-01 night, README "Move to today's calendar button on Keep In Mind lines": "offers
+     the hours still ahead today… puts the item on today's calendar at that hour"): menu All day + whole hours on the
+     day on screen (today: the next hour on; other days 8 am–9 pm). Tap ➜ stays all-day. */
+  let kimGoHold = 0, kimGoHeld = false;
+  kimGo.addEventListener('pointerdown', e => { e.preventDefault(); // keep the caret (and the line) where it is
+    kimGoHeld = false; clearTimeout(kimGoHold); const x = e.clientX, y = e.clientY, line = kimGoLine;
+    kimGoHold = setTimeout(() => { kimGoHeld = true; kimHourMenu(line, x, y); }, (window.fwHoldMs && window.fwHoldMs()) || 450); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kimGo.addEventListener(t, () => clearTimeout(kimGoHold)));
+  kimGo.addEventListener('contextmenu', e => e.preventDefault());
+  kimGo.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); if(kimGoHeld){ kimGoHeld = false; return; } kimSend(kimGoLine); });
+  function kimHours(day){
+    const now = L().now().setZone(TZ), today = now.toISODate() === day, from = today ? now.hour + 1 : 8, out = [];
+    for(let h = from; h <= 21; h++) out.push(h);
+    return out;
+  }
+  function kimHourMenu(line, x, y){
+    if(!line || typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function') return;
+    hideUrgencyPicker();
+    const day = sendDay(), m = document.createElement('div'); m.className = 'urg-picker fx-menu cp-kimhours'; m.setAttribute('data-kim-hours', '');
+    const item = (label, time) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(time) b.dataset.time = time;
+      b.addEventListener('pointerdown', e2 => e2.preventDefault()); b.addEventListener('click', e2 => { e2.stopPropagation(); hideUrgencyPicker(); kimSend(line, time); }); m.appendChild(b); };
+    item('All day · ' + dayLbl(day), '');
+    kimHours(day).forEach(h => item((h % 12 || 12) + (h < 12 ? ' am' : ' pm'), String(h).padStart(2, '0') + ':00'));
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
+  }
+  function kimSend(line, time){
     const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
     if(!line || !ed || !ed.contains(line) || typeof window.fwCalTaskDrop !== 'function') return;
     if(!canRun()){ moveFail('Not connected — try again in a moment.'); return; }
     if(undoJob) undoCommit(undoJob);
     const day = sendDay(), tx = line.querySelector(':scope > .check-text') || line;
-    const tmp = waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
+    const tmp = time ? null : waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
     line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
-    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day), revert: () => dropCard(tmp),
-      commit: () => { dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, ed, {calDrop: true, allDay: true, date: day, life: false}); }});
+    const at = time ? ' ' + (Number(time.slice(0, 2)) % 12 || 12) + (Number(time.slice(0, 2)) < 12 ? ' am' : ' pm') : '';
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day) + at, revert: () => { if(tmp) dropCard(tmp); },
+      commit: () => { if(tmp) dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, ed, time ? {calDrop: true, allDay: false, date: day, time, life: false} : {calDrop: true, allDay: true, date: day, life: false}); }});
   }
   window.fwSendToDay.kim = kimSend;
   /* Prev tab (2026-11-26, Julius: "another tab like the backlog: the previous day's all-day events that are

@@ -1554,3 +1554,7 @@ Julius: "Let's get through all these" (the Gaunt backlog in New Tasks) and "send
 - `prevItems` now keeps done all-day tasks (drops the day's "✅ Completed Tasks — " archive list event); `prevRender` per day: header, "Not done · n", open rows, "✓ Done · n", done rows (checked, struck through, no text-tap send). Title shown without "↪ " / "[x] ".
 - Tick and untick both: optimistic move between groups + 10 s Undo, then `setCalendarEventDone(…, on)`. Tab count = open only. Send-to-day still uses `prevHide`.
 - Smoke (calendar): after a tick the row sits under ✓ Done, checked; Undo → back open, unchecked, nothing saved.
+
+## Keep it rolling 12/1 night (Julius: "focus on the Gaunt app, the PWA, everything for optimization… go through the backlog, keep it rolling")
+- Speed Log read 12/1: imports every ~5 min 2–8 s (Done Log step ~4 s, To Confirm 1.5 s, New Tasks 0.5 s). → `importGate_` / `importEvery_` (EFFICIENCY_HANDOFF "Imports skip when nothing changed").
+- README To do cleanup: "Drag to calendar from Keep In Mind" was already done (NOTES "Linked tasks on the calendar"); "Move to today's calendar button on KIM lines" → hold ➜ = hour menu (`kimHourMenu`, `kimHours`; `kimSend(line, time)` → `fwCalTaskDrop` timed). Smoke: hold → menu (All day first), release doesn't send, an hour → timed drop at that time.

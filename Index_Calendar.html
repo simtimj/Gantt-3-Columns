@@ -2359,13 +2359,18 @@
   const PREV_DAYS = 7;
   const prevDay = () => addDays(todayLA(), -1);
   const prevFrom = () => addDays(todayLA(), -PREV_DAYS);
+  /* Done rows stay (2026-12-01 19:06, Julius: "under each day a category of completed and not completed, so it doesn't
+     have to be deleted from the list every time"): prevItems = open + done all-day tasks; each day lists Not done, then
+     ✓ Done. The tab count stays open-only. */
   function prevItems(){
-    const d0 = prevFrom(), d = prevDay(), d1 = addDays(d, 1), seen = new Set();
-    return cacheGet(d0, d1).filter(x => { const s0 = String((x && x.start) || '').slice(0, 10);
-      if(!x || !x.allDay || x.done || x.schCopy || x.recurring || isLife(x) || s0 > d || s0 < d0 || seen.has(x.id) || prevHide.has(x.id)) return false;
+    const d0 = prevFrom(), d = prevDay(), seen = new Set();
+    return cacheGet(d0, addDays(d, 1)).filter(x => { const s0 = String((x && x.start) || '').slice(0, 10);
+      if(!x || !x.allDay || x.schCopy || x.recurring || isLife(x) || s0 > d || s0 < d0 || seen.has(x.id) || prevHide.has(x.id)) return false;
+      if(x.done && /^✅ Completed Tasks — /.test(String(x.title || ''))) return false; // the day's archive list, not a task
       seen.add(x.id); return true; })
       .sort((a, b) => String(b.start || '').slice(0, 10).localeCompare(String(a.start || '').slice(0, 10)) || (urgRank(a) - urgRank(b)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
+  const prevTitle = x => String(x.title || '(no title)').replace(/^↪\s*/, '').replace(/^\[x\]\s*/i, '');
   let prevBusy = false, prevSoonT = 0;
   const prevHide = new Set(); // rows waiting on a 10 s Undo (sent to the day / ticked), 2026-12-01
   function prevLoad(){
@@ -2378,15 +2383,20 @@
   }
   function prevSoon(){ clearTimeout(prevSoonT); prevSoonT = setTimeout(prevRender, 150); }
   function prevRender(){
-    const items = prevItems(), n = blEl && blEl.querySelector('[data-prev-n]'), d0 = prevFrom(), d1 = addDays(prevDay(), 1);
-    if(n) n.textContent = items.length || '';
+    const all = prevItems(), open = all.filter(x => !x.done), n = blEl && blEl.querySelector('[data-prev-n]'), d0 = prevFrom(), d1 = addDays(prevDay(), 1);
+    if(n) n.textContent = open.length || '';
     if(fullTab() !== 'prev') return;
-    if(!items.length){ prevView.innerHTML = '<div class="cp-blmsg">' + (covered(d0, d1) ? 'Nothing left open in the last ' + PREV_DAYS + ' days.' : 'Loading…') + '</div>'; return; }
-    let last = '';
-    prevView.innerHTML = items.map(x => {
-      const day = String(x.start || '').slice(0, 10), h = day !== last ? '<div class="cp-prevh">' + esc(fmtDay(day)) + '</div>' : ''; last = day;
-      // div, not label (2026-12-01): a tap on the text sends it to the day on screen; only the box ticks it done.
-      return h + '<div class="cp-prevr" data-prev-id="' + esc(x.id) + '"><input type="checkbox"><span class="cp-prevt" data-prev-send title="Tap = send to the day on screen">' + esc(String(x.title || '(no title)').replace(/^↪\s*/, '')) + '</span></div>'; }).join('');
+    if(!all.length){ prevView.innerHTML = '<div class="cp-blmsg">' + (covered(d0, d1) ? 'Nothing in the last ' + PREV_DAYS + ' days.' : 'Loading…') + '</div>'; return; }
+    const days = [...new Set(all.map(x => String(x.start || '').slice(0, 10)))];
+    // div, not label (2026-12-01): a tap on an open task's text sends it to the day on screen; only the box ticks it.
+    const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt"'
+      + (x.done ? '' : ' data-prev-send title="Tap = send to the day on screen"') + '>' + esc(prevTitle(x)) + '</span></div>';
+    prevView.innerHTML = days.map(day => {
+      const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
+      return '<div class="cp-prevh">' + esc(fmtDay(day)) + '</div>'
+        + (o.length ? '<div class="cp-prevg" data-prev-g="open">Not done · ' + o.length + '</div>' + o.map(row).join('') : '')
+        + (dn.length ? '<div class="cp-prevg" data-prev-g="done">✓ Done · ' + dn.length + '</div>' + dn.map(row).join('') : '');
+    }).join('');
   }
   prevView.addEventListener('click', e => {
     const send = e.target.closest('[data-prev-send]');
@@ -2395,17 +2405,15 @@
     const row = box.closest('[data-prev-id]'), x = row && evById.get(row.dataset.prevId);
     if(!x || !x.eventId){ flash('This one can’t be ticked here'); box.checked = false; return; }
     if(!canRun()){ box.checked = false; return; }
-    // Tick = done with a 10 s Undo (2026-12-01); the save runs after.
+    // Tick / untick with a 10 s Undo (2026-12-01); the row moves between Not done and ✓ Done instead of leaving.
     if(undoJob) undoCommit(undoJob);
-    row.classList.add('cp-prevdone'); prevHide.add(x.id);
-    setTimeout(() => { if(prevHide.has(x.id)) prevRender(); }, 400);
-    const fe = cal && cal.getEventById(x.id); if(fe){ fe.setExtendedProp('done', true); fe.setProp('classNames', ['cp-done']); }
-    const back = () => { prevHide.delete(x.id); x.done = false; if(fe){ fe.setExtendedProp('done', false); fe.setProp('classNames', []); } prevRender(); };
-    undoStart({kind: 'prev', label: '✓ Done', revert: back, commit: () => {
-      x.done = true;
-      google.script.run.withSuccessHandler(() => { prevHide.delete(x.id); prevRender(); refetchFresh(); })
-        .withFailureHandler(err => { back(); setState('error', 'Couldn’t mark it done: ' + errText(err)); })
-        .setCalendarEventDone(x.calId, x.eventId, x.startMs, true); }});
+    const on = box.checked, was = !!x.done, fe = cal && cal.getEventById(x.id);
+    const set = v => { x.done = v; if(fe){ fe.setExtendedProp('done', v); fe.setProp('classNames', v ? ['cp-done'] : []); } prevSoon(); };
+    set(on);
+    undoStart({kind: 'prev', label: on ? '✓ Done' : '↺ Not done', revert: () => set(was), commit: () => {
+      google.script.run.withSuccessHandler(() => { prevRender(); refetchFresh(); })
+        .withFailureHandler(err => { set(was); setState('error', 'Couldn’t save it: ' + errText(err)); })
+        .setCalendarEventDone(x.calId, x.eventId, x.startMs, on); }});
   });
   // Prev → the day on screen (2026-12-01): the event moves there (all-day), stand-in card during the 10 s Undo.
   function prevSend(x){

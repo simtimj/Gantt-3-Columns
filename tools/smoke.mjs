@@ -3221,8 +3221,13 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                   await w(1000); const r2 = row(), n0 = window.__calls.filter(c => c[0] === 'setCalendarEventDone').length;
                   if (r2) { const id2 = r2.dataset.prevId; r2.querySelector('input').click(); await w(150);
                     if (!/Done/.test(toast())) out.push('Prev tick: no Undo toast');
-                    window.fwUndo.undo(); await w(150);
-                    if (!p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]') || window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0) out.push('Prev tick: Undo did not keep it open'); } }
+                    // Done rows stay (12/1 night): the row moves under its day's ✓ Done, ticked, instead of leaving.
+                    { const rd = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
+                      let g = rd && rd.previousElementSibling; while (g && !g.matches('.cp-prevg, .cp-prevh')) g = g.previousElementSibling;
+                      if (!rd || !rd.querySelector('input').checked || !g || g.dataset.prevG !== 'done') out.push('Prev tick: row not under ✓ Done (' + (rd ? (g && g.textContent) : 'gone') + ')'); }
+                    window.fwUndo.undo(); await w(250);
+                    { const ro = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
+                      if (!ro || ro.querySelector('input').checked || window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0) out.push('Prev tick: Undo did not keep it open'); } } }
                 // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
                 window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
                 window.fwCalendar.blReload(); await w(300);

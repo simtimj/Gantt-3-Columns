@@ -73,6 +73,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Prev day counts split** (12/2 night): each day header in the task log's Prev tab shows ○ open and ✓ done counts (zeros hidden) instead of one total.
 - **Prev follows the day on screen** (12/2 night): on a future day in the full calendar (e.g. tomorrow), Prev lists the 7 days before it, so today shows. Days with no tasks show as one dim "no tasks" line.
 - **Task log + All day box restyle** (12/2 night): Keep In Mind in the task log loses its borders; titles are small headers split by a thin line, Completed is an underlined label (like Prev). Backlog groups use the underlined label and plain gray text (no urgency colors). The All day box's Ordered / Unordered / Done / Scheduled headers match.
+- **Fun: on break** (12/3): ⏸ on a Fun category header starts a break today; the header shows "⏸ Break since 12/2 · n d" and the section dims. Tap the label to end it. Saved with the category.
+- **Event card tighter** (12/3): Today / Tomorrow / Done on one row; the one-tap All day button is gone (use the All day switch); no Plan row in the full calendar; the bottom sheet sits 8 px in from each side with less padding.
+- **Task log tabs** (12/3): ★ · Prev · BL · ✦ all the same size and above the drag grip, so BL takes the tap; Prev's ○ is bigger.
 - **Full screen: left | right slider is back**: drag the line between the left boxes and the calendar (15–80 %), remembered on this device; double-tap = back to half.
 - **Google-style date / time rows** (event card + New / Edit form): All day switch, then "Wed, Dec 2, 2026" with the time on the right, for start and end. Date = the phone's date picker; time = a small list in 15-min steps (end shows the length, e.g. "1 hr 30 min"); picking a start keeps the length.
 

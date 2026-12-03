@@ -1837,4 +1837,22 @@
   #calPanel.cp-full .cp-fad .cp-fads::after{display:none;}
   #calPanel.cp-full .cp-fad .cp-fads .cp-fagh{text-decoration:none;font-weight:400;}
   #calPanel .cp-prevnone .cp-prevh{opacity:.6;padding:1px 0;} /* Prev: day with no tasks = one dim line (12/2 23:21) */
+  /* Fun: on break (12/2 23:14) */
+  .fun-cat-h .fun-brk-on{font-size:.78em;font-weight:500;color:var(--muted,#888);border:1px solid var(--divider,#444)!important;border-radius:9px;padding:0 6px!important;white-space:nowrap;}
+  .fun-cat-h .fun-cat-brk{font-size:.85em;opacity:.7;}
+  .fun-onbreak > .fun-item{opacity:.45;}
+  .fun-onbreak > .fun-cat-h .fun-cat-n{opacity:.7;}
+  /* Event card, tighter (2026-12-03 00:23, Julius: "save space… shrink the empty space so it shows what's behind on the
+     left and right of the slide-up window"): quick buttons on one row; the bottom sheet sits 8 px in from each side with
+     less padding, so the calendar shows around it. */
+  #calPanel .cp-equick{flex-wrap:nowrap;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;}
+  #calPanel .cp-equick button{flex:0 0 auto;padding:4px 10px 4px 7px;font-size:12.5px;gap:4px;white-space:nowrap;}
+  #calPanel .cp-equick button svg{width:15px;height:15px;}
+  #calPanel .cp-detail.cp-bsheet{left:8px!important;right:8px!important;padding:14px 10px calc(8px + env(safe-area-inset-bottom,0px)) 10px!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-ecolors{margin-top:8px;}
+  /* Task log tabs (12/3 00:25, Julius: "make them all the same size… BL is hard to click, it's pressing below it"):
+     ★ · Prev · BL · ✦ = one fixed size, and they sit above the All day / task log drag grip (which overlapped their top). */
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;height:24px;min-width:34px;padding:0 7px!important;font-size:12px!important;line-height:1;border-radius:7px;position:relative;z-index:4;cursor:pointer;}
+  #calPanel.cp-full .cp-blh .cp-blmin-btn{position:relative;z-index:4;min-height:24px;}
+  #calPanel .cp-prevc .cp-pcs{font-size:1.35em;line-height:0;vertical-align:-.08em;margin-right:1px;} /* Prev: bigger ○ (12/3 00:25) */
 </style>

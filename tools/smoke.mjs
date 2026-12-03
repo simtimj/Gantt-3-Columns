@@ -875,6 +875,14 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     if(!sec || !/Watch Severance/.test(sec.textContent)) return ['item not under Shows'];
     const sv = (window.__calls || []).filter(c => c[0] === 'saveFun').pop();
     if(!sv || !(sv[1][0].cats || []).some(c => c.name === 'Shows')) return ['category not saved'];
+    // On break (2026-12-02): ⏸ → "Break since M/D · 0d", saved as c.b; tap the label = off again.
+    { const shows = () => [...document.querySelectorAll('#funList .fun-cat[data-cat]')].find(x => x.querySelector('.fun-cat-n').textContent === 'Shows');
+      shows().querySelector('.fun-cat-brk').click(); await wait(100);
+      const on = shows().querySelector('.fun-brk-on'), sb = (window.__calls || []).filter(c => c[0] === 'saveFun').pop();
+      if(!on || !/^⏸ Break since \d{1,2}\/\d{1,2} · 0d$/.test(on.textContent) || !shows().classList.contains('fun-onbreak')) return ['break label: ' + (on && on.textContent)];
+      if(!(sb && (sb[1][0].cats || []).some(c => c.name === 'Shows' && /^\d{4}-\d\d-\d\d$/.test(c.b || '')))) return ['break not saved'];
+      on.click(); await wait(100);
+      if(shows().querySelector('.fun-brk-on') || shows().classList.contains('fun-onbreak')) return ['break did not end']; }
     // 2026-11-06: date reads "NOV 5"; hold the checkbox → Move to menu; hold + drag the text onto a category header.
     const dt = sec.querySelector('.fun-date');
     if(!dt || !/^\d{1,2}\/\d{1,2}$/.test(dt.textContent)) return ['date not like 11/5: ' + (dt && dt.textContent)];
@@ -1939,7 +1947,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               if (phone) {
                 // Phone = bottom sheet (2026-12-02, Julius: "like Toggl Track"): full width, on the bottom edge, top border.
                 if (!det.classList.contains('cp-bsheet') || det.classList.contains('cp-pop')) out.push('phone detail is not a bottom sheet');
-                if (Math.abs(dr.left) > 1 || Math.abs(dr.right - innerWidth) > 1 || Math.abs(dr.bottom - innerHeight) > 2) out.push('bottom sheet not on the bottom edge: ' + JSON.stringify([dr.left, dr.right, dr.bottom, innerWidth, innerHeight].map(Math.round)));
+                if (Math.abs(dr.left - 8) > 1 || Math.abs(dr.right - innerWidth + 8) > 1 || Math.abs(dr.bottom - innerHeight) > 2) out.push('bottom sheet not on the bottom edge, 8 px in from the sides (2026-12-03): ' + JSON.stringify([dr.left, dr.right, dr.bottom, innerWidth, innerHeight].map(Math.round)));
                 if (dr.height > innerHeight * 0.8) out.push('bottom sheet too tall');
               } else {
                 if (!det.classList.contains('cp-pop')) out.push('detail is not a popup');
@@ -2243,19 +2251,9 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           evEl('Dentist').click(); await wait(60);
           if (!/insurance card/.test(det.textContent) || !det.querySelector('.cp-desc a')) out.push('popup: notes / link not shown');
           if (!det.querySelector('.cp-etop [data-cal-edit]') || !det.querySelector('.cp-etop [data-cal-del]')) out.push('popup: no edit / delete icons on top');
-          const ad = det.querySelector('[data-cal-act="allday"]');
-          if (!ad) out.push('popup: no All day button');
-          else {
-            ad.click();
-            await until(() => byTitle('Dentist').some(x => x.allDay) && !det.hidden && det.querySelector('[data-cal-act="allday"].on'), 3000);
-            if (!byTitle('Dentist').some(x => x.allDay)) out.push('popup: All day did not make it all-day');
-            else if (det.hidden || !det.querySelector('[data-cal-act="allday"].on')) out.push('popup: card did not stay open after All day');
-            else {
-              det.querySelector('[data-cal-act="allday"]').click();
-              await until(() => !byTitle('Dentist').some(x => x.allDay) && !det.hidden && det.querySelector('[data-cal-act="allday"]:not(.on)'), 3000);
-              if (byTitle('Dentist').some(x => x.allDay) || !byTitle('Dentist').every(x => /T09:00/.test(x.start))) out.push('popup: back to timed did not restore 9:00 ' + JSON.stringify(byTitle('Dentist').map(x => x.start)));
-            }
-          }
+          // 2026-12-03 (Julius): the one-tap All day button is gone (the card's All day switch does it); quick buttons = one row.
+          if (det.querySelector('[data-cal-act="allday"]')) out.push('popup: one-tap All day button still shown');
+          { const q = det.querySelector('.cp-equick'); if (q && new Set([...q.children].map(b => Math.round(b.getBoundingClientRect().top))).size > 1) out.push('popup: quick buttons wrap to 2 rows'); }
           const sw = det.querySelector('[data-cal-act="color"][data-c="5"]');
           if (!sw) out.push('popup: no color swatches');
           else {

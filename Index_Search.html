@@ -1034,6 +1034,13 @@
         .withFailureHandler(e => { window.setStatus && setStatus('Fun list not saved: ' + (e && e.message || e)); setTimeout(save, 15000); })
         .saveFun(data); }, 600);
     }
+    /* On break (2026-12-02 23:14, Julius: "playing a lot of games, now less into them — give them a break before I get
+       sick of them"): ⏸ per category sets c.b = the day it starts (YYYY-MM-DD, local); the header shows "Break since
+       12/2 · n d" and the section dims. Tap the label = end the break. Saved with the category (merge by u, like the rest). */
+    const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const brk = c => { if(!c.b) return '<button type="button" class="fun-cat-brk" title="Put on break, starting today" aria-label="Put on break">⏸</button>';
+      const p = String(c.b).split('-').map(Number), n = Math.max(0, Math.round((Date.parse(ymd(new Date()) + 'T12:00:00Z') - Date.parse(c.b + 'T12:00:00Z')) / 864e5));
+      return '<button type="button" class="fun-brk-on" title="On break since ' + h(c.b) + ' — tap to end the break">⏸ Break since ' + p[1] + '/' + p[2] + ' · ' + n + 'd</button>'; };
     function render(){
       fillSel();
       const cs = liveCats(), catIds = new Set(cs.map(c => c.id));
@@ -1043,7 +1050,7 @@
       // One section per category (order made), then items without one.
       const groups = cs.map(c => ({c, items:open.filter(i => i.g === c.id)})).concat([{c:null, items:open.filter(i => !i.g || !catIds.has(i.g))}]);
       const body = groups.filter(gr => gr.c || gr.items.length).map(gr => gr.c
-        ? '<div class="fun-cat" data-cat="' + h(gr.c.id) + '"><div class="fun-cat-h"><span class="fun-cat-n" contenteditable="true" spellcheck="false" title="Tap to rename">' + h(gr.c.name) + '</span><small>' + gr.items.length + '</small><button type="button" class="fun-cat-add" title="Add to ' + h(gr.c.name) + '">+</button><button type="button" class="fun-cat-x" title="Delete category (items stay)">✕</button></div>' + gr.items.map(row).join('') + '</div>'
+        ? '<div class="fun-cat' + (gr.c.b ? ' fun-onbreak' : '') + '" data-cat="' + h(gr.c.id) + '"><div class="fun-cat-h"><span class="fun-cat-n" contenteditable="true" spellcheck="false" title="Tap to rename">' + h(gr.c.name) + '</span><small>' + gr.items.length + '</small>' + brk(gr.c) + '<button type="button" class="fun-cat-add" title="Add to ' + h(gr.c.name) + '">+</button><button type="button" class="fun-cat-x" title="Delete category (items stay)">✕</button></div>' + gr.items.map(row).join('') + '</div>'
         : (cs.length ? '<div class="fun-cat fun-cat-none"><div class="fun-cat-h"><span>No category</span><small>' + gr.items.length + '</small></div>' : '<div>') + gr.items.map(row).join('') + '</div>').join('');
       // Header on top of the Fun section, above the add row (2026-11-29, Julius).
       if(head) head.innerHTML = '<div class="fun-head">🌴 Fun · ' + open.length + '<button type="button" class="fun-newcat" title="New category">+ Category</button></div>';
@@ -1143,6 +1150,11 @@
       if(e.target.closest('.fun-newcat')){ const id = newCat(); if(id){ lastCat = id; try{ localStorage.setItem('fw.funCat', id); }catch(err){} } render(); return; }
       const ch = e.target.closest('.fun-cat[data-cat]');
       if(ch && e.target.closest('.fun-cat-add')){ lastCat = ch.dataset.cat; try{ localStorage.setItem('fw.funCat', lastCat); }catch(err){} fillSel(); inp.focus(); return; }
+      if(ch && e.target.closest('.fun-cat-brk, .fun-brk-on')){
+        const c = (data.cats || []).find(x => x.id === ch.dataset.cat); if(!c) return;
+        if(c.b) delete c.b; else c.b = ymd(new Date());
+        c.u = Date.now(); render(); save(); return;
+      }
       if(ch && e.target.closest('.fun-cat-x')){
         const c = (data.cats || []).find(x => x.id === ch.dataset.cat); if(!c) return;
         if(!confirm('Delete the category "' + c.name + '"? Its items stay, under No category.')) return;

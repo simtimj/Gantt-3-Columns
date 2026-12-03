@@ -525,15 +525,16 @@
     if(ed){
       const evDay = cardEvDay(x), tmrw = L().now().setZone(TZ).plus({days: 1}).toISODate();
       h += '<div class="cp-equick">' +
-        (x.done || evDay === todayLA() ? '' : '<button type="button" data-cal-act="mvtoday">' + ico('today') + 'Move to today</button>') +
-        (x.done || evDay === tmrw ? '' : '<button type="button" data-cal-act="mvtomorrow">' + ico('fwd') + 'Move to tomorrow</button>') +
-        (x.done ? '' : '<button type="button" data-cal-act="allday" class="' + (x.allDay ? 'on' : '') + '" title="' + (x.allDay ? 'Back to a time slot' : 'Make it an all-day event') + '">' + ico('sun') + 'All day</button>') +
-        '<button type="button" data-cal-act="done" class="' + (x.done ? 'on' : '') + '">' + ico('check') + (x.done ? 'Mark not done' : 'Mark done') + '</button></div>';
+        // One row (2026-12-03 00:23, Julius: "consolidate the buttons… remove All day, there's the All day slider on top"):
+        // Move to today / tomorrow + Mark done, short labels; the one-tap All day button is gone (the switch in the card does it).
+        (x.done || evDay === todayLA() ? '' : '<button type="button" data-cal-act="mvtoday" title="Move to today">' + ico('today') + 'Today</button>') +
+        (x.done || evDay === tmrw ? '' : '<button type="button" data-cal-act="mvtomorrow" title="Move to tomorrow">' + ico('fwd') + 'Tomorrow</button>') +
+        '<button type="button" data-cal-act="done" class="' + (x.done ? 'on' : '') + '" title="' + (x.done ? 'Mark not done' : 'Mark done') + '">' + ico('check') + (x.done ? 'Not done' : 'Done') + '</button></div>';
       if(!x.done) h += '<div class="cp-ecolors" role="group" aria-label="Color">' + CP_COLORS.map(([id, n, hex, u]) =>
         '<button type="button" data-cal-act="color" data-c="' + id + '" class="' + (x.colorId === id ? 'on' : '') + '" style="--sw:' + hex + '" title="' + n + (u && x.calId === calsMainId() ? ' — ' + u : '') + '" aria-label="' + n + '"></button>').join('') +
         '<button type="button" data-cal-act="color" data-c="" class="cp-sw0' + (x.colorId ? '' : ' on') + '" title="Calendar color (no urgency)" aria-label="Calendar color"></button></div>';
     }
-    if(ed && planData) h += '<div class="cp-plan-ev">Plan:' + PLAN_G.map(([g, n]) => '<button type="button" data-plan-act="evplan" data-g="' + g + '">' + n + '</button>').join('') + '</div>';
+    if(ed && planData && !full) h += '<div class="cp-plan-ev">Plan:' + PLAN_G.map(([g, n]) => '<button type="button" data-plan-act="evplan" data-g="' + g + '">' + n + '</button>').join('') + '</div>';
     if(!ed) h += '<div class="cp-note">View-only calendar — read-only here.</div>';
     h += '<div class="cp-ferr" data-cal-ferr></div>';
     detail.classList.add('cp-evcard');
@@ -2484,6 +2485,7 @@
     lsSet('fw.calFullTab', t);
     if(t === 'kim') kimRender(); else kimDetach();
     if(t === 'prev') prevLoad();
+    if(t === 'bl') blRender(); // 12/2 23:18 (Julius: tapping BL after Prev sometimes looked minimized): redraw the list on switch
     if(t === 'ai') window.fwAiDock(aiView); else aiDetach();
   }
   /* ✦ AI tab (2026-11-30, Julius: "the new AI feature fits into the bottom-left box, after Backlog, as the
@@ -2634,7 +2636,7 @@
       const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
       if(!xs.length) return '<div class="cp-prevday cp-prevnone"><div class="cp-prevh" data-dow="' + dowOf(day) + '">' + esc(fmtDay(day)) + '<span class="cp-prevc"><i>no tasks</i></span></div></div>';
       // Split count (12/2 23:09, Julius: "mark what is done and not done… minimal"): ○ open · ✓ done, zeros left out.
-      const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco">○' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
+      const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco"><span class="cp-pcs">○</span>' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
       const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
         return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + list.map(row).join('') + '</div>'; };
       return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + esc(fmtDay(day)) + cnt + '</div>'

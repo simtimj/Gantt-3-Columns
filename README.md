@@ -70,6 +70,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Faster task log → All day** (12/2 night): the card shows in the All day box in the same frame you let go, and turns into the real, usable event as soon as the save answers (no full re-read; PWA). Several at once save side by side (4 at a time) instead of one after another.
 - **Left boxes same width, tighter** (12/2 night): All day (top) and task log (bottom) line up at the same width, 2 px from the edges and from each other, thinner insides.
 - **Title under the checkbox** (12/2 night): timed calendar cards put the checkbox at the start of the title, so the 2nd+ title lines run the full card width underneath it (no empty column below the box). All-day cards unchanged.
+- **Prev day counts split** (12/2 night): each day header in the task log's Prev tab shows ○ open and ✓ done counts (zeros hidden) instead of one total.
 - **Full screen: left | right slider is back**: drag the line between the left boxes and the calendar (15–80 %), remembered on this device; double-tap = back to half.
 - **Google-style date / time rows** (event card + New / Edit form): All day switch, then "Wed, Dec 2, 2026" with the time on the right, for start and end. Date = the phone's date picker; time = a small list in 15-min steps (end shows the length, e.g. "1 hr 30 min"); picking a start keeps the length.
 

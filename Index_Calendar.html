@@ -2628,9 +2628,11 @@
     const pf = foldGet('fw.prevFold');
     prevView.innerHTML = days.map(day => {
       const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
+      // Split count (12/2 23:09, Julius: "mark what is done and not done… minimal"): ○ open · ✓ done, zeros left out.
+      const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco">○' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
       const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
         return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + list.map(row).join('') + '</div>'; };
-      return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + esc(fmtDay(day)) + ' · ' + xs.length + '</div>'
+      return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + esc(fmtDay(day)) + cnt + '</div>'
         + grp('open', 'Not done', o) + grp('done', '✓ Done', dn) + '</div>';
     }).join('');
   }

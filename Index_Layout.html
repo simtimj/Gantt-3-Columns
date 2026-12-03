@@ -217,7 +217,7 @@
     const h2 = g.wrap.querySelector(':scope > .ref-cell > h2');
     const n = g.wrap.querySelectorAll('.ref-cell-wrapper').length;
     g.ghost = document.createElement('div'); g.ghost.className = 'rk-ghost';
-    g.ghost.textContent = '⭐ ' + ((h2 && h2.textContent.trim()) || 'Reference card') + (n ? '  +' + n : '');
+    g.ghost.textContent = '🛤️ ' + ((h2 && h2.textContent.trim()) || 'Reference card') + (n ? '  +' + n : '');
     document.body.appendChild(g.ghost);
     document.body.classList.add('rk-dragging');
     if(window.fwRefDrawer && window.fwRefDrawer.isOpen()){ g.reopen = true; window.fwRefDrawer.close(); }

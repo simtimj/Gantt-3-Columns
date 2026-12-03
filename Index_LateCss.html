@@ -1610,7 +1610,7 @@
   }
   #journalPane[data-ctab="notes"] > .pane-header::before{content:"Dailies";}
   #journalPane:is([data-ctab="weather"],[data-ctab="wxdaily"]) > .pane-header::before{content:"Weather";}
-  #journalPane[data-ctab="focus"] > .pane-header::before{content:"Keep In Mind";}
+  #journalPane[data-ctab="focus"] > .pane-header::before{content:"Tracks";} /* renamed from Keep In Mind (2026-12-03, Julius) */
   #journalPane[data-ctab="urgent"] > .pane-header::before{content:"Urgent";}
   #journalPane[data-ctab="review"] > .pane-header::before{content:"Day Review";}
   #journalPane[data-ctab="fun"] > .pane-header::before{content:"Fun";}
@@ -1826,10 +1826,11 @@
      Backlog with the underlines and the default gray text, not urgency colors; the event section [All day box] the same
      way, Ordered / Unordered"). Full calendar only. Headers = Prev's underlined group label; groups split by a thin line. */
   #calPanel .cp-kimv #kimScroll .kg-box{display:none!important;}
+  #journalPane[data-ctab="focus"] #kimScroll .kg-box{opacity:0!important;} /* half view (12/3): group boxes invisible, kept for layout + the saved color */
   #calPanel .cp-kimv #kimScroll > .kim-editor{background-image:none!important;}
-  #calPanel .cp-kimv .kim-editor > [data-tl]:not(.check-line){font-size:11.5px!important;font-weight:600!important;color:var(--cp-muted,var(--muted))!important;border:0!important;background:none!important;box-shadow:none!important;}
-  #calPanel .cp-kimv .kim-editor > :is(:empty,:has(> br:only-child)) + [data-tl]:not(.check-line){border-top:1px solid var(--cp-line)!important;margin-top:3px!important;padding-top:5px!important;}
-  #calPanel .cp-kimv .kim-editor > .kim-done-head{font-size:10.5px!important;font-weight:600!important;letter-spacing:.02em;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;border:0!important;background:none!important;text-transform:none!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl]:not(.check-line){font-size:11.5px!important;font-weight:600!important;color:var(--cp-muted,var(--muted))!important;border:0!important;background:none!important;box-shadow:none!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > :is(:empty,:has(> br:only-child)) + [data-tl]:not(.check-line){border-top:1px solid var(--cp-line)!important;margin-top:3px!important;padding-top:5px!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > .kim-done-head{font-size:10.5px!important;font-weight:600!important;letter-spacing:.02em;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;border:0!important;background:none!important;text-transform:none!important;}
   #calPanel.cp-full .cp-blg{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;margin:5px 2px 2px;}
   #calPanel.cp-full .cp-blg + .cp-bli{margin-top:0;}
   #calPanel.cp-full .cp-bli .cp-blt{color:var(--cp-text,inherit)!important;}
@@ -1855,4 +1856,8 @@
   #calPanel.cp-full .cp-blh :is(.cp-bltab,b){display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;height:24px;min-width:34px;padding:0 7px!important;font-size:12px!important;line-height:1;border-radius:7px;position:relative;z-index:4;cursor:pointer;}
   #calPanel.cp-full .cp-blh .cp-blmin-btn{position:relative;z-index:4;min-height:24px;}
   #calPanel .cp-prevc .cp-pcs{font-size:1.35em;line-height:0;vertical-align:-.08em;margin-right:1px;} /* Prev: bigger ○ (12/3 00:25) */
+  /* Tracks (renamed from Keep In Mind, 2026-12-03 08:46, Julius: "the simplistic style of Prev, we'll adjust from there"):
+     the half calendar's Tracks pane shares the task log's flat header rules (above); group boxes invisible. Titled
+     checkbox sections still draw their box (removing it breaks title-row layout; next pass). */
+  #journalPane[data-ctab="focus"] .kim-editor > [data-tl]:not(.check-line){font-size:12.5px!important;color:var(--text,inherit)!important;}
 </style>

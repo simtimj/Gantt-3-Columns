@@ -1027,7 +1027,7 @@
     const list = detail.querySelector('[data-plan-list]'); if(!list) return;
     const q2 = qs.trim().toLowerCase(), planned = {};
     ((planData && planData.items) || []).forEach(x => { planned[x.ref] = x.group; });
-    const SRC = [['urgent','Next Steps'],['undated','Undated Tasks'],['kim','Keep In Mind'],['cal','Events this day']];
+    const SRC = [['urgent','Next Steps'],['undated','Undated Tasks'],['kim','Tracks'],['cal','Events this day']];
     let h = '';
     SRC.forEach(([src, name]) => {
       const rows = candCache.map((c, i) => [c, i]).filter(([c]) => c.src === src && (!q2 || c.text.toLowerCase().indexOf(q2) >= 0));
@@ -2446,7 +2446,7 @@
     if(bh && !bh.querySelector('[data-bl-selmode]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-selmode title="Tick several rows, then send them together">Select</button>');
     if(bh && !bh.querySelector('[data-bl-sort]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-sort title="Group by date (newest first) / by urgency">Date</button>');
     if(bh && !bh.querySelector('[data-bl-side]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blside" data-bl-side title="Phone: show the backlog on the left or under the calendar"></button><button type="button" class="cp-blclose" data-bl-close title="Close the backlog" aria-label="Close the backlog">✕</button>');
-    if(bh && !bh.querySelector('[data-bl-tab]')){ const b0 = bh.querySelector(':scope > b'); if(b0) b0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="kim" title="Show Keep In Mind here" aria-label="Keep In Mind">★</button>'); }
+    if(bh && !bh.querySelector('[data-bl-tab]')){ const b0 = bh.querySelector(':scope > b'); if(b0) b0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="kim" title="Tracks" aria-label="Tracks">🛤️</button>'); }
     // Prev tab (2026-11-26, Julius): order KIM · Prev · BL.
     if(bh && !bh.querySelector('[data-bl-tab="prev"]')){ const c0 = bh.querySelector(':scope > b'); if(c0) c0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="prev" title="Unfinished all-day tasks from the last 7 days">Prev <span data-prev-n></span></button>'); }
     blEl.addEventListener('click', e => {
@@ -2504,7 +2504,7 @@
   function kimRender(){
     if(!full || !kimTabOn()) return;
     const sc = document.getElementById('kimScroll');
-    if(!sc){ kimView.innerHTML = '<div class="cp-blmsg">Keep In Mind isn’t loaded yet.</div>'; return; }
+    if(!sc){ kimView.innerHTML = '<div class="cp-blmsg">Tracks aren’t loaded yet.</div>'; return; }
     if(sc.parentNode === kimView) return;
     kimHome = document.createComment('kim-home'); sc.before(kimHome);
     kimView.replaceChildren(sc);

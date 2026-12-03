@@ -2612,10 +2612,10 @@
       google.script.run.withSuccessHandler(r => {
         inFlight = false;
         if(r && r.conflict) merge(r.html, r.h);
-        else if(r){ base = {t:html, h:r.h}; if(!pending) setStatus('Keep In Mind saved'); }
+        else if(r){ base = {t:html, h:r.h}; if(!pending) setStatus('Tracks saved'); }
         if(pending) save();
       }).withFailureHandler(e => {
-        inFlight = false; pending = true; setStatus('Keep In Mind not saved — retrying');
+        inFlight = false; pending = true; setStatus('Tracks not saved — retrying');
         timer = setTimeout(save,5000);
       }).saveKim(html, base.h);
     }
@@ -2696,7 +2696,7 @@
         }
         if(!loaded || r.h === base.h || inFlight || pending) return;
         merge(r.html || '', r.h);
-      }).withFailureHandler(e => setStatus('Keep In Mind didn’t load: ' + (e && e.message || e))).getKim();
+      }).withFailureHandler(e => setStatus('Tracks didn’t load: ' + (e && e.message || e))).getKim();
     }
     document.addEventListener('compositionstart', e => { if(ed.contains(e.target) || e.target === ed) dictating = true; }, true);
     document.addEventListener('compositionend', e => {

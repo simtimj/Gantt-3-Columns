@@ -236,7 +236,7 @@
         <span class="center-tabs" role="tablist">
           <button type="button" data-ctab="notes" class="on" title="Dailies" aria-label="Dailies">📋</button>
           <button type="button" data-ctab="weather" title="Weather (next 24 h + 7 days)" aria-label="Weather">☁️</button>
-          <button type="button" data-ctab="focus" title="Keep In Mind" aria-label="Keep In Mind">⭐</button>
+          <button type="button" data-ctab="focus" title="Tracks" aria-label="Tracks">🛤️</button>
           <button type="button" data-ctab="urgent" title="Urgent (red Next Steps)" aria-label="Urgent">🔴</button>
           <button type="button" data-ctab="review" title="Day Review" aria-label="Day Review">📊</button>
           <button type="button" data-ctab="fun" title="Fun + New things" aria-label="Fun and New things">🌴</button>
@@ -251,7 +251,7 @@
       <div class="scroll" id="weatherScroll"><div class="center-placeholder">☁️ Loading weather…</div></div>
       <div class="scroll" id="dayReviewScroll"></div>
       <div class="scroll" id="newScroll"><div class="nw-add"><select id="newCat" aria-label="Type" title="Type for new items"></select><input id="newInput" type="text" placeholder="Started… (e.g. Frieren vol. 1)" enterkeyhint="done" autocomplete="off"><input id="newDate" type="date" aria-label="Date" title="Day you did it"><button type="button" class="btn" id="newAddBtn">+</button></div><div id="newList"><div class="center-placeholder">Loading…</div></div></div>
-      <div class="scroll" id="kimScroll"><div class="editor kim-editor" contenteditable="true" spellcheck="true" data-placeholder="Keep in mind — a header line, then tasks and subtasks."></div></div>
+      <div class="scroll" id="kimScroll"><div class="editor kim-editor" contenteditable="true" spellcheck="true" data-placeholder="Tracks — a track title (Music, Career, Weekend…), then its tasks."></div></div>
       <div class="scroll" id="funScroll"><div id="funHead"></div><div class="fun-add"><select id="funCat" aria-label="Category" title="Category for new items"></select><input id="funInput" type="text" placeholder="Something fun… (e.g. Stardew update, a book)" enterkeyhint="done" autocomplete="off"><button type="button" class="btn" id="funAddBtn">+</button></div><div id="funList"><div class="center-placeholder">Loading…</div></div></div>
       <!-- Notes split (2026-10-31, Julius, option A): top = Plan (Notes cell: Suggested Day + Schedule),
            bottom = live Review of the day shown in Today. Render-only, never saved. -->
@@ -354,7 +354,7 @@
   <button class="btn" type="button" tabindex="-1" data-ctx="lineBelow" title="Insert an empty line below this one">↓ Line below</button>
   <button class="btn" type="button" tabindex="-1" data-ctx="select" title="Pick several lines, then delete them together">☑ Select</button>
   <button class="btn ctx-wide" type="button" tabindex="-1" data-ctx="kimColor" title="Pick this title's border color" hidden>🎨 Border color</button>
-  <button class="btn ctx-wide" type="button" tabindex="-1" data-ctx="kimPin" title="Pin this item (and the lines under it) to the top of Keep In Mind" hidden>📌 Pin to top</button>
+  <button class="btn ctx-wide" type="button" tabindex="-1" data-ctx="kimPin" title="Pin this item (and the lines under it) to the top of Tracks" hidden>📌 Pin to top</button>
   <button class="btn ctx-wide" type="button" tabindex="-1" data-ctx="refArchive" title="Archive this Reference card (and the cards inside it); restore it from Arc" hidden>🗄 Archive card</button>
 </div>
 <?!= HtmlService.createHtmlOutputFromFile('WeekdayIcons').getContent() ?>

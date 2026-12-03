@@ -1614,3 +1614,7 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - Many: function does the first row alone (401 / 403 there still falls back to Apps Script with nothing changed), then the rest 4 at a time; `blTakeOut` and `intoCopyMany` run together; in `blPlace`, `panel` + `blMark` side by side.
 - Multi-move already exists: Select in the task log header (or hold a group header) → tick rows → drag one / "All day M/d".
 - Left boxes (Julius 21:47: "shrink the margins a bit more, top and bottom left sections the same width"): both `left:2px; width: blw − 4px`, 2 px gap / bottom, insides 1 px; touch width grip moved to the calendar side so it never covers the ✕.
+
+## Tracks (renamed from Keep In Mind, 2026-12-03)
+- Julius: "Keep In Mind → Tracks. A track = what I work on today (Music, Career, Weekend). Each track has Ordered and Unordered (Weekend also Recurring), prioritized. 🛤️ instead of ★. Clean it up so it's more accessible and easy to use. Style like Prev, adjust as we go."
+- Done 12/3: rename (labels only) + flat Prev style in both calendars. Not done: the Ordered / Unordered / Recurring structure (needs a plan: sub-headers inside a track vs. a fixed 3-part layout, how "ordered" numbers show, recurring = calendar repeat or a checkbox reset).

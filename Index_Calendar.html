@@ -2149,8 +2149,10 @@
         const sx = a.event.extendedProps || {}, st = sx.schCopy ? L().fromISO(String(sx.start || '')).setZone(TZ) : null;
         const body = a.event.allDay ? (isOrd(sx) ? '<span class="cp-ordn">' + (ordNum(a.event) || '') + '</span>' : '') + '<span class="cp-ev-t">' + t + (st && st.isValid ? '<span class="cp-scht"> · ' + esc(st.toFormat('h:mm a').replace(':00', '')) + '</span>' : '') + '</span>'
           : short ? '<span class="cp-ev-t">' + t + '</span><span class="cp-ev-m">, ' + tm + '</span>'
-          : '<div class="cp-ev-t">' + t + '</div><div class="cp-ev-m">' + tm + '</div>';
-        return { html: '<div class="cp-ev cp-evc' + (short ? ' cp-ev-1' : '') + '"' + cpEvAttrs(a.event) + '>' + cpChk(a.event) + '<div class="cp-evb">' + body + '</div></div>' };
+          : '<div class="cp-ev-t">' + cpChk(a.event) + t + '</div><div class="cp-ev-m">' + tm + '</div>';
+        // 12/2 night (Julius: "text can go right underneath the checkboxes… a lot of wasted space"): timed cards put the
+        // checkbox inline at the start of the title, so title lines wrap under it (line clamp still works). All-day keeps it beside.
+        return { html: '<div class="cp-ev cp-evc' + (short ? ' cp-ev-1' : '') + (a.event.allDay ? '' : ' cp-chkin') + '"' + cpEvAttrs(a.event) + '>' + (a.event.allDay ? cpChk(a.event) : '') + '<div class="cp-evb">' + body + '</div></div>' };
       },
       height: '100%', nowIndicator: true, scrollTime: '07:00:00', slotMinTime: '00:00:00', slotMaxTime: '24:00:00',
       allDaySlot: true, dayMaxEvents: false,

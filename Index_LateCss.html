@@ -965,6 +965,10 @@
   #calPanel .fc .cp-tiny .cp-chk{width:10px;height:10px;border-width:1px;margin-top:0;}
   #calPanel .fc .cp-tiny .cp-done .cp-chk::after,#calPanel .fc .cp-tiny.cp-done .cp-chk::after{font-size:8px;}
   @media (max-width:720px){ #calPanel .cp-chk{width:16px;height:16px;} #calPanel .fc .cp-tiny .cp-chk{width:11px;height:11px;} }
+  /* Text under the checkbox (2026-12-02 night, Julius: "a lot of wasted space"): timed cards carry the box inline at the
+     start of the title, so the 2nd+ title lines run the full card width underneath it. */
+  #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk{display:inline-block;vertical-align:-.2em;margin:0 4px 0 0;}
+  #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk::before{inset:-4px;}
   /* Half calendar cards (2026-11-26, Julius: "don't cut off the start and end times… use the space underneath the checkbox"):
      tall cards = checkbox + title on the first row, the time across the full width under both; the time wraps before
      the dash instead of being cut; less padding. Short cards keep the one-line layout above. */
@@ -974,6 +978,7 @@
     #calPanel.cp-docked .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:4px;row-gap:0;align-items:start;}
     #calPanel.cp-docked .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-evb{display:contents;}
     #calPanel.cp-docked .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-t{grid-column:2;min-width:0;}
+    #calPanel.cp-docked .fc .fc-timegrid-event .cp-evc.cp-chkin:not(.cp-ev-1) .cp-ev-t{grid-column:1 / -1;}
     #calPanel.cp-docked .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-m{grid-column:1 / -1;white-space:normal;overflow:visible;text-overflow:clip;}
   }
   /* Urgency groups in the all-day row (2026-11-11, Julius). */

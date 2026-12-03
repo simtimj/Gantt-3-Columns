@@ -2197,7 +2197,7 @@
         if(onBox){ if(!document.querySelector('.urg-picker') && !(dn && dn.held)) toggleDone(schOrig(info.event)); return; }
         if(!pending){ focusSet(full && panel.classList.contains('cp-full3') ? info.event.id : ''); showDetail(schOrig(info.event), info.el); } },
       eventDidMount: a => { a.el.dataset.lkEv = a.event.id; if(focusId && a.event.id === focusId) a.el.classList.add('cp-focused'); if(a.el.classList.contains('cp-glass')) a.el.style.setProperty('--cp-evbg', a.event.backgroundColor || a.el.style.backgroundColor || 'var(--cp-blue,#1a73e8)'); a.el.style.setProperty('--cp-evline', a.event.borderColor || 'transparent'); cpFitWatch(a.el, true); cpGroupsSoon(); }, eventWillUnmount: a => { cpFitWatch(a.el, false); cpGroupsSoon(); },
-      datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); if(typeof followSoon === 'function') setTimeout(() => followSoon(false), 80); }
+      datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); if(full && panel.classList.contains('cp-prevtab')) setTimeout(() => prevLoad(), 0); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); if(typeof followSoon === 'function') setTimeout(() => followSoon(false), 80); }
     });
     cal.render();
     window.addEventListener('fw-holdms', () => { try{ cal.setOption('eventLongPressDelay', evHoldMs()); }catch(err){} }); // Options slider
@@ -2587,8 +2587,11 @@
   /* Last 7 days (2026-11-30 night, Julius: "show many more previous to-dos" → picked 7 days, grouped by day, newest
      first). PREV_DAYS = how far back; each item sits under the day it starts on. */
   const PREV_DAYS = 7;
-  const prevDay = () => addDays(todayLA(), -1);
-  const prevFrom = () => addDays(todayLA(), -PREV_DAYS);
+  /* Anchor (12/2 23:21, Julius: "it's Wednesday, I go to Thursday to plan tomorrow — I want Wednesday in Prev too"): the
+     list ends the day before the later of today and the full calendar's day on screen, so a future day shows the days up to it. */
+  const prevAnchor = () => { const t = todayLA(); return full && viewStart && viewStart > t ? viewStart : t; };
+  const prevDay = () => addDays(prevAnchor(), -1);
+  const prevFrom = () => addDays(prevAnchor(), -PREV_DAYS);
   /* Done rows stay (2026-12-01 19:06, Julius: "under each day a category of completed and not completed, so it doesn't
      have to be deleted from the list every time"): prevItems = open + done all-day tasks; each day lists Not done, then
      ✓ Done. The tab count stays open-only. */
@@ -2616,8 +2619,9 @@
     const all = prevItems(), open = all.filter(x => !x.done), n = blEl && blEl.querySelector('[data-prev-n]'), d0 = prevFrom(), d1 = addDays(prevDay(), 1);
     if(n) n.textContent = open.length || '';
     if(fullTab() !== 'prev') return;
-    if(!all.length){ prevView.innerHTML = '<div class="cp-blmsg">' + (covered(d0, d1) ? 'Nothing in the last ' + PREV_DAYS + ' days.' : 'Loading…') + '</div>'; return; }
-    const days = [...new Set(all.map(x => String(x.start || '').slice(0, 10)))];
+    if(!all.length && !covered(d0, d1)){ prevView.innerHTML = '<div class="cp-blmsg">Loading…</div>'; return; }
+    // Every day in the window, newest first; a day with nothing says so on its header line (12/2 23:21, Julius).
+    const days = []; for(let d = prevDay(); d >= d0; d = addDays(d, -1)) days.push(d);
     // div, not label (2026-12-01): a tap on an open task's text sends it to the day on screen; only the box ticks it.
     // Weekday colors (2026-12-01 21:55, Julius: "color code the font of the tasks for that day… Sunday yellow, the colors
     // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
@@ -2628,6 +2632,7 @@
     const pf = foldGet('fw.prevFold');
     prevView.innerHTML = days.map(day => {
       const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
+      if(!xs.length) return '<div class="cp-prevday cp-prevnone"><div class="cp-prevh" data-dow="' + dowOf(day) + '">' + esc(fmtDay(day)) + '<span class="cp-prevc"><i>no tasks</i></span></div></div>';
       // Split count (12/2 23:09, Julius: "mark what is done and not done… minimal"): ○ open · ✓ done, zeros left out.
       const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco">○' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
       const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);

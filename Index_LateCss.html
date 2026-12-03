@@ -1822,4 +1822,19 @@
   html[data-theme=light] #calPanel .cp-kimgo{background:#e8f0fe;color:#1a73e8;box-shadow:0 1px 2px rgba(0,0,0,.2);}
   /* 3D focus outline (2026-12-01; the dark outline-event look was undone the same day) */
   html[data-theme=dark] #calPanel.cp-full3 .fc .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;} /* 3D focus outline stays on top */
+  /* Task log + All day box restyle (2026-12-02 23:18–23:19, Julius: "style Keep In Mind like Prev… remove the border stuff;
+     Backlog with the underlines and the default gray text, not urgency colors; the event section [All day box] the same
+     way, Ordered / Unordered"). Full calendar only. Headers = Prev's underlined group label; groups split by a thin line. */
+  #calPanel .cp-kimv #kimScroll .kg-box{display:none!important;}
+  #calPanel .cp-kimv #kimScroll > .kim-editor{background-image:none!important;}
+  #calPanel .cp-kimv .kim-editor > [data-tl]:not(.check-line){font-size:11.5px!important;font-weight:600!important;color:var(--cp-muted,var(--muted))!important;border:0!important;background:none!important;box-shadow:none!important;}
+  #calPanel .cp-kimv .kim-editor > :is(:empty,:has(> br:only-child)) + [data-tl]:not(.check-line){border-top:1px solid var(--cp-line)!important;margin-top:3px!important;padding-top:5px!important;}
+  #calPanel .cp-kimv .kim-editor > .kim-done-head{font-size:10.5px!important;font-weight:600!important;letter-spacing:.02em;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;border:0!important;background:none!important;text-transform:none!important;}
+  #calPanel.cp-full .cp-blg{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;margin:5px 2px 2px;}
+  #calPanel.cp-full .cp-blg + .cp-bli{margin-top:0;}
+  #calPanel.cp-full .cp-bli .cp-blt{color:var(--cp-text,inherit)!important;}
+  #calPanel.cp-full .cp-fad .cp-fads{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--cp-muted,var(--muted));opacity:.85;text-decoration:underline;text-underline-offset:2px;margin:5px 2px 2px;padding:0;}
+  #calPanel.cp-full .cp-fad .cp-fads::after{display:none;}
+  #calPanel.cp-full .cp-fad .cp-fads .cp-fagh{text-decoration:none;font-weight:400;}
+  #calPanel .cp-prevnone .cp-prevh{opacity:.6;padding:1px 0;} /* Prev: day with no tasks = one dim line (12/2 23:21) */
 </style>

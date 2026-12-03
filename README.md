@@ -71,6 +71,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Left boxes same width, tighter** (12/2 night): All day (top) and task log (bottom) line up at the same width, 2 px from the edges and from each other, thinner insides.
 - **Title under the checkbox** (12/2 night): timed calendar cards put the checkbox at the start of the title, so the 2nd+ title lines run the full card width underneath it (no empty column below the box). All-day cards unchanged.
 - **Prev day counts split** (12/2 night): each day header in the task log's Prev tab shows ○ open and ✓ done counts (zeros hidden) instead of one total.
+- **Prev follows the day on screen** (12/2 night): on a future day in the full calendar (e.g. tomorrow), Prev lists the 7 days before it, so today shows. Days with no tasks show as one dim "no tasks" line.
+- **Task log + All day box restyle** (12/2 night): Keep In Mind in the task log loses its borders; titles are small headers split by a thin line, Completed is an underlined label (like Prev). Backlog groups use the underlined label and plain gray text (no urgency colors). The All day box's Ordered / Unordered / Done / Scheduled headers match.
 - **Full screen: left | right slider is back**: drag the line between the left boxes and the calendar (15–80 %), remembered on this device; double-tap = back to half.
 - **Google-style date / time rows** (event card + New / Edit form): All day switch, then "Wed, Dec 2, 2026" with the time on the right, for start and end. Date = the phone's date picker; time = a small list in 15-min steps (end shows the length, e.g. "1 hr 30 min"); picking a start keeps the length.
 

@@ -3486,7 +3486,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                   { id: 'bl-2', title: 'Backlog bulk C', date: '2026-11-10', urg: '1', color: '9' }, { id: 'bl-3', title: 'Backlog bulk D', date: '2026-11-09', urg: '2', color: '5' }] }
                 : m === 'calBacklogPlace' ? (window.__blPlaced = a[0], { ok: true })
                 : m === 'calBacklogComplete' ? (window.__blDone = a[0], { ok: true })
-                : m === 'calBacklogPlaceMany' ? (window.__blPlaced = a[0][0], window.__blPlacedMany = a[0], { ok: true, done: a[0].map(x => x.id), failed: [] }) : srv(m, a);
+                : m === 'calBacklogPlaceMany' ? (window.__blPlaced = a[0][0], window.__blPlacedMany = a[0], { ok: true, done: a[0].map(x => x.id), failed: [],
+                    // 2026-12-02: the PWA answer carries the new events; bl-3 has one (fast swap), bl-2 not (old re-read path).
+                    events: Object.fromEntries(a[0].filter(x => x.id === 'bl-3').map(x => [x.id, { id: 'blreal-3@google.com|' + Date.parse(x.start + 'T00:00:00-08:00'), eventId: 'blreal-3@google.com', startMs: Date.parse(x.start + 'T00:00:00-08:00'), calId: 'main', cal: 'main',
+                      title: 'Backlog bulk D', allDay: true, start: x.start, end: x.end, color: '#f6bf26', colorId: '5', done: false, editable: true, recurring: false, ord: x.ord || 0 }])) }) : srv(m, a);
               window.fwCalendar.blReload(); await w(300); });
             const r = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .cp-bli')].find(x => /Backlog hold B/.test(x.textContent)); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + 30, y: b.y + b.height / 2 }; });
             if (!r) errs.push('backlog menu: test row not shown');
@@ -3622,6 +3625,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 if (m.length !== 2 || !m.every(x => x.allDay && x.start === '2026-11-19')) out.push('All day sent ' + JSON.stringify(m));
                 if (rows().some(x => /Backlog bulk/.test(x.textContent))) out.push('sent rows still in the backlog');
                 if (!cal.getEvents().some(e => e.id === 'bltmp-bl-2')) out.push('no stand-in card shown at once');
+                if (!window.__fwBlFast) out.push('answer with the new event did not swap the stand-in');
+                await w(600);
+                if (cal.getEvents().some(e => e.id === 'bltmp-bl-3')) out.push('stand-in stayed after the real event came back');
+                // (the mock server's re-read doesn't know the new event, so only the swap is checked here; functions-test checks the shapes)
                 document.querySelector('#calPanel [data-bl-selmode]').click(); await w(100);
                 if (!bar.hidden) out.push('bar stayed after Done');
                 cal.today(); return out; });
@@ -3759,11 +3766,14 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             const g = await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); const p = document.getElementById('calPanel'); p.style.removeProperty('--fl-w');
               const b = p.querySelector('.cp-body').getBoundingClientRect(), f = p.querySelector('.cp-fad').getBoundingClientRect(), gr = p.querySelector('.cp-flgrip').getBoundingClientRect();
               return { bw: b.width, bl: b.left, fw: f.width, gx: gr.x + gr.width / 2, gy: gr.y + gr.height / 2 }; });
-            if (Math.abs(g.fw + 12 - g.bw / 2) > 6) errs.push('full screen: left column not half (' + Math.round(g.fw) + ' of ' + Math.round(g.bw) + ')');
+            { const wd = await pg.evaluate(() => { const p = document.getElementById('calPanel'), f = p.querySelector('.cp-fad'), b = p.querySelector('.cp-body.bl-open .cp-bl');
+                if (!b || !b.getClientRects().length) return null; const x = f.getBoundingClientRect(), y = b.getBoundingClientRect(); return [x.left, x.width, y.left, y.width, y.top - x.bottom]; });
+              if (wd && (Math.abs(wd[0] - wd[2]) > 1 || Math.abs(wd[1] - wd[3]) > 1 || wd[4] > 4)) errs.push('full screen: left boxes not the same width / tight (' + wd.map(Math.round) + ')'); } // 2026-12-02
+            if (Math.abs(g.fw + 4 - g.bw / 2) > 6) errs.push('full screen: left column not half (' + Math.round(g.fw) + ' of ' + Math.round(g.bw) + ')');
             // 2026-12-02 (Julius): the line drags again (was fixed half / half 11-15) and is remembered.
             await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.3, g.gy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
             const f2 = await pg.evaluate(() => ({ w: document.querySelector('#calPanel .cp-fad').getBoundingClientRect().width, ls: Number(localStorage.getItem('fw.calFullLw')) }));
-            if (Math.abs(f2.w + 12 - g.bw * 0.3) > 8) errs.push('full screen: dragging the line to 30 % did not resize (' + Math.round(f2.w) + ' of ' + Math.round(g.bw) + ')');
+            if (Math.abs(f2.w + 4 - g.bw * 0.3) > 8) errs.push('full screen: dragging the line to 30 % did not resize (' + Math.round(f2.w) + ' of ' + Math.round(g.bw) + ')');
             if (Math.abs(f2.ls - 0.3) > 0.03) errs.push('full screen: line position not remembered (' + f2.ls + ')');
             await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await pg.waitForTimeout(200);
           }

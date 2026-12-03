@@ -67,6 +67,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Calendar hold to move = half the hold time** (Options slider value ÷ 2, min 0.15 s).
 - **Faster scroll while dragging / resizing an event**: near or past the top / bottom of the hours, up to ~1,600 px/s.
 - **Event details as a bottom sheet (phone)**: tapping an event opens its card from the bottom edge, full width (like Toggl Track), instead of the popup beside the event; same for the New / Edit event forms. Drag the top strip down or tap outside to close (an unsaved edit saves). Mouse + wide screen keeps the popup. Everything in the card is the same.
+- **Faster task log → All day** (12/2 night): the card shows in the All day box in the same frame you let go, and turns into the real, usable event as soon as the save answers (no full re-read; PWA). Several at once save side by side (4 at a time) instead of one after another.
+- **Left boxes same width, tighter** (12/2 night): All day (top) and task log (bottom) line up at the same width, 2 px from the edges and from each other, thinner insides.
 - **Full screen: left | right slider is back**: drag the line between the left boxes and the calendar (15–80 %), remembered on this device; double-tap = back to half.
 - **Google-style date / time rows** (event card + New / Edit form): All day switch, then "Wed, Dec 2, 2026" with the time on the right, for start and end. Date = the phone's date picker; time = a small list in 15-min steps (end shows the length, e.g. "1 hr 30 min"); picking a start keeps the length.
 

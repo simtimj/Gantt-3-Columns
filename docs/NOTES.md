@@ -1606,3 +1606,11 @@ Julius (New Tasks 12/2, Calendar UI friction): event details as a bottom sheet l
 
 ## Full-screen slider back (2026-12-02)
 Julius: "a slider between the left half and right half so I can experiment … the calendar is hard to make sense of unless it was longer." Undid the 11-15 half / half lock: `#calPanel.cp-full{--blw:var(--fl-w,50%)}`; the existing flGrip drag (15–80 %, `fw.calFullLw`, double-tap = half) works again; 24 px grip on touch. 3D keeps its own share (`--fl3-w`). Smoke: drag to 30 % resizes + is stored.
+
+## Faster backlog send + left boxes (2026-12-02 night)
+Julius: "speed up the transferring of tasks from the full calendar's bottom-left box to the All day box — it works, but it's slow." Slow parts he picked: before it shows, until it's usable, many one by one.
+- Shows: `blSendReqs` adds the stand-ins in one `cal.batchRendering` and calls `fadRender()` at once in full screen (was one calendar redraw per card + the box on the next frame); the backlog list redraws after.
+- Usable: the function's `calBacklogPlaceMany` answer now has `events: {backlogId: panel entry}`; the client swaps each stand-in with `placeReal` (cache + redraw from cache, old spots of the same event id dropped) instead of `refetchFresh` + waiting for a re-read. Apps Script answers have no shapes → old path. Failed rows' stand-ins go at once.
+- Many: function does the first row alone (401 / 403 there still falls back to Apps Script with nothing changed), then the rest 4 at a time; `blTakeOut` and `intoCopyMany` run together; in `blPlace`, `panel` + `blMark` side by side.
+- Multi-move already exists: Select in the task log header (or hold a group header) → tick rows → drag one / "All day M/d".
+- Left boxes (Julius 21:47: "shrink the margins a bit more, top and bottom left sections the same width"): both `left:2px; width: blw − 4px`, 2 px gap / bottom, insides 1 px; touch width grip moved to the calendar side so it never covers the ✕.

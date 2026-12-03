@@ -29,6 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
+**12/2 night (🧪)**: backlog → All day faster (`blSendReqs`: one batched redraw + box drawn same frame; answer's `events` → `placeReal`, no re-read; function `calBacklogPlaceMany` first row alone then 4 in parallel, take-out + copy together). Left boxes same width / 2 px insets (LateCss "Left boxes, same width"). NOTES "Faster backlog send".
 **12/2 afternoon (🧪)**: full-screen Day left | right line drags again (`--blw: var(--fl-w)`, flGrip / `fw.calFullLw`, double-tap = half; wider grip on touch). Was locked at half since 11-15.
 **12/2 late morning (🧪)**: event card = bottom sheet on the phone (`bsheetOn` / `sheetSync`, `.cp-bsheet`, drag top strip down to close); Google-style date / time rows in the card + forms (`dtHtml` / `dtPaint`, time list `tpShow` / `tpPick`, `.cp-dtr` / `.cp-tpop`). NOTES "Bottom sheet + date rows". Needs: phone test.
 **12/2 morning (🧪)**: KIM item cards (tap Completed = fold, hold = menu; hold task = Delete / Archive / Edit / Send; 🗄 Archive section), ＋ per KIM title; calendar fast delete + Undo, event hold ÷ 2, faster edge scroll while dragging. NOTES "KIM item cards + calendar speed". Captured to New Tasks (next sessions): Focus 'Goals for today' section.

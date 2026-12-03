@@ -465,8 +465,8 @@
   /* Slider back (2026-12-02, Julius: "a slider between the left half and right half so I can experiment"): the line
      drags again (15–80 % left, remembered per device as fw.calFullLw, double-tap = half); default still half / half. */
   #calPanel.cp-full{--blw:var(--fl-w,50%)!important;}
-  @media (pointer:coarse){ #calPanel.cp-full:not(.cp-full3) .cp-flgrip{width:24px;left:calc(var(--blw) - 13px);}
-    #calPanel.cp-full:not(.cp-full3) .cp-flgrip::after{left:10.5px;} #calPanel.cp-full:not(.cp-full3) .cp-flgrip::before{left:9px;} } /* wider finger target */
+  @media (pointer:coarse){ #calPanel.cp-full:not(.cp-full3) .cp-flgrip{width:20px;left:calc(var(--blw) - 4px);}
+    #calPanel.cp-full:not(.cp-full3) .cp-flgrip::after{left:2.5px;} #calPanel.cp-full:not(.cp-full3) .cp-flgrip::before{left:1px;} } /* wider finger target, reaching into the calendar side so it never covers the boxes' ✕ (12-02) */
   /* Full-screen 3D (2026-11-30 night, Julius: drag between the 3 days, all in view, slider for calendar vs left): the
      left column = task log only, and its line drags again (own width --fl3-w, double-tap = 30%); all-day events stay
      in the strip on top of the 3 days so they drag between days. Task log closed = the 3 days take the full width. */
@@ -591,6 +591,19 @@
   #calPanel.cp-full .cp-fadh{padding:1px 3px 0;}
   #calPanel.cp-full .cp-fadb,#calPanel.cp-full .cp-blb{padding:0 2px 2px;}
   #calPanel.cp-full .cp-fadb{padding:0 1px 1px;}
+  /* Left boxes, same width + tighter (2026-12-02 21:47, Julius: "shrink the margins a little bit more and make sure the
+     bottom and top left sections are the same size width-wise"): All day (top) and task log (bottom) both sit 2 px from
+     the edge and stop 2 px before the left | right line (was 6 / 12 px for the top, 3 / 6 for the bottom), 2 px gap
+     between them, 2 px off the bottom; insides 1 px. */
+  #calPanel.cp-full .cp-fad,#calPanel.cp-full .cp-body.bl-open .cp-bl,#calPanel.cp-full .cp-body.bl-open .cp-fadgrip{left:2px!important;width:calc(var(--blw) - 4px)!important;}
+  #calPanel.cp-full .cp-flgrip{left:calc(var(--blw) - 7px);} /* line in the 2 px gap after the boxes */
+  #calPanel.cp-full .cp-fad{top:2px;}
+  #calPanel.cp-full .cp-body:not(.bl-open) .cp-fad{bottom:2px;}
+  #calPanel.cp-full .cp-body.bl-open .cp-bl{top:calc(var(--fad-h) + 4px)!important;bottom:2px!important;}
+  #calPanel.cp-full .cp-body.bl-open .cp-fadgrip{top:calc(var(--fad-h) - 4px);}
+  #calPanel.cp-full.cp-full3 .cp-body.bl-open .cp-bl{top:2px!important;}
+  #calPanel.cp-full .cp-fadb,#calPanel.cp-full .cp-blb{padding:0 1px 1px;}
+  #calPanel.cp-full .cp-fadh,#calPanel.cp-full .cp-blh{padding:1px 2px 0!important;}
   #calPanel.cp-full .cp-fadd,#calPanel.cp-full .cp-fads{margin:3px 2px 1px;}
   #calPanel.cp-full .cp-fadd{margin:2px 1px 1px;}
   #calPanel.cp-full .cp-fads{padding:1px 0;}

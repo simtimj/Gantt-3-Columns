@@ -298,6 +298,7 @@ console.log('✓ functions M: hold-menu fields on the database (save, prune, urg
   // bulk: B (old Grape) to a time, C to a day; Grape not kept
   r = await cal.OPS.calBacklogPlaceMany([{ id: items[1].id, allDay: false, start: '2026-11-25T10:00', end: '2026-11-25T10:30' }, { id: items[2].id, allDay: true, start: '2026-11-25', end: '2026-11-26' }]);
   assert.deepEqual([r.ok, r.done.length, r.failed.length], [true, 2, 0]);
+  assert.deepEqual([r.events[items[1].id].title, r.events[items[2].id].start, r.events[items[2].id].allDay], ['Old B', '2026-11-25', true]); // shapes for the app (2026-12-02)
   const eb = Object.values(S.items).find(i => i.summary === 'Old B');
   assert.equal(eb.colorId, undefined); assert.equal(eb.start.dateTime, new Date(core.wallMs(2026, 11, 25, 10, 0)).toISOString());
   assert.equal(ops().find(o => o.id === items[1].id).v, '2026-11-25');

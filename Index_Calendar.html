@@ -1379,19 +1379,30 @@
     reqs = reqs.filter(r => blById(r.id)); if(!reqs.length) return;
     const ord0 = Date.now(); reqs.forEach((r, k) => { if(r.allDay) r.ord = ord0 + k; }); // all-day lands at the bottom, in the order sent
     const items = reqs.map(r => blById(r.id)), ids = new Set(reqs.map(r => r.id));
-    blData.items = blData.items.filter(x => !ids.has(x.id)); if(blSel) reqs.forEach(r => blSel.delete(r.id)); blRender();
-    const tmps = [];
-    if(cal) reqs.forEach((r, k) => { try { const it = items[k], c = softColor(it.color, false);
-      tmps.push(cal.addEvent({id: 'bltmp-' + r.id, title: it.title, start: r.allDay ? r.start : r.start, end: r.allDay ? null : r.end, allDay: !!r.allDay, backgroundColor: c.bg, borderColor: c.bd, textColor: c.fg, editable: false, extendedProps: {urg: it.urg, blTmp: true, ordKey: 0, ord: r.ord || 0}})); } catch (e) {} });
-    if(typeof fadSoon === 'function') fadSoon();
+    blData.items = blData.items.filter(x => !ids.has(x.id)); if(blSel) reqs.forEach(r => blSel.delete(r.id));
+    // 2026-12-02 (Julius: "speed up … it's slow"): the stand-ins go in as one redraw and the All day box is drawn in the
+    // same frame (was one calendar redraw per card + the box on the next frame); the backlog list redraws after.
+    const tmps = [], add = () => reqs.forEach((r, k) => { try { const it = items[k], c = softColor(it.color, false);
+      tmps.push({r: r, ev: cal.addEvent({id: 'bltmp-' + r.id, title: it.title, start: r.start, end: r.allDay ? null : r.end, allDay: !!r.allDay, backgroundColor: c.bg, borderColor: c.bd, textColor: c.fg, editable: false, extendedProps: {urg: it.urg, blTmp: true, ordKey: 0, ord: r.ord || 0}})}); } catch (e) {} });
+    if(cal){ if(cal.batchRendering) cal.batchRendering(add); else add(); }
+    if(full && typeof fadRender === 'function') fadRender(); else if(typeof fadSoon === 'function') fadSoon();
+    blRender();
     flash(msg || 'Sent ✓');
     window.__fwBlPending = (window.__fwBlPending || 0) + 1;
-    const done = () => { window.__fwBlPending--; tmps.forEach(t => { try { t.remove(); } catch (e) {} }); };
-    const doneReal = () => { window.__fwBlPending--; tmps.forEach(t => dropWhenReal(t, t.title, (t.startStr || '').slice(0, 10))); };
+    const done = () => { window.__fwBlPending--; tmps.forEach(t => { try { t.ev.remove(); } catch (e) {} }); };
+    // The answer carries each new event (res.events, PWA function): swap the stand-ins at once, no re-read; the
+    // event's old spots (same event id) leave the cache. No shapes (Apps Script) = the old re-read.
+    const doneReal = res => { window.__fwBlPending--; const evs = (res && res.events) || {}, bad = new Set(((res && res.failed) || []).map(f => f.id)); let miss = false;
+      tmps.forEach(t => { const out = evs[t.r.id], day = (t.ev.startStr || '').slice(0, 10);
+        if(bad.has(t.r.id)){ try { t.ev.remove(); } catch (e) {} return; } // failed = back in the backlog, stand-in gone now
+        if(out && out.id && out.start){ for(const [id, x] of evById) if(id !== out.id && x && x.eventId === out.eventId && !x.recurring) evById.delete(id);
+          window.__fwBlFast = (window.__fwBlFast || 0) + 1; placeReal(t.ev, out, t.ev.title, day); }
+        else { miss = true; dropWhenReal(t.ev, t.ev.title, day); } });
+      if(miss || !tmps.length) refetchFresh(); };
     const putBack = failIds => { const back = items.filter(it => failIds.includes(it.id) && !blById(it.id)); if(blData) blData.items.push(...back); blRender(); if(typeof fadSoon === 'function') fadSoon(); };
     // Success: re-read first, drop the stand-ins a moment later so the cards don't blink out while the re-read runs.
     google.script.run.withSuccessHandler(res => {
-      const failed = (res && res.failed) || []; refetchFresh(); doneReal();
+      const failed = (res && res.failed) || []; doneReal(res);
       if(failed.length){ putBack(failed.map(f => f.id)); moveFail('Couldn’t send ' + failed.length + ' — put back in the backlog. ' + failed[0].error); }
     }).withFailureHandler(err => { done(); putBack(reqs.map(r => r.id)); moveFail('Couldn’t save — put back in the backlog. ' + errText(err)); })
       .calBacklogPlaceMany(reqs);

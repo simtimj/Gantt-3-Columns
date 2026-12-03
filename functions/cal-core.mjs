@@ -351,9 +351,8 @@ export function makeCal(api, db) {
       if (color) nb.colorId = color;
       res = (await ev.insert({ calendarId: MAIN, requestBody: nb })).data; made = true;
     }
-    const out = await panel(res, MAIN, null);
-    await blMark(id, w.allDay ? w.s : ymd(w.start));
-    return { res: { ok: true, event: made ? out : { id: res.id } }, copy: { drop: made ? [] : sameEvent(uid), entry: out } };
+    const [out] = await Promise.all([panel(res, MAIN, null), blMark(id, w.allDay ? w.s : ymd(w.start))]); // side by side (2026-12-02)
+    return { res: { ok: true, event: made ? out : { id: res.id } }, copy: { drop: made ? [] : sameEvent(uid), entry: out }, out };
   }
 
   const OPS = {
@@ -643,24 +642,25 @@ export function makeCal(api, db) {
     async calBacklogPlaceMany(reqs) {
       const list = (Array.isArray(reqs) ? reqs : []).filter(r => r && r.id).slice(0, 100), items = await blItems();
       if (list.some(r => !items.find(x => x.id === String(r.id)))) throw new Fallback('not all on the open list');
-      const done = [], failed = [], copy = [];
-      let first = true;
+      /* Faster backlog → All day (2026-12-02, Julius: "speed up the transferring … it works, but it's slow"): the first
+         row alone (a 401 / 403 there = nothing changed yet → Apps Script does the batch), then the rest side by side,
+         4 at a time; the list take-out and the copy write run together. The answer carries each new event's shape
+         (events: {id: entry}) so the app swaps its stand-ins for the real events without a re-read. */
+      const done = [], failed = [], copy = [], events = {};
       const one = async r => {
         const id = String(r.id);
         if (await blPending(id)) { done.push(id); return; }
         const x = await blPlace(r, items.find(y => y.id === id));
-        done.push(id); copy.push(x.copy);
+        done.push(id); copy.push(x.copy); if (x.out) events[id] = x.out;
       };
-      for (const r of list) {
-        try { await one(r); } catch (e) {
-          // Calendar not reachable at all on the first row → nothing changed yet: Apps Script does the batch.
-          if (first && (Number(e.code) === 403 || Number(e.code) === 401)) throw e;
-          failed.push({ id: String(r.id), error: String(e && e.message || e) });
-        }
-        first = false;
+      const fail = (r, e) => failed.push({ id: String(r.id), error: String(e && e.message || e) });
+      if (list.length) {
+        try { await one(list[0]); } catch (e) { if (Number(e.code) === 403 || Number(e.code) === 401) throw e; fail(list[0], e); }
+        const rest = list.slice(1);
+        for (let k = 0; k < rest.length; k += 4) await Promise.all(rest.slice(k, k + 4).map(r => one(r).catch(e => fail(r, e))));
       }
-      await blTakeOut(done);
-      return withCopy({ ok: !failed.length, done, failed }, await intoCopyMany(copy));
+      const [, at] = await Promise.all([blTakeOut(done), intoCopyMany(copy)]);
+      return withCopy({ ok: !failed.length, done, failed, events }, at);
     },
     /* ✓ Done · Archive ("[x] " + Graphite where it sits, Done Log row on the chosen day) or ✓ Done · Delete (event
        removed, nothing logged) — Code.gs calBacklogComplete. */

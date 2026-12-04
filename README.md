@@ -61,7 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-03)
-- **Bigger desktop event text** (Mac / any mouse + trackpad screen 900 px+): calendar event titles a fixed 12 px like Google Calendar web (was shrinking to ~9 px), time 11.5 px, short events no smaller than 10–11 px. Phone unchanged.
+- **Bigger desktop event text** (Mac / any mouse + trackpad screen 900 px+): calendar event titles a fixed 13.5 px (was shrinking to ~9 px), time 12.5 px, short events no smaller than 11.5–12 px; text always top-left in the card (short cards were centered). Phone unchanged.
 
 ## 🧪 To be confirmed (2026-12-02)
 - **Keep In Mind item cards**: tap **Completed · n** = fold / unfold; hold it = Fold / 🗑 Delete all. Hold a task line (not the one you're typing in) = 🗑 Delete · 🗄 Archive · ✎ Edit text (· ➜ Send to the day in the full calendar), 10 s Undo. Archive = moves to a folded **🗄 Archive** title at the bottom of Keep In Mind (drag back out to restore). Hold-drag still moves items between sections. Plain look kept.

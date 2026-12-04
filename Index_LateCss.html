@@ -1905,4 +1905,13 @@
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:3px!important;}
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-lane{border-left:0!important;}
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timeGridDay-view .fc-timegrid-col-events{margin-right:3px!important;}
+  /* Tracks titles (2026-12-03 22:38, Julius on the phone: "the − next to the headers takes a lot of room and squishes the
+     title into a narrow area; the + overlaps the 9/10 ✓ count"). The fold pill (− 9/10, a ::before) is smaller and sits at
+     the row's right end; the title text gets the rest of the width; a fixed 24 px space before the pill holds the ＋
+     (placed by kimRepaintGroups). Tap detection for the moved pill: Index_Cards "Tap the − / +". */
+  #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:24px;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:24px;}
+  #kimScroll .kim-editor > [data-tlon="o"]{flex-wrap:nowrap!important;}
+  #kimScroll .kim-editor > [data-tlon] > .check-text{min-width:0;flex:0 1 auto;overflow-wrap:anywhere;}
+  #kimScroll .kim-editor > [data-tlon]::before{margin-left:auto!important;font-size:9px!important;padding:0 3px!important;line-height:14px!important;min-width:0!important;}
 </style>

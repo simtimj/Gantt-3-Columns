@@ -1357,6 +1357,9 @@
       meas.textContent = t.dataset.tlon === 'c' ? '+  ' + (t.dataset.tlinfo || '') : '−' + (t.dataset.tlcnt ? '  ' + t.dataset.tlcnt : '');
       const w = Math.max(22,meas.getBoundingClientRect().width + 4);
       if(e.clientX >= right - 2 && e.clientX <= right + 6 + w + 6) return t;
+      // Tracks (2026-12-03): the pill sits at the row's right end there (margin-left:auto), not right after the text.
+      if(t.parentElement.matches('#kimScroll .kim-editor')){ const lr0 = t.getBoundingClientRect(), pr0 = parseFloat(getComputedStyle(t).paddingRight) || 0;
+        if(e.clientX >= lr0.right - pr0 - w - 4 && e.clientX <= lr0.right && e.clientY <= lr0.top + 24) return t; }
       // Narrow column (2026-11-07): the button wraps onto its own row under the text, at the line's left edge.
       let textBottom = -Infinity;
       t.childNodes.forEach(n => { if(n.nodeType === 1 && !n.classList.contains('tl-sum')) textBottom = Math.max(textBottom,n.getBoundingClientRect().bottom); });
@@ -2771,6 +2774,7 @@
       /* ＋ per title (2026-12-02, Julius: "a plus button next to each Keep In Mind title, to quickly add a task to that
          group"): render-only, just after the title text; tap = a new empty task at the end of the open tasks (above
          Completed), caret in it. */
+      const kgMeas = document.body.appendChild(Object.assign(document.createElement('span'), {className: 'kg-meas'})); kgMeas.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-999px;top:0;';
       groups.forEach(([a]) => {
         if(a.hasAttribute('data-karch') || a.hasAttribute('data-render-kd') || (a.classList.contains('check-line') && !a.hasAttribute('data-tl'))) return;
         if(!(a.textContent || '').trim()) return;
@@ -2778,12 +2782,16 @@
         const r = a.getBoundingClientRect(); if(!tr || !tr.width) tr = r;
         const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
         add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
-        add.style.left = Math.min(tr.right - sr.left + scroller.scrollLeft + 6, r.right - sr.left + scroller.scrollLeft - 40) + 'px';
+        // In the 24 px gap before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
+        let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
+        const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
+        add.style.left = Math.min(tr.right - sr.left + scroller.scrollLeft + 4, r.right - padR - pillW - 21 - sr.left + scroller.scrollLeft) + 'px';
         add.style.top = (tr.top - sr.top + scroller.scrollTop + (tr.height - 18) / 2) + 'px';
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
         scroller.appendChild(add);
       });
+      kgMeas.remove();
       groups.forEach(([a,b]) => {
         // One border per section (2026-11-22, Julius: "looks doubled"): a section headed by a boxed title already has
         // the title cell's box, so no second group box on top of it.

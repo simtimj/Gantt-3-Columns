@@ -64,6 +64,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Trackpad back in 3D** (desktop): in the full-screen 3-day view, a sideways scroll left on day 1 (or the hour labels) steps back like the phone slide; elsewhere it changes days.
 - **Event colors a bit darker, text always white**: fills ~8 % darker in light mode / 16 % in dark (bright yellow / orange 12 % more) so the white text reads better.
 - **Instant grey on tick**: ticking an event box turns it Graphite right away (was waiting for the save + re-read).
+- **Desktop event text 14.5 px** (timeline + full-screen All day box; Prev / Tracks / Backlog unchanged).
+- **Task log tabs**: opening Tracks no longer leaves Prev lit; bigger Tracks icon, same button size.
+- **Saves never block the calendar**: ticking or moving an event no longer locks every other event until the server answers (only that one event waits); ticks no longer re-read every day on screen, one quiet re-read runs 4 s after the last save (never under an open card, a press or a drag). A tick also drops the picked-up state so the next tap on the box always lands. Average save time goes to the Speed Log (kind calSave).
 - **Bigger desktop event text** (Mac / any mouse + trackpad screen 900 px+): calendar event titles a fixed 13.5 px (was shrinking to ~9 px), time 12.5 px, short events no smaller than 11.5–12 px; text always top-left in the card (short cards were centered). Phone unchanged.
 
 ## 🧪 To be confirmed (2026-12-02)

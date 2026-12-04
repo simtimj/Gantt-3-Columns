@@ -150,6 +150,23 @@
   // ↻ always re-reads; a save re-reads only the dates on screen.
   const CACHE_KEY = 'fw.calCache.v2', FRESH_MS = 15 * 60000;
   const evById = new Map(), dayAt = new Map(); // id → server event; 'yyyy-MM-dd' → when that day was read from Google
+  /* Saves don't block (2026-12-03, Julius: "event changes are pretty slow"): ticks and drag-moves used to lock the whole
+     calendar (moveBusy) until the server answered, and every tick re-read all days on screen. Now only the event being
+     saved is locked (evSaving, by eventId); the rest stays usable, answers update the event in place, and one quiet
+     re-read runs 4 s after the last save lands (settleSoon). Times go to the Speed Log as kind 'calSave'. */
+  const evSaving = new Set(); let settleT = 0, saveMs = [];
+  const saveStart = id => { evSaving.add(id); return Date.now(); };
+  const saveEnd = (id, t0) => { evSaving.delete(id); if(t0) saveMs.push(Date.now() - t0); settleSoon(); };
+  function settleSoon(){
+    clearTimeout(settleT);
+    settleT = setTimeout(() => {
+      // Never under an open card, a press or a drag (a re-read closes the card and swaps the event under the finger).
+      if(evSaving.size || pending || moveBusy || (pressAt && Date.now() - pressAt < 15000) || (typeof detail !== 'undefined' && detail && !detail.hidden) || mount.querySelector('.fc-event-mirror,.fc-event-dragging,.fc-event-resizing')) return settleSoon();
+      refetchFresh(); window.__fwSettle = (window.__fwSettle || 0) + 1;
+      if(saveMs.length && typeof fwSendSpeed === 'function'){ const a = saveMs; saveMs = [];
+        try { fwSendSpeed('calSave', {total: Math.round(a.reduce((x, y) => x + y, 0) / a.length), steps: {n: a.length, max: Math.max.apply(null, a)}}, {}); } catch (e) {} }
+    }, 4000);
+  }
   let cacheFailed = 0, forceNext = false, bgBusy = false, gen = 0, saveTimer = 0;
   let pressAt = 0; // a finger / mouse is down on the calendar since this time (0 = none); see redrawWhenSafe
   const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -327,7 +344,7 @@
     // 2026-11-28: also not while a finger / mouse is down (the hold before a pickup has no drag copy yet; a redraw then
     // swaps the event under the finger and the pickup silently fails). 15 s cap in case a lift was missed.
     const pressed = pressAt && Date.now() - pressAt < 15000;
-    const safe = !busy && !pending && !moveBusy && !pressed && detail.hidden && !mount.querySelector('.fc-event-mirror,.fc-event-dragging,.fc-event-resizing');
+    const safe = !busy && !pending && !moveBusy && !evSaving.size && !pressed && detail.hidden && !mount.querySelector('.fc-event-mirror,.fc-event-dragging,.fc-event-resizing');
     if(!safe && pressed) window.__fwRedrawHeld = (window.__fwRedrawHeld || 0) + 1;
     if(safe){ cal.refetchEvents(); window.__fwRedrawRan = (window.__fwRedrawRan || 0) + 1; } else setTimeout(() => redrawWhenSafe(n + 1), 1500);
   }
@@ -1190,12 +1207,12 @@
       if(dropSeen || ev.allDay) return;
       if(full && p && typeof fadOver === 'function' && fadOver(p.x, p.y)){ unschedule(ev); return; } // full screen: onto the All day box
       const cell = allDayCellAt(p), x = ev.extendedProps || {};
-      if(!cell || moveBusy || !x.editable || x.done) return;
+      if(!cell || moveBusy || evSaving.has(x.eventId) || !x.editable || x.done) return;
       const d = cell.dataset.date;
       if(x.recurring && !info._scope){ askScope('Move', sc => { info._scope = sc; dropSeen = false; dragStopped(info); }, () => {}); return; }
-      moveBusy = true; detail.hidden = true; sheetEv = null; setState('loading', 'Saving…');
-      google.script.run.withSuccessHandler(() => { moveBusy = false; flash('Moved ✓'); refetchFresh(); loadPlan(true); })
-        .withFailureHandler(err => { moveBusy = false; moveFail('Couldn’t save the move — put it back. ' + errText(err)); refetchFresh(); })
+      const t0 = saveStart(x.eventId); detail.hidden = true; sheetEv = null;
+      google.script.run.withSuccessHandler(() => { saveEnd(x.eventId, t0); flash('Moved ✓'); refetchFresh(); loadPlan(true); })
+        .withFailureHandler(err => { saveEnd(x.eventId, 0); moveFail('Couldn’t save the move — put it back. ' + errText(err)); refetchFresh(); })
         .calPanelMoveEvent({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: info._scope || 'one', allDay: true, start: d, end: L().fromISO(d, {zone: TZ}).plus({days: 1}).toISODate()});
     }, 30);
   }
@@ -1207,15 +1224,14 @@
   }
   function moveEvent(info, scope){
     const ev = info.event, x = ev.extendedProps || {};
-    if(moveBusy || !x.editable || x.done){ info.revert(); return; }
+    if(moveBusy || evSaving.has(x.eventId) || !x.editable || x.done){ if(evSaving.has(x.eventId)) flash('Still saving that one — a sec'); info.revert(); return; }
     // Repeating event (2026-11-11, Julius): ask This day / All days first; Cancel puts it back.
     if(x.recurring && !scope){ askScope('Move', sc => moveEvent(info, sc), () => info.revert()); return; }
-    moveBusy = true; detail.hidden = true; sheetEv = null;
+    const t0 = saveStart(x.eventId); detail.hidden = true; sheetEv = null;
     // An all-day event dropped on a time slot gets 15 min (Julius 2026-11-08).
     const req = Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: scope || 'one'}, slotReq(ev.allDay, ev.startStr, ev.endStr, 15));
-    setState('loading', 'Saving…');
     google.script.run.withSuccessHandler(res => {
-      moveBusy = false; flash('Moved ✓'); loadPlan(true);
+      saveEnd(x.eventId, t0); flash('Moved ✓'); loadPlan(true);
       // Google's answer updates this event in place (no full refetch), so a touch-selected event keeps its resize
       // handle for the next step. Views / ↻ / reopening refetch as usual.
       if(res && res.refetch) refetchFresh();
@@ -1225,7 +1241,7 @@
         if(!same) refetchFresh(); else cacheReplace(ev.id, res);
       } else refetchFresh();
     }).withFailureHandler(err => {
-      moveBusy = false; info.revert(); moveFail('Couldn’t save the move — put it back. ' + errText(err));
+      saveEnd(x.eventId, 0); info.revert(); moveFail('Couldn’t save the move — put it back. ' + errText(err));
     }).calPanelMoveEvent(req);
   }
   // A plan row can go on the timeline when it's a Gantt task (Schedule) or a movable event, and not done.
@@ -1740,9 +1756,8 @@
   // Tap the checkbox: Graphite (done) ⇄ back to its color. Drawn at once, then re-read from Google.
   function toggleDone(ev){
     // Never fail silently (2026-11-24, Julius: "tapping the box does nothing"): say why it didn't tick.
-    if(pending){ flash('Still saving — tap again in a sec'); return; }
-    if(moveBusy){ flash('Still saving a move — tap again in a sec'); return; }
     const x = ev.extendedProps || {}, on = !x.done;
+    if((pending && sheetEv === ev) || moveBusy || evSaving.has(x.eventId)){ flash('Still saving that one — tap again in a sec'); return; }
     if(!x.eventId){ flash(x.fqTmp || x.blTmp ? 'Still saving — tap again in a sec' : 'This one can’t be ticked here'); return; }
     if(!canRun()) return;
     // A scheduled task has two faces: the timed event and its all-day "Scheduled" copy ('sch|<id>'). Tick both at once
@@ -1756,9 +1771,13 @@
     const mark = v => { ev.setExtendedProp('done', v); ev.setProp('classNames', v ? ['cp-done'] : []); paint(ev, k0, v);
       if(cp){ cp.setExtendedProp('done', v); cp.setProp('classNames', v ? ['cp-done', 'cp-schc'] : ['cp-schc']); paint(cp, k1, v); }
       if(typeof fadSoon === 'function') fadSoon(); };
-    mark(on);
-    google.script.run.withSuccessHandler(() => refetchFresh()).withFailureHandler(err => {
-      mark(!on);
+    mark(on); unselEv(); setTimeout(unselEv, 0); // a tick never leaves the card picked up (its dimming overlay ate the next tap; the old full re-read used to clear it)
+    // Keep the device copy in step so a redraw from it doesn't undo the tick before the quiet re-read.
+    const cx = evById.get(ev.id), cache = v => { if(!cx) return; if(v){ if(cx._c0 === undefined) cx._c0 = cx.color; cx.color = '#808080'; } else if(cx._c0 !== undefined){ cx.color = cx._c0; delete cx._c0; } cx.done = v; cacheReplace(ev.id, cx); };
+    cache(on);
+    const t0 = saveStart(x.eventId);
+    google.script.run.withSuccessHandler(() => saveEnd(x.eventId, t0)).withFailureHandler(err => {
+      saveEnd(x.eventId, 0); mark(!on); cache(!on);
       setState('error', 'Couldn’t mark it ' + (on ? 'done' : 'not done') + ': ' + errText(err));
     }).setCalendarEventDone(x.calId, x.eventId, x.startMs, on);
   }
@@ -2173,7 +2192,7 @@
       // removes the floating copy when that animation ends, and it never ends if nothing moves or the calendar is off screen.
       dragRevertDuration: 0,
       eventLongPressDelay: evHoldMs(), snapDuration: '00:15:00', defaultTimedEventDuration: '00:15:00', defaultAllDayEventDuration: {days: 1},
-      eventAllow: () => !moveBusy, droppable: true, dropAccept: '[data-plan-drag],[data-bl-drag],[data-fa-drag],[data-prev-drag]',
+      eventAllow: (d, e) => !moveBusy && !(e && evSaving.has((e.extendedProps || {}).eventId)), droppable: true, dropAccept: '[data-plan-drag],[data-bl-drag],[data-fa-drag],[data-prev-drag]',
       eventDragStart: () => { dropSeen = false; edgeScroll(true); }, eventDragStop: info => { edgeScroll(false); dragStopped(info); unselSoon(); }, eventResizeStart: () => edgeScroll(true), eventResizeStop: () => { edgeScroll(false); unselSoon(); },
       eventDrop: info => { dropSeen = true; if((info.event.extendedProps || {}).schCopy) dropSchCopy(info); else moveEvent(info); }, eventResize: info => moveEvent(info), drop: info => (info.draggedEl && info.draggedEl.closest('[data-prev-id]') ? dropPrev(info) : info.draggedEl && info.draggedEl.closest('[data-fa-drag]') ? dropFad(info) : info.draggedEl && info.draggedEl.closest('[data-blid]') ? dropBacklog(info) : dropPlan(info)),
       // Phase 2: drag (desktop) or hold + drag (touch) on empty grid → New event form. Moving / resizing events is phase 3.

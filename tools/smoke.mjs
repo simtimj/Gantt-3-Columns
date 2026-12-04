@@ -2633,7 +2633,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           await pg.waitForFunction(() => /put it back/.test(document.querySelector('#calPanel [data-cal-state]').textContent), null, { timeout: 4000 }).catch(() => out.push('no "put it back" message after a failed move'));
           const e = await ev('a-' + day); if (!/T09:00/.test(e.start)) out.push('failed move changed the event');
           const shown = await pg.evaluate(() => { const el = [...document.querySelectorAll('#calPanel .fc-timegrid-event:not(.fc-event-mirror)')].find(x => /All-day A/.test(x.textContent)); return el ? el.textContent : ''; });
-          if (!/(^|[^\d:])9(:00)?\s?am/i.test(shown)) out.push('failed move did not snap back on screen: ' + shown); }
+          if (!/(^|[^\d:])9(:00)?(\s?am|\s?–\s?9:15)/i.test(shown)) out.push('failed move did not snap back on screen: ' + shown); } // 9am or the full 9 – 9:15am range (2026-12-03: no re-read after a save now, so the card can keep its 2-line form)
         await pg.evaluate(() => { window.__calFailWrite = 0; });
         await pg.waitForTimeout(5300);
         // Plan rows → timeline: unfold, add a Gantt task to Big Three, drop it on 14:00 → one 30-min event; then onto

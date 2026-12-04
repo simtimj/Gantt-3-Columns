@@ -514,7 +514,7 @@
   /* Keep In Mind tab beside Backlog (2026-11-25): full screen only */
   #calPanel .cp-bltab,#calPanel .cp-kimv{display:none;}
   #calPanel.cp-full .cp-bltab{display:inline-block;font:inherit;font-weight:400;font-size:12px;padding:1px 7px;border-radius:7px;border:1px solid var(--cp-line,var(--border));background:transparent;color:var(--cp-muted,var(--muted));cursor:pointer;}
-  #calPanel.cp-full.cp-kimtab .cp-bltab{font-weight:700;color:inherit;border-color:currentColor;}
+  #calPanel.cp-full.cp-kimtab .cp-bltab[data-bl-tab="kim"]{font-weight:700;color:inherit;border-color:currentColor;} /* 2026-12-03: was every tab (Prev stayed lit with Tracks open) */
   #calPanel.cp-full.cp-kimtab .cp-blh > b{font-weight:400;color:var(--cp-muted,var(--muted));cursor:pointer;}
   #calPanel.cp-full.cp-kimtab:not(.cp-blmin) .cp-kimv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 4px 3px;font-size:13px;}
   #calPanel.cp-full.cp-kimtab .cp-blb,#calPanel.cp-full.cp-kimtab .cp-blbar,#calPanel.cp-full.cp-kimtab .cp-blhint,#calPanel.cp-full.cp-kimtab [data-bl-selmode],#calPanel.cp-full.cp-kimtab [data-bl-sort]{display:none!important;}
@@ -1865,10 +1865,11 @@
      titles 13.5px / 500 (no shrinking with card width), time 12.5px, short cards no smaller than 11.5–12px; every
      card's text sits top-left (the short-card centering below is phone-only now). Padding unchanged to save room. */
   @media (hover:hover) and (pointer:fine) and (min-width:900px){
-    #calPanel .cp-ev,#calPanel .fc .fc-timegrid-event .cp-ev{font-size:13.5px;line-height:1.25;}
-    #calPanel .cp-ev-m,#calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:12.5px;}
-    #calPanel .fc .cp-tiny .cp-ev{font-size:12px;line-height:1.1;}
-    #calPanel .fc .cp-tiny .cp-ev-m{font-size:11.5px;}
+    /* 21:22 (Julius): "a little bigger" again, timeline + full-screen All day box (Prev / Tracks / BL unchanged). */
+    #calPanel .cp-ev,#calPanel .fc .fc-timegrid-event .cp-ev,#calPanel .cp-fai{font-size:14.5px;line-height:1.25;}
+    #calPanel .cp-ev-m,#calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:13px;}
+    #calPanel .fc .cp-tiny .cp-ev{font-size:12.5px;line-height:1.1;}
+    #calPanel .fc .cp-tiny .cp-ev-m{font-size:12px;}
     #calPanel .fc .fc-timegrid-event .fc-event-main{display:block!important;align-items:flex-start!important;padding-top:2px!important;}
     #calPanel .fc .fc-timegrid-event .cp-evc,#calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1){align-items:flex-start!important;justify-content:flex-start!important;text-align:left;}
     @container cpev (max-height:34px){
@@ -1876,14 +1877,20 @@
     }
     @container cpev (max-height:21px){
       #calPanel .fc .fc-timegrid-event .fc-event-main{padding-top:0!important;}
-      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12px!important;line-height:1.1;}
-      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:11.5px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12.5px!important;line-height:1.1;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:12px!important;}
       #calPanel .fc .fc-timegrid-event .cp-chk{width:11px!important;height:11px!important;}
     }
     @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-ev{font-size:11px!important;line-height:1;} #calPanel .fc .fc-timegrid-event .cp-chk{width:9px!important;height:9px!important;} }
     @container cpev (max-width:44px){
-      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:11.5px!important;}
-      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:11px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:11.5px!important;}
     }
   }
+  /* Tracks tab icon (2026-12-03, Julius: "the icon is small and hard to tell apart; don't grow the button"): bigger glyph,
+     same 24 px button. */
+  #calPanel.cp-full .cp-blh .cp-bltab[data-bl-tab="kim"]{font-size:17px!important;line-height:1;}
+  /* The box always takes the tap (2026-12-03): a picked-up card's dimming overlay (.fc-event-selected::after) sat over it. */
+  #calPanel .fc .fc-event .cp-chk{position:relative;z-index:3;}
+  #calPanel .fc .fc-event-selected::after,#calPanel .fc .fc-event::before{pointer-events:none;}
 </style>

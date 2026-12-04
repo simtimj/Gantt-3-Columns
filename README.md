@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -59,6 +59,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **+ Cell**, search box, drag handle to reorder (in Original order).
 - Sort: Original order, Title A–Z, Last modified.
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
+
+## 🧪 To be confirmed (2026-12-03)
+- **Bigger desktop event text** (Mac / any mouse + trackpad screen 900 px+): calendar event titles a fixed 12 px like Google Calendar web (was shrinking to ~9 px), time 11.5 px, short events no smaller than 10–11 px. Phone unchanged.
 
 ## 🧪 To be confirmed (2026-12-02)
 - **Keep In Mind item cards**: tap **Completed · n** = fold / unfold; hold it = Fold / 🗑 Delete all. Hold a task line (not the one you're typing in) = 🗑 Delete · 🗄 Archive · ✎ Edit text (· ➜ Send to the day in the full calendar), 10 s Undo. Archive = moves to a folded **🗄 Archive** title at the bottom of Keep In Mind (drag back out to restore). Hold-drag still moves items between sections. Plain look kept.

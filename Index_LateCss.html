@@ -1860,4 +1860,26 @@
      the half calendar's Tracks pane shares the task log's flat header rules (above); group boxes invisible. Titled
      checkbox sections still draw their box (removing it breaks title-row layout; next pass). */
   #journalPane[data-ctab="focus"] .kim-editor > [data-tl]:not(.check-line){font-size:12.5px!important;color:var(--text,inherit)!important;}
+  /* Desktop event text like Google Calendar web (2026-12-03, Julius on his Mac: "events are really small, the font is
+     hard to read"; phone is fine). Desktop only (mouse/trackpad + wide window): titles a fixed 12px / 500 instead of
+     shrinking with the card width, time 11.5px, and the short-card floors raised (9–9.5 → 10–11px). Padding unchanged
+     to save room. Phone rules above are untouched. */
+  @media (hover:hover) and (pointer:fine) and (min-width:900px){
+    #calPanel .cp-ev{font-size:12px;line-height:1.25;}
+    #calPanel .cp-ev-m{font-size:11.5px;}
+    #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12px;line-height:1.25;}
+    #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:11.5px;}
+    #calPanel .fc .cp-tiny .cp-ev{font-size:11px;line-height:1.1;}
+    #calPanel .fc .cp-tiny .cp-ev-m{font-size:10.5px;}
+    @container cpev (max-height:21px){
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:11px!important;line-height:1.1;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:10.5px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-chk{width:11px!important;height:11px!important;}
+    }
+    @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-ev{font-size:10px!important;line-height:1;} #calPanel .fc .fc-timegrid-event .cp-chk{width:9px!important;height:9px!important;} }
+    @container cpev (max-width:44px){
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:10.5px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:10px!important;}
+    }
+  }
 </style>

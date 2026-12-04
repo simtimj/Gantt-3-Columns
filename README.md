@@ -69,6 +69,10 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Backspace deletes an emptied Tracks card**: clear a card's text, Backspace once more at the start → the card goes and the caret jumps to the end of the card above.
 - **Tracks titles on the phone**: the fold pill (− 9/10 ✓) is smaller and sits at the row's right end, so the title keeps the width; the ＋ sits between the title and the pill, never on the count.
 - **Plan drops don't lock the calendar**: dropping a Plan row on the calendar only locks that row (and its event) while it saves; everything else stays usable. All-day reorder was already instant.
+- **Tracks tighter**: side margins cut to 1–2 px, the ＋ gap 20 px, the send button narrower; folded (+) titles keep their text beside the checkbox instead of dropping under it.
+- **Tracks send button points up** (↑, was ➜), also in the hold menu.
+- **Event checkbox hold → Tomorrow**: hold an event's checkbox, tap **→ Tomorrow** (top of the menu); moves it to tomorrow at the same time, no lock on the rest of the calendar.
+- **Subject color collapsed**: the hold menu shows one line "Subject: <pick> ▸"; tap it to open the colors, picking one folds it again.
 - **Tracks indent smaller**: lines under a title step in 14 px per level instead of 24 (Tracks only, both calendars; other editors unchanged).
 - **Tighter calendar edges**: half calendar hour labels closer to the left, one clean full-height line on their left (the old rounded rail scrolled away / broke at the top); full screen: left boxes 3 px from the edge, timeline events run to 3 px from the right.
 - **Saves never block the calendar**: ticking or moving an event no longer locks every other event until the server answers (only that one event waits); ticks no longer re-read every day on screen, one quiet re-read runs 4 s after the last save (never under an open card, a press or a drag). A tick also drops the picked-up state so the next tap on the box always lands. Average save time goes to the Speed Log (kind calSave).

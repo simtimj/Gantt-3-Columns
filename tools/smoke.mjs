@@ -161,6 +161,13 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
       // Titleized checkbox line: the count sits on the title row, not under it (2026-11-16, Julius).
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
+      // Folded title keeps its text beside the checkbox (2026-12-03 23:55, Julius: "+ / − moves the text below the checkbox").
+      { ed.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-tl="1" data-fold="1" data-fold-q="1"><input type="checkbox"><span class="check-text">Folded title with a fairly long name that needs room</span></div>' + L('Fold kid one', 1) + L('Fold kid two', 1));
+        refreshCards(ed); await wait(200);
+        const ft = ed.querySelector('[data-fold-q]'), cb = ft && ft.querySelector('input'), tx = ft && ft.querySelector('.check-text');
+        if (!ft || ft.dataset.tlon !== 'c') out.push('folded title not folded (' + (ft && ft.dataset.tlon) + ')');
+        else if (tx.getBoundingClientRect().top > cb.getBoundingClientRect().bottom - 2) out.push('folded title text dropped under the checkbox');
+        [...ed.querySelectorAll('[data-fold-q]')].forEach(x => x.remove()); [...ed.querySelectorAll('.check-line')].filter(l => /Fold kid/.test(l.textContent)).forEach(x => x.remove()); }
       // Backspace on an emptied card deletes it (2026-12-03, Julius): keydown + Android-style beforeinput.
       for (const kind of ['keydown', 'beforeinput']) {
         ed.insertAdjacentHTML('beforeend', L('BS keep', 0) + '<div class="check-line" data-level="0" data-bs-empty="1"><input type="checkbox"><span class="check-text"></span></div>');

@@ -206,6 +206,19 @@
   #centerCalendarList > .ce-group:first-child{border-top:0!important;margin-top:4px;padding-top:0;} /* right under the Cal Events line: no double line */
   /* Hold-to-expand labels never select text (2026-11-04, Julius). */
   .ce-head strong,.urg-head,.today-jump,.od-pad-head,.editor > [data-nsec="must"]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  /* Tracks: less margin (2026-12-03 23:55, Julius: "some are so narrow in their columns for text… conserve margin space,
+     keep the buttons"). Task log box + half view side padding cut to 1–2 px; the ↑ send button is narrower (above). */
+  #calPanel.cp-full.cp-kimtab:not(.cp-blmin) .cp-kimv{padding-left:2px!important;padding-right:1px!important;}
+  #kimScroll > .kim-editor{padding-left:1px!important;}
+  #journalPane[data-ctab="focus"] #kimScroll{padding-left:2px!important;padding-right:2px!important;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:20px;}
+  #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:20px;}
+  /* Subject row collapsed (2026-12-03 23:55): one tappable line with the current pick; ▸ opens the choices. */
+  .urg-cat-row.uc-fold .urg-cat{display:none!important;}
+  .urg-cat-row .uc-toggle{display:flex;align-items:center;gap:6px;justify-content:flex-start;width:100%;margin:0;padding:3px 2px;border:0;background:none;cursor:pointer;text-align:left;font:inherit;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted);}
+  .urg-cat-row .uc-toggle > i{width:10px;height:10px;border-radius:50%;flex:0 0 auto;border:1px solid var(--border);}
+  .urg-cat-row .uc-toggle > .uc-car{margin-left:auto;font-size:10px;}
+  .urg-cat-row.uc-fold{margin-top:2px;margin-bottom:0;padding-top:0;padding-bottom:0;}
 </style>
 <!-- from Index_Extras -->
 <style>
@@ -1816,9 +1829,9 @@
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
   /* KIM ➜ send button (2026-12-01): right end of the caret's task line, full calendar task log only */
   #calPanel .cp-kimv{position:relative;}
-  #calPanel .cp-kimgo{position:absolute;right:4px;z-index:6;width:26px;height:22px;padding:0;border:0;border-radius:6px;background:#3c4043;color:#8ab4f8;font-size:14px;line-height:22px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+  #calPanel .cp-kimgo{position:absolute;right:1px;z-index:6;width:19px;height:22px;padding:0;border:0;border-radius:6px;background:#3c4043;color:#8ab4f8;font-size:14px;line-height:22px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4);}
   #calPanel .cp-kimgo[hidden]{display:none;}
-  #calPanel .cp-kimv #kimScroll > .kim-editor{padding-right:30px!important;} /* room for ➜ */
+  #calPanel .cp-kimv #kimScroll > .kim-editor{padding-right:20px!important;} /* room for ↑ (was 30, 12/3 23:55: tighter) */
   html[data-theme=light] #calPanel .cp-kimgo{background:#e8f0fe;color:#1a73e8;box-shadow:0 1px 2px rgba(0,0,0,.2);}
   /* 3D focus outline (2026-12-01; the dark outline-event look was undone the same day) */
   html[data-theme=dark] #calPanel.cp-full3 .fc .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;} /* 3D focus outline stays on top */
@@ -1912,7 +1925,7 @@
   #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:24px;}
   #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:24px;}
   #kimScroll .kim-editor > [data-tlon="o"]{flex-wrap:nowrap!important;}
-  #kimScroll .kim-editor > [data-tlon] > .check-text{min-width:0;flex:0 1 auto;overflow-wrap:anywhere;}
+  #kimScroll .kim-editor > [data-tlon] > .check-text{min-width:0;flex:1 1 0%;overflow-wrap:anywhere;} /* 0 basis (12/3 23:55): a folded (+) title used to wrap its text under the checkbox */
   #kimScroll .kim-editor > [data-tlon]::before{margin-left:auto!important;font-size:9px!important;padding:0 3px!important;line-height:14px!important;min-width:0!important;}
   /* Tracks indent (2026-12-03 23:40, Julius: lines under a title sit too far in). The editors indent 24 px per level
      (inline margin-left); with Tracks' 13 px boxes that's a big step. Tracks only: 14 px per level, display-only

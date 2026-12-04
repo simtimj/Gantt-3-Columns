@@ -1544,7 +1544,12 @@
     const head = cardHeadOf.get(line) || line;
     const row = document.createElement('div');
     row.className = 'urg-cat-row';
-    const h = document.createElement('span'); h.className = 'uc-head'; h.textContent = 'Card color · subject'; row.appendChild(h);
+    /* Collapsed (2026-12-03 23:55, Julius: "the card color subject stuff, make that take up less area, collapse it"):
+       one line showing the current pick; tap it to open the choices. */
+    row.classList.add('uc-fold');
+    const h = document.createElement('button'); h.type = 'button'; h.className = 'uc-head uc-toggle'; row.appendChild(h);
+    h.addEventListener('pointerdown',e => e.preventDefault());
+    h.addEventListener('click',() => { row.classList.toggle('uc-fold'); paintHead(); });
     const cur = head.dataset.cat || '';
     const guess = cur ? '' : (head.dataset.tccat || guessCardCat(head.classList.contains('ce-event') ? (head.dataset.ceTitle || '') : tcText(head)));
     const opts = [...CARD_CATS.map(c => [c.key,c.name,c.color]), ['', 'Auto' + (guess && !cur ? ' (' + CARD_CAT_BY_KEY[guess].name + ')' : ''), '#bbb'], ['none','None','transparent']];
@@ -1558,12 +1563,20 @@
         if(owner && typeof captureBeforeEdit === 'function') captureBeforeEdit(owner);
         if(key) head.dataset.cat = key; else delete head.dataset.cat;
         row.querySelectorAll('.urg-cat').forEach(x => x.classList.toggle('on',x === b));
+        row.classList.add('uc-fold'); paintHead();
         // urgChanged also re-sorts the Urgent batches (2026-10-30).
         if(line.classList.contains('ce-event')) saveCalMeta(line);
         else if(owner){ refreshCards(owner); if(typeof finishEditorEdit === 'function') finishEditorEdit(owner); if(typeof urgChanged === 'function') urgChanged(owner); else saveEditorOwner(owner); }
       });
       row.appendChild(b);
     });
+    function paintHead(){
+      const k = head.dataset.cat || '', o = opts.find(z => z[0] === k) || opts[opts.length - 2];
+      const dot = document.createElement('i'); dot.style.background = o[2];
+      const car = document.createElement('span'); car.className = 'uc-car'; car.textContent = row.classList.contains('uc-fold') ? '▸' : '▾';
+      h.replaceChildren(dot, 'Subject: ' + o[1], car);
+    }
+    paintHead();
     p.appendChild(row);
   }
 
@@ -2808,10 +2821,10 @@
         const r = a.getBoundingClientRect(); if(!tr || !tr.width) tr = r;
         const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
         add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
-        // In the 24 px gap before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
+        // In the 20 px gap (24 until 12/3 23:55) before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
         let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
         const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
-        add.style.left = Math.min(tr.right - sr.left + scroller.scrollLeft + 4, r.right - padR - pillW - 21 - sr.left + scroller.scrollLeft) + 'px';
+        add.style.left = Math.min(tr.right - sr.left + scroller.scrollLeft + 4, r.right - padR - pillW - 19 - sr.left + scroller.scrollLeft) + 'px';
         add.style.top = (tr.top - sr.top + scroller.scrollTop + (tr.height - 18) / 2) + 'px';
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
@@ -3014,7 +3027,7 @@
       item('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
       if(!inArch) item('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
       item('✎ Edit text', () => kimItemEdit(line), 'data-kim-edit');
-      if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') item('➜ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
+      if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') item('↑ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
       document.body.appendChild(m);
       m.style.position = 'fixed'; m.style.zIndex = 100001;
       if(typeof placeUrgPicker === 'function') placeUrgPicker(m, x, y);

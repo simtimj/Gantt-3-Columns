@@ -623,8 +623,25 @@
      Repeating: this day only. */
   const cardEvDay = x => x.allDay ? String(x.start || '').slice(0, 10) : L().fromISO(String(x.start || '')).setZone(TZ).toISODate();
   function cardMoveDay(ev, day, msg){
+    const m = moveDayReq(ev, day); if(!m) return; const x = ev.extendedProps || {};
+    cardRun('calPanelMoveEvent', m.req, msg, {eventId: x.eventId, startMs: m.ms});
+  }
+  /* Checkbox hold → Tomorrow (2026-12-03 23:55, Julius: "when I click the checkbox of the events, an option to send to
+     tomorrow"). Same move as the card's Tomorrow button, but non-blocking: the event leaves the day at once, only it is
+     locked while saving, the settle re-read fixes the view; a failure puts it back via refetch. */
+  function lineToDay(line, day, msg){
+    const ev = lineEvent(line), x = ev && ev.extendedProps || {};
+    if(!ev || x.done || !x.editable || x.recurring || evSaving.has(x.eventId)){ flash(x.recurring ? 'Repeating — open the card to move it' : 'Can’t move that one here'); return; }
+    const m = moveDayReq(ev, day); if(!m) return;
+    const t0 = saveStart(x.eventId); try { ev.remove(); } catch (e) {} if(typeof fadSoon === 'function') fadSoon(); flash(msg);
+    google.script.run.withSuccessHandler(() => { saveEnd(x.eventId, t0); loadPlan(true); })
+      .withFailureHandler(err => { saveEnd(x.eventId, 0); moveFail('Couldn’t move it — put back. ' + errText(err)); refetchFresh(); })
+      .calPanelMoveEvent(m.req);
+  }
+  const tomorrowLA = () => L().now().setZone(TZ).plus({days: 1}).toISODate();
+  function moveDayReq(ev, day){
     const x = ev.extendedProps || {}, D = L(), from = cardEvDay(x);
-    if(x.done || !from || from === day) return;
+    if(x.done || !from || from === day) return null;
     const n = Math.round(D.fromISO(day, {zone: TZ}).diff(D.fromISO(from, {zone: TZ}), 'days').days);
     let req, ms;
     if(x.allDay){
@@ -635,7 +652,7 @@
       const a = a0.plus({days: n}), b = a.plus({minutes: mins}), f = "yyyy-MM-dd'T'HH:mm";
       req = {allDay: false, start: a.toFormat(f), end: b.toFormat(f)}; ms = a.toMillis();
     }
-    cardRun('calPanelMoveEvent', Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one'}, req), msg, {eventId: x.eventId, startMs: ms});
+    return {req: Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one'}, req), ms};
   }
   function cardColor(ev, c){
     const x = ev.extendedProps || {}, sw = CP_COLORS.find(z => z[0] === c);
@@ -2557,7 +2574,7 @@
      only: a small ➜ sits at the right end of the task line holding the caret; tap = all-day on the day on screen,
      linked like a drag (line stays, badge), after the 10 s Undo. The button lives in kimView, never in the saved list. */
   const kimGo = document.createElement('button'); kimGo.type = 'button'; kimGo.className = 'cp-kimgo'; kimGo.hidden = true;
-  kimGo.textContent = '➜'; kimGo.title = 'Send to the day on screen'; kimGo.setAttribute('aria-label', 'Send to the day on screen'); kimGo.setAttribute('data-kim-go', '');
+  kimGo.textContent = '↑'; kimGo.title = 'Send to the day on screen'; kimGo.setAttribute('aria-label', 'Send to the day on screen'); kimGo.setAttribute('data-kim-go', '');
   kimView.appendChild(kimGo);
   let kimGoLine = null;
   function kimCaretLine(){
@@ -3558,7 +3575,7 @@
     setTimeout(() => { const i = fadNew.querySelector('[data-fad-in]'); if(i && document.activeElement !== i) try { i.focus(); } catch (e) {} }, 120);
     return true;
   }
-  window.fwCalendar = { quickAdd, canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
+  window.fwCalendar = { quickAdd, canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, lineToTomorrow: line => lineToDay(line, tomorrowLA(), 'Moved to tomorrow ✓'), canTomorrow: line => { const ev = lineEvent(line), x = ev && ev.extendedProps || {}; return !!(ev && x.editable && !x.done && !x.recurring && !x.schCopy && cardEvDay(x) && cardEvDay(x) !== tomorrowLA()); }, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
   // One delegated listener each (never re-bound), so opening / closing repeatedly can't stack handlers.
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-cal-open],[data-cal-close],[data-cal-retry],[data-cal-refresh],[data-cal-detail-close],[data-cal-new],[data-cal-edit],[data-cal-del],[data-cal-del-yes]');

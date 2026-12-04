@@ -575,6 +575,15 @@
         p.appendChild(xb);
       }
     }
+    // → Tomorrow (2026-12-03, Julius): calendar checkbox hold moves the event to tomorrow (same time if timed).
+    if(isCal && line && window.fwCalendar && window.fwCalendar.canTomorrow && window.fwCalendar.canTomorrow(line)){
+      const tm = document.createElement('button');
+      tm.type = 'button'; tm.className = 'urg-goto';
+      tm.textContent = '→ Tomorrow';
+      tm.addEventListener('pointerdown',e => e.preventDefault());
+      tm.addEventListener('click',() => { hideUrgencyPicker(); window.fwCalendar.lineToTomorrow(line); });
+      p.insertBefore(tm, p.firstChild);
+    }
     // Send to Backlog (2026-11-25, Julius: "hold, click, Backlog" from the full calendar's day list): an open all-day task
     // leaves the calendar and goes to the calendar Backlog list.
     if(isCal && line && window.fwCalendar && window.fwCalendar.canBacklog && window.fwCalendar.canBacklog(line)){

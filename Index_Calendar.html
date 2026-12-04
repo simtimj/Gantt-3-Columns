@@ -160,13 +160,19 @@
   function settleSoon(){
     clearTimeout(settleT);
     settleT = setTimeout(() => {
+      sendSaveMs(); // the timing goes out even when the re-read has to wait (an open card can hold it a long time)
       // Never under an open card, a press or a drag (a re-read closes the card and swaps the event under the finger).
       if(evSaving.size || pending || moveBusy || (pressAt && Date.now() - pressAt < 15000) || (typeof detail !== 'undefined' && detail && !detail.hidden) || mount.querySelector('.fc-event-mirror,.fc-event-dragging,.fc-event-resizing')) return settleSoon();
       refetchFresh(); window.__fwSettle = (window.__fwSettle || 0) + 1;
-      if(saveMs.length && typeof fwSendSpeed === 'function'){ const a = saveMs; saveMs = [];
-        try { fwSendSpeed('calSave', {total: Math.round(a.reduce((x, y) => x + y, 0) / a.length), steps: {n: a.length, max: Math.max.apply(null, a)}}, {}); } catch (e) {} }
     }, 4000);
   }
+  function sendSaveMs(){
+    if(!saveMs.length || typeof fwSendSpeed !== 'function') return; const a = saveMs; saveMs = [];
+    try { fwSendSpeed('calSave', {total: Math.round(a.reduce((x, y) => x + y, 0) / a.length), steps: {n: a.length, max: Math.max.apply(null, a)}}, {}); } catch (e) {}
+  }
+  // Speed Log read 12/3 23:40: no calSave rows yet. The row only went out after the 4 s settle, so closing / switching
+  // apps right after a tick lost it; send what's collected when the page hides too.
+  document.addEventListener('visibilitychange', () => { if(document.hidden) sendSaveMs(); });
   let cacheFailed = 0, forceNext = false, bgBusy = false, gen = 0, saveTimer = 0;
   let pressAt = 0; // a finger / mouse is down on the calendar since this time (0 = none); see redrawWhenSafe
   const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -1151,7 +1157,7 @@
     } else setTimeout(renderPlan, 400);
   });
   // ---- Phase 3b: drag / resize. Moves go through calPanelMoveEvent (in place, same id); a failed save puts the event back.
-  let moveBusy = false, planDrag = null;
+  let moveBusy = false, planDrag = null; const planDropping = new Set(); // plan rows saving a drop (dropPlan)
   const wall = d => d.toFormat("yyyy-MM-dd'T'HH:mm");
   function moveFail(msg){ const k = ++flashTok; flashUntil = Date.now() + 5000; setState('error', msg); setTimeout(() => { if(k !== flashTok) return; flashUntil = 0; refreshState(); }, 5100); }
   // FullCalendar's own hit test on the all-day row is flaky while a timed event is dragged into it (the row resizes
@@ -1709,13 +1715,16 @@
   function dropPlan(info){
     const r = info.draggedEl && info.draggedEl.closest('[data-pid]'), it = r && planById(r.dataset.pid);
     if(!it) return;
-    if(moveBusy || planBusy){ moveFail('Still saving — try again in a moment.'); return; }
+    /* Non-blocking (2026-12-03 23:45, STATE C): only this plan row (and its event, if any) is locked while it saves;
+       the rest of the calendar stays usable (was moveBusy = whole calendar). */
+    if(moveBusy || planBusy || planDropping.has(it.id)){ moveFail('Still saving — try again in a moment.'); return; }
     const v = planView(it), slot = slotReq(info.allDay, info.dateStr, '', planMinutes(it));
     const isTid = it.ref.indexOf('tid:') === 0, ev = it.ev && !it.ev.gone ? it.ev : null;
     if(!isTid && !(ev && !ev.recurring && !ev.done)) return;
-    moveBusy = true; setState('loading', 'Saving…');
-    const done = () => { moveBusy = false; flash((isTid && !ev ? 'Scheduled' : 'Moved') + ' ✓'); refetchFresh(); loadPlan(true); };
-    const fail = err => { moveBusy = false; moveFail('Couldn’t save — nothing changed. ' + errText(err)); refetchFresh(); };
+    if(ev && evSaving.has(ev.eventId)){ flash('Still saving that one — a sec'); return; }
+    planDropping.add(it.id); const key = ev ? ev.eventId : 'plan:' + it.id, t0 = saveStart(key);
+    const done = () => { planDropping.delete(it.id); saveEnd(key, t0); flash((isTid && !ev ? 'Scheduled' : 'Moved') + ' ✓'); refetchFresh(); loadPlan(true); };
+    const fail = err => { planDropping.delete(it.id); saveEnd(key, 0); moveFail('Couldn’t save — nothing changed. ' + errText(err)); refetchFresh(); };
     if(isTid) google.script.run.withSuccessHandler(done).withFailureHandler(fail).planSchedule(Object.assign({ref: it.ref, title: v.title}, slot));
     else google.script.run.withSuccessHandler(done).withFailureHandler(fail).calPanelMoveEvent(Object.assign({eventId: ev.eventId, startMs: ev.startMs}, slot));
   }

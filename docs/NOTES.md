@@ -1618,3 +1618,8 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 ## Tracks (renamed from Keep In Mind, 2026-12-03)
 - Julius: "Keep In Mind → Tracks. A track = what I work on today (Music, Career, Weekend). Each track has Ordered and Unordered (Weekend also Recurring), prioritized. 🛤️ instead of ★. Clean it up so it's more accessible and easy to use. Style like Prev, adjust as we go."
 - Done 12/3: rename (labels only) + flat Prev style in both calendars. Not done: the Ordered / Unordered / Recurring structure (needs a plan: sub-headers inside a track vs. a fixed 3-part layout, how "ordered" numbers show, recurring = calendar repeat or a checkbox reset).
+
+## Plan drops non-blocking + calSave read (2026-12-03 23:50, STATE C + D, Julius: "C and D")
+- D: Speed Log rows to 12/3 23:24 had no `calSave` kind (imports 105, sync 85, load 56, resume 48 since 11/30). Server `logSpeed` accepts any kind. Cause most likely: no ticks / moves after the 21:30 build loaded, or the row was lost because it only went out after the 4 s settle (settle also waits while a card is open). Fix: `sendSaveMs()` at the top of the settle timer + on page hide.
+- C: `dropPlan` used `moveBusy` (whole calendar locked). Now `planDropping` (plan row ids) + `saveStart/saveEnd` on the event id (or `plan:<id>` for a new tid schedule). Done still does `refetchFresh` so the dropped item shows at once. All-day reorder (`adPlace`, half + full) was already optimistic with no lock.
+- Side note: load / imports rows after 21:45 have empty Steps `{}` and load 0 ms (cached PWA opens), so those rows say little now.

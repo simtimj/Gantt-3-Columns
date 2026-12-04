@@ -1623,3 +1623,15 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - D: Speed Log rows to 12/3 23:24 had no `calSave` kind (imports 105, sync 85, load 56, resume 48 since 11/30). Server `logSpeed` accepts any kind. Cause most likely: no ticks / moves after the 21:30 build loaded, or the row was lost because it only went out after the 4 s settle (settle also waits while a card is open). Fix: `sendSaveMs()` at the top of the settle timer + on page hide.
 - C: `dropPlan` used `moveBusy` (whole calendar locked). Now `planDropping` (plan row ids) + `saveStart/saveEnd` on the event id (or `plan:<id>` for a new tid schedule). Done still does `refetchFresh` so the dropped item shows at once. All-day reorder (`adPlace`, half + full) was already optimistic with no lock.
 - Side note: load / imports rows after 21:45 have empty Steps `{}` and load 0 ms (cached PWA opens), so those rows say little now.
+
+
+## Watch quick-add route (2026-12-04, Julius; plan only, parked behind calendar work)
+- **Ask**: trigger like Gemini, speak an event (+ priority, track) → calendar / Gaunt. Accessibility first. Goal: faster than Gemini.
+- **Order (Julius)**: **phone first** to test the speed gain, watch after.
+- **Phone step**: double-press side key → installed PWA opens straight into voice add (`?voice=1` start URL / shortcut) → speech → existing `aiCommand` on `cal` (fast path, else Groq 120B). Shows "Added" at once (optimistic), saves in background, alerts only on failure.
+- **Watch step (later)**: small Wear OS app (Kotlin/Compose, APK from GitHub Actions, adb over Wi-Fi). Double-press Home key + Tile + complication; posts over the watch's own Wi-Fi/LTE; offline queue. Auth: watch-only route with a hashed, revocable device key, allowed only quick-add (watch can't do the Firebase sign-in).
+- **Parser additions**: priority words (urgent / red, yellow, blue / later) → colorId 11 / 5 / 9; **default yellow**. "track X" → **event + a line under that Track**.
+- **Confirm**: big text + haptic, Undo ~5 s, Edit re-opens the mic. No spoken readback by default.
+- **Accessibility**: one press to start, zero taps on the happy path, full-width buttons, one-handed.
+- **Speed estimate (not measured)**: Gemini ~2–4 s to save after speech; ours ~0.3 s fast path / ~0.8 s AI, "Added" shown instantly. Same speech engine speed; cold app start can cost ~1 s.
+- **Rejected**: Tasker + AutoWear (paid, phone nearby, laggy); replacing Gemini's long-press (likely not allowed on Wear OS, unverified). Gemini → Google Calendar = zero-code stopgap (no priority / track).

@@ -1865,9 +1865,9 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               // Dark mode = solid fill, 20 % darker (2026-12-01, outline look undone); light = Google's exact color.
               if (document.documentElement.getAttribute('data-theme') === 'dark') {
                 const ts = getComputedStyle(timed);
-                if (ts.backgroundColor !== 'rgb(194, 2, 2)') out.push('dark: timed event not solid, 10 % darker (2026-12-01): ' + ts.backgroundColor);
+                if (ts.backgroundColor !== 'rgb(182, 4, 4)') out.push('dark: timed event not solid, 16 % darker (2026-12-03): ' + ts.backgroundColor);
                 if (ts.outlineStyle === 'solid' && !timed.classList.contains('cp-focused')) out.push('dark: timed event still outlined (2026-12-01)');
-              } else if (getComputedStyle(timed).backgroundColor !== 'rgb(213, 0, 0)') out.push('timed event not solid in its color (2026-11-21 11:30): ' + getComputedStyle(timed).backgroundColor);
+              } else if (getComputedStyle(timed).backgroundColor !== 'rgb(196, 0, 0)') out.push('timed event not solid, 8 % darker than Google (2026-12-03): ' + getComputedStyle(timed).backgroundColor);
               // Title fills the card (2026-11-25): --cp-tl = whole lines that fit above the time; the title stays inside the card.
               await until(() => timed.querySelector('.cp-ev-t').style.getPropertyValue('--cp-tl'), 1500);
               const ft = timed.querySelector('.cp-ev-t'), fm = timed.querySelector('.cp-ev-m'), fn = Number(ft.style.getPropertyValue('--cp-tl'));
@@ -3774,6 +3774,26 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (Math.abs(f2.w + 4 - g.bw * 0.3) > 8) errs.push('full screen: dragging the line to 30 % did not resize (' + Math.round(f2.w) + ' of ' + Math.round(g.bw) + ')');
             if (Math.abs(f2.ls - 0.3) > 0.03) errs.push('full screen: line position not remembered (' + f2.ls + ')');
             await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await pg.waitForTimeout(200);
+          }
+          // Trackpad = phone (2026-12-03, Julius on his Mac): in 3D, sideways scroll left on day 1 = back to Day; on day 3 = days move.
+          if (name === 'desktop') {
+            await pg.evaluate(() => window.fwCalendar.api().changeView('timeGrid3')); await pg.waitForTimeout(500);
+            const tc = await pg.evaluate(() => { const cs = [...document.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
+              const sc = document.querySelector('#calMount .fc-timegrid-body').getBoundingClientRect();
+              return cs.length < 3 ? null : { d1: cs[0].left + 12, d3: cs[2].left + 12, y: Math.max(sc.top + 80, Math.min(sc.bottom - 40, sc.top + 200)), s0: window.fwCalendar.api().view.activeStart.toISOString() }; });
+            if (!tc) errs.push('trackpad 3D: no 3 day columns');
+            else {
+              await pg.waitForTimeout(800); // past the opening coast guard
+              const wh = async x => { await pg.mouse.move(x, tc.y); for (let i = 0; i < 4; i++) { await pg.mouse.wheel(-40, 0); await pg.waitForTimeout(20); } await pg.waitForTimeout(900); };
+              await wh(tc.d3);
+              const t3 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.api().view.activeStart.toISOString()]);
+              if (t3[0] !== 'timeGrid3') errs.push('trackpad 3D: scroll left on day 3 left 3D (' + t3[0] + ')');
+              else if (t3[1] === tc.s0) errs.push('trackpad 3D: scroll left on day 3 did not change the days');
+              await wh(tc.d1);
+              const t1 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
+              if (t1[0] !== 'timeGridDay' || !t1[1]) errs.push('trackpad 3D: scroll left on day 1 did not go back to Day (' + t1 + ')');
+            }
+            await pg.evaluate(() => { const c = window.fwCalendar.api(); c.changeView('timeGridDay'); c.today(); }); await pg.waitForTimeout(400);
           }
           // Day ⇄ 3D slide on the left boxes (2026-11-30 night, Julius): slide left on All day = 3D, slide right = back to Day.
           if (name === 'phone') {

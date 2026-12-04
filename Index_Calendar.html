@@ -202,12 +202,16 @@
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if(!m) return { bg: hex, fg: '#fff' };
     // Light: Google's exact colors (Code.gs CAL_PANEL_COLORS_, 2026-11-10 c). Dark (2026-12-01, Julius: "too bright,
     // a little darker"; 12:19 "halfway back"): solid fill mixed 10 % toward the page dark (#161616); the outline look of that morning is undone.
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark', k = dark ? 0.1 : 0;
-    const n = parseInt(m[1], 16), mix = c => Math.round(dark ? c * (1 - k) + 0x16 * k : c + (255 - c) * k);
+    // 2026-12-03 (Julius: "make the white font more visible, the background a little darker, not much"): every fill a bit
+    // darker (dark 10 → 16 %, light 0 → 8 %), bright ones (yellow / orange) 12 % more, and the text is always white.
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark', n = parseInt(m[1], 16);
+    const lum0 = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    const k = (dark ? 0.16 : 0.08) + (lum0 > 0.55 ? 0.12 : 0);
+    const mix = c => Math.round(c * (1 - k) + (dark ? 0x16 : 0) * k);
     const r = mix(n >> 16), g = mix((n >> 8) & 255), b = mix(n & 255);
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     const col = '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
-    return { bg: col, fg: lum > 0.62 ? '#1f1f1f' : '#fff', bd: col };
+    return { bg: col, fg: '#fff', bd: col, lum };
   };
   const urgRank = x => ({1: 1, 2: 2, 3: 3})[x.urg] || 4; // checkbox order (2026-11-11): Urgent → Next → Later → not set
   /* Ordered group (2026-11-22, Julius: "split all-day into Unordered and Ordered — Ordered = ones I arrange myself and
@@ -1744,8 +1748,13 @@
     // A scheduled task has two faces: the timed event and its all-day "Scheduled" copy ('sch|<id>'). Tick both at once
     // (2026-11-24, Julius: "marks it complete on the timeline, but not in the all-day box").
     const cp = cal && cal.getEventById('sch|' + ev.id);
-    const mark = v => { ev.setExtendedProp('done', v); ev.setProp('classNames', v ? ['cp-done'] : []);
-      if(cp){ cp.setExtendedProp('done', v); cp.setProp('classNames', v ? ['cp-done', 'cp-schc'] : ['cp-schc']); }
+    /* Instant grey (2026-12-03, Julius: "marking complete feels slow"): the tick drew at once but the event kept its color
+       until the save + re-read came back (~1–3 s). Now it turns Graphite (#808080) on the tap; undo / failure restores. */
+    const keep = e => e ? {bg: e.backgroundColor, bd: e.borderColor, fg: e.textColor} : null, k0 = keep(ev), k1 = keep(cp), gk = softColor('#808080', true);
+    const paint = (e, k, v) => { if(!e || !k) return; const c = v ? gk : k; e.setProp('backgroundColor', c.bg); e.setProp('borderColor', c.bd); e.setProp('textColor', c.fg);
+      try { mount.querySelectorAll('[data-lk-ev="' + CSS.escape(e.id) + '"]').forEach(el => { el.style.setProperty('--cp-evline', c.bd); el.style.setProperty('--cp-evbg', c.bg); }); } catch (er) {} };
+    const mark = v => { ev.setExtendedProp('done', v); ev.setProp('classNames', v ? ['cp-done'] : []); paint(ev, k0, v);
+      if(cp){ cp.setExtendedProp('done', v); cp.setProp('classNames', v ? ['cp-done', 'cp-schc'] : ['cp-schc']); paint(cp, k1, v); }
       if(typeof fadSoon === 'function') fadSoon(); };
     mark(on);
     google.script.run.withSuccessHandler(() => refetchFresh()).withFailureHandler(err => {
@@ -2807,7 +2816,11 @@
     if(Math.abs(a) < Math.abs(sp ? 0 : e.deltaY) || Math.abs(a) < .01) return;
     e.preventDefault();
     const now = Date.now(); if(now - fwAt > 250) fwAcc = 0; fwAt = now; fwAcc += a;
-    if(e.target.closest && e.target.closest('#calMount .fc-view-harness')){ if(Math.abs(fwAcc) > 60){ swDay(fwAcc > 0 ? 1 : -1); fwAcc = 0; } return; }
+    if(e.target.closest && e.target.closest('#calMount .fc-view-harness')){
+      // Trackpad = phone (2026-12-03, Julius on his Mac): in 3D, scrolling left on day 1 (or the hour labels) steps back
+      // exactly like the phone's slide right there (full3Back); anywhere else it changes days.
+      if(fwAcc < -60 && full3Back(e.clientX)){ fwAcc = 0; fullStep(-1); fullAt = Date.now(); return; }
+      if(Math.abs(fwAcc) > 60){ swDay(fwAcc > 0 ? 1 : -1); fwAcc = 0; } return; }
     if(fwAcc < -150){ fwAcc = 0; fullStep(-1); fullAt = Date.now(); }
     else if(fwAcc > 150){ fwAcc = 0; if(fullStep(1)) fullAt = Date.now(); }
   }, {passive: false});

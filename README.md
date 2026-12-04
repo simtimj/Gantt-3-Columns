@@ -61,6 +61,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-03)
+- **Trackpad back in 3D** (desktop): in the full-screen 3-day view, a sideways scroll left on day 1 (or the hour labels) steps back like the phone slide; elsewhere it changes days.
+- **Event colors a bit darker, text always white**: fills ~8 % darker in light mode / 16 % in dark (bright yellow / orange 12 % more) so the white text reads better.
+- **Instant grey on tick**: ticking an event box turns it Graphite right away (was waiting for the save + re-read).
 - **Bigger desktop event text** (Mac / any mouse + trackpad screen 900 px+): calendar event titles a fixed 13.5 px (was shrinking to ~9 px), time 12.5 px, short events no smaller than 11.5–12 px; text always top-left in the card (short cards were centered). Phone unchanged.
 
 ## 🧪 To be confirmed (2026-12-02)

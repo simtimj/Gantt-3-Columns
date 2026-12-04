@@ -1,4 +1,4 @@
-# Current state (read this first; updated 2026-12-02)
+# Current state (read this first; updated 2026-12-04)
 
 App name: **Gaunt** (Julius 2026-11-29: back from "Cairn", which voice heard as "Karen"; no further rename planned). Name shows in title, manifest, toolbar wordmark, setup page. Repo + Sheet names stay.
 
@@ -13,7 +13,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 
 ## Focus (Gaunt rules)
 - **Main calendar view = default focus (Julius 2026-11-30)**: unless he says otherwise, build and polish for the main calendar view first; it's his landing page where he'll spend most time.
-- Active focus: **PWA upgrade** (Calendar, Timer/Blocks parked).
+- Active focus: **main calendar UI fixes, friction-first** (Julius 2026-11-30/12-4): he says "Gaunt friction: …" → New Tasks (Calendar UI), fixed in batches, daily-slowdown first, cosmetic last. Then timer. PWA upgrade parked; watch quick-add parked behind calendar.
 - Waiting on Julius's phone test: event titles fill the card, calendar tidy, Google-style checkboxes, side-by-side overlaps, code cache, auto archive (README 🧪 2026-11-24 / 25).
 - Captured for later (New Tasks, Can be later): Fun tab thumbnails + episode tracking.
 - **Task log done 2026-11-26** (full calendar bottom-left box; Calendar parked → Julius asked directly): tabs KIM (real editable Keep In Mind) · Prev · BL n, only ▾ minimizes, tighter margins; instant Keep In Mind + Backlog from device copies. 🧪 README. NOTES "Task log tabs".
@@ -29,6 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
+**12/4 08:20–08:55 (🧪, Julius styling pass)**: Tracks titles underlined (both calendars + Focus pane, `[data-tl="1"]`); Tracks indent level 1 = 6 px, +12 per level (was 14/level); hour-label column ~22 → 19 px (label padding 2 / 6, sky stripe 1 px from lane). All Index_LateCss last rules. Needs: phone look.
 **12/3 21:00 (🧪)**: desktop trackpad wheel in 3D on day 1 → `fullStep(-1)` (same as the phone, `full3Back`; smoke 'trackpad 3D'); `softColor` darker (dark k .16, light .08 toward black, +.12 when lum > .55), fg always white; toggleDone paints Graphite on the tap (`paint` in toggleDone).
 **12/3 21:30 (🧪)**: non-blocking saves: `evSaving` (per eventId) replaces `moveBusy` for ticks, timed moves and drag-to-all-day (other moveBusy users unchanged: plan drops, fill gaps, forms); `eventAllow` only refuses the event being saved; tick success updates the device copy (`cx._c0` keeps the old color) instead of `refetchFresh`; `settleSoon` = one re-read 4 s after the last save + Speed Log kind `calSave` (avg / n / max). Settle waits for a safe moment (no card open / press / drag). Tick calls `unselEv` (the picked-up overlay `.fc-event-selected::after` ate the next tap; now pointer-events:none too). Desktop text 14.5 / 13 incl. `.cp-fai`; Tracks tab lit rule scoped to its own tab; Tracks icon 17 px. Edges (21:52): `#calPanel.cp-full` padding 1 px; rail = 1 px ::before on the fixed body section td (docked only; body::before rail off); label padding-left 3; Day col-events margin-right 3. Tracks titles (22:38): pill `margin-left:auto` 9 px, open titles nowrap, 24 px room before it (column-gap / check-text margin), ＋ placed with the pill width measured (`kgMeas` in kimRepaintGroups), tap hit for the right-end pill in Index_Cards. Backspace on an empty Tracks check-line deletes it (`kimBackspaceCard`, Index_Cards; keydown + beforeinput; smoke main). Next: read calSave rows; plan drops + all-day reorder could get the same treatment.
 **12/4 00:05 (🧪)**: Tracks: `.check-text` on titles `flex:1 1 0%` (closed `c` titles wrapped the text under the box; smoke main 'folded title'), side padding 1–2 px, ＋ gap 20 (kimRepaintGroups `- 19`), send button ↑ 19 px / editor pad-right 20. Calendar checkbox hold → `→ Tomorrow` first in the urgency picker (`fwCalendar.lineToTomorrow` / `canTomorrow`, `lineToDay` + shared `moveDayReq` with cardMoveDay; non-blocking). Subject row (`addCardSubjectRow`) collapsed by default (`uc-fold`, `uc-toggle`), everywhere the hold menu shows.

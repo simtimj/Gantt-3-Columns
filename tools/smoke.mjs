@@ -3225,8 +3225,12 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 if (/[1-9]/.test(r.lines)) errs.push('hour tiles: horizontal lines left ' + r.lines);
                 if (r.tick !== 'none' && r.tick !== 'normal') errs.push('hour tiles: gutter tick still drawn');
                 if (r.align !== 'right') errs.push('hour tiles: hour numbers not right-aligned (' + r.align + ')'); } }
-            { const r = await pg.evaluate(() => { const h = document.querySelector('#calPanel.cp-docked .fc-timegrid-body'); if (!h) return null; const c = getComputedStyle(h, '::before'), lab = document.querySelector('#calPanel td.fc-timegrid-slot-label .fc-timegrid-slot-label-cushion'); return { w: c.borderLeftWidth, rad: c.borderTopLeftRadius, left: h.getBoundingClientRect().left + parseFloat(c.left), lab: lab ? lab.getBoundingClientRect().left + parseFloat(getComputedStyle(lab).paddingLeft) : 0 }; });
-              if (r && (r.w !== '1px' || r.rad !== '6px' || (r.lab && r.left + 3 > r.lab))) errs.push('main calendar: no thin rounded line left of the hour numbers ' + JSON.stringify(r)); }
+            // Left line (2026-12-03 21:52, Julius: "one clean line, all the way up"): 1 px on the fixed body cell (not the scrolling
+            // body), full height of the timeline section, left of the hour numbers.
+            { const r = await pg.evaluate(() => { const td = document.querySelector('#calPanel.cp-docked .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td'); if (!td) return null;
+                const c = getComputedStyle(td, '::before'), tr = td.getBoundingClientRect(), lab = document.querySelector('#calPanel td.fc-timegrid-slot-label .fc-timegrid-slot-label-cushion .cp-sl');
+                return { w: c.borderLeftWidth, top: c.top, bottom: c.bottom, left: tr.left, lab: lab ? lab.getBoundingClientRect().left : 0 }; });
+              if (r && (r.w !== '1px' || r.top !== '0px' || r.bottom !== '0px' || (r.lab && r.left + 2 > r.lab))) errs.push('main calendar: left line not one full-height 1 px line left of the hour numbers ' + JSON.stringify(r)); }
             const jp = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(), c = document.querySelector('#calPanel [data-cal-detail]').getBoundingClientRect();
               const x = Math.max(r.left + 20, 20); // workspace shell: aim beside the card, not on it
               if (x < c.left - 2 || x > c.right + 2) return { x, y: r.top + r.height / 2 };

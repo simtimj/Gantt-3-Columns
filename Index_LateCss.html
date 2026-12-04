@@ -1893,4 +1893,16 @@
   /* The box always takes the tap (2026-12-03): a picked-up card's dimming overlay (.fc-event-selected::after) sat over it. */
   #calPanel .fc .fc-event .cp-chk{position:relative;z-index:3;}
   #calPanel .fc .fc-event-selected::after,#calPanel .fc .fc-event::before{pointer-events:none;}
+  /* Tighter edges (2026-12-03 21:52, Julius: "shrink the left margin of the half calendar left of the times; the left
+     line should frame that section properly, one clean line, all the way up; less room on the left of everything in
+     full screen (All day box, Tracks) and on the right of the timeline"). The old rail (rounded ::before on the
+     scrolling body) scrolled away and broke at the top; now one 1 px line on the fixed cell, half calendar only (in
+     full screen the left | right divider already frames it). */
+  #calPanel.cp-full{padding-left:1px!important;padding-right:1px!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:none!important;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td{position:relative;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;border-left:1px solid var(--cp-line);pointer-events:none;z-index:3;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:3px!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-lane{border-left:0!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timeGridDay-view .fc-timegrid-col-events{margin-right:3px!important;}
 </style>

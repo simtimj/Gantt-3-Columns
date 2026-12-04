@@ -2683,7 +2683,9 @@
     // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
     const dowOf = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
     const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"' + (x.done ? '' : ' data-prev-drag') + '><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
-      + (x.done ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag"') + '>' + esc(prevTitle(x)) + '</span></div>';
+      + (x.done ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag"') + '>' + esc(prevTitle(x)) + '</span>'
+      // ↑ at the line's end (12/4, Julius: "a small button… an arrow pointing up… sends it to the current day"): one tap = prevSend.
+      + (x.done ? '' : '<button type="button" class="cp-prevgo" data-prev-go title="Send to the day on screen" aria-label="Send to the day on screen">↑</button>') + '</div>';
     // Fold / unfold (2026-12-01 23:34): tap a day header or a Not done / ✓ Done label (fw.prevFold).
     const pf = foldGet('fw.prevFold');
     prevView.innerHTML = days.map(day => {
@@ -2702,6 +2704,8 @@
   prevView.addEventListener('click', e => {
     const fold = e.target.closest('[data-prev-fold]');
     if(fold){ foldFlip('fw.prevFold', fold.dataset.prevFold); prevRender(); return; }
+    const go = e.target.closest('[data-prev-go]');
+    if(go){ e.stopPropagation(); prevDownAt = 0; const r = go.closest('[data-prev-id]'), x = r && evById.get(r.dataset.prevId); if(x && !x.done) prevSend(x); return; }
     // Cell (2026-12-01 23:34): 1st tap picks it (border), 2nd tap on it sends it to the day on screen; a hold is a drag.
     const pr = !e.target.closest('input[type=checkbox]') && e.target.closest('[data-prev-id]');
     if(pr){ const held = prevDownAt && Date.now() - prevDownAt > 550 && Date.now() - prevDownAt < 10000; prevDownAt = 0; if(held) return; const x = evById.get(pr.dataset.prevId);

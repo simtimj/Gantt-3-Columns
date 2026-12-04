@@ -578,6 +578,11 @@
   #calPanel .cp-prevday.cp-fold > :not(.cp-prevh),#calPanel .cp-prevgrp.cp-fold > .cp-prevr{display:none!important;}
   #calPanel .cp-prevday + .cp-prevday{margin-top:6px;border-top:1px solid var(--cp-line);padding-top:5px;}
   #calPanel .cp-prevr[data-prev-drag]{touch-action:pan-y;}
+  /* Prev ↑ send button at the line's end (12/4), same look as the Tracks ↑ but inline + smaller; wider tap area via ::after. */
+  #calPanel .cp-prevr .cp-prevt{flex:1 1 auto;min-width:0;}
+  #calPanel .cp-prevgo{position:relative;flex:none;margin-left:auto;align-self:flex-start;width:18px;height:18px;padding:0;border:0;border-radius:5px;background:#3c4043;color:#8ab4f8;font-size:12px;line-height:18px;cursor:pointer;}
+  #calPanel .cp-prevgo::after{content:'';position:absolute;inset:-6px -4px -6px -8px;}
+  html[data-theme=light] #calPanel .cp-prevgo{background:#e8f0fe;color:#1a73e8;}
   #calPanel.cp-full .cp-bli{background:none!important;border:1px solid transparent;color:var(--cp-text);}
   #calPanel.cp-full .cp-bli[data-urg="1"] .cp-blt,#calPanel.cp-full .cp-blg[data-urg="1"]{color:#f28b82;}
   #calPanel.cp-full .cp-bli[data-urg="2"] .cp-blt,#calPanel.cp-full .cp-blg[data-urg="2"]{color:#fdd663;}

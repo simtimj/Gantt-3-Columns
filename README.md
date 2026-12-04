@@ -61,6 +61,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-03)
+- **Prev ↑ button** (12/4): every open task in the task log's Prev tab has a small ↑ at the line's end; one tap sends it all-day to the day on screen (10 s Undo). The 2-tap cell send and hold-drag still work.
 - **Trackpad back in 3D** (desktop): in the full-screen 3-day view, a sideways scroll left on day 1 (or the hour labels) steps back like the phone slide; elsewhere it changes days.
 - **Event colors a bit darker, text always white**: fills ~8 % darker in light mode / 16 % in dark (bright yellow / orange 12 % more) so the white text reads better.
 - **Instant grey on tick**: ticking an event box turns it Graphite right away (was waiting for the save + re-read).

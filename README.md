@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -73,7 +73,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Tracks send button points up** (↑, was ➜), also in the hold menu.
 - **Event checkbox hold → Tomorrow**: hold an event's checkbox, tap **→ Tomorrow** (top of the menu); moves it to tomorrow at the same time, no lock on the rest of the calendar.
 - **Subject color collapsed**: the hold menu shows one line "Subject: <pick> ▸"; tap it to open the colors, picking one folds it again.
-- **Tracks indent smaller**: lines under a title step in 14 px per level instead of 24 (Tracks only, both calendars; other editors unchanged).
+- **Tracks indent smaller** (🧪 12/4): first-level lines under a title sit 6 px in, then 12 px per level (was 14 / 24; Tracks only, both calendars; other editors unchanged).
+- **Tracks titles underlined** (🧪 12/4): every track title (Weekend, Keep In Mind…) has an underline, both calendars + Focus pane.
 - **Tighter calendar edges**: half calendar hour labels closer to the left, one clean full-height line on their left (the old rounded rail scrolled away / broke at the top); full screen: left boxes 3 px from the edge, timeline events run to 3 px from the right.
 - **Saves never block the calendar**: ticking or moving an event no longer locks every other event until the server answers (only that one event waits); ticks no longer re-read every day on screen, one quiet re-read runs 4 s after the last save (never under an open card, a press or a drag). A tick also drops the picked-up state so the next tap on the box always lands. Average save time goes to the Speed Log (kind calSave).
 - **Bigger desktop event text** (Mac / any mouse + trackpad screen 900 px+): calendar event titles a fixed 13.5 px (was shrinking to ~9 px), time 12.5 px, short events no smaller than 11.5–12 px; text always top-left in the card (short cards were centered). Phone unchanged.

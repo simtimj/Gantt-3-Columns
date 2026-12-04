@@ -1930,9 +1930,13 @@
   /* Tracks indent (2026-12-03 23:40, Julius: lines under a title sit too far in). The editors indent 24 px per level
      (inline margin-left); with Tracks' 13 px boxes that's a big step. Tracks only: 14 px per level, display-only
      (the saved inline style + data-level are untouched). */
-  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:14px!important;}
-  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:28px!important;}
-  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:42px!important;}
-  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:56px!important;}
-  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:70px!important;}
+  /* 12/4 08:20 (Julius: first-level subtasks under a title, e.g. Stretch, still a big indent): level 1 = 6 px, then +12 per level. */
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:6px!important;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:18px!important;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:30px!important;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:42px!important;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:54px!important;}
+  /* Tracks titles underlined (12/4 08:20, Julius: "Weekend, Keep In Mind, every category"). Both calendars + Focus pane. */
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"]:not(.check-line),
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"].check-line > .check-text{text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;}
 </style>

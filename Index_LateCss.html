@@ -1914,4 +1914,12 @@
   #kimScroll .kim-editor > [data-tlon="o"]{flex-wrap:nowrap!important;}
   #kimScroll .kim-editor > [data-tlon] > .check-text{min-width:0;flex:0 1 auto;overflow-wrap:anywhere;}
   #kimScroll .kim-editor > [data-tlon]::before{margin-left:auto!important;font-size:9px!important;padding:0 3px!important;line-height:14px!important;min-width:0!important;}
+  /* Tracks indent (2026-12-03 23:40, Julius: lines under a title sit too far in). The editors indent 24 px per level
+     (inline margin-left); with Tracks' 13 px boxes that's a big step. Tracks only: 14 px per level, display-only
+     (the saved inline style + data-level are untouched). */
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:14px!important;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:28px!important;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:42px!important;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:56px!important;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:70px!important;}
 </style>

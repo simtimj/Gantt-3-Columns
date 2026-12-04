@@ -66,6 +66,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Instant grey on tick**: ticking an event box turns it Graphite right away (was waiting for the save + re-read).
 - **Desktop event text 14.5 px** (timeline + full-screen All day box; Prev / Tracks / Backlog unchanged).
 - **Task log tabs**: opening Tracks no longer leaves Prev lit; bigger Tracks icon, same button size.
+- **Backspace deletes an emptied Tracks card**: clear a card's text, Backspace once more at the start → the card goes and the caret jumps to the end of the card above.
 - **Tracks titles on the phone**: the fold pill (− 9/10 ✓) is smaller and sits at the row's right end, so the title keeps the width; the ＋ sits between the title and the pill, never on the count.
 - **Tighter calendar edges**: half calendar hour labels closer to the left, one clean full-height line on their left (the old rounded rail scrolled away / broke at the top); full screen: left boxes 3 px from the edge, timeline events run to 3 px from the right.
 - **Saves never block the calendar**: ticking or moving an event no longer locks every other event until the server answers (only that one event waits); ticks no longer re-read every day on screen, one quiet re-read runs 4 s after the last save (never under an open card, a press or a drag). A tick also drops the picked-up state so the next tap on the box always lands. Average save time goes to the Speed Log (kind calSave).

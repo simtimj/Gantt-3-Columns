@@ -1295,6 +1295,32 @@
     e.preventDefault(); e.stopImmediatePropagation();
     if(typeof setStatus === 'function') setStatus('Folded lines are protected — tap + to unfold before editing them');
   },true));
+  /* Backspace deletes an emptied card (2026-12-03 23:00, Julius: "backspace the text, then at the very beginning backspace
+     again deletes the card" in Tracks). An empty task line keeps its checkbox, so the browser had nothing to delete.
+     Caret moves to the end of the line above. keydown (computer) + beforeinput (Android sends "Unidentified" keys). */
+  function kimBackspaceCard(e){
+    const sel = window.getSelection(); if(!sel || !sel.rangeCount || !sel.isCollapsed) return false;
+    const r = sel.getRangeAt(0), sc = r.startContainer, el0 = sc.nodeType === 1 ? sc : sc.parentElement;
+    const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor'); if(!ed) return false;
+    let line = sc; while(line && line.parentElement !== ed) line = line.parentElement;
+    if(!line || line === ed || !line.classList || !line.classList.contains('check-line')) return false;
+    if((line.textContent || '').replace(/[\s\u200b\u00a0]/g, '')) return false; // only an emptied card
+    let pv = line.previousElementSibling; while(pv && (pv.hasAttribute('data-tlhid') || pv.hasAttribute('data-render-kd') || getComputedStyle(pv).display === 'none')) pv = pv.previousElementSibling;
+    let nx = line.nextElementSibling; while(nx && (nx.hasAttribute('data-tlhid') || nx.hasAttribute('data-render-kd') || getComputedStyle(nx).display === 'none')) nx = nx.nextElementSibling;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+    line.remove();
+    const to = pv || nx, rg = document.createRange();
+    if(to){ const tt = to.querySelector(':scope > .check-text') || to; rg.selectNodeContents(tt); rg.collapse(!pv); }
+    else { rg.selectNodeContents(ed); rg.collapse(true); }
+    sel.removeAllRanges(); sel.addRange(rg);
+    if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
+    ed.dispatchEvent(new Event('input', {bubbles: true}));
+    window.__fwKimBsDel = (window.__fwKimBsDel || 0) + 1;
+    return true;
+  }
+  document.addEventListener('keydown', e => { if(e.key === 'Backspace' && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) kimBackspaceCard(e); }, true);
+  document.addEventListener('beforeinput', e => { if(e.inputType === 'deleteContentBackward') kimBackspaceCard(e); }, true);
   function titleEditDone(ed){
     finishEditorEdit(ed);
     refreshCards(ed);

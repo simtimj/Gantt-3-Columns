@@ -161,6 +161,18 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
       // Titleized checkbox line: the count sits on the title row, not under it (2026-11-16, Julius).
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
+      // Backspace on an emptied card deletes it (2026-12-03, Julius): keydown + Android-style beforeinput.
+      for (const kind of ['keydown', 'beforeinput']) {
+        ed.insertAdjacentHTML('beforeend', L('BS keep', 0) + '<div class="check-line" data-level="0" data-bs-empty="1"><input type="checkbox"><span class="check-text"></span></div>');
+        await wait(60); const ln = ed.querySelector('[data-bs-empty]'), tx = ln.querySelector('.check-text');
+        ed.focus(); const rg = document.createRange(); rg.selectNodeContents(tx); rg.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(rg);
+        tx.dispatchEvent(kind === 'keydown' ? new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }) : new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }));
+        await wait(60);
+        if (ed.querySelector('[data-bs-empty]')) out.push('backspace (' + kind + ') did not delete the empty card');
+        const keep = [...ed.querySelectorAll('.check-line')].find(l => /BS keep/.test(l.textContent));
+        if (!keep) out.push('backspace (' + kind + ') deleted the card above');
+        else { const a = getSelection().anchorNode; if (!a || !keep.contains(a)) out.push('backspace (' + kind + '): caret not on the card above'); keep.remove(); }
+      }
       t.insertAdjacentHTML('afterend', L('Under Q', 1)); refreshCards(ed); await wait(200);
       const n0 = ed.querySelectorAll('.check-line').length;
       // Run the same removal the 🗑 Delete section button does.

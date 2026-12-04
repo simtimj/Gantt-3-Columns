@@ -1915,7 +1915,10 @@
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:none!important;}
   #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td{position:relative;}
   #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;border-left:1px solid var(--cp-line);pointer-events:none;z-index:3;}
-  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:3px!important;}
+  /* 12/4 08:20 (Julius: still empty margin left and a bit right of 9 am, 10 am…): label column 22 → ~18 px.
+     Left 3 → 2 px (1 px clear of the rail); sky stripe 3 → 1 px from the lane, text room 8 → 6 px (text right up to the stripe). */
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:2px!important;padding-right:6px!important;}
+  #calPanel:is(.cp-full,.cp-docked) .fc .fc-timegrid-slot-label{background-position:calc(100% - 1px) top!important;}
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-lane{border-left:0!important;}
   #calPanel:is(.cp-docked,.cp-full) .fc .fc-timeGridDay-view .fc-timegrid-col-events{margin-right:3px!important;}
   /* Tracks titles (2026-12-03 22:38, Julius on the phone: "the − next to the headers takes a lot of room and squishes the

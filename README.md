@@ -74,6 +74,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **Event checkbox hold → Tomorrow**: hold an event's checkbox, tap **→ Tomorrow** (top of the menu); moves it to tomorrow at the same time, no lock on the rest of the calendar.
 - **Subject color collapsed**: the hold menu shows one line "Subject: <pick> ▸"; tap it to open the colors, picking one folds it again.
 - **Tracks indent smaller** (🧪 12/4): first-level lines under a title sit 6 px in, then 12 px per level (was 14 / 24; Tracks only, both calendars; other editors unchanged).
+- **Hour numbers tighter** (🧪 12/4): less empty space left and right of 9 am, 10 am… (label column 22 → 19 px, both calendars).
 - **Tracks titles underlined** (🧪 12/4): every track title (Weekend, Keep In Mind…) has an underline, both calendars + Focus pane.
 - **Tighter calendar edges**: half calendar hour labels closer to the left, one clean full-height line on their left (the old rounded rail scrolled away / broke at the top); full screen: left boxes 3 px from the edge, timeline events run to 3 px from the right.
 - **Saves never block the calendar**: ticking or moving an event no longer locks every other event until the server answers (only that one event waits); ticks no longer re-read every day on screen, one quiet re-read runs 4 s after the last save (never under an open card, a press or a drag). A tick also drops the picked-up state so the next tap on the box always lands. Average save time goes to the Speed Log (kind calSave).

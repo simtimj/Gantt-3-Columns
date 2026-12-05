@@ -3309,14 +3309,45 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             if (hit) out.push('Plan folded: a toolbar button sits under ↻ ✕ ' + JSON.stringify([...tb.children].map(c => { const r = c.getBoundingClientRect(); return [c.className, Math.round(r.left), Math.round(r.top), Math.round(r.width), getComputedStyle(c).marginRight]; })) + ' btns ' + JSON.stringify([Math.round(cb.left), Math.round(cb.top), Math.round(cb.bottom)]));
             if (!was) pl.classList.remove('folded'); await w(100); }
           const tb3 = p.querySelector('.fc-cpBacklog-button'); if (tb3 && tb3.offsetParent) out.push('BL button still shown');
+          // ▾ removed 12/5 (Julius: "don't need it"): the task log opens by default, no ▾ shown; the minimized state stays reachable for the checks below.
+          if (p.classList.contains('cp-blmin')) out.push('task log minimized by default');
+          { const mb = p.querySelector('[data-bl-min]'); if (mb && mb.offsetParent) out.push('▾ minimize button still shown'); }
+          p.classList.add('cp-blmin'); await w(150);
           const f = p.querySelector('.cp-fad'), h0 = f.getBoundingClientRect().height, bl = p.querySelector('.cp-bl').getBoundingClientRect();
-          if (!p.classList.contains('cp-blmin')) out.push('backlog not minimized by default');
           if (bl.top < f.getBoundingClientRect().bottom || bl.height > 60) out.push('minimized backlog is not a bar under all-day');
           { // Prev tab (2026-11-26): switches, opens the box, shaded; tapping it again minimizes; Backlog tab goes back.
             { const kt = p.querySelector('[data-bl-tab="kim"]'); kt.click(); await w(120); // the real Keep In Mind moves in, editable
               const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
               if (!sc || !sc.closest('.cp-kimv') || !ed || ed.getAttribute('contenteditable') !== 'true' || !sc.offsetParent) out.push('KIM tab: the real Keep In Mind is not in the task log');
               if (p.classList.contains('cp-blmin')) out.push('KIM tab tap minimized'); }
+            { // Focus / Thinking tab (12/5, Julius): the docked pad moves in, editable; ↑ per open task in a narrow right column; goes home on switch.
+              const ft = p.querySelector('[data-bl-tab="focus"]');
+              if (!ft || !ft.offsetParent) out.push('no Focus tab');
+              else { const pad0 = document.querySelector('#blocksScroll > .thought-pad') || document.querySelector('.thought-pad');
+                ft.click(); await w(150);
+                if (!p.classList.contains('cp-focustab') || p.classList.contains('cp-blmin')) out.push('Focus tab did not open');
+                const pad = p.querySelector('.cp-focv > .thought-pad');
+                if (pad0 && (!pad || pad !== pad0 || !pad.offsetParent || pad.getAttribute('contenteditable') !== 'true')) out.push('Focus tab: the real Focus / Thinking pad is not in the task log');
+                if (pad) { const was = pad.innerHTML;
+                  pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc><input type="checkbox"><span class="check-text">Smoke focus task</span></div><div class="check-line" data-level="0" data-smoke-foc><input type="checkbox" checked><span class="check-text">Done one</span></div>');
+                  await w(400);
+                  const ln = pad.querySelector('[data-smoke-foc]'), gos = [...p.querySelectorAll('.cp-focv .cp-focgo')];
+                  if (gos.length < 1) out.push('Focus tab: no ↑ for an open task');
+                  else { const g = gos[gos.length - 1].getBoundingClientRect(), lr = ln.getBoundingClientRect(), v = p.querySelector('.cp-focv').getBoundingClientRect();
+                    if (g.width > 18) out.push('Focus ↑ column too wide: ' + Math.round(g.width));
+                    if (v.right - g.right > 4) out.push('Focus ↑ not at the right edge');
+                    if (Math.abs((g.top + g.height / 2) - (lr.top + Math.min(lr.height, 20) / 2)) > 6) out.push('Focus ↑ not on its line');
+                    if (gos.length !== [...pad.querySelectorAll('.check-line')].filter(l => { const b = l.querySelector(':scope > input'); return b && !b.checked && (l.textContent || '').trim(); }).length) out.push('Focus ↑ count ≠ open tasks');
+                    const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = {l, tg}; return true; };
+                    gos[0].click(); await w(60);
+                    const job = window.fwUndo && window.fwUndo.current();
+                    if (!job || job.kind !== 'send') out.push('Focus ↑: no send with Undo');
+                    if (window.fwUndo) window.fwUndo.flush(); await w(60);
+                    window.fwCalTaskDrop = real;
+                    if (job && (!got || got.l !== ln || !got.tg.allDay)) out.push('Focus ↑: line not sent all-day: ' + JSON.stringify(got && got.tg)); }
+                  pad.querySelectorAll('[data-smoke-foc]').forEach(x => x.remove()); if (pad.innerHTML !== was) pad.innerHTML = was; }
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
+                if (pad0 && pad0.closest('#calPanel')) out.push('Focus pad did not go back to its dock'); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');
             if (!pt || !pt.offsetParent) out.push('no Prev tab');
             else { pt.click(); await w(120);
@@ -3329,7 +3360,8 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
               { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
-                if (order !== 'kim prev bl') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius)
+                if (order !== 'focus kim prev bl') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus added 12/5
+                if (!p.querySelector('[data-bl-tab="focus"] svg.cp-foci')) out.push('Focus tab: no drawn ring icon');
                 if (p.querySelector('[data-bl-tab="ai"]')) out.push('✦ AI tab still in the task log');
                 { const pv = (p.querySelector('[data-bl-tab="prev"]').innerText || '').trim(); if (pv !== 'Prev') out.push('Prev tab label: ' + pv); }
                 if (!p.querySelector('[data-bl-tab="kim"] svg.cp-trk')) out.push('Tracks tab: no drawn tracks icon');

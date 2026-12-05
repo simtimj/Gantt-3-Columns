@@ -2040,4 +2040,19 @@
   #calPanel .cp-equick .cp-ecfold > .cp-ectog{width:20px;height:20px;}
   #calPanel .cp-detail.cp-bsheet .cp-er{gap:8px!important;font-size:13px;}
   #calPanel .cp-detail.cp-bsheet .cp-er svg{width:16px;height:16px;}
+  /* Focus / Thinking tab (12/5, Julius): Focus · Tracks · Prev · BL; the docked pad moves into the box; ↑ per open task in a
+     narrow right column (16 px) so the text keeps its width. Dark first. */
+  #calPanel .cp-focv{display:none;position:relative;}
+  #calPanel.cp-full.cp-focustab:not(.cp-blmin) .cp-focv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 1px 3px 2px;font-size:13px;}
+  #calPanel.cp-full.cp-focustab .cp-blb,#calPanel.cp-full.cp-focustab .cp-blbar,#calPanel.cp-full.cp-focustab .cp-blhint,#calPanel.cp-full.cp-focustab [data-bl-selmode],#calPanel.cp-full.cp-focustab [data-bl-sort],#calPanel.cp-full.cp-focustab .cp-kimv,#calPanel.cp-full.cp-focustab .cp-prevv{display:none!important;}
+  #calPanel.cp-full.cp-focustab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-focustab .cp-blh [data-bl-tab="focus"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-focustab .cp-blh [data-bl-tab="focus"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-foci{width:15px;height:15px;}
+  #calPanel .cp-focv > .thought-pad{display:block!important;outline:none;overflow:visible;min-height:calc(100% - 4px);font-size:calc(var(--paragraph-size) * .84);font-family:var(--paragraph-font);line-height:1.3;padding:3px 18px 24px 2px!important;word-break:break-word;}
+  #calPanel .cp-focgo-col{position:absolute;top:0;right:0;width:17px;height:0;z-index:6;}
+  #calPanel .cp-focgo{position:absolute;right:1px;width:16px;height:18px;padding:0;border:0;border-radius:5px;background:#3c4043;color:#8ab4f8;font-size:12px;line-height:18px;cursor:pointer;}
+  #calPanel .cp-focgo::after{content:'';position:absolute;inset:-3px -1px -3px -4px;}
+  html[data-theme=light] #calPanel .cp-focgo{background:#e8f0fe;color:#1a73e8;}
+  #calPanel.cp-full .cp-blh > .cp-blmin-btn{display:none!important;} /* task log ▾ removed (12/5, Julius: "don't need it"); the box is always open */
 </style>

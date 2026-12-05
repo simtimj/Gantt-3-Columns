@@ -1642,8 +1642,17 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - Where: everywhere Tracks shows (half-view pane + full calendar task log). Open/closed state = per-device display state unless he asks to sync it.
 - Open questions for the session: does today's fold (− / + pill, `data-tlon`) become the minimize control, or a separate ▾; does the chip show the count (e.g. "Music 3")?
 
-## Focus / Thinking tab in the task log — spec (2026-12-05 12:53, Julius; NOT built yet, next session)
+## Focus / Thinking tab in the task log — spec (2026-12-05 12:53, Julius; BUILT 12/5 14:30, see below)
 - Julius: "make another button [in the full calendar's bottom-left box] that goes to the left of the Tracks tab… the focus/thinking section… similar functionality like the up arrow next to each task… a narrow column for those buttons on the right side so it doesn't take up too much text space… come up with a symbol for focus."
 - Tab order: **Focus · Tracks · Prev · BL** (✦ removed 12/5). Content = the day's Focus / Thinking editor (`.thought-editor`, the `.thought-pad` docked in #blocksScroll in half view) moved into the box like Tracks (`cp-kimv` pattern).
 - Each open task line gets a ↑ at its right end (same as Prev's ↑, NOTES "Prev ↑") = send to the day on screen + 10 s Undo; the ↑ buttons sit in a narrow fixed right column (≈16 px) so text keeps its width. Consider the same narrow ↑ column for Tracks lines.
 - Symbol: drawn SVG like the Tracks icon (`.cp-trk`): proposed a minimal target (ring + center dot). Confirm with Julius.
+
+## Focus / Thinking tab — built (2026-12-05 afternoon, Julius: "keep it rolling")
+- Tab order Focus · Tracks · Prev · BL. Icon `svg.cp-trk.cp-foci` = ring + center dot (target), same size rules as the Tracks icon.
+- `focRender` / `focDetach` in Index_Calendar (after `kimToday`): the REAL docked pad (`#blocksScroll > .thought-pad`, day = `odDate`; fallback the day row's pad) moves into `.cp-focv` (comment `focus-home` marks its spot). Saving untouched (document-level listeners by `data-date`). A MutationObserver on #blocksScroll follows a newly docked day while the tab is open (old pad → its day row, like blocksDock). Close of the full calendar calls `focDetach`.
+- ↑: render-only `.cp-focgo-col` layer (17 px, absolute, right edge) with one `.cp-focgo` per open task line (unticked, has text, shown); re-laid on pad mutations / change / resize. Tap = `focSend` (all-day on `sendDay()`, `fwCalTaskDrop` link, 10 s Undo); hold = `kimHourMenu(line, x, y, focSend)` (kimHourMenu now takes a send fn). `window.fwSendToDay.focus`.
+- Pad in the box: no inner scroll (the box scrolls), 18 px right padding for the ↑ column, text size like Tracks.
+- Same session (Julius 14:30, "remove the collapse button to the left of the tracks… don't need it"): read as the task log ▾ (left of the tabs). Hidden in full screen (LateCss last rule), `openFull` always opens the box; minimize code kept (tests still use the class). If he meant something else, undo = drop that rule + restore the `fw.calFullBlMin` toggle line.
+- Smoke calendar: tab order `focus kim prev bl`, ring icon, pad moves in + back, ↑ count / position / width, ↑ sends all-day with Undo; task log open by default, ▾ hidden.
+- Not done: same narrow ↑ column for Tracks lines (Tracks still uses the one caret ↑); Focus "Goals for today" section (captured 12/2).

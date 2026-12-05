@@ -61,6 +61,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
 ## 🧪 To be confirmed (2026-12-05)
+- **Focus / Thinking tab in the task log** (full calendar bottom-left box, left of Tracks, ring + dot icon): the day's Focus / Thinking pad, editable and saving as usual. Each open task gets an ↑ in a narrow right column: tap = all-day on the day on screen (linked, 10 s Undo), hold = pick an hour.
+- **Task log ▾ removed**: the bottom-left box is always open in the full calendar (no minimize).
 - **Tracks checkbox hold → 📌 Today**: hold an open task's checkbox in Tracks = its menu with 📌 Today first (today's all-day row, line stays linked, 10 s Undo). No Big Three / Waiting list in the Tracks menu. Holding a task's text (even the one you're typing in) = the task menu (Indent, 🎨 Urgency / subject, Edit text…).
 - **Tracks indent on the phone**: hold a task's text → → Indent / ← Outdent (its subtasks move with it). Tab / Shift+Tab on a keyboard.
 - **Title counts (all sections)**: plain 3/7, no box, at the text size; folded = + 3/7; green when all done. Tracks rows: title · count · ＋; checkboxes 15 px; subtask folds = a bare ▾ / ▸; a title you clear to rename no longer squashes to a thin line.

@@ -352,8 +352,8 @@
   }
   // Title counts as a small diagonal fraction, e.g. ³⁄₇ (12/5 13:14, Julius: "no circle around it… smaller and compact…
   // like a diagonal kind of thing"). Unicode super / subscript digits + fraction slash, so no font feature is needed.
-  const TL_SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', TL_SUB = '₀₁₂₃₄₅₆₇₈₉';
-  function tlFrac(a, b){ const m = (n, d) => String(n).replace(/\d/g, c => d[c]); return m(a, TL_SUP) + '⁄' + m(b, TL_SUB); }
+  // 12/5 13:32 (Julius: "the diagonals are not working, keep them horizontal"): plain 3/7 again, no box.
+  function tlFrac(a, b){ return a + '/' + b; }
   function cardEditors(){ return document.querySelectorAll('#todayScroll .day-editor,#journalScroll .journal-editor,#todayScroll .plan-editor,#referenceTree .ref-cell,.thought-editor,.kim-editor'); }
   function setAttr(n,name,val){
     if(val === null || val === undefined || val === ''){ if(n.hasAttribute(name)){ n.removeAttribute(name); return true; } return false; }
@@ -2824,14 +2824,16 @@
       groups.forEach(([a]) => {
         if(a.hasAttribute('data-karch') || a.hasAttribute('data-render-kd') || (a.classList.contains('check-line') && !a.hasAttribute('data-tl'))) return;
         if(!(a.textContent || '').trim()) return;
-        let tr = null; try { const ct = a.querySelector(':scope > .check-text'); if(ct) tr = ct.getBoundingClientRect(); else { const rg = document.createRange(); rg.selectNodeContents(a); tr = rg.getBoundingClientRect(); } } catch (err) {} // whole text block (12/5): a wrapped title's pill sits right of the block, not its last line
+        let tr = null, wrapped = false; try { const ct = a.querySelector(':scope > .check-text'); if(ct) tr = ct.getBoundingClientRect(); else { const rg = document.createRange(); rg.selectNodeContents(a); tr = rg.getBoundingClientRect(); const ls = new Set([...rg.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))); wrapped = ls.size > 1; } } catch (err) {} // whole text block (12/5): a wrapped title's pill sits right of the block, not its last line
         const r = a.getBoundingClientRect(); if(!tr || !tr.width) tr = r;
         const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
         add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
         // In the 20 px gap (24 until 12/3 23:55) before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
         let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlv ? (a.dataset.tlon === 'c' ? '+ ' : '') + a.dataset.tlv : a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
         // 12/5 (Julius): count pill right after the title text, ＋ after the pill with a little space (row keeps 20 px right padding for it).
-        add.style.left = Math.min(tr.right + (pillW ? 4 + pillW + 2 : 4), r.right - 19) - sr.left + scroller.scrollLeft + 'px';
+        const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
+        // A wrapped plain title fills the row up to the count (its text box is wider than its glyphs): the count ends at the padding (12/5).
+        add.style.left = (wrapped && pillW ? r.right - padR + 1 : Math.min(tr.right + (pillW ? 4 + pillW + 2 : 4), r.right - padR + 1)) - sr.left + scroller.scrollLeft + 'px';
         add.style.top = (tr.top + (Math.min(tr.height, 22) - 18) / 2) - sr.top + scroller.scrollTop + 'px'; // centred on the row like the stacked count (12/5)
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });

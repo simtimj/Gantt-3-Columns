@@ -63,10 +63,10 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 ## 🧪 To be confirmed (2026-12-05)
 - **Tracks checkbox hold → 📌 Today**: hold an open task's checkbox in Tracks = its menu with 📌 Today first (today's all-day row, line stays linked, 10 s Undo). No Big Three / Waiting list in the Tracks menu. Holding a task's text (even the one you're typing in) = the task menu (Indent, 🎨 Urgency / subject, Edit text…).
 - **Tracks indent on the phone**: hold a task's text → → Indent / ← Outdent (its subtasks move with it). Tab / Shift+Tab on a keyboard.
-- **Title counts (all sections)**: small diagonal fraction like ³⁄₇, no box; folded = + ³⁄₇; green when all done. Tracks rows: title · count · ＋; a title you clear to rename no longer squashes to a thin line.
+- **Title counts (all sections)**: plain 3/7, no box, at the text size; folded = + 3/7; green when all done. Tracks rows: title · count · ＋; checkboxes 15 px; subtask folds = a bare ▾ / ▸; a title you clear to rename no longer squashes to a thin line.
 - **Task log tabs**: ✦ tab gone, plain Prev / BL labels (no counts), Tracks tab = drawn vertical train-tracks icon; one aligned row, the open tab filled blue.
 - **Full calendar timeline in a cell**: same border / 10 px radius as the left boxes, 2 px aligned top / right / bottom.
-- **Event card**: long titles show in full (title field grows). Phone / touch: the card is a side tab from the left (~72 % wide, as tall as its content, swipe left to close); colors fold into one dot that opens a grid; ✦ and the zoom buttons hide while it's open.
+- **Event card**: long titles show in full (title field grows). Phone / touch: a compact side tab from the left, half the screen wide, as tall as its content, swipe left to close; quick row = Today · Tmrw · ✓ · color dot (opens a grid); repeating events show ↻ by the title; ✦ and the zoom buttons hide while it's open.
 
 ## 🧪 To be confirmed (2026-12-03)
 - **Prev ↑ button** (12/4): every open task in the task log's Prev tab has a small ↑ at the line's end; one tap sends it all-day to the day on screen (10 s Undo). The 2-tap cell send and hold-drag still work.

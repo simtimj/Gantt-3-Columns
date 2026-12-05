@@ -1950,7 +1950,7 @@
   /* Tracks title row (12/5, Julius: "task count closer to the left, right of the title, the plus right of that with a
      little space; same with all the other categories"): title · count pill · ＋. The pill is no longer pushed right;
      20 px right padding keeps room for the ＋ (phone half view is ~190 px wide) (placed by kimRepaintGroups). nowrap: long titles wrap inside their text. */
-  #kimScroll .kim-editor > [data-tlon]{flex-wrap:nowrap!important;padding-right:20px!important;}
+  #kimScroll .kim-editor > [data-tlon]{flex-wrap:nowrap!important;padding-right:18px!important;}
   #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:4px;}
   #kimScroll .kim-editor > [data-tlon] > .check-text{flex:0 1 auto!important;min-width:0;}
   #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:4px;}
@@ -1972,17 +1972,17 @@
      around it… make sure everything is aligned… smaller and compact… diagonal"). Every section; folded = "+ ³⁄₇";
      all done = green. Tap still folds. Replaces the 12:36 stacked look. */
   [data-tlon][data-tlv]::before{content:attr(data-tlv)!important;border:0!important;background:none!important;box-shadow:none!important;padding:0 1px!important;margin-left:3px!important;
-    min-width:0!important;font-size:15px!important;line-height:1!important;font-weight:600!important;letter-spacing:0!important;white-space:nowrap!important;align-self:center;
+    min-width:0!important;font-size:inherit!important;line-height:1!important;font-weight:500!important;letter-spacing:0!important;white-space:nowrap!important;align-self:center;
     color:var(--cp-muted,var(--muted))!important;font-variant-numeric:normal;}
   [data-tlon="c"][data-tlv]::before{content:"+ " attr(data-tlv)!important;}
   [data-tlon][data-tlok="1"]::before{color:#81c995!important;}
   html[data-theme=light] [data-tlon][data-tlok="1"]::before{color:#188038!important;}
-  #kimScroll .kim-editor > [data-tlon][data-tlv]::before{margin-left:0!important;}
+  #kimScroll .kim-editor > [data-tlon][data-tlv]::before{margin-left:0!important;font-size:12px!important;line-height:14px!important;padding:0 1px!important;}
   /* Event card = side tab (12/5 12:43, Julius: "pop up from the left side instead of the bottom… like a tab from the side
      expanding… save room, no wasted space"): phone / touch, half + full calendar. Slides in from the left edge, ~72 %
      wide (event stays visible on the right), only as tall as its content, rounded right corners, event color on the
      right edge. Swipe left to close. Replaces the bottom bubble. */
-  #calPanel .cp-detail.cp-bsheet{left:0!important;right:auto!important;width:min(72vw,340px)!important;top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important;
+  #calPanel .cp-detail.cp-bsheet{left:0!important;right:auto!important;width:min(50vw,340px)!important;min-width:200px;top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important;
     max-height:calc(100dvh - 16px)!important;border:0!important;border-right:3px solid var(--evc,#9aa0a6)!important;border-radius:0 14px 14px 0!important;
     padding:10px 10px 10px 10px!important;box-shadow:6px 0 24px rgba(0,0,0,.45)!important;touch-action:pan-y;}
   #calPanel .cp-detail.cp-bsheet:not(.cp-evcard){border-right-color:var(--cp-line)!important;}
@@ -2016,4 +2016,28 @@
     background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
   html[data-theme=light] #calPanel.cp-full:is(.cp-bltabon) .cp-blh > b,html[data-theme=light] #calPanel.cp-full.cp-kimtab .cp-blh [data-bl-tab="kim"],html[data-theme=light] #calPanel.cp-full.cp-prevtab .cp-blh [data-bl-tab="prev"]{
     background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  /* Tracks sizes (12/5 13:32, Julius: "same size and consistent… checkbox a little bigger… text column still really small…
+     subtask counters taking up too much room"): count = plain 3/7 at the text size; checkbox 15 px; in the task log the
+     editor's 20 px right room already holds ＋ / ↑, so title rows add none; subtask folds = a bare ▾ / ▸, no count. */
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-kimv #kimScroll .kim-editor > [data-tlon]{padding-right:0!important;}
+  #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{content:"▾"!important;border:0!important;background:none!important;padding:0!important;margin-left:2px!important;min-width:0!important;font-size:10px!important;line-height:1!important;opacity:.55;align-self:center;}
+  #kimScroll .kim-editor > [data-tlsub][data-tlon="c"]::before{content:"▸"!important;opacity:.75;}
+  /* Event card, half-screen tab (12/5 13:43, Julius: "reduce the margins… Repeats on a single line… TMRW… check mark only…
+     color indicator to the right of that… fit into the half screen limit"). */
+  #calPanel .cp-detail.cp-bsheet{padding:6px 6px 8px 7px!important;font-size:13px;}
+  #calPanel .cp-detail.cp-bsheet .cp-etop{margin:0 0 2px!important;gap:0!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-etop button{width:30px!important;height:30px!important;padding:0!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle{font-size:16px;gap:6px;padding-right:0;}
+  #calPanel .cp-detail.cp-bsheet :is(.cp-dtbox,.cp-ewhen) *{font-size:13px!important;}
+  #calPanel .cp-detail.cp-bsheet :is(.cp-er,.cp-dtr){margin:0!important;padding-top:2px!important;padding-bottom:2px!important;gap:6px!important;}
+  #calPanel .cp-erep{flex:0 0 auto;font-size:.8em;color:var(--cp-muted);margin-top:3px;}
+  #calPanel .cp-equick{display:flex;align-items:center;gap:4px!important;flex-wrap:wrap!important;overflow:visible!important;}
+  #calPanel .cp-equick button[data-cal-act]{padding:3px 7px 3px 5px!important;gap:3px!important;font-size:12px!important;}
+  #calPanel .cp-equick .cp-eqdone{padding:3px 6px!important;}
+  #calPanel .cp-equick > .cp-ecfold{margin:0 0 0 2px!important;}
+  #calPanel .cp-equick > .cp-ecfold.open{flex-basis:100%;margin:4px 0 0!important;}
+  #calPanel .cp-equick .cp-ecfold > .cp-ectog{width:20px;height:20px;}
+  #calPanel .cp-detail.cp-bsheet .cp-er{gap:8px!important;font-size:13px;}
+  #calPanel .cp-detail.cp-bsheet .cp-er svg{width:16px;height:16px;}
 </style>

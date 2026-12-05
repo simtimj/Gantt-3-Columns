@@ -543,8 +543,8 @@
          window): title and times are fields; Save / Cancel show once something changes; tapping outside saves. */
       const f = formFromRange(!!x.allDay, x.start, x.end);
       h += '<form class="cp-qform' + (f.allDay ? ' allday' : '') + '" data-cal-qform data-op="' + newOp() + '" novalidate>' +
-        '<div class="cp-etitle">' + dotH + '<textarea name="title" class="cp-etin" rows="1" maxlength="300" autocomplete="off" enterkeyhint="done" aria-label="Title">' + esc(ev.title) + '</textarea></div>' +
-        '<div class="cp-ewhen cp-dtbox">' + dtHtml(f) + (x.recurring ? '<div class="cp-emuted">Repeats</div>' : '') + '</div>' +
+        '<div class="cp-etitle">' + dotH + '<textarea name="title" class="cp-etin" rows="1" maxlength="300" autocomplete="off" enterkeyhint="done" aria-label="Title">' + esc(ev.title) + '</textarea>' + (x.recurring ? '<span class="cp-erep" title="Repeats" aria-label="Repeats">↻</span>' : '') + '</div>' +
+        '<div class="cp-ewhen cp-dtbox">' + dtHtml(f) + '</div>' +
         '<div class="cp-qsave">' + (x.recurring ? scopeHtml() : '') + '<div class="cp-ferr" data-cal-qerr></div>' +
         '<div class="cp-da"><button type="submit" class="cp-primary" data-cal-qsave>Save</button><button type="button" data-cal-qcancel>Cancel</button></div></div></form>';
     } else {
@@ -560,13 +560,15 @@
         // One row (2026-12-03 00:23, Julius: "consolidate the buttons… remove All day, there's the All day slider on top"):
         // Move to today / tomorrow + Mark done, short labels; the one-tap All day button is gone (the switch in the card does it).
         (x.done || evDay === todayLA() ? '' : '<button type="button" data-cal-act="mvtoday" title="Move to today">' + ico('today') + 'Today</button>') +
-        (x.done || evDay === tmrw ? '' : '<button type="button" data-cal-act="mvtomorrow" title="Move to tomorrow">' + ico('fwd') + 'Tomorrow</button>') +
-        '<button type="button" data-cal-act="done" class="' + (x.done ? 'on' : '') + '" title="' + (x.done ? 'Mark not done' : 'Mark done') + '">' + ico('check') + (x.done ? 'Not done' : 'Done') + '</button></div>';
+        (x.done || evDay === tmrw ? '' : '<button type="button" data-cal-act="mvtomorrow" title="Move to tomorrow">' + ico('fwd') + 'Tmrw</button>') +
+        // 12/5 13:43 (Julius): "Tmrw", Done = the check only, color dot on the same row, so the card fits half the screen.
+        '<button type="button" data-cal-act="done" class="cp-eqdone' + (x.done ? ' on' : '') + '" title="' + (x.done ? 'Mark not done' : 'Mark done') + '" aria-label="' + (x.done ? 'Mark not done' : 'Mark done') + '">' + ico('check') + '</button>';
       // Colors folded into one dot (12/5, Julius: "the longest one… shrink that down to a little button… expand it in a box"):
       // tap the dot = the colors open as a small grid; a pick closes it.
       if(!x.done) h += '<div class="cp-ecolors cp-ecfold" role="group" aria-label="Color"><button type="button" data-cal-act="colorfold" class="cp-ectog" style="--sw:' + esc(x.color || '#9aa0a6') + '" title="Color" aria-label="Color" aria-expanded="false"></button>' + CP_COLORS.map(([id, n, hex, u]) =>
         '<button type="button" data-cal-act="color" data-c="' + id + '" class="' + (x.colorId === id ? 'on' : '') + '" style="--sw:' + hex + '" title="' + n + (u && x.calId === calsMainId() ? ' — ' + u : '') + '" aria-label="' + n + '"></button>').join('') +
         '<button type="button" data-cal-act="color" data-c="" class="cp-sw0' + (x.colorId ? '' : ' on') + '" title="Calendar color (no urgency)" aria-label="Calendar color"></button></div>';
+      h += '</div>'; // end of the quick row (colors sit in it)
     }
     if(ed && planData && !full) h += '<div class="cp-plan-ev">Plan:' + PLAN_G.map(([g, n]) => '<button type="button" data-plan-act="evplan" data-g="' + g + '">' + n + '</button>').join('') + '</div>';
     if(!ed) h += '<div class="cp-note">View-only calendar — read-only here.</div>';

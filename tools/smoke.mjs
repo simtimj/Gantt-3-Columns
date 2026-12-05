@@ -159,10 +159,10 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       refreshCards(ed); await wait(200);
       const t = [...ed.querySelectorAll('.check-line')].find(l => /Empty title Q/.test(l.textContent));
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
-      // Count = diagonal fraction ⁰⁄₀ (12/5 13:14), no box, ≤ 20 px wide.
-      { if (t.dataset.tlv !== '⁰⁄₀') out.push('diagonal count: ' + JSON.stringify(t.dataset.tlv)); if (parseFloat(getComputedStyle(t, '::before').borderTopWidth) > 0) out.push('count still boxed');
+      // Count = plain 0/0, no box (12/5 13:32), ≤ 24 px wide.
+      { if (t.dataset.tlv !== '0/0') out.push('count: ' + JSON.stringify(t.dataset.tlv)); if (parseFloat(getComputedStyle(t, '::before').borderTopWidth) > 0) out.push('count still boxed');
         const ps = getComputedStyle(t, '::before'), m = document.createElement('span'); m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:' + ps.font + ';padding:' + ps.padding; m.textContent = t.dataset.tlv || ''; document.body.appendChild(m);
-        const pw = m.getBoundingClientRect().width; m.remove(); if (pw > 20) out.push('count pill too wide: ' + Math.round(pw) + ' px'); }
+        const pw = m.getBoundingClientRect().width; m.remove(); if (pw > 24) out.push('count pill too wide: ' + Math.round(pw) + ' px'); }
       // Titleized checkbox line: the count sits on the title row, not under it (2026-11-16, Julius).
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
       // Folded title keeps its text beside the checkbox (2026-12-03 23:55, Julius: "+ / − moves the text below the checkbox").
@@ -195,10 +195,10 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     // TRACKS_SHOT=dir (12/5): a look at Tracks titles (count pill + ＋).
     if (process.env.TRACKS_SHOT) { await pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); const ed = document.querySelector('#kimScroll .kim-editor');
         const L = (t, lv, tl, on) => '<div class="check-line' + (on ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
-        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + '<div><br></div>');
+        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + L('Mic check', 2) + L('Levels', 2, false, true) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + '<div><br></div>');
         refreshCards(ed); await new Promise(r => setTimeout(r, 500)); if (window.kimRepaintGroups) window.kimRepaintGroups(); await new Promise(r => setTimeout(r, 200)); });
       const el = await pg.$('#kimScroll'); if (el) await el.screenshot({ path: path.join(process.env.TRACKS_SHOT, 'tracks-' + name + '.png') });
-      await pg.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(ed); for (let i = 0; i < 8; i++) ed.firstElementChild && ed.firstElementChild.remove(); finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); }); }
+      await pg.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(ed); for (let i = 0; i < 10; i++) ed.firstElementChild && ed.firstElementChild.remove(); finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); }); }
   }
   // Nested title lines + per-title folded look (2026-11-15, Julius).
   {
@@ -1987,7 +1987,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 // Phone = bottom sheet (2026-12-02, Julius: "like Toggl Track"): full width, on the bottom edge, top border.
                 if (!det.classList.contains('cp-bsheet') || det.classList.contains('cp-pop')) out.push('phone detail is not a side tab');
                 // Side tab (12/5): on the left edge, ≤ 72 % wide (event visible on the right), 8 px from the top, as tall as its content.
-                if (Math.abs(dr.left) > 1 || dr.width > Math.min(innerWidth * 0.72, 340) + 1 || Math.abs(dr.top - 8) > 2) out.push('side tab not on the left edge / too wide: ' + JSON.stringify([dr.left, dr.top, dr.width, innerWidth].map(Math.round)));
+                if (Math.abs(dr.left) > 1 || dr.width > Math.max(200, Math.min(innerWidth * 0.5, 340)) + 1 || Math.abs(dr.top - 8) > 2) out.push('side tab not on the left edge / wider than half the screen: ' + JSON.stringify([dr.left, dr.top, dr.width, innerWidth].map(Math.round)));
                 if (dr.bottom > innerHeight - 7) out.push('side tab runs off the bottom');
                 if (document.documentElement.classList.contains('cal-card-open') !== true) out.push('cal-card-open not set while the card is open');
                 { const cf = det.querySelector('.cp-ecfold'); if (cf) { const vis = [...cf.querySelectorAll('button[data-c]')].filter(b => b.offsetWidth).length;
@@ -2299,7 +2299,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           if (!det.querySelector('.cp-etop [data-cal-edit]') || !det.querySelector('.cp-etop [data-cal-del]')) out.push('popup: no edit / delete icons on top');
           // 2026-12-03 (Julius): the one-tap All day button is gone (the card's All day switch does it); quick buttons = one row.
           if (det.querySelector('[data-cal-act="allday"]')) out.push('popup: one-tap All day button still shown');
-          { const q = det.querySelector('.cp-equick'); if (q && new Set([...q.children].map(b => Math.round(b.getBoundingClientRect().top))).size > 1) out.push('popup: quick buttons wrap to 2 rows'); }
+          { const q = det.querySelector('.cp-equick'); if (q) { const k = [...q.children].map(b => b.getBoundingClientRect()), b0 = k[0]; if (k.some(r => r.top >= b0.bottom - 1)) out.push('popup: quick buttons wrap to 2 rows'); } } // a child starting below the first one's bottom = a 2nd row (12/5: the color dot is shorter than the buttons)
           const sw = det.querySelector('[data-cal-act="color"][data-c="5"]');
           if (!sw) out.push('popup: no color swatches');
           else {
@@ -3244,7 +3244,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             { const r = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), b = d.getBoundingClientRect(), col = document.getElementById('calPanel').getBoundingClientRect();
                 const top = document.elementFromPoint(b.left + b.width / 2, b.top + 12);
                 return { w: Math.round(b.width), col: Math.round(col.width), vw: innerWidth, vh: innerHeight, l: b.left, r: b.right, t: b.top, bt: b.bottom, onTop: !!top && d.contains(top) }; });
-              if (r.w < Math.min(r.vw * 0.72, 340) - 1) errs.push('half calendar card: not using the room — side tab ~72 % (12/5) (' + r.w + ' wide, column ' + r.col + ', screen ' + r.vw + ')');
+              if (r.w < Math.max(200, Math.min(r.vw * 0.5, 340)) - 1) errs.push('half calendar card: not using the room — side tab half the screen (12/5) (' + r.w + ' wide, column ' + r.col + ', screen ' + r.vw + ')');
               if (r.l < 0 || r.r > r.vw + 1 || r.t < 0 || r.bt > r.vh + 1) errs.push('half calendar card: off screen ' + JSON.stringify(r));
               if (!r.onTop) errs.push('half calendar card: covered by something'); }
             // All-day row (2026-11-15 13:21, Julius): clear line under it, no empty cell left of it. 2026-11-22 (Julius,

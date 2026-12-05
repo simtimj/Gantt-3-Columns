@@ -63,8 +63,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 ## 🧪 To be confirmed (2026-12-05)
 - **Tracks checkbox hold → 📌 Today**: hold an open task's checkbox in Tracks = its menu with 📌 Today first (today's all-day row, line stays linked, 10 s Undo). No Big Three / Waiting list in the Tracks menu. Holding a task's text (even the one you're typing in) = the task menu (Indent, 🎨 Urgency / subject, Edit text…).
 - **Tracks indent on the phone**: hold a task's text → → Indent / ← Outdent (its subtasks move with it). Tab / Shift+Tab on a keyboard.
-- **Tracks title row**: title · count · ＋, left-packed; the count is a narrow stacked fraction (done over total, green when all done, dashed when folded); a title you clear to rename no longer squashes to a thin line.
-- **Task log tabs**: ✦ tab gone, plain Prev / BL labels (no counts), Tracks tab = drawn vertical train-tracks icon.
+- **Title counts (all sections)**: small diagonal fraction like ³⁄₇, no box; folded = + ³⁄₇; green when all done. Tracks rows: title · count · ＋; a title you clear to rename no longer squashes to a thin line.
+- **Task log tabs**: ✦ tab gone, plain Prev / BL labels (no counts), Tracks tab = drawn vertical train-tracks icon; one aligned row, the open tab filled blue.
 - **Full calendar timeline in a cell**: same border / 10 px radius as the left boxes, 2 px aligned top / right / bottom.
 - **Event card**: long titles show in full (title field grows). Phone / touch: the card is a side tab from the left (~72 % wide, as tall as its content, swipe left to close); colors fold into one dot that opens a grid; ✦ and the zoom buttons hide while it's open.
 

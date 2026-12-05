@@ -350,6 +350,10 @@
     const b = n.querySelector('b,strong,u');
     return !!b && tcText(b) === t;
   }
+  // Title counts as a small diagonal fraction, e.g. ³⁄₇ (12/5 13:14, Julius: "no circle around it… smaller and compact…
+  // like a diagonal kind of thing"). Unicode super / subscript digits + fraction slash, so no font feature is needed.
+  const TL_SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', TL_SUB = '₀₁₂₃₄₅₆₇₈₉';
+  function tlFrac(a, b){ const m = (n, d) => String(n).replace(/\d/g, c => d[c]); return m(a, TL_SUP) + '⁄' + m(b, TL_SUB); }
   function cardEditors(){ return document.querySelectorAll('#todayScroll .day-editor,#journalScroll .journal-editor,#todayScroll .plan-editor,#referenceTree .ref-cell,.thought-editor,.kim-editor'); }
   function setAttr(n,name,val){
     if(val === null || val === undefined || val === ''){ if(n.hasAttribute(name)){ n.removeAttribute(name); return true; } return false; }
@@ -1232,7 +1236,7 @@
       const done = tasks.filter(x => x.classList.contains('done') || (x.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
       on.set(n,{state:fold ? 'c' : 'o', cnt:!sub && ed.matches('.thought-editor,.kim-editor') ? (!tasks.length ? '0/0 ✓' : done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : '', /* 0/0 once every task under it is deleted (2026-11-15, Julius) */ info:tasks.length ? (done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : cov.length + ' hidden',
         // History list modes, Done Log project groups (3-row box) and IT study entries keep their summary; every other title uses its own look (Hidden by default).
-        tlv:!sub && ed.matches('.kim-editor') ? done + '\n' + tasks.length : '', tlok:!sub && tasks.length > 0 && done === tasks.length,
+        tlv:!sub && (tasks.length || ed.matches('.thought-editor,.kim-editor')) ? tlFrac(done, tasks.length) : '', tlok:!sub && tasks.length > 0 && done === tasks.length,
         sum:!fold ? '' : (histForced(n,ed) || n.dataset.study || n.hasAttribute('data-cgrp')) ? (HIST_SHUT() ? '' : titleSummary(cov)) : n.dataset.tlmode === 'c' ? titleCompactSum(cov) : ''});
       if(fold){
         cov.forEach(x => hide.add(x));
@@ -1258,7 +1262,7 @@
     on.forEach((v,n) => { if(setAttr(n,'data-tlon',v.state)) changed = true; setAttr(n,'data-tlinfo',v.info);
       // Open title lines in Focus / Keep In Mind show their count too ("− 3/7 ✓"), like History (2026-11-13, Julius).
       if(v.cnt) setAttr(n,'data-tlcnt',v.cnt); else n.removeAttribute('data-tlcnt'); if(v.sum) setAttr(n,'data-tlsum',v.sum); else n.removeAttribute('data-tlsum');
-      // Tracks: the count as a narrow stacked fraction, done over total (12/5, Julius: "that column narrow… 0 out of 4 vertically").
+      // Count as a diagonal fraction ³⁄₇ (12/5 13:14; was stacked 12:36), every section with title counts.
       if(v.tlv) { setAttr(n,'data-tlv',v.tlv); setAttr(n,'data-tlok',v.tlok ? '1' : ''); } else { n.removeAttribute('data-tlv'); n.removeAttribute('data-tlok'); } });
     histSumBoxes(ed,on);
     hide.forEach(n => { if(setAttr(n,'data-tlhid','1')) changed = true; });
@@ -1383,7 +1387,7 @@
         if(rr && rr.width) right = Math.max(right,rr.right);
       });
       if(right === -Infinity) right = t.getBoundingClientRect().left;
-      meas.textContent = t.dataset.tlv ? t.dataset.tlv : t.dataset.tlon === 'c' ? '+  ' + (t.dataset.tlinfo || '') : '−' + (t.dataset.tlcnt ? '  ' + t.dataset.tlcnt : '');
+      meas.textContent = t.dataset.tlv ? (t.dataset.tlon === 'c' ? '+ ' : '') + t.dataset.tlv : t.dataset.tlon === 'c' ? '+  ' + (t.dataset.tlinfo || '') : '−' + (t.dataset.tlcnt ? '  ' + t.dataset.tlcnt : '');
       const w = Math.max(22,meas.getBoundingClientRect().width + 4);
       if(e.clientX >= right - 2 && e.clientX <= right + 6 + w + 6) return t;
       // Tracks: the pill sat at the row's right end 12/3–12/5; it's back right after the text (12/5), so the check above covers it.
@@ -2825,10 +2829,10 @@
         const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
         add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
         // In the 20 px gap (24 until 12/3 23:55) before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
-        let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlv ? a.dataset.tlv : a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
+        let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlv ? (a.dataset.tlon === 'c' ? '+ ' : '') + a.dataset.tlv : a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
         // 12/5 (Julius): count pill right after the title text, ＋ after the pill with a little space (row keeps 20 px right padding for it).
         add.style.left = Math.min(tr.right + (pillW ? 4 + pillW + 2 : 4), r.right - 19) - sr.left + scroller.scrollLeft + 'px';
-        add.style.top = (a.hasAttribute('data-tlv') ? r.top + (r.height - 18) / 2 : tr.top + (tr.height - 18) / 2) - sr.top + scroller.scrollTop + 'px'; // centred on the row like the stacked count (12/5)
+        add.style.top = (tr.top + (Math.min(tr.height, 22) - 18) / 2) - sr.top + scroller.scrollTop + 'px'; // centred on the row like the stacked count (12/5)
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
         scroller.appendChild(add);

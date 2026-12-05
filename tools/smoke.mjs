@@ -159,8 +159,8 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       refreshCards(ed); await wait(200);
       const t = [...ed.querySelectorAll('.check-line')].find(l => /Empty title Q/.test(l.textContent));
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
-      // Tracks count = narrow stacked fraction (12/5): done over total, pill ≤ 20 px wide.
-      { if (t.dataset.tlv !== '0\n0') out.push('stacked count: ' + JSON.stringify(t.dataset.tlv));
+      // Count = diagonal fraction ⁰⁄₀ (12/5 13:14), no box, ≤ 20 px wide.
+      { if (t.dataset.tlv !== '⁰⁄₀') out.push('diagonal count: ' + JSON.stringify(t.dataset.tlv)); if (parseFloat(getComputedStyle(t, '::before').borderTopWidth) > 0) out.push('count still boxed');
         const ps = getComputedStyle(t, '::before'), m = document.createElement('span'); m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:' + ps.font + ';padding:' + ps.padding; m.textContent = t.dataset.tlv || ''; document.body.appendChild(m);
         const pw = m.getBoundingClientRect().width; m.remove(); if (pw > 20) out.push('count pill too wide: ' + Math.round(pw) + ' px'); }
       // Titleized checkbox line: the count sits on the title row, not under it (2026-11-16, Julius).
@@ -1828,6 +1828,9 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           // Full calendar shot (12/5): left boxes + timeline cell.
           await pg.evaluate(() => { try { window.fwCalendar.openFull(); } catch (e) {} }); await pg.waitForTimeout(900);
           await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'full-' + name + '.png') });
+          { const bl = await pg.$('#calPanel .cp-bl'); await pg.evaluate(() => { const p = document.getElementById('calPanel'); if (p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } const k = p.querySelector('[data-bl-tab="kim"]'); if (k) k.click(); }); await pg.waitForTimeout(400);
+            if (bl) await bl.screenshot({ path: path.join(process.env.CAL_SHOT, 'tasklog-' + name + '.png') });
+            await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-blh > b'); if (b) b.click(); if (!p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } }); await pg.waitForTimeout(200); }
           await pg.evaluate(() => { try { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')][0]; if (e) e.click(); } catch (x) {} }); await pg.waitForTimeout(700);
           await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'fullcard-' + name + '.png') });
           await pg.evaluate(() => { try { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); } catch (e) {} }); await pg.waitForTimeout(400); } }

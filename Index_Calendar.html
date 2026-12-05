@@ -439,7 +439,10 @@
      the bottom edge, full width, instead of sitting next to the event. Drag the top strip down (or tap outside) to
      close; a dirty in-card edit saves, same as a tap outside. Mouse + wide screen keeps the popup. */
   const bsheetOn = () => { try { return window.innerWidth <= 720 || !matchMedia('(pointer: fine)').matches; } catch (e) { return window.innerWidth <= 720; } };
+  // Floating buttons (AI ✦, zoom ◉ − +) hide while a card / form is open (12/5, Julius: "the plus… floats on top of the event pop-up").
+  const cardOpenMark = () => { try { document.documentElement.classList.toggle('cal-card-open', !detail.hidden); } catch (e) {} };
   function sheetSync(){
+    cardOpenMark();
     if(detail.hidden){ detail.classList.remove('cp-bsheet', 'cp-bsin'); detail.style.transform = ''; tpClose(); return; }
     if(!bsheetOn()){ detail.classList.remove('cp-bsheet'); return; }
     if(!detail.classList.contains('cp-bsheet')){ detail.classList.add('cp-bsheet', 'cp-bsin'); detail.scrollTop = 0; }
@@ -457,11 +460,13 @@
     detail.addEventListener('pointerdown', e => {
       if(!detail.classList.contains('cp-bsheet') || detail.scrollTop > 0) return;
       if(e.target.closest && e.target.closest('button,input,select,textarea,a,label,.cp-tpop')) return;
-      if(e.clientY - detail.getBoundingClientRect().top > 34) return;
-      d0 = {y: e.clientY, id: e.pointerId}; try { detail.setPointerCapture(e.pointerId); } catch (er) {}
+      // Side tab (12/5): swipe it back to the left to close; starts anywhere off the controls, not a text field.
+      d0 = {x: e.clientX, y: e.clientY, id: e.pointerId, on: false};
     });
-    detail.addEventListener('pointermove', e => { if(!d0 || e.pointerId !== d0.id) return; const dy = Math.max(0, e.clientY - d0.y); detail.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; });
-    const end = e => { if(!d0 || e.pointerId !== d0.id) return; const dy = e.clientY - d0.y; d0 = null; detail.style.transform = ''; if(e.type === 'pointerup' && dy > 70) sheetClose(); };
+    detail.addEventListener('pointermove', e => { if(!d0 || e.pointerId !== d0.id) return; const dx = Math.min(0, e.clientX - d0.x), dy = Math.abs(e.clientY - d0.y);
+      if(!d0.on){ if(dy > 12){ d0 = null; return; } if(dx > -10) return; d0.on = true; try { detail.setPointerCapture(e.pointerId); } catch (er) {} }
+      detail.style.transform = 'translateX(' + dx + 'px)'; });
+    const end = e => { if(!d0 || e.pointerId !== d0.id) return; const dx = e.clientX - d0.x, on = d0.on; d0 = null; detail.style.transform = ''; if(on && e.type === 'pointerup' && dx < -70) sheetClose(); };
     detail.addEventListener('pointerup', end); detail.addEventListener('pointercancel', end);
   }
   function popAt(el){
@@ -557,7 +562,9 @@
         (x.done || evDay === todayLA() ? '' : '<button type="button" data-cal-act="mvtoday" title="Move to today">' + ico('today') + 'Today</button>') +
         (x.done || evDay === tmrw ? '' : '<button type="button" data-cal-act="mvtomorrow" title="Move to tomorrow">' + ico('fwd') + 'Tomorrow</button>') +
         '<button type="button" data-cal-act="done" class="' + (x.done ? 'on' : '') + '" title="' + (x.done ? 'Mark not done' : 'Mark done') + '">' + ico('check') + (x.done ? 'Not done' : 'Done') + '</button></div>';
-      if(!x.done) h += '<div class="cp-ecolors" role="group" aria-label="Color">' + CP_COLORS.map(([id, n, hex, u]) =>
+      // Colors folded into one dot (12/5, Julius: "the longest one… shrink that down to a little button… expand it in a box"):
+      // tap the dot = the colors open as a small grid; a pick closes it.
+      if(!x.done) h += '<div class="cp-ecolors cp-ecfold" role="group" aria-label="Color"><button type="button" data-cal-act="colorfold" class="cp-ectog" style="--sw:' + esc(x.color || '#9aa0a6') + '" title="Color" aria-label="Color" aria-expanded="false"></button>' + CP_COLORS.map(([id, n, hex, u]) =>
         '<button type="button" data-cal-act="color" data-c="' + id + '" class="' + (x.colorId === id ? 'on' : '') + '" style="--sw:' + hex + '" title="' + n + (u && x.calId === calsMainId() ? ' — ' + u : '') + '" aria-label="' + n + '"></button>').join('') +
         '<button type="button" data-cal-act="color" data-c="" class="cp-sw0' + (x.colorId ? '' : ' on') + '" title="Calendar color (no urgency)" aria-label="Calendar color"></button></div>';
     }
@@ -682,7 +689,8 @@
     else if(a === 'mvtoday') cardMoveDay(sheetEv, todayLA(), 'Moved to today ✓');
     else if(a === 'mvtomorrow') cardMoveDay(sheetEv, L().now().setZone(TZ).plus({days: 1}).toISODate(), 'Moved to tomorrow ✓');
     else if(a === 'done') cardDone(sheetEv);
-    else if(a === 'color') cardColor(sheetEv, t.dataset.c || '');
+    else if(a === 'colorfold'){ const g = t.closest('.cp-ecfold'); if(g){ const o = g.classList.toggle('open'); t.setAttribute('aria-expanded', o ? 'true' : 'false'); } }
+    else if(a === 'color'){ cardColor(sheetEv, t.dataset.c || ''); const g = t.closest('.cp-ecfold'); if(g){ g.classList.remove('open'); const tg = g.querySelector('.cp-ectog'); if(tg){ tg.setAttribute('aria-expanded', 'false'); if(t.style.getPropertyValue('--sw')) tg.style.setProperty('--sw', t.style.getPropertyValue('--sw')); } } }
     else if(a === 'dup'){ const x = sheetEv.extendedProps; cardMore = false; cardRun('calPanelDuplicateEvent', {calId: x.calId, eventId: x.eventId, startMs: x.startMs}, 'Duplicated ✓', r => r && r.eventId ? {eventId: r.eventId, startMs: r.startMs} : null); }
   });
   // Google's keys while the card is open (mouse / keyboard): e = edit, Delete / Backspace = delete.
@@ -2505,7 +2513,7 @@
     if(bh && !bh.querySelector('[data-bl-selmode]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-selmode title="Tick several rows, then send them together">Select</button>');
     if(bh && !bh.querySelector('[data-bl-sort]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-sort title="Group by date (newest first) / by urgency">Date</button>');
     if(bh && !bh.querySelector('[data-bl-side]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blside" data-bl-side title="Phone: show the backlog on the left or under the calendar"></button><button type="button" class="cp-blclose" data-bl-close title="Close the backlog" aria-label="Close the backlog">✕</button>');
-    if(bh && !bh.querySelector('[data-bl-tab]')){ const b0 = bh.querySelector(':scope > b'); if(b0) b0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="kim" title="Tracks" aria-label="Tracks">🛤️</button>'); }
+    if(bh && !bh.querySelector('[data-bl-tab]')){ const b0 = bh.querySelector(':scope > b'); if(b0) b0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="kim" title="Tracks" aria-label="Tracks"><svg class="cp-trk" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5v13M11 1.5v13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 3.5h9M3.5 6.5h9M3.5 9.5h9M3.5 12.5h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".55"/></svg></button>'); }
     // Prev tab (2026-11-26, Julius): order KIM · Prev · BL.
     if(bh && !bh.querySelector('[data-bl-tab="prev"]')){ const c0 = bh.querySelector(':scope > b'); if(c0) c0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="prev" title="Unfinished all-day tasks from the last 7 days">Prev <span data-prev-n></span></button>'); }
     blEl.addEventListener('click', e => {
@@ -2553,6 +2561,7 @@
   const aiView = document.createElement('div'); aiView.className = 'cp-aiv'; aiView.setAttribute('data-bl-ai', '');
   if(blEl && blBody) blBody.after(aiView);
   function aiTabEnsure(){
+    return; // ✦ tab removed from the task log (12/5, Julius: "get rid of the star in the bottom left section"); the ✦ button still opens the AI panel.
     const bh = blEl && blEl.querySelector('.cp-blh');
     if(!bh || typeof window.fwAiDock !== 'function' || bh.querySelector('[data-bl-tab="ai"]')) return;
     const b0 = bh.querySelector(':scope > b');

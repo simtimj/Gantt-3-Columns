@@ -1968,4 +1968,39 @@
      top / right / bottom like them (the 2 px gap after the boxes = the left | right line). Week view (no left boxes) too. */
   #calPanel.cp-full #calMount{border:1px solid var(--cp-line);border-radius:10px;overflow:hidden;background:var(--cp-bg);margin:2px 2px 2px 0;box-sizing:border-box;}
   #calPanel.cp-full.cp-fullwk #calMount{margin-left:2px;}
+  /* Tracks count = narrow stacked fraction (12/5 12:36, Julius: the "0/4" pill took too much room from the title text):
+     done over total, a thin rule between, ~10 px wide. Folded = dashed border; all done = green. Tap still folds. */
+  #kimScroll .kim-editor > [data-tlon][data-tlv]::before{content:attr(data-tlv)!important;white-space:pre!important;font-size:8.5px!important;line-height:8px!important;
+    padding:1px 2px!important;min-width:0!important;text-align:center;font-variant-numeric:tabular-nums;align-self:center;
+    background-image:linear-gradient(currentColor,currentColor)!important;background-size:70% 1px!important;background-position:center!important;background-repeat:no-repeat!important;}
+  #kimScroll .kim-editor > [data-tlon="c"][data-tlv]::before{border-style:dashed!important;}
+  #kimScroll .kim-editor > [data-tlon][data-tlok="1"]::before{color:#81c995!important;border-color:color-mix(in srgb,#81c995 45%,transparent)!important;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-tlon][data-tlok="1"]::before{color:#188038!important;}
+  /* Event card = side tab (12/5 12:43, Julius: "pop up from the left side instead of the bottom… like a tab from the side
+     expanding… save room, no wasted space"): phone / touch, half + full calendar. Slides in from the left edge, ~72 %
+     wide (event stays visible on the right), only as tall as its content, rounded right corners, event color on the
+     right edge. Swipe left to close. Replaces the bottom bubble. */
+  #calPanel .cp-detail.cp-bsheet{left:0!important;right:auto!important;width:min(72vw,340px)!important;top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important;
+    max-height:calc(100dvh - 16px)!important;border:0!important;border-right:3px solid var(--evc,#9aa0a6)!important;border-radius:0 14px 14px 0!important;
+    padding:10px 10px 10px 10px!important;box-shadow:6px 0 24px rgba(0,0,0,.45)!important;touch-action:pan-y;}
+  #calPanel .cp-detail.cp-bsheet:not(.cp-evcard){border-right-color:var(--cp-line)!important;}
+  #calPanel .cp-detail.cp-bsheet::before{top:50%!important;left:auto!important;right:4px;width:3px!important;height:32px!important;margin:-16px 0 0!important;}
+  #calPanel .cp-detail.cp-bsheet.cp-bsin{animation:cpTabIn .24s cubic-bezier(.2,.9,.3,1.1)!important;}
+  @keyframes cpTabIn{from{transform:translateX(-102%);}75%{transform:translateX(3px);}to{transform:none;}}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle{font-size:17px;gap:10px;}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle .cp-dot{flex-basis:12px;width:12px;height:12px;margin:4px 0 0 1px;}
+  #calPanel .cp-detail.cp-bsheet .cp-equick{flex-wrap:wrap;}
+  /* Colors folded into one dot → small grid on tap (12/5). */
+  #calPanel .cp-ecfold{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+  #calPanel .cp-ecfold:not(.open) > button:not(.cp-ectog){display:none!important;}
+  #calPanel .cp-ecfold.open{display:grid;grid-template-columns:repeat(6,22px);gap:6px;padding:6px;border:1px solid var(--cp-line);border-radius:10px;width:max-content;}
+  #calPanel .cp-ecfold > .cp-ectog{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid var(--cp-line);background:var(--sw,#9aa0a6);cursor:pointer;position:relative;}
+  #calPanel .cp-ecfold > .cp-ectog::after{content:"▾";position:absolute;right:-12px;top:2px;font-size:10px;color:var(--cp-muted);}
+  #calPanel .cp-ecfold.open > .cp-ectog::after{content:"▴";}
+  html.cal-card-open #aiFab{display:none!important;}
+  html.cal-card-open #calPanel .cp-fnav{visibility:hidden!important;}
+  /* Task log tabs, plain labels (12/5, Julius: "Prev 9 can be Prev, BL 61 can just be BL"); Tracks = a drawn vertical
+     train-track icon (two rails + sleepers), current text color. */
+  #calPanel.cp-full .cp-blh [data-prev-n],#calPanel.cp-full .cp-blh [data-bl-count]{display:none!important;}
+  #calPanel .cp-bltab .cp-trk{width:17px;height:17px;display:block;margin:auto;}
 </style>

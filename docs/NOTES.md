@@ -1641,3 +1641,9 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - Picks (clickable, all recommended): **open = 🎯 Focus block (pinned) + any list he taps**; every other Tracks list (title + its lines) shows as a **chip** (title text only, wrapping row of chips); **several can be open at once** — each goes back to a chip only when he minimizes it; **chip order = newest-added first** (needs a creation stamp per title, e.g. `data-tcr` ms, set when a title is made; old titles without one keep their current order after the stamped ones).
 - Where: everywhere Tracks shows (half-view pane + full calendar task log). Open/closed state = per-device display state unless he asks to sync it.
 - Open questions for the session: does today's fold (− / + pill, `data-tlon`) become the minimize control, or a separate ▾; does the chip show the count (e.g. "Music 3")?
+
+## Focus / Thinking tab in the task log — spec (2026-12-05 12:53, Julius; NOT built yet, next session)
+- Julius: "make another button [in the full calendar's bottom-left box] that goes to the left of the Tracks tab… the focus/thinking section… similar functionality like the up arrow next to each task… a narrow column for those buttons on the right side so it doesn't take up too much text space… come up with a symbol for focus."
+- Tab order: **Focus · Tracks · Prev · BL** (✦ removed 12/5). Content = the day's Focus / Thinking editor (`.thought-editor`, the `.thought-pad` docked in #blocksScroll in half view) moved into the box like Tracks (`cp-kimv` pattern).
+- Each open task line gets a ↑ at its right end (same as Prev's ↑, NOTES "Prev ↑") = send to the day on screen + 10 s Undo; the ↑ buttons sit in a narrow fixed right column (≈16 px) so text keeps its width. Consider the same narrow ↑ column for Tracks lines.
+- Symbol: drawn SVG like the Tracks icon (`.cp-trk`): proposed a minimal target (ring + center dot). Confirm with Julius.

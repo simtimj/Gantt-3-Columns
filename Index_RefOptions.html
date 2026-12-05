@@ -446,7 +446,18 @@
       p.appendChild(repeat);
     }
     // Big Three / Waiting list (2026-11-08): link this task (by its tid) into the standing lists; never a copy.
-    if(!isCal && owner && window.fwBig && window.fwTasks){
+    // Tracks: 📌 Today first (12/5 12:45, Julius wants both the send and the menu on the checkbox hold; replaces the
+    // straight send from 10:44). Open task lines only.
+    if(!isCal && owner && owner.matches('#kimScroll .kim-editor') && line && kimTodayOk(line)){
+      const td = document.createElement('button');
+      td.type = 'button'; td.className = 'urg-goto'; td.setAttribute('data-kim-today','');
+      td.textContent = '📌 Today';
+      td.addEventListener('pointerdown',e => e.preventDefault());
+      td.addEventListener('click',() => { hideUrgencyPicker(); kimTodayHold(line.querySelector(':scope > input[type=checkbox]')); });
+      p.insertBefore(td, p.firstChild);
+    }
+    // Not in Tracks (12/5, Julius: "I don't want to see the Big 3 or Waiting list in that menu").
+    if(!isCal && owner && !owner.matches('.kim-editor') && window.fwBig && window.fwTasks){
       const row = document.createElement('div'); row.className = 'urg-b3row';
       const tidNow = line.dataset.tid || '', where = tidNow ? window.fwBig.groupOf('tid:' + tidNow) : '';
       [['big','★ Big Three'],['next','⏳ Waiting list']].forEach(([g,label]) => {
@@ -821,12 +832,15 @@
       showUrgTextMenu(tx,e.clientX,e.clientY);
     },true);
   })();
-  // Tracks task checkbox hold → today's calendar, all-day, linked, 10 s Undo (2026-12-05, Julius). Open task lines only;
-  // titles / ticked lines keep the menu. Right-click still opens the menu.
+  // Tracks task → today's calendar, all-day, linked, 10 s Undo (2026-12-05, Julius): the 📌 Today button at the top of
+  // the checkbox hold menu (open task lines only).
+  function kimTodayOk(line){
+    const cb = line && line.querySelector(':scope > input[type=checkbox]');
+    return !!(cb && line.parentElement && line.parentElement.matches('#kimScroll .kim-editor') && !cb.checked && line.dataset.tl !== '1' && (line.textContent || '').trim());
+  }
   function kimTodayHold(cb){
     const line = cb && cb.closest && cb.closest('.check-line');
-    if(!line || !line.parentElement || !line.parentElement.matches('#kimScroll .kim-editor')) return false;
-    if(cb.checked || line.dataset.tl === '1' || !(line.textContent || '').trim()) return false;
+    if(!kimTodayOk(line)) return false;
     const s = window.fwSendToDay;
     if(!s || typeof s.kimToday !== 'function'){ setStatus('Calendar still loading — try again in a moment'); return true; }
     s.kimToday(line);
@@ -855,7 +869,6 @@
         urgSuppressClick = true;
         if(navigator.vibrate) try{ navigator.vibrate(15); }catch(err){}
         clearPressSelection();
-        if(kimTodayHold(cb)) return;
         showUrgencyPicker(cb,press.x,press.y);
       },450);
       urgPress = press;

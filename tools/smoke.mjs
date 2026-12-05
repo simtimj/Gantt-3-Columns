@@ -159,6 +159,10 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       refreshCards(ed); await wait(200);
       const t = [...ed.querySelectorAll('.check-line')].find(l => /Empty title Q/.test(l.textContent));
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
+      // Tracks count = narrow stacked fraction (12/5): done over total, pill ≤ 20 px wide.
+      { if (t.dataset.tlv !== '0\n0') out.push('stacked count: ' + JSON.stringify(t.dataset.tlv));
+        const ps = getComputedStyle(t, '::before'), m = document.createElement('span'); m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:' + ps.font + ';padding:' + ps.padding; m.textContent = t.dataset.tlv || ''; document.body.appendChild(m);
+        const pw = m.getBoundingClientRect().width; m.remove(); if (pw > 20) out.push('count pill too wide: ' + Math.round(pw) + ' px'); }
       // Titleized checkbox line: the count sits on the title row, not under it (2026-11-16, Julius).
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
       // Folded title keeps its text beside the checkbox (2026-12-03 23:55, Julius: "+ / − moves the text below the checkbox").
@@ -188,6 +192,13 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       document.querySelector('[data-ctab="notes"]').click(); await wait(200);
       return out; });
     k.forEach(x => errs.push('Keep In Mind section: ' + x));
+    // TRACKS_SHOT=dir (12/5): a look at Tracks titles (count pill + ＋).
+    if (process.env.TRACKS_SHOT) { await pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); const ed = document.querySelector('#kimScroll .kim-editor');
+        const L = (t, lv, tl, on) => '<div class="check-line' + (on ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
+        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + '<div><br></div>');
+        refreshCards(ed); await new Promise(r => setTimeout(r, 500)); if (window.kimRepaintGroups) window.kimRepaintGroups(); await new Promise(r => setTimeout(r, 200)); });
+      const el = await pg.$('#kimScroll'); if (el) await el.screenshot({ path: path.join(process.env.TRACKS_SHOT, 'tracks-' + name + '.png') });
+      await pg.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(ed); for (let i = 0; i < 8; i++) ed.firstElementChild && ed.firstElementChild.remove(); finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); }); }
   }
   // Nested title lines + per-title folded look (2026-11-15, Julius).
   {
@@ -1971,15 +1982,22 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               const dr = det.getBoundingClientRect(), br = det.parentElement.getBoundingClientRect(), er = panel.querySelector('.fc-timegrid-event').getBoundingClientRect();
               if (phone) {
                 // Phone = bottom sheet (2026-12-02, Julius: "like Toggl Track"): full width, on the bottom edge, top border.
-                if (!det.classList.contains('cp-bsheet') || det.classList.contains('cp-pop')) out.push('phone detail is not a bottom sheet');
-                if (Math.abs(dr.left - 8) > 1 || Math.abs(dr.right - innerWidth + 8) > 1 || Math.abs(dr.bottom - innerHeight + 8) > 2) out.push('bottom sheet not 8 px above the bottom edge (bubble, 12/5), 8 px in from the sides (2026-12-03): ' + JSON.stringify([dr.left, dr.right, dr.bottom, innerWidth, innerHeight].map(Math.round)));
-                if (dr.height > innerHeight * 0.8) out.push('bottom sheet too tall');
+                if (!det.classList.contains('cp-bsheet') || det.classList.contains('cp-pop')) out.push('phone detail is not a side tab');
+                // Side tab (12/5): on the left edge, ≤ 72 % wide (event visible on the right), 8 px from the top, as tall as its content.
+                if (Math.abs(dr.left) > 1 || dr.width > Math.min(innerWidth * 0.72, 340) + 1 || Math.abs(dr.top - 8) > 2) out.push('side tab not on the left edge / too wide: ' + JSON.stringify([dr.left, dr.top, dr.width, innerWidth].map(Math.round)));
+                if (dr.bottom > innerHeight - 7) out.push('side tab runs off the bottom');
+                if (document.documentElement.classList.contains('cal-card-open') !== true) out.push('cal-card-open not set while the card is open');
+                { const cf = det.querySelector('.cp-ecfold'); if (cf) { const vis = [...cf.querySelectorAll('button[data-c]')].filter(b => b.offsetWidth).length;
+                    if (vis) out.push('colors not folded into one dot (' + vis + ' shown)');
+                    cf.querySelector('.cp-ectog').click(); await new Promise(r => setTimeout(r, 60));
+                    if (cf.querySelectorAll('button[data-c]').length !== [...cf.querySelectorAll('button[data-c]')].filter(b => b.offsetWidth).length) out.push('color dot did not open the grid');
+                    cf.querySelector('.cp-ectog').click(); } }
               } else {
                 if (!det.classList.contains('cp-pop')) out.push('detail is not a popup');
                 if (dr.left < br.left - 1 || dr.right > br.right + 1 || dr.top < br.top - 1 || dr.bottom > br.bottom + 1) out.push('popup outside the panel');
                 if (dr.left < er.right - 1 && dr.right > er.left + 1 && dr.top < er.bottom - 1 && dr.bottom > er.top + 1) out.push('popup covers the event');
               }
-              if (parseFloat(getComputedStyle(det).borderTopWidth) < 1) out.push('popup has no border');
+              { const cs = getComputedStyle(det); if (Math.max(...['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['border' + k + 'Width']) || 0)) < 1) out.push('popup has no border'); }
               // Google-style date / time rows (2026-12-02): "Wed, Dec 2, 2026" + time button; the time list keeps the length.
               const qf = det.querySelector('[data-cal-qform]');
               if (qf) {
@@ -3223,7 +3241,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             { const r = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), b = d.getBoundingClientRect(), col = document.getElementById('calPanel').getBoundingClientRect();
                 const top = document.elementFromPoint(b.left + b.width / 2, b.top + 12);
                 return { w: Math.round(b.width), col: Math.round(col.width), vw: innerWidth, vh: innerHeight, l: b.left, r: b.right, t: b.top, bt: b.bottom, onTop: !!top && d.contains(top) }; });
-              if (r.w < Math.min(380, r.vw - 16) - 1) errs.push('half calendar card: not using the room (' + r.w + ' wide, column ' + r.col + ', screen ' + r.vw + ')');
+              if (r.w < Math.min(r.vw * 0.72, 340) - 1) errs.push('half calendar card: not using the room — side tab ~72 % (12/5) (' + r.w + ' wide, column ' + r.col + ', screen ' + r.vw + ')');
               if (r.l < 0 || r.r > r.vw + 1 || r.t < 0 || r.bt > r.vh + 1) errs.push('half calendar card: off screen ' + JSON.stringify(r));
               if (!r.onTop) errs.push('half calendar card: covered by something'); }
             // All-day row (2026-11-15 13:21, Julius): clear line under it, no empty cell left of it. 2026-11-22 (Julius,
@@ -3308,14 +3326,11 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
               { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
-                if (order !== 'kim prev bl ai') out.push('tab order is ' + order); // ✦ AI tab (PWA panel injected below)
-                { const at = p.querySelector('[data-bl-tab="ai"]'), ap = document.getElementById('aiPanel'); // ✦ = the real AI panel docks in, then goes back
-                  if (!at || !ap) out.push('no ✦ AI tab');
-                  else { at.click(); await w(120);
-                    if (!p.classList.contains('cp-aitab') || !ap.closest('.cp-aiv') || !ap.offsetHeight || p.classList.contains('cp-blmin')) out.push('✦ tab did not show the AI panel in the box');
-                    else if (ap.getBoundingClientRect().right > p.querySelector('.cp-bl').getBoundingClientRect().right + 1) out.push('✦ AI panel wider than the box');
-                    pt.click(); await w(80); if (ap.closest('#calPanel') || ap.classList.contains('ai-docked')) out.push('AI panel did not go back after leaving ✦'); } }
-                if (!/^BL\b/.test((p.querySelector('.cp-blh > b').innerText || '').trim())) out.push('BL tab label: ' + p.querySelector('.cp-blh > b').innerText); }
+                if (order !== 'kim prev bl') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius)
+                if (p.querySelector('[data-bl-tab="ai"]')) out.push('✦ AI tab still in the task log');
+                { const pv = (p.querySelector('[data-bl-tab="prev"]').innerText || '').trim(); if (pv !== 'Prev') out.push('Prev tab label: ' + pv); }
+                if (!p.querySelector('[data-bl-tab="kim"] svg.cp-trk')) out.push('Tracks tab: no drawn tracks icon');
+                if ((p.querySelector('.cp-blh > b').innerText || '').trim() !== 'BL') out.push('BL tab label: ' + p.querySelector('.cp-blh > b').innerText); }
               { // Send to day + 10 s Undo (2026-12-01): Prev text tap, Backlog row tap, KIM ➜. Saves are captured, not applied.
                 const api = window.fwCalendar.api(), waits = () => api.getEvents().filter(e => /^udwait-/.test(e.id)).length;
                 const toast = () => (document.querySelector('[data-bl-undo]:not([hidden])') || {}).textContent || '';
@@ -3415,7 +3430,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                       else if (hb) { hb.click(); await w(120); window.fwUndo.flush(); await w(100);
                         if (!got || got.tg.allDay || got.tg.time !== hb.dataset.time || got.tg.date !== day) out.push('KIM ➜ hour: ' + JSON.stringify(got && got.tg) + ' want ' + hb.dataset.time); }
                       else { menu.querySelector('button').click(); window.fwUndo.flush(); await w(100); } }
-                    // Hold the Tracks checkbox (12/5) = straight send to TODAY, all-day, no tick, no menu.
+                    // Hold the Tracks checkbox (12/5) = menu with 📌 Today first → all-day today, no tick.
                     { const cb = ln.querySelector('input[type=checkbox]');
                       if (!cb) out.push('KIM box hold: no checkbox');
                       else { got = null; const was = cb.checked, today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
@@ -3423,7 +3438,12 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                         const r = cb.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + 3, clientY: r.top + 3, pointerId: 8, isPrimary: true };
                         cb.dispatchEvent(new PointerEvent('pointerdown', o)); await w(700); cb.dispatchEvent(new PointerEvent('pointerup', o)); cb.click(); await w(120);
                         if (cb.checked) out.push('KIM box hold: the release ticked it');
-                        if (document.querySelector('.urg-picker:not([data-kim-hours])')) out.push('KIM box hold: a menu opened instead of sending');
+                        { const td = document.querySelector('.urg-picker [data-kim-today]');
+                          if (!td) out.push('KIM box hold: no 📌 Today in the menu');
+                          else if (td.parentElement.firstElementChild !== td) out.push('KIM box hold: 📌 Today not first');
+                          else if (/Big Three|Waiting/.test(td.parentElement.textContent)) out.push('KIM box hold: Big Three / Waiting still in the Tracks menu');
+                          if (got) out.push('KIM box hold: sent before picking Today');
+                          if (td) { td.click(); await w(120); } }
                         if (!/Sent to/.test(toast())) out.push('KIM box hold: toast ' + JSON.stringify(toast()));
                         window.fwUndo.flush(); await w(100);
                         if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));

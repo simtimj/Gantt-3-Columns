@@ -1733,7 +1733,7 @@
   html body #workspace #kimScroll{padding-top:2px!important;padding-bottom:4px!important;}
   #kimScroll .kim-editor .check-line > input[type=checkbox]{--cb-sz:calc(13px * var(--workspace-scale,1));border-width:1.5px;}
   #kimScroll .kim-editor > .check-line[data-tc],#kimScroll .kim-editor > .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;}
-  #kimScroll .kim-editor > div:not(.check-line):not([data-kpin]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #kimScroll .kim-editor > div:not(.check-line):not([data-kpin]):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
   #kimScroll .kim-editor > .kim-done-head{padding:1px 2px 0 6px;margin-top:1px;}
   #kimScroll .kim-editor > .check-line{min-height:calc(18px * var(--workspace-scale,1))!important;} /* titles too (phone lines were 28px tall) */
   /* Roomier calendar header + smaller calendar text (2026-11-24, Julius: "save more room… reduce the fonts a little").
@@ -1947,4 +1947,25 @@
   /* Tracks titles underlined (12/4 08:20, Julius: "Weekend, Keep In Mind, every category"). Both calendars + Focus pane. */
   :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"]:not(.check-line),
   :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"].check-line > .check-text{text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;}
+  /* Tracks title row (12/5, Julius: "task count closer to the left, right of the title, the plus right of that with a
+     little space; same with all the other categories"): title · count pill · ＋. The pill is no longer pushed right;
+     20 px right padding keeps room for the ＋ (phone half view is ~190 px wide) (placed by kimRepaintGroups). nowrap: long titles wrap inside their text. */
+  #kimScroll .kim-editor > [data-tlon]{flex-wrap:nowrap!important;padding-right:20px!important;}
+  #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:4px;}
+  #kimScroll .kim-editor > [data-tlon] > .check-text{flex:0 1 auto!important;min-width:0;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:4px;}
+  #kimScroll .kim-editor > [data-tlon]::before{margin-left:0!important;}
+  /* Event card title shows in full (12/5, Julius): growing textarea in place of the one-line input. */
+  #calPanel textarea.cp-etin{display:block;resize:none;overflow:hidden;field-sizing:content;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:inherit;}
+  /* Bottom sheet = bubble (12/5, Julius: "round the bottom corners as well, so it's a bubble… keep the corners rounded as
+     they are from the top"): all four corners 16 px, floats 8 px above the bottom edge, small pop on the way in. */
+  #calPanel .cp-detail.cp-bsheet{border-radius:16px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:10px!important;max-height:calc(78dvh - 8px)!important;box-shadow:0 8px 28px rgba(0,0,0,.45)!important;}
+  #calPanel .cp-detail.cp-bsheet.cp-bsin{animation:cpBsPop .26s cubic-bezier(.2,.9,.3,1.15);}
+  @keyframes cpBsPop{from{transform:translateY(105%) scale(.97);}70%{transform:translateY(-3px) scale(1.005);}to{transform:none;}}
+  /* Timeline in a cell (12/5, Julius: "encase the timeline area in a cell fitting the same style as the ones to the left,
+     and make sure they're aligned"): full calendar Day / 3D, same border + 10 px radius as the left boxes, 2 px from the
+     top / right / bottom like them (the 2 px gap after the boxes = the left | right line). Week view (no left boxes) too. */
+  #calPanel.cp-full #calMount{border:1px solid var(--cp-line);border-radius:10px;overflow:hidden;background:var(--cp-bg);margin:2px 2px 2px 0;box-sizing:border-box;}
+  #calPanel.cp-full.cp-fullwk #calMount{margin-left:2px;}
 </style>

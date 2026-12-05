@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -59,6 +59,13 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **+ Cell**, search box, drag handle to reorder (in Original order).
 - Sort: Original order, Title A–Z, Last modified.
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
+
+## 🧪 To be confirmed (2026-12-05)
+- **Tracks checkbox hold → today**: hold an open task's checkbox in Tracks (half view or the full calendar's task log) = sent straight to today's all-day row, line stays linked, 10 s Undo. Urgency / subject moved to the Tracks text-hold menu (🎨); right-click on the box still opens it.
+- **Tracks indent on the phone**: hold a task's text → → Indent / ← Outdent (its subtasks move with it). Tab / Shift+Tab on a keyboard.
+- **Tracks title row**: title · count pill · ＋, left-packed (pill no longer pushed to the right end); a title you clear to rename no longer squashes to a thin line.
+- **Full calendar timeline in a cell**: same border / 10 px radius as the left boxes, 2 px aligned top / right / bottom.
+- **Event card**: long titles show in full (title field grows); bottom sheet is a bubble (all corners rounded, floats 8 px up, small pop in).
 
 ## 🧪 To be confirmed (2026-12-03)
 - **Prev ↑ button** (12/4): every open task in the task log's Prev tab has a small ↑ at the line's end; one tap sends it all-day to the day on screen (10 s Undo). The 2-tap cell send and hold-drag still work.

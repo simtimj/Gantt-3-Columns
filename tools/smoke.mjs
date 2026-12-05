@@ -1813,7 +1813,13 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           await pg.waitForTimeout(300); await pg.evaluate(() => { try { window.fwCalendar.api().scrollToTime('00:00'); } catch (e) {} }); await pg.waitForTimeout(400);
           await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-nightzoom-' + name + '.png') });
           for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomOut-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
-          await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await pg.waitForTimeout(300); } }
+          await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await pg.waitForTimeout(300);
+          // Full calendar shot (12/5): left boxes + timeline cell.
+          await pg.evaluate(() => { try { window.fwCalendar.openFull(); } catch (e) {} }); await pg.waitForTimeout(900);
+          await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'full-' + name + '.png') });
+          await pg.evaluate(() => { try { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')][0]; if (e) e.click(); } catch (x) {} }); await pg.waitForTimeout(700);
+          await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'fullcard-' + name + '.png') });
+          await pg.evaluate(() => { try { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); } catch (e) {} }); await pg.waitForTimeout(400); } }
       // Back-to-back layout (2026-11-21, job N, Julius): touching events stack with a small gap (no inset / offset),
       // a real overlap is Google-style (inset, opaque), a 10-minute event is tall enough for its text and never covers the next.
       { const bb = await pg.evaluate(async () => { const out = [], a = window.fwCalendar.api(), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -1966,7 +1972,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               if (phone) {
                 // Phone = bottom sheet (2026-12-02, Julius: "like Toggl Track"): full width, on the bottom edge, top border.
                 if (!det.classList.contains('cp-bsheet') || det.classList.contains('cp-pop')) out.push('phone detail is not a bottom sheet');
-                if (Math.abs(dr.left - 8) > 1 || Math.abs(dr.right - innerWidth + 8) > 1 || Math.abs(dr.bottom - innerHeight) > 2) out.push('bottom sheet not on the bottom edge, 8 px in from the sides (2026-12-03): ' + JSON.stringify([dr.left, dr.right, dr.bottom, innerWidth, innerHeight].map(Math.round)));
+                if (Math.abs(dr.left - 8) > 1 || Math.abs(dr.right - innerWidth + 8) > 1 || Math.abs(dr.bottom - innerHeight + 8) > 2) out.push('bottom sheet not 8 px above the bottom edge (bubble, 12/5), 8 px in from the sides (2026-12-03): ' + JSON.stringify([dr.left, dr.right, dr.bottom, innerWidth, innerHeight].map(Math.round)));
                 if (dr.height > innerHeight * 0.8) out.push('bottom sheet too tall');
               } else {
                 if (!det.classList.contains('cp-pop')) out.push('detail is not a popup');
@@ -3409,6 +3415,19 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                       else if (hb) { hb.click(); await w(120); window.fwUndo.flush(); await w(100);
                         if (!got || got.tg.allDay || got.tg.time !== hb.dataset.time || got.tg.date !== day) out.push('KIM ➜ hour: ' + JSON.stringify(got && got.tg) + ' want ' + hb.dataset.time); }
                       else { menu.querySelector('button').click(); window.fwUndo.flush(); await w(100); } }
+                    // Hold the Tracks checkbox (12/5) = straight send to TODAY, all-day, no tick, no menu.
+                    { const cb = ln.querySelector('input[type=checkbox]');
+                      if (!cb) out.push('KIM box hold: no checkbox');
+                      else { got = null; const was = cb.checked, today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+                        if (was) { cb.checked = false; }
+                        const r = cb.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + 3, clientY: r.top + 3, pointerId: 8, isPrimary: true };
+                        cb.dispatchEvent(new PointerEvent('pointerdown', o)); await w(700); cb.dispatchEvent(new PointerEvent('pointerup', o)); cb.click(); await w(120);
+                        if (cb.checked) out.push('KIM box hold: the release ticked it');
+                        if (document.querySelector('.urg-picker:not([data-kim-hours])')) out.push('KIM box hold: a menu opened instead of sending');
+                        if (!/Sent to/.test(toast())) out.push('KIM box hold: toast ' + JSON.stringify(toast()));
+                        window.fwUndo.flush(); await w(100);
+                        if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));
+                        if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
                     window.fwCalTaskDrop = real; }
                   sel.removeAllRanges(); }
                 pt.click(); await w(80);

@@ -538,7 +538,7 @@
          window): title and times are fields; Save / Cancel show once something changes; tapping outside saves. */
       const f = formFromRange(!!x.allDay, x.start, x.end);
       h += '<form class="cp-qform' + (f.allDay ? ' allday' : '') + '" data-cal-qform data-op="' + newOp() + '" novalidate>' +
-        '<div class="cp-etitle">' + dotH + '<input type="text" name="title" class="cp-etin" maxlength="300" autocomplete="off" enterkeyhint="done" aria-label="Title" value="' + esc(ev.title) + '"></div>' +
+        '<div class="cp-etitle">' + dotH + '<textarea name="title" class="cp-etin" rows="1" maxlength="300" autocomplete="off" enterkeyhint="done" aria-label="Title">' + esc(ev.title) + '</textarea></div>' +
         '<div class="cp-ewhen cp-dtbox">' + dtHtml(f) + (x.recurring ? '<div class="cp-emuted">Repeats</div>' : '') + '</div>' +
         '<div class="cp-qsave">' + (x.recurring ? scopeHtml() : '') + '<div class="cp-ferr" data-cal-qerr></div>' +
         '<div class="cp-da"><button type="submit" class="cp-primary" data-cal-qsave>Save</button><button type="button" data-cal-qcancel>Cancel</button></div></div></form>';
@@ -567,6 +567,7 @@
     detail.classList.add('cp-evcard');
     detail.style.setProperty('--evc', x.done ? '#808080' : (x.color || '#9aa0a6'));
     detail.innerHTML = h;
+    etinFit(detail.querySelector('textarea.cp-etin'));
     detail.dataset.pid = '';
     detail.hidden = false;
     const dsc = detail.querySelector('.cp-desc'); if(dsc && !cardDescOpen && dsc.scrollHeight <= dsc.clientHeight + 2) dsc.classList.add('fits'); // short notes: no fade, no tap
@@ -802,11 +803,15 @@
     const st = day.startOf('hour').plus({hours: 1});
     openForm(formFromRange(false, st.toISO(), st.plus({hours: 1}).toISO()));
   }
+  /* Event card title shows in full (12/5, Julius: "if the title is long… it should show all of the title all the time"):
+     a textarea that grows with its text (was a one-line input that cut long titles). Enter = save / blur, like the input did (qform keydown below). */
+  function etinFit(t){ if(!t) return; t.style.height = 'auto'; const h = t.scrollHeight; t.style.height = h ? h + 'px' : ''; if(!h) requestAnimationFrame(() => { if(t.isConnected && t.scrollHeight){ t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } }); }
+  detail.addEventListener('input', e => { if(e.target && e.target.matches && e.target.matches('textarea.cp-etin')) etinFit(e.target); });
   const finePointer = () => { try { return matchMedia('(pointer: fine)').matches; } catch (e) { return false; } };
   function editEvent(ev){
     const x = ev.extendedProps, wasPop = detail.classList.contains('cp-pop');
     // The open card is already editable (2026-11-15 13:08): ✎ / e just puts the cursor in its title.
-    const qt = !detail.hidden && sheetEv === ev && detail.querySelector('[data-cal-qform] input[name=title]');
+    const qt = !detail.hidden && sheetEv === ev && detail.querySelector('[data-cal-qform] [name=title]');
     if(qt){ try { qt.focus({preventScroll: true}); qt.select(); } catch (e) {} return; }
     openForm(formFromRange(!!x.allDay, x.start, x.end), ev);
     if(wasPop && finePointer()) popAt(cardAnchor && cardAnchor.isConnected ? cardAnchor : null); // like Google's quick edit (mouse); phones keep the sheet
@@ -904,7 +909,7 @@
   });
   detail.addEventListener('keydown', e => {
     const f = e.target.form; if(!f || !f.matches('[data-cal-qform]')) return;
-    if(e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT'){ e.preventDefault(); if(f.classList.contains('dirty')) qsave(f); else e.target.blur(); }
+    if(e.key === 'Enter' && !e.isComposing && (e.target.tagName === 'INPUT' || e.target.matches('textarea.cp-etin'))){ e.preventDefault(); if(f.classList.contains('dirty')) qsave(f); else e.target.blur(); }
   });
   /* Fast delete (2026-12-02, Julius: "deleting a task on the calendar takes a little time"): a one-off event leaves
      the calendar at once, no confirm step; the 10 s Undo toast brings it back, and the Google delete runs when the
@@ -2622,12 +2627,12 @@
     kimHours(day).forEach(h => item((h % 12 || 12) + (h < 12 ? ' am' : ' pm'), String(h).padStart(2, '0') + ':00'));
     document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
   }
-  function kimSend(line, time){
+  function kimSend(line, time, dayIn){
     const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
     if(!line || !ed || !ed.contains(line) || typeof window.fwCalTaskDrop !== 'function') return;
     if(!canRun()){ moveFail('Not connected — try again in a moment.'); return; }
     if(undoJob) undoCommit(undoJob);
-    const day = sendDay(), tx = line.querySelector(':scope > .check-text') || line;
+    const day = dayIn || sendDay(), tx = line.querySelector(':scope > .check-text') || line;
     const tmp = time ? null : waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
     line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
     const at = time ? ' ' + (Number(time.slice(0, 2)) % 12 || 12) + (Number(time.slice(0, 2)) < 12 ? ' am' : ' pm') : '';
@@ -2635,6 +2640,10 @@
       commit: () => { if(tmp) dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, ed, time ? {calDrop: true, allDay: false, date: day, time, life: false} : {calDrop: true, allDay: true, date: day, life: false}); }});
   }
   window.fwSendToDay.kim = kimSend;
+  /* Hold a Tracks checkbox = send to TODAY (2026-12-05, Julius: "hold-click the checkbox to send it / make it an event
+     for today"; picks: straight send, all-day, line stays linked, everywhere Tracks shows). Called from the checkbox
+     hold in Index_RefOptions; right-click keeps the urgency / subject menu (also in the Tracks text-hold menu). */
+  window.fwSendToDay.kimToday = line => kimSend(line, '', todayLA());
   /* Prev tab (2026-11-26, Julius: "another tab like the backlog: the previous day's all-day events that are
      incomplete"). Full screen only. Yesterday (LA date) from the calendar copy; same filter as the backlog sweep (open,
      not recurring, not the red Events calendar). The box ticks it done on the calendar. The count shows on the tab. */

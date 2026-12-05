@@ -1383,7 +1383,7 @@
       meas.textContent = t.dataset.tlon === 'c' ? '+  ' + (t.dataset.tlinfo || '') : '−' + (t.dataset.tlcnt ? '  ' + t.dataset.tlcnt : '');
       const w = Math.max(22,meas.getBoundingClientRect().width + 4);
       if(e.clientX >= right - 2 && e.clientX <= right + 6 + w + 6) return t;
-      // Tracks (2026-12-03): the pill sits at the row's right end there (margin-left:auto), not right after the text.
+      // Tracks: the pill sat at the row's right end 12/3–12/5; it's back right after the text (12/5), so the check above covers it.
       if(t.parentElement.matches('#kimScroll .kim-editor')){ const lr0 = t.getBoundingClientRect(), pr0 = parseFloat(getComputedStyle(t).paddingRight) || 0;
         if(e.clientX >= lr0.right - pr0 - w - 4 && e.clientX <= lr0.right && e.clientY <= lr0.top + 24) return t; }
       // Narrow column (2026-11-07): the button wraps onto its own row under the text, at the line's left edge.
@@ -2823,8 +2823,8 @@
         add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
         // In the 20 px gap (24 until 12/3 23:55) before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
         let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
-        const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
-        add.style.left = Math.min(tr.right - sr.left + scroller.scrollLeft + 4, r.right - padR - pillW - 19 - sr.left + scroller.scrollLeft) + 'px';
+        // 12/5 (Julius): count pill right after the title text, ＋ after the pill with a little space (row keeps 20 px right padding for it).
+        add.style.left = Math.min(tr.right + (pillW ? 4 + pillW + 2 : 4), r.right - 19) - sr.left + scroller.scrollLeft + 'px';
         add.style.top = (tr.top - sr.top + scroller.scrollTop + (tr.height - 18) / 2) + 'px';
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
@@ -2970,6 +2970,15 @@
       nodes.forEach(n => n.remove());
       if(before && after && isBlankK(before) && isBlankK(after)) after.remove();
     }
+    function kimItemIndent(line, d){
+      if(!line || !ed.contains(line) || typeof changeIndent !== 'function') return;
+      const nodes = kUnit(line);
+      if(d < 0 && kLv(line) < 1) return;
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      nodes.forEach(n => changeIndent(n, d));
+      if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
+      kAfterEdit();
+    }
     function kimItemDelete(line){
       if(!line || !ed.contains(line)) return;
       const snap = ed.innerHTML, name = kName(line), nodes = kUnit(line);
@@ -3027,7 +3036,13 @@
       item('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
       if(!inArch) item('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
       item('✎ Edit text', () => kimItemEdit(line), 'data-kim-edit');
+      // Indent / outdent on the phone (12/5, Julius: "indent the tasks if I want to"); the task moves with its subtasks. Tab / Shift+Tab on a keyboard.
+      if(kLv(line) < 6) item('→ Indent', () => kimItemIndent(line, 1), 'data-kim-indent');
+      if(kLv(line) > 0) item('← Outdent', () => kimItemIndent(line, -1), 'data-kim-outdent');
       if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') item('↑ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
+      // Checkbox hold now sends to today (12/5), so the urgency / subject menu lives here too (right-click on the box also opens it).
+      { const cb = line.querySelector(':scope > input[type=checkbox]') || line.querySelector('input[type=checkbox]');
+        if(cb && typeof showUrgencyPicker === 'function') item('🎨 Urgency / subject', () => showUrgencyPicker(cb, x, y), 'data-kim-urg'); }
       document.body.appendChild(m);
       m.style.position = 'fixed'; m.style.zIndex = 100001;
       if(typeof placeUrgPicker === 'function') placeUrgPicker(m, x, y);

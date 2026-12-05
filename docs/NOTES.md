@@ -1635,3 +1635,9 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - **Accessibility**: one press to start, zero taps on the happy path, full-width buttons, one-handed.
 - **Speed estimate (not measured)**: Gemini ~2–4 s to save after speech; ours ~0.3 s fast path / ~0.8 s AI, "Added" shown instantly. Same speech engine speed; cold app start can cost ~1 s.
 - **Rejected**: Tasker + AutoWear (paid, phone nearby, laggy); replacing Gemini's long-press (likely not allowed on Wear OS, unverified). Gemini → Google Calendar = zero-code stopgap (no priority / track).
+
+## Tracks lists as chips — spec (2026-12-05 11:13, Julius; NOT built yet, next session)
+- Julius: "When a list is not in focus, it's minimized in the form of a cell, so multiple cells fit on a row if the words are short enough… order them in recency order, whatever I added last… click one and it opens it up; when I minimize it, it goes back."
+- Picks (clickable, all recommended): **open = 🎯 Focus block (pinned) + any list he taps**; every other Tracks list (title + its lines) shows as a **chip** (title text only, wrapping row of chips); **several can be open at once** — each goes back to a chip only when he minimizes it; **chip order = newest-added first** (needs a creation stamp per title, e.g. `data-tcr` ms, set when a title is made; old titles without one keep their current order after the stamped ones).
+- Where: everywhere Tracks shows (half-view pane + full calendar task log). Open/closed state = per-device display state unless he asks to sync it.
+- Open questions for the session: does today's fold (− / + pill, `data-tlon`) become the minimize control, or a separate ▾; does the chip show the count (e.g. "Music 3")?

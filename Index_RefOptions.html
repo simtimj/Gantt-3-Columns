@@ -821,6 +821,18 @@
       showUrgTextMenu(tx,e.clientX,e.clientY);
     },true);
   })();
+  // Tracks task checkbox hold → today's calendar, all-day, linked, 10 s Undo (2026-12-05, Julius). Open task lines only;
+  // titles / ticked lines keep the menu. Right-click still opens the menu.
+  function kimTodayHold(cb){
+    const line = cb && cb.closest && cb.closest('.check-line');
+    if(!line || !line.parentElement || !line.parentElement.matches('#kimScroll .kim-editor')) return false;
+    if(cb.checked || line.dataset.tl === '1' || !(line.textContent || '').trim()) return false;
+    const s = window.fwSendToDay;
+    if(!s || typeof s.kimToday !== 'function'){ setStatus('Calendar still loading — try again in a moment'); return true; }
+    s.kimToday(line);
+    return true;
+  }
+  window.fwKimTodayHold = kimTodayHold;
   function hideUrgencyPicker(){
     hideUrgCal();
     if(urgPicker){ urgPicker.remove(); urgPicker = null; }
@@ -843,6 +855,7 @@
         urgSuppressClick = true;
         if(navigator.vibrate) try{ navigator.vibrate(15); }catch(err){}
         clearPressSelection();
+        if(kimTodayHold(cb)) return;
         showUrgencyPicker(cb,press.x,press.y);
       },450);
       urgPress = press;

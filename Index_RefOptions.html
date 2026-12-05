@@ -456,6 +456,23 @@
       td.addEventListener('click',() => { hideUrgencyPicker(); kimTodayHold(line.querySelector(':scope > input[type=checkbox]')); });
       p.insertBefore(td, p.firstChild);
     }
+    // Focus / Thinking (12/5 15:08, Julius: "create subtasks and indent by hold clicking the checkbox in the focus area"):
+    // + Subtask / ← Outdent / Indent → on top of the checkbox hold menu; the task moves with its subtasks.
+    if(!isCal && owner && owner.matches('.thought-editor') && line){
+      const sr = document.createElement('div'); sr.className = 'urg-struct-row'; sr.setAttribute('data-foc-struct','');
+      const lv = Number(line.dataset.level) || 0;
+      [['+ Subtask','sub',() => urgAddLine(line,owner,'subtask',false)],
+       ['← Outdent','out',lv > 0 ? () => urgIndent(line,owner,-1) : null],
+       ['Indent →','in',lv < 6 ? () => urgIndent(line,owner,1) : null]].forEach(([label,k,fn]) => {
+        if(!fn) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-struct'; b.textContent = label; b.dataset.focStruct = k;
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('mousedown',e => e.preventDefault());
+        b.addEventListener('click',() => { hideUrgencyPicker(); fn(); });
+        sr.appendChild(b);
+      });
+      p.insertBefore(sr, p.firstChild);
+    }
     // Not in Tracks (12/5, Julius: "I don't want to see the Big 3 or Waiting list in that menu").
     if(!isCal && owner && !owner.matches('.kim-editor') && window.fwBig && window.fwTasks){
       const row = document.createElement('div'); row.className = 'urg-b3row';

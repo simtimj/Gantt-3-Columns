@@ -2055,4 +2055,16 @@
   #calPanel .cp-focgo::after{content:'';position:absolute;inset:-3px -1px -3px -4px;}
   html[data-theme=light] #calPanel .cp-focgo{background:#e8f0fe;color:#1a73e8;}
   #calPanel.cp-full .cp-blh > .cp-blmin-btn{display:none!important;} /* task log ▾ removed (12/5, Julius: "don't need it"); the box is always open */
+  /* Focus tab tidy (12/5 15:07, Julius: "titleize… underline… shrink the margins between tasks… make sure [the ↑] aligns,
+     Prev and Backlog too"): Tracks line spacing, underlined titles, every ↑ 18 × 18 with its right edge 3 px from the box. */
+  #calPanel .cp-focv > .thought-editor > .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;min-height:18px!important;}
+  #calPanel .cp-focv > .thought-editor .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-focv > .thought-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #calPanel .cp-focv > .thought-editor > [data-tl="1"]:not(.check-line),#calPanel .cp-focv > .thought-editor > [data-tl="1"].check-line > .check-text{font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;border:0!important;background:none!important;box-shadow:none!important;}
+  #calPanel .cp-focv > .thought-editor > [data-tl="1"]{margin:2px 0 1px!important;}
+  #calPanel .cp-focv > .thought-pad{padding-right:22px!important;}
+  #calPanel .cp-focgo{right:3px;width:18px;height:18px;line-height:18px;font-size:12px;}
+  #calPanel.cp-full.cp-prevtab:not(.cp-blmin) .cp-prevv{padding-right:1px!important;}
+  #calPanel.cp-full .cp-prevr{padding-right:1px!important;}
+  #calPanel.cp-full .cp-bli .cp-blgo{float:right;margin:0 -2px 0 4px;width:18px;height:18px;line-height:18px;font-size:12px;}
 </style>

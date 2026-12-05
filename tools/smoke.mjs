@@ -3334,8 +3334,9 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                   const ln = pad.querySelector('[data-smoke-foc]'), gos = [...p.querySelectorAll('.cp-focv .cp-focgo')];
                   if (gos.length < 1) out.push('Focus tab: no ↑ for an open task');
                   else { const g = gos[gos.length - 1].getBoundingClientRect(), lr = ln.getBoundingClientRect(), v = p.querySelector('.cp-focv').getBoundingClientRect();
-                    if (g.width > 18) out.push('Focus ↑ column too wide: ' + Math.round(g.width));
-                    if (v.right - g.right > 4) out.push('Focus ↑ not at the right edge');
+                    if (Math.round(g.width) !== 18) out.push('Focus ↑ not 18 px wide: ' + Math.round(g.width));
+                    if (v.right - g.right > 4) out.push('Focus ↑ not at the right edge (' + Math.round(v.right - g.right) + ')');
+                    window.__focGap = Math.round(v.right - g.right);
                     if (Math.abs((g.top + g.height / 2) - (lr.top + Math.min(lr.height, 20) / 2)) > 6) out.push('Focus ↑ not on its line');
                     if (gos.length !== [...pad.querySelectorAll('.check-line')].filter(l => { const b = l.querySelector(':scope > input'); return b && !b.checked && (l.textContent || '').trim(); }).length) out.push('Focus ↑ count ≠ open tasks');
                     const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = {l, tg}; return true; };
@@ -3345,6 +3346,19 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                     if (window.fwUndo) window.fwUndo.flush(); await w(60);
                     window.fwCalTaskDrop = real;
                     if (job && (!got || got.l !== ln || !got.tg.allDay)) out.push('Focus ↑: line not sent all-day: ' + JSON.stringify(got && got.tg)); }
+                  { // checkbox hold menu: + Subtask / Indent → / ← Outdent (12/5 15:08)
+                    const cb = ln.querySelector('input'); if (typeof showUrgencyPicker !== 'function') out.push('no showUrgencyPicker');
+                    else { const r = cb.getBoundingClientRect(); showUrgencyPicker(cb, r.left, r.bottom); await w(60);
+                      const ib = document.querySelector('[data-foc-struct] [data-foc-struct="in"]');
+                      if (!ib || !document.querySelector('[data-foc-struct] [data-foc-struct="sub"]')) out.push('Focus checkbox hold: no + Subtask / Indent');
+                      else { ib.click(); await w(80); if (ln.dataset.level !== '1') out.push('Focus Indent → did not indent (level ' + ln.dataset.level + ')');
+                        showUrgencyPicker(cb, r.left, r.bottom); await w(60); const sb = document.querySelector('[data-foc-struct] [data-foc-struct="sub"]'), n0 = pad.querySelectorAll('.check-line').length;
+                        if (sb) { sb.click(); await w(80); const nx = ln.nextElementSibling; if (pad.querySelectorAll('.check-line').length !== n0 + 1 || !nx || nx.dataset.level !== '2') out.push('Focus + Subtask did not add a level-2 line under it'); else nx.setAttribute('data-smoke-foc', ''); }
+                        if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } } }
+                  { // the goal line becomes an underlined Title Case title
+                    pad.insertAdjacentHTML('afterbegin', '<div data-smoke-foc>what do i want to do today?</div>'); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                    const gl = pad.querySelector('[data-smoke-foc]'); if (!gl || gl.dataset.tl !== '1' || gl.textContent.trim() !== 'What Do I Want to Do Today?') out.push('Focus goal line not a Title Case title: ' + (gl && gl.outerHTML));
+                    else if (!/underline/.test(getComputedStyle(gl).textDecorationLine)) out.push('Focus goal title not underlined'); }
                   pad.querySelectorAll('[data-smoke-foc]').forEach(x => x.remove()); if (pad.innerHTML !== was) pad.innerHTML = was; }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
                 if (pad0 && pad0.closest('#calPanel')) out.push('Focus pad did not go back to its dock'); } }
@@ -3490,6 +3504,12 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               p.querySelector('[data-bl-min]').click(); await w(80); if (!p.classList.contains('cp-blmin')) out.push('▾ did not minimize');
               p.querySelector('.cp-blh > b').click(); await w(80);
               if (p.classList.contains('cp-prevtab') || p.classList.contains('cp-kimtab')) out.push('Backlog tab did not switch back');
+              { p.classList.remove('cp-blmin'); await w(80); // ↑ on BL rows, same size + right edge as Focus / Prev (12/5 15:07)
+                const g = p.querySelector('.cp-bli .cp-blgo'), bb = p.querySelector('.cp-blb');
+                if (p.querySelector('.cp-bli') && !g) out.push('BL rows: no ↑');
+                if (g && bb) { const r = g.getBoundingClientRect(), gap = Math.round(bb.getBoundingClientRect().right - r.right);
+                  if (Math.round(r.width) !== 18 || Math.abs(gap - 3) > 1) out.push('BL ↑ size / right gap: ' + Math.round(r.width) + ' / ' + gap); }
+                p.classList.add('cp-blmin'); await w(60); }
               if (document.getElementById('kimScroll').closest('#calPanel')) out.push('Keep In Mind did not go back to its own pane');
               p.classList.add('cp-blmin'); try { localStorage.setItem('fw.calFullBlMin', '1'); } catch (e) {} }
           }

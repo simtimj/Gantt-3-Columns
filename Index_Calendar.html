@@ -1337,6 +1337,8 @@
     const row = (x, showDate) => { const c = softColor(x.color, false), on = blSel && blSel.has(x.id), u = BL_G.some(b => b[0] === x.urg) ? x.urg : '3';
       return '<div class="cp-bli' + (on ? ' cp-blon' : '') + '" data-bl-drag data-blid="' + esc(x.id) + '" data-urg="' + u + '"' + (full ? '' : ' style="background:' + c.bg + ';color:' + c.fg + '"') + ' title="Hold and drag onto a day">' +
         (blSel ? '<span class="cp-blck" aria-hidden="true">' + (on ? '☑' : '☐') + '</span>' : '') +
+        // ↑ (12/5, Julius: same send button as Prev / Focus, aligned at the right edge): full calendar only, not while selecting.
+        (full && !blSel ? '<button type="button" class="cp-prevgo cp-blgo" data-bl-up title="Send to the day on screen" aria-label="Send to the day on screen">↑</button>' : '') +
         '<button type="button" class="cp-blx" data-bl-x="' + esc(x.id) + '" title="Remove from backlog" aria-label="Remove from backlog">✕</button>' +
         (showDate ? '<span class="cp-bld">' + esc(x.date.slice(5).replace('-', '/').replace(/^0/, '')) + '</span>' : '') + '<span class="cp-blt">' + esc(x.title) + '</span></div>'; };
     let h = ''; blGroups = [];
@@ -1369,6 +1371,8 @@
     const gh0 = !blSel && e.target.closest('.cp-blg[data-bl-fold]');
     if(gh0){ e.stopPropagation(); if(Date.now() - blgHoldAt > 600){ blFoldToggle(gh0.dataset.blFold); blRender(); } return; }
     if(blSel && !e.target.closest('[data-bl-x]')){ const r = e.target.closest('[data-bl-drag]'); if(r){ e.stopPropagation(); const id = r.dataset.blid; blSel.has(id) ? blSel.delete(id) : blSel.add(id); blRender(); } return; }
+    const up = full && e.target.closest('[data-bl-up]');
+    if(up){ e.stopPropagation(); const r = up.closest('[data-bl-drag]'); if(r) blTapSend(r.dataset.blid); return; }
     const b = e.target.closest('[data-bl-x]');
     // Full calendar: a plain tap on a row = send it to the day on screen (2026-12-01); not right after a hold / drag.
     // Full calendar (12/1 23:34, Julius picked): 1st tap = pick the cell (border), 2nd tap on it = send to the day on screen.
@@ -2685,6 +2689,23 @@
     const home = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(p.dataset.date || '') + '"]');
     if(home && !home.querySelector(':scope > .thought-pad')) home.appendChild(p); else p.remove();
   }
+  /* "What do I want to do today" (12/5 15:07, Julius: "titleize that and underline it"): that line becomes a saved title
+     line (data-tl="1") in Title Case; title lines in the Focus tab are underlined (LateCss). Runs when the pad moves in. */
+  function focGoalTitle(p){
+    let ch = false;
+    [...p.children].forEach(n => {
+      const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+      if(!/^what do i want to do today\s*\??$/i.test(t)) return;
+      const want = 'What Do I Want to Do Today' + (/\?$/.test(t) ? '?' : '');
+      if(n.dataset.tl !== '1'){ n.dataset.tl = '1'; ch = true; }
+      if(t !== want){
+        const tx = n.querySelector(':scope > .check-text') || n, w = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT), xs = [];
+        while(w.nextNode()) xs.push(w.currentNode);
+        if(xs.length){ xs[0].nodeValue = want; xs.slice(1).forEach(x => { x.nodeValue = ''; }); ch = true; }
+      }
+    });
+    if(ch && typeof window.odThoughtSave === 'function') window.odThoughtSave(p.dataset.date);
+  }
   function focRender(){
     if(!full || !focTabOn()) return;
     const p = focFind();
@@ -2700,6 +2721,7 @@
       focWatch(p);
     }
     if(focCol.parentNode !== focView) focView.appendChild(focCol);
+    try { focGoalTitle(p); } catch (e) {}
     focLaySoon(0);
   }
   function focDetach(){

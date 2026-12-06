@@ -475,6 +475,26 @@ let fails = 0;
                   if (!await until(() => !panel.querySelector('.cp-swl-bar[data-id="' + id + '"]'))) out.push('stopwatch: hold did not delete the lane line');
                   else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo();
                     if (!await until(() => panel.querySelector('.cp-swl-bar[data-id="' + id + '"]'))) out.push('stopwatch: Undo did not bring the lane line back'); } } }
+              { // 12/6 C: tap a lane line = name / time chip + Timer tab opens on that entry's editor
+                const bar = panel.querySelector('.cp-swl-bar.done[data-id]');
+                if (bar) { const id = bar.dataset.id, r = bar.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 1, clientY: r.top + 2, pointerId: 1, isPrimary: true};
+                  bar.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(60); bar.dispatchEvent(new PointerEvent('pointerup', o)); bar.dispatchEvent(new MouseEvent('click', o));
+                  if (!await until(() => /Light the fireplace/.test((panel.querySelector('.cp-swl-peek') || {}).textContent || ''))) out.push('stopwatch: tap a lane line shows no name / time chip');
+                  if (panel.querySelector('[data-bl-tab="tmr"]')) {
+                    if (!await until(() => panel.classList.contains('cp-tmrtab') && panel.querySelector('.cp-tmrv .cp-tm-ed[data-ed="' + id + '"]'))) out.push('stopwatch: tap a lane line did not open its Timer row');
+                    else if (document.activeElement && document.activeElement.matches('.cp-tm-en')) out.push('stopwatch: lane tap focused the name box (keyboard)');
+                    const c = panel.querySelector('.cp-tmrv .cp-tm-ed [data-tm="cancel"]'); if (c) c.click(); }
+                  if (!panel.querySelector('.cp-swl-bar[data-id="' + id + '"]')) out.push('stopwatch: lane tap deleted the entry'); } }
+              { // 12/6 13:59: overlapping entries sit side by side in the lane
+                const T = window.fwTimer, bar = panel.querySelector('.cp-swl-bar.done[data-id]');
+                if (bar && T.swEdit) { const id1 = bar.dataset.id;
+                  T.swStart('Overlap check'); await wait(300); T.swStop(); await wait(100);
+                  const id2 = T.events().filter(e => e.blk.startsWith('sw-') && e.blk !== id1 && e.act === 'start').map(e => e.blk).pop();
+                  const s1 = T.events().filter(e => e.blk === id1 && e.act === 'start').map(e => e.at)[0];
+                  if (id2 && s1) { T.swEdit(id2, {a: s1 - 6e4, b: s1 + 30 * 6e4}); window.fwSwPaint();
+                    const L = i => parseFloat((panel.querySelector('.cp-swl-bar[data-id="' + i + '"]') || {style: {}}).style.left);
+                    if (!await until(() => L(id1) !== L(id2) && !isNaN(L(id1)) && !isNaN(L(id2)))) out.push('stopwatch: overlapping entries not side by side');
+                    T.swDel(id2); } } }
             }
           }
           // Focus follows the calendar day (2026-12-06): next day on the calendar → that day's Focus pad docked.

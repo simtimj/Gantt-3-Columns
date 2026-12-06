@@ -1041,14 +1041,40 @@
     root.addEventListener('pointermove', e => { if(on && Math.hypot(e.clientX - sx, e.clientY - sy) > 10){ on = false; clearTimeout(t); } }, true);
     // stop: the whole press stays ours (up / cancel / click too), so the calendar never sees half a gesture (a lone
     // pointerup left its press state stuck: the next checkbox tap opened the event card, 12/6 smoke).
-    ['pointerup', 'pointercancel'].forEach(k => root.addEventListener(k, e => { on = false; clearTimeout(t); if(stop && own){ if(k === 'pointercancel') own = false; e.stopPropagation(); } }, true));
+    ['pointerup', 'pointercancel'].forEach(k => root.addEventListener(k, e => {
+      const tap = k === 'pointerup' && on && opts && opts.onTap; // a short press that didn't move = tap (12/6, C)
+      const tn = tap && e.target.closest && e.target.closest(sel);
+      on = false; clearTimeout(t); if(tn) opts.onTap(tn, e); if(stop && own){ if(k === 'pointercancel') own = false; e.stopPropagation(); } }, true));
     root.addEventListener('click', e => { const mine = stop && own; own = false; if(mine || (held && Date.now() - held < 800)){ held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
     root.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest(sel)) e.preventDefault(); }, true);
     if(stop) ['mousedown', 'touchstart'].forEach(k => root.addEventListener(k, e => { if(e.target.closest && e.target.closest(sel)) e.stopPropagation(); }, {capture: true, passive: true}));
     if(stop) ['mouseup', 'touchend'].forEach(k => root.addEventListener(k, e => { if(own) e.stopPropagation(); }, {capture: true, passive: true}));
   }
   // Calendar lane lines: listened on document (capture) so the calendar never sees the press (no select / drag / swipe).
-  holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => delEntry(n.dataset.id), {stop: true});
+  holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => delEntry(n.dataset.id), {stop: true, onTap: (n, e) => laneTap(n, e)});
+  /* Tap a lane line (12/6, Julius "C"): a small chip by the line with name · start–end · duration, and the Timer tab
+     opens on that entry with its editor open (no keyboard pop-up). Hold still = delete. */
+  let edQuiet = false, peekT = 0;
+  function laneTap(n, e){
+    const id = n.dataset.id, now = Date.now(), x = entries(now).find(q => q.id === id); if(!x) return;
+    const a = x.segs[0][0], b = x.segs[x.segs.length - 1][1];
+    const layer = n.parentNode; document.querySelectorAll('#calPanel .cp-swl-peek').forEach(c => c.remove());
+    if(layer){
+      const c = document.createElement('div'); c.className = 'cp-swl-peek';
+      c.innerHTML = '<b>' + esc(x.name || 'Timer') + '</b><span>' + hm(a) + '–' + (x.run ? 'now' : hm(b)) + ' · ' + fmt(x.ms) + '</span>';
+      const lr = layer.getBoundingClientRect(), y = (e && e.clientY ? e.clientY : n.getBoundingClientRect().top) - lr.top;
+      c.style.top = Math.max(0, y - 14).toFixed(0) + 'px'; layer.appendChild(c);
+      clearTimeout(peekT); peekT = setTimeout(() => c.remove(), 2600);
+    }
+    const tb = document.querySelector('#calPanel [data-bl-tab="tmr"]');
+    if(tb){
+      edId = id; edQuiet = true;
+      const v0 = document.querySelector('#calPanel .cp-tmrv'); if(v0) v0.dataset.k = '';
+      tb.click(); paint();
+      const r = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv .cp-tm-row.ed');
+      if(r) try{ r.scrollIntoView({block: 'nearest'}); }catch(err){}
+    }
+  }
   /* Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device. */
   const showKey = 'fw.swShow';
   const swShow = () => { try{ return localStorage.getItem(showKey) !== '0'; }catch(e){ return true; } };
@@ -1159,9 +1185,9 @@
   function paint(){
     const now = Date.now(), list = entries(now), cur = list.find(x => x.run) || null;
     const harnesses = [...document.querySelectorAll('#calPanel .fc-view-harness')];
-    const days = new Set(); const segs = [];
+    const days = {}; const segs = []; // days: date → lane columns (overlapping entries side by side, 12/6)
     if(swShow()) list.forEach(x => x.segs.forEach(([a, b], i) => { const last = i === x.segs.length - 1, ps = pieces(a, b);
-      ps.forEach((p, j) => { days.add(p.date); segs.push({x, p, tip: x.run && last && b === now, lab: last && j === ps.length - 1}); }); }));
+      ps.forEach((p, j) => { days[p.date] = days[p.date] || 1; segs.push({x, p, tip: x.run && last && b === now, lab: last && j === ps.length - 1}); }); }));
     harnesses.forEach(h => {
       const tg = h.querySelector('.fc-timegrid');
       const old = h.querySelector(':scope > .cp-sw');
@@ -1179,7 +1205,11 @@
         if(!layer){ layer = document.createElement('div'); layer.className = 'cp-swl'; fr.appendChild(layer); }
         const top0 = fr.getBoundingClientRect().top, L = lanes.map(l => ({m: l.m, top: l.abs - top0, h: l.h}));
         const geo = mine.map(s => { const y0 = yAt(L, s.p.m0), y1 = yAt(L, s.p.m1); return y0 == null ? null : {s, y0, h: Math.max(2, y1 - y0)}; }).filter(Boolean);
-        const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.s.x.name).join('|');
+        // Overlapping entries (12/6 13:59, Julius: "put them left and right"): greedy columns by start time.
+        const ends = []; [...geo].sort((p, q) => p.s.p.m0 - q.s.p.m0).forEach(g => {
+          let c = ends.findIndex(e => e <= g.s.p.m0); if(c < 0) c = ends.length; ends[c] = g.s.p.m1; g.c = c; });
+        days[date] = Math.max(1, ends.length); layer.style.width = (11 + 5 * (days[date] - 1)) + 'px';
+        const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.c + g.s.x.name).join('|');
         if(layer.dataset.k !== key){ // rebuild only when entries change, so the tip's pulse keeps running
           layer.dataset.k = key;
           layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + '" data-id="' + esc(g.s.x.id) + '" title="' + esc(g.s.x.name) + ' · hold = delete">' +
@@ -1188,12 +1218,12 @@
         }
         [...layer.children].forEach((el, i) => {
           const g = geo[i]; if(!g) return;
-          el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px';
+          el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px'; el.style.left = (4 + 5 * g.c) + 'px';
           const t = el.querySelector('.cp-swl-t'); if(t) t.textContent = fmt(g.s.x.ms);
         });
       });
     });
-    setCss([...days].map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:11px!important;}').join('\n'));
+    setCss(Object.keys(days).map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:' + (11 + 5 * (days[d] - 1)) + 'px!important;}').join('\n'));
     listPaint(now, list);
   }
   /* ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to keep track of"):
@@ -1302,7 +1332,7 @@
       if(!rows.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶.</div>';
       v.innerHTML = h;
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i) i.value = lDraft;
-      const en = v.querySelector('.cp-tm-en'); if(en) setTimeout(() => { try{ en.focus({preventScroll: true}); en.select(); }catch(e){} }, 0);
+      const en = !edQuiet && v.querySelector('.cp-tm-en'); edQuiet = false; if(en) setTimeout(() => { try{ en.focus({preventScroll: true}); en.select(); }catch(e){} }, 0);
     }
     const byId = {}; list.forEach(x => byId[x.id] = x);
     v.querySelectorAll('[data-tmt]').forEach(el => { const x = byId[el.dataset.tmt]; if(x) el.textContent = fmt(x.ms); });

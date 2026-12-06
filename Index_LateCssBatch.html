@@ -767,4 +767,9 @@
   #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]):not([data-tlsub][data-tlon])::before{content:none;}
   #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{content:"";position:absolute;top:-1px;bottom:-1px;right:100%;width:var(--thw);pointer-events:none;
     background:linear-gradient(to right,transparent calc(100% - 1px),var(--thn) calc(100% - 1px)),repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px);}
+  /* Lane line tap → name / time chip (12/6, C) */
+  #calPanel .cp-swl-peek{position:absolute;left:9px;z-index:6;display:flex;flex-direction:column;max-width:170px;padding:3px 7px;border-radius:7px;background:rgba(24,24,24,.94);box-shadow:0 2px 8px rgba(0,0,0,.4);font-size:11px;line-height:15px;color:#ffd2ad;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;}
+  #calPanel .cp-swl-peek b{font-weight:600;color:#f1f3f4;overflow:hidden;text-overflow:ellipsis;}
+  html[data-theme=light] #calPanel .cp-swl-peek{background:rgba(255,255,255,.96);color:#c5541a;}
+  html[data-theme=light] #calPanel .cp-swl-peek b{color:#202124;}
 </style>

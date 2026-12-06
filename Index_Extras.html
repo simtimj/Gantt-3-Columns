@@ -1021,7 +1021,7 @@
   function delEntry(id){
     if(!id || !window.fwTimer || !fwTimer.swDel) return;
     const x = entries(Date.now()).find(q => q.id === id); if(!x) return;
-    if(edId === id) edId = '';
+    if(inl && inl.id === id) inl = null;
     fwTimer.swDel(id);
     if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted · ' + x.name, commit: () => {}, revert: () => fwTimer.swDel(id, false)});
     try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
@@ -1054,7 +1054,7 @@
   holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => delEntry(n.dataset.id), {stop: true, onTap: (n, e) => laneTap(n, e)});
   /* Tap a lane line (12/6, Julius "C"): a small chip by the line with name · start–end · duration, and the Timer tab
      opens on that entry with its editor open (no keyboard pop-up). Hold still = delete. */
-  let edQuiet = false, peekT = 0;
+  let peekT = 0, hiId = '', hiUntil = 0;
   function laneTap(n, e){
     const id = n.dataset.id, now = Date.now(), x = entries(now).find(q => q.id === id); if(!x) return;
     const a = x.segs[0][0], b = x.segs[x.segs.length - 1][1];
@@ -1068,10 +1068,10 @@
     }
     const tb = document.querySelector('#calPanel [data-bl-tab="tmr"]');
     if(tb){
-      edId = id; edQuiet = true;
+      hiId = id; hiUntil = Date.now() + 2500; inl = null;
       const v0 = document.querySelector('#calPanel .cp-tmrv'); if(v0) v0.dataset.k = '';
       tb.click(); paint();
-      const r = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv .cp-tm-row.ed');
+      const r = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv .cp-tm-row.hi');
       if(r) try{ r.scrollIntoView({block: 'nearest'}); }catch(err){}
     }
   }
@@ -1181,7 +1181,9 @@
     open = false; draft = '';
     fwTimer.swStart(name);
   }
-  /* ---- ember lines ---- */
+  /* ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
+     Each entry = a narrow box from start to end (name + time inside), overlapping ones side by side. */
+  const BOX = 38, laneW = n => 2 + (BOX + 2) * n;
   function paint(){
     const now = Date.now(), list = entries(now), cur = list.find(x => x.run) || null;
     const harnesses = [...document.querySelectorAll('#calPanel .fc-view-harness')];
@@ -1208,31 +1210,32 @@
         // Overlapping entries (12/6 13:59, Julius: "put them left and right"): greedy columns by start time.
         const ends = []; [...geo].sort((p, q) => p.s.p.m0 - q.s.p.m0).forEach(g => {
           let c = ends.findIndex(e => e <= g.s.p.m0); if(c < 0) c = ends.length; ends[c] = g.s.p.m1; g.c = c; });
-        days[date] = Math.max(1, ends.length); layer.style.width = (11 + 5 * (days[date] - 1)) + 'px';
+        days[date] = Math.max(1, ends.length); layer.style.width = laneW(days[date]) + 'px';
         const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.c + g.s.x.name).join('|');
         if(layer.dataset.k !== key){ // rebuild only when entries change, so the tip's pulse keeps running
           layer.dataset.k = key;
           layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + '" data-id="' + esc(g.s.x.id) + '" title="' + esc(g.s.x.name) + ' · hold = delete">' +
             (g.s.tip ? '<i class="cp-swl-tip"></i>' : '') +
-            (g.s.tip || g.s.lab ? '<span class="cp-swl-lab' + (g.s.tip ? '' : ' done') + '"><b>' + esc(g.s.x.name) + '</b> <span class="cp-swl-t"></span></span>' : '') + '</div>').join('');
+            '<span class="cp-swl-lab' + (g.s.tip ? '' : ' done') + '"><b>' + esc(g.s.x.name) + '</b> ' + (g.s.tip || g.s.lab ? '<span class="cp-swl-t"></span>' : '') + '</span></div>').join('');
         }
         [...layer.children].forEach((el, i) => {
           const g = geo[i]; if(!g) return;
-          el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px'; el.style.left = (4 + 5 * g.c) + 'px';
+          el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px'; el.style.left = (2 + (BOX + 2) * g.c) + 'px'; el.style.width = BOX + 'px';
           const t = el.querySelector('.cp-swl-t'); if(t) t.textContent = fmt(g.s.x.ms);
         });
       });
     });
-    setCss(Object.keys(days).map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:' + (11 + 5 * (days[d] - 1)) + 'px!important;}').join('\n'));
+    setCss(Object.keys(days).map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:' + laneW(days[d]) + 'px!important;}').join('\n'));
     listPaint(now, list);
   }
   /* ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to keep track of"):
      bottom-left task log tab, Toggl-style. Top = what's running (■) or a name box + ▶; then entries newest first,
      grouped by day: name · start–end · duration, ▶ = start again with that name (a new entry, like Toggl). ---- */
   const hm = ms => { const p = laParts(ms), h = Math.floor(p.min / 60), m = Math.floor(p.min % 60); return (h % 12 || 12) + ':' + String(m).padStart(2,'0') + (h < 12 ? 'a' : 'p'); };
-  let lDraft = '', edId = '';
-  /* Edit / delete an entry (2026-12-06, Julius "B"): tap a row → name, start, end (Pacific, HH:MM) + Delete / Cancel / Save.
-     Running entry: end stays "now". End earlier than start = the next day. Saved as fwTimer.swEdit / swDel (fix events). */
+  let lDraft = '', inl = null; // inl = {id, f}: the one field being edited in place (name | a | b)
+  /* Edit in place (12/6 14:27, Julius: "click on the title… click on the time… not the whole menu at once"):
+     tap the name → a text box right there; tap the start or the end time → a time box for just that one.
+     Enter / leaving the box saves, Esc cancels. Hold a row = delete (10 s Undo). Running entry: end = now. */
   const hhmm = ms => { const p = laParts(ms); return String(Math.floor(p.min / 60)).padStart(2,'0') + ':' + String(Math.floor(p.min % 60)).padStart(2,'0'); };
   function laMs(date, hm){ // Pacific wall clock (YYYY-MM-DD, HH:MM) → ms
     const [y, mo, d] = date.split('-').map(Number), [h, mi] = hm.split(':').map(Number), want = Date.UTC(y, mo - 1, d, h, mi);
@@ -1240,33 +1243,21 @@
     for(let k = 0; k < 3; k++){ const p = laParts(t), wall = Date.UTC(+p.date.slice(0,4), +p.date.slice(5,7) - 1, +p.date.slice(8,10)) + Math.round(p.min * 60) * 1e3; if(wall === want) break; t += want - wall; }
     return t;
   }
-  function edHtml(x, a, b){
-    return '<div class="cp-tm-ed" data-ed="' + esc(x.id) + '">' +
-      '<input class="cp-tm-en" type="text" enterkeyhint="done" autocomplete="off" value="' + esc(x.name) + '" aria-label="Name">' +
-      '<div class="cp-tm-er"><label>Start<input class="cp-tm-ea" type="time" value="' + hhmm(a) + '"></label>' +
-      '<label>End' + (x.run ? '<input class="cp-tm-eb" type="text" value="now" disabled>' : '<input class="cp-tm-eb" type="time" value="' + hhmm(b) + '">') + '</label></div>' +
-      '<div class="cp-tm-emsg" hidden></div>' +
-      '<div class="cp-tm-eac"><button type="button" class="cp-tm-eb2 del" data-tm="del">Delete</button><span></span>' +
-      '<button type="button" class="cp-tm-eb2" data-tm="cancel">Cancel</button><button type="button" class="cp-tm-eb2 save" data-tm="save">Save</button></div></div>';
-  }
-  function edSave(v){
-    const ed = v.querySelector('.cp-tm-ed'); if(!ed || !window.fwTimer || !fwTimer.swEdit) return true;
-    const now = Date.now(), x = entries(now).find(q => q.id === ed.dataset.ed); if(!x) return true;
-    const msg = t => { const m = ed.querySelector('.cp-tm-emsg'); m.textContent = t; m.hidden = false; return false; };
-    const en = ed.querySelector('.cp-tm-en'), ea = ed.querySelector('.cp-tm-ea'), eb = ed.querySelector('.cp-tm-eb');
-    const a0 = x.segs[0][0], b0 = x.segs[x.segs.length - 1][1], ch = {};
-    const name = en.value.replace(/\s+/g,' ').trim();
-    if(name && name !== x.name) ch.name = name;
-    const aCh = ea.value && ea.value !== hhmm(a0), bCh = !x.run && eb.value && eb.value !== hhmm(b0);
-    const A = aCh ? laMs(laParts(a0).date, ea.value) : a0;
-    let B = x.run ? now : bCh ? laMs(laParts(A).date, eb.value) : b0;
-    if(bCh && B <= A) B += 864e5; // end before start = past midnight
-    if(B <= A) return msg(x.run ? 'Start can’t be in the future.' : 'End must be after start.');
-    if(aCh) ch.a = A;
-    if(bCh) ch.b = B;
-    if(Object.keys(ch).length) fwTimer.swEdit(x.id, ch);
-    if(document.activeElement && ed.contains(document.activeElement)) document.activeElement.blur();
-    return true;
+  function inlSave(inp){ // → true when saved (or nothing to save), false when the value is wrong
+    if(!inl || !window.fwTimer || !fwTimer.swEdit) return true;
+    const now = Date.now(), x = entries(now).find(q => q.id === inl.id); if(!x) return true;
+    const a0 = x.segs[0][0], b0 = x.segs[x.segs.length - 1][1], val = inp.value;
+    if(inl.f === 'name'){ const n = val.replace(/\s+/g,' ').trim(); if(n && n !== x.name) fwTimer.swEdit(x.id, {name: n}); return true; }
+    if(!val) return true;
+    if(inl.f === 'a'){
+      if(val === hhmm(a0)) return true;
+      const A = laMs(laParts(a0).date, val), B = x.run ? now : b0;
+      if(A >= B) return false;
+      fwTimer.swEdit(x.id, {a: A}); return true;
+    }
+    if(x.run || val === hhmm(b0)) return true;
+    let B = laMs(laParts(a0).date, val); if(B <= a0) B += 864e5; // end before start = past midnight
+    fwTimer.swEdit(x.id, {b: B}); return true;
   }
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
@@ -1278,34 +1269,41 @@
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
-        else if(a === 'edit'){ edId = edId === b.dataset.id ? '' : b.dataset.id; v.dataset.k = ''; }
-        else if(a === 'cancel'){ edId = ''; v.dataset.k = ''; }
-        else if(a === 'save'){ if(edSave(v)){ edId = ''; v.dataset.k = ''; } else return; }
-        else if(a === 'del'){
-          const id = edId; edId = ''; v.dataset.k = ''; delEntry(id);
+        else if(a === 'iname' || a === 'ia' || a === 'ib'){
+          const f = a === 'iname' ? 'name' : a.slice(1), id = b.closest('[data-id]').dataset.id;
+          { const ae = document.activeElement; if(ae && ae.matches && ae.matches('.cp-tm-inl')) ae.blur(); } // saves the other box first
+          inl = {id, f}; v.dataset.k = ''; paint();
+          const inp = v.querySelector('.cp-tm-inl');
+          if(inp){ try{ inp.focus({preventScroll: true}); if(f === 'name') inp.select(); else if(inp.showPicker) inp.showPicker(); }catch(err){} }
+          return;
         }
-        { const ae = document.activeElement; if(ae && ae.closest && ae.closest('.cp-tm-ed')) ae.blur(); } // let the list redraw
         paint();
       });
       v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')) lDraft = e.target.value; });
-      v.addEventListener('focusout', e => { if(e.target.matches('.cp-tm-rn') && rnId) renameNow(); });
-      holdWire(v, '.cp-tm-row', n => { const m = n.querySelector('[data-tm="edit"]'); if(m){ delEntry(m.dataset.id); v.dataset.k = ''; } });
+      v.addEventListener('change', e => { // phone time picker "Set" = done
+        if(e.target.matches('.cp-tm-itime') && matchMedia('(pointer:coarse)').matches) e.target.blur(); });
+      v.addEventListener('focusout', e => {
+        if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
+        if(e.target.matches('.cp-tm-inl') && inl && !e.target._done){ e.target._done = 1; inlSave(e.target); inl = null; v.dataset.k = ''; setTimeout(paint, 0); }
+      });
+      holdWire(v, '.cp-tm-row', n => { if(n.dataset.id){ delEntry(n.dataset.id); v.dataset.k = ''; } });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
         else if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); }
-        else if(e.target.closest('.cp-tm-ed')){
-          if(e.key === 'Enter'){ e.preventDefault(); v.querySelector('.cp-tm-ed [data-tm="save"]').click(); }
-          else if(e.key === 'Escape'){ e.preventDefault(); v.querySelector('.cp-tm-ed [data-tm="cancel"]').click(); }
+        else if(e.target.matches('.cp-tm-inl')){
+          if(e.key === 'Enter'){ e.preventDefault(); if(!inlSave(e.target)){ e.target.classList.add('bad'); return; } e.target._done = 1; inl = null; v.dataset.k = ''; e.target.blur(); paint(); }
+          else if(e.key === 'Escape'){ e.preventDefault(); e.target._done = 1; inl = null; v.dataset.k = ''; e.target.blur(); paint(); }
         }
       });
     }
     const rows = list.map(x => ({x, a: x.segs[0][0], b: x.segs[x.segs.length - 1][1]})).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
-    if(edId && !list.some(x => x.id === edId)) edId = ''; // deleted elsewhere
-    const key = (cur ? cur.id : '-') + '|' + edId + '|' + swShow() + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',');
+    if(inl && !list.some(x => x.id === inl.id)) inl = null; // deleted elsewhere
+    const hi = hiUntil > now ? hiId : '';
+    const key = (cur ? cur.id : '-') + '|' + (inl ? inl.id + inl.f : '') + '|' + hi + '|' + swShow() + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
-      if(inV && ae.closest('.cp-tm-ed')) return; // editing an entry: never redraw under the cursor
+      if(inV && ae.matches && ae.matches('.cp-tm-inl')) return; // editing in place: never redraw under the cursor
       const typing = inV && ae.matches && ae.matches('.cp-tm-in');
       if(typing && v.dataset.cur === (cur ? cur.id : '-')) return; // don't redraw under the cursor (same mode)
       v.dataset.k = key; v.dataset.cur = cur ? cur.id : '-';
@@ -1324,15 +1322,18 @@
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
-        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + (r.x.id === edId ? ' ed' : '') + '"><div class="cp-tm-main" data-tm="edit" data-id="' + esc(r.x.id) + '" title="Edit"><span class="cp-tm-nm">' + esc(r.x.name) + '</span><span class="cp-tm-when">' + hm(r.a) + '–' + (r.x.run ? 'now' : hm(r.b)) + '</span></div>' +
+        const ed = inl && inl.id === r.x.id ? inl.f : '';
+        const nmH = ed === 'name' ? '<input class="cp-tm-inl cp-tm-iname" type="text" enterkeyhint="done" autocomplete="off" aria-label="Name" value="' + esc(r.x.name) + '">'
+          : '<span class="cp-tm-nm" data-tm="iname" title="Rename">' + esc(r.x.name) + '</span>';
+        const tA = ed === 'a' ? '<input class="cp-tm-inl cp-tm-itime" type="time" aria-label="Start" value="' + hhmm(r.a) + '">' : '<span class="cp-tm-t" data-tm="ia" title="Change start">' + hm(r.a) + '</span>';
+        const tB = r.x.run ? '<span>now</span>' : ed === 'b' ? '<input class="cp-tm-inl cp-tm-itime" type="time" aria-label="End" value="' + hhmm(r.b) + '">' : '<span class="cp-tm-t" data-tm="ib" title="Change end">' + hm(r.b) + '</span>';
+        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + (ed ? ' ed' : '') + (r.x.id === hi ? ' hi' : '') + '" data-id="' + esc(r.x.id) + '"><div class="cp-tm-main">' + nmH + '<span class="cp-tm-when">' + tA + '–' + tB + '</span></div>' +
           '<span class="cp-tm-d" data-tmt="' + esc(r.x.id) + '"></span>' +
           (r.x.run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>';
-        if(r.x.id === edId) h += edHtml(r.x, r.a, r.b);
       });
       if(!rows.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶.</div>';
       v.innerHTML = h;
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i) i.value = lDraft;
-      const en = !edQuiet && v.querySelector('.cp-tm-en'); edQuiet = false; if(en) setTimeout(() => { try{ en.focus({preventScroll: true}); en.select(); }catch(e){} }, 0);
     }
     const byId = {}; list.forEach(x => byId[x.id] = x);
     v.querySelectorAll('[data-tmt]').forEach(el => { const x = byId[el.dataset.tmt]; if(x) el.textContent = fmt(x.ms); });

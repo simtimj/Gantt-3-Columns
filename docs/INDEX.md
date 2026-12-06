@@ -28,7 +28,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `calBacklogSend` | Code.gs:3881 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:704 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
 | Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1074 ×2 · Index_LateCssBatch.html:671 ×5 |
-|  | `listPaint` | Index_Extras.html:1227 ×2 · Index_LateCssBatch.html:669 |
+|  | `listPaint` | Index_Extras.html:1229 ×2 · Index_LateCssBatch.html:669 |
 |  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_Extras.html:953 ×5 · Index_LateCssBatch.html:644 |
 | Ember line (timer lane) | `Ember` | Index_Extras.html:1002 · Index_LateCssBatch.html:644 ×2 |
 | All day box / reorder | `adPlace` | Index_CalFull.html:435 · Index_CalPlan.html:278 ×3 · Index_Calendar.html:243 ×3 |
@@ -76,9 +76,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Cards.html | 220 | 3310 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 70 | 1732 |
-| Index_Extras.html | 110 | 1642 |
+| Index_Extras.html | 111 | 1643 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 84 | 776 |
+| Index_LateCssBatch.html | 86 | 797 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -104,7 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 278 | 2614 |
+| tools/smoke/calendar.mjs | 279 | 2616 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 133 | 1447 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -1687,48 +1687,46 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - ctl Index_Extras.html:1140
 - wire Index_Extras.html:1155
 - go Index_Extras.html:1177
-- paint Index_Extras.html:1185
-- hm Index_Extras.html:1232
-- hhmm Index_Extras.html:1236
-- laMs Index_Extras.html:1237
-- edHtml Index_Extras.html:1243
-- edSave Index_Extras.html:1252
-- msg Index_Extras.html:1255
-- listPaint Index_Extras.html:1271
-- fwSwPaint Index_Extras.html:1342
-- edge Index_Extras.html:1376
-- wire Index_Extras.html:1381
-- shown Index_Extras.html:1397
-- items Index_Extras.html:1398
-- bar Index_Extras.html:1401
-- scan Index_Extras.html:1411
-- tuckScan Index_Extras.html:1432
-- watch Index_Extras.html:1434
-- start Index_Extras.html:1438
-- still Index_Extras.html:1449
-- shownBg Index_Extras.html:1451
-- zoom Index_Extras.html:1459
-- padOf Index_Extras.html:1470
-- repaintSecs Index_Extras.html:1472
-- settle Index_Extras.html:1475
-- close Index_Extras.html:1476
-- open Index_Extras.html:1484
-- resolve Index_Extras.html:1501
-- lines Index_Extras.html:1538
-- lineOf Index_Extras.html:1539
-- isLabel Index_Extras.html:1540
-- paint Index_Extras.html:1541
-- pick Index_Extras.html:1547
-- stop Index_Extras.html:1556
-- del Index_Extras.html:1562
-- start Index_Extras.html:1574
-- fwMultiSel Index_Extras.html:1599
-- host Index_Extras.html:1609
-- atTop Index_Extras.html:1610
-- set Index_Extras.html:1611
-- back Index_Extras.html:1612
-- end Index_Extras.html:1636
-- fwEdgeBounce Index_Extras.html:1639
+- paint Index_Extras.html:1187
+- hm Index_Extras.html:1234
+- hhmm Index_Extras.html:1239
+- laMs Index_Extras.html:1240
+- inlSave Index_Extras.html:1246
+- listPaint Index_Extras.html:1262
+- fwSwPaint Index_Extras.html:1343
+- edge Index_Extras.html:1377
+- wire Index_Extras.html:1382
+- shown Index_Extras.html:1398
+- items Index_Extras.html:1399
+- bar Index_Extras.html:1402
+- scan Index_Extras.html:1412
+- tuckScan Index_Extras.html:1433
+- watch Index_Extras.html:1435
+- start Index_Extras.html:1439
+- still Index_Extras.html:1450
+- shownBg Index_Extras.html:1452
+- zoom Index_Extras.html:1460
+- padOf Index_Extras.html:1471
+- repaintSecs Index_Extras.html:1473
+- settle Index_Extras.html:1476
+- close Index_Extras.html:1477
+- open Index_Extras.html:1485
+- resolve Index_Extras.html:1502
+- lines Index_Extras.html:1539
+- lineOf Index_Extras.html:1540
+- isLabel Index_Extras.html:1541
+- paint Index_Extras.html:1542
+- pick Index_Extras.html:1548
+- stop Index_Extras.html:1557
+- del Index_Extras.html:1563
+- start Index_Extras.html:1575
+- fwMultiSel Index_Extras.html:1600
+- host Index_Extras.html:1610
+- atTop Index_Extras.html:1611
+- set Index_Extras.html:1612
+- back Index_Extras.html:1613
+- end Index_Extras.html:1637
+- fwEdgeBounce Index_Extras.html:1640
 
 ### Index_Layout.html
 
@@ -2937,14 +2935,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1055 Tap a lane line (12/6, Julius "C"): a small chip by the line with name · start–end · duration, and t
 - 1078 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
 - 1138 ---- control: ⏱ → input + ▶; running = ■ name time ----
-- 1184 ---- ember lines ----
-- 1229 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
-- 1234 Edit / delete an entry (2026-12-06, Julius "B"): tap a row → name, start, end (Pacific, HH:MM) + Del
-- 1350 Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, 
-- 1393 Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides it
-- 1443 Long-press section labels to expand the original pane; tap backdrop to restore.
-- 1533 Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Sele
-- 1603 Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, 
+- 1184 ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
+- 1231 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
+- 1236 Edit in place (12/6 14:27, Julius: "click on the title… click on the time… not the whole menu at onc
+- 1351 Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, 
+- 1394 Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides it
+- 1444 Long-press section labels to expand the original pane; tap backdrop to restore.
+- 1534 Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Sele
+- 1604 Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, 
 
 ### Index_LateCss.html
 
@@ -3087,6 +3085,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 758 Timer: hold a lane line / row = delete (12/6 13:25)
 - 763 Tracks thread lines on a subtask that has its own subtasks (12/6 13:40, Julius: lines not centered):
 - 770 Lane line tap → name / time chip (12/6, C)
+- 775 Timer lane = boxes sized to the time span (12/6 14:27, Julius); width / left set by paint()
+- 786 Timer tab: edit in place (12/6 14:27)
 
 ### Index_LateCssCal.html
 

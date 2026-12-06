@@ -772,4 +772,25 @@
   #calPanel .cp-swl-peek b{font-weight:600;color:#f1f3f4;overflow:hidden;text-overflow:ellipsis;}
   html[data-theme=light] #calPanel .cp-swl-peek{background:rgba(255,255,255,.96);color:#c5541a;}
   html[data-theme=light] #calPanel .cp-swl-peek b{color:#202124;}
+  /* Timer lane = boxes sized to the time span (12/6 14:27, Julius); width / left set by paint() */
+  #calPanel .fc-timegrid-col-frame > .cp-swl{width:auto;}
+  #calPanel .cp-swl-bar,#calPanel .cp-swl-bar.done,#calPanel .cp-swl-bar.on{box-sizing:border-box;min-height:4px;border-radius:4px;overflow:hidden;background:rgba(255,138,61,.2);border-left:3px solid rgba(255,138,61,.75);}
+  #calPanel .cp-swl-bar.on{overflow:visible;background:linear-gradient(to bottom,rgba(255,138,61,.12),rgba(255,138,61,.32));border-left-color:#ff8a3d;}
+  #calPanel .cp-swl-bar .cp-swl-lab,#calPanel .cp-swl-bar .cp-swl-lab.done{position:static;display:block;padding:1px 3px;background:none;box-shadow:none;border-radius:0;white-space:normal;overflow:hidden;word-break:break-word;font-size:10px;line-height:12px;color:#ffd2ad;}
+  #calPanel .cp-swl-bar .cp-swl-lab b{display:block;font-weight:600;color:#f1f3f4;}
+  #calPanel .cp-swl-bar.on .cp-swl-lab{max-height:100%;overflow:hidden;}
+  html[data-theme=light] #calPanel .cp-swl-bar{background:rgba(255,138,61,.16);}
+  html[data-theme=light] #calPanel .cp-swl-bar .cp-swl-lab{color:#c5541a;}
+  html[data-theme=light] #calPanel .cp-swl-bar .cp-swl-lab b{color:#202124;}
+  #calPanel .cp-swl-peek{left:calc(100% + 2px);}
+  /* Timer tab: edit in place (12/6 14:27) */
+  #calPanel .cp-tm-main [data-tm]{cursor:pointer;}
+  #calPanel .cp-tm-main .cp-tm-t{padding:1px 2px;margin:-1px -2px;border-radius:4px;}
+  #calPanel .cp-tm-main .cp-tm-t:hover,#calPanel .cp-tm-main .cp-tm-nm:hover{background:rgba(255,138,61,.14);}
+  #calPanel .cp-tm-inl{box-sizing:border-box;min-width:0;height:26px;border:1px solid #ff8a3d;border-radius:6px;background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;padding:0 6px;color-scheme:dark;}
+  #calPanel .cp-tm-iname{width:100%;margin-bottom:2px;}
+  #calPanel .cp-tm-itime{width:7.2em;height:24px;font-size:14px;}
+  #calPanel .cp-tm-inl.bad{border-color:#f28b82;}
+  #calPanel .cp-tm-row.hi{background:rgba(255,138,61,.14);border-radius:8px;transition:background .3s;}
+  html[data-theme=light] #calPanel .cp-tm-inl{background:#fff;color-scheme:light;}
 </style>

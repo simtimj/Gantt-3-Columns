@@ -481,9 +481,9 @@ let fails = 0;
                   bar.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(60); bar.dispatchEvent(new PointerEvent('pointerup', o)); bar.dispatchEvent(new MouseEvent('click', o));
                   if (!await until(() => /Light the fireplace/.test((panel.querySelector('.cp-swl-peek') || {}).textContent || ''))) out.push('stopwatch: tap a lane line shows no name / time chip');
                   if (panel.querySelector('[data-bl-tab="tmr"]')) {
-                    if (!await until(() => panel.classList.contains('cp-tmrtab') && panel.querySelector('.cp-tmrv .cp-tm-ed[data-ed="' + id + '"]'))) out.push('stopwatch: tap a lane line did not open its Timer row');
-                    else if (document.activeElement && document.activeElement.matches('.cp-tm-en')) out.push('stopwatch: lane tap focused the name box (keyboard)');
-                    const c = panel.querySelector('.cp-tmrv .cp-tm-ed [data-tm="cancel"]'); if (c) c.click(); }
+                    if (!await until(() => panel.classList.contains('cp-tmrtab') && panel.querySelector('.cp-tmrv .cp-tm-row.hi[data-id="' + id + '"]'))) out.push('stopwatch: tap a lane line did not show its Timer row');
+                    else if (document.activeElement && document.activeElement.matches('.cp-tm-inl')) out.push('stopwatch: lane tap focused a box (keyboard)'); }
+                  if (bar.getBoundingClientRect().width < 30) out.push('stopwatch: lane entry not a box (' + bar.getBoundingClientRect().width + ' px)');
                   if (!panel.querySelector('.cp-swl-bar[data-id="' + id + '"]')) out.push('stopwatch: lane tap deleted the entry'); } }
               { // 12/6 13:59: overlapping entries sit side by side in the lane
                 const T = window.fwTimer, bar = panel.querySelector('.cp-swl-bar.done[data-id]');
@@ -1821,29 +1821,31 @@ let fails = 0;
                       if (!lb) out.push('Timer tab: no calendar lane toggle');
                       else { lb.click(); await w(1100); if (p.querySelector('.cp-swl')) out.push('Timer tab: lane Off still shows lines');
                         v.querySelector('[data-tm="lane"]').click(); await w(1100); } }
-                    // B (12/6): tap a row → edit name / start / end, Save; Delete hides it, Undo brings it back.
+                    // 12/6 14:27: edit in place: tap the name → text box; tap the start → time box (one field at a time); hold a row = delete, Undo.
                     const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
-                    const again2 = rowOf(/Smoke timer row/), m0 = again2 && again2.querySelector('[data-tm="edit"]'); // fresh: the lane toggle redrew the list
-                    if (!m0) out.push('Timer tab: row not tappable to edit');
-                    else { m0.click(); await w(150);
-                      const ed = v.querySelector('.cp-tm-ed');
-                      if (!ed || !ed.querySelector('.cp-tm-en') || !ed.querySelector('.cp-tm-ea[type="time"]') || !ed.querySelector('.cp-tm-eb[type="time"]')) out.push('Timer tab: no entry editor');
-                      else { const en = ed.querySelector('.cp-tm-en'), ea = ed.querySelector('.cp-tm-ea');
-                        en.value = 'Smoke timer edited';
-                        const [hh, mm] = ea.value.split(':').map(Number), t = (hh * 60 + mm + 1440 - 30) % 1440; // 30 min earlier
-                        ea.value = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
-                        ed.querySelector('[data-tm="save"]').click(); await w(200);
-                        const r2 = rowOf(/Smoke timer edited/);
-                        if (!r2 || v.querySelector('.cp-tm-ed')) out.push('Timer tab: edit did not save / editor stayed open');
-                        else { const d = (r2.querySelector('.cp-tm-d') || {}).textContent || '';
-                          if (!/^(29|30|31):\d\d$/.test(d)) out.push('Timer tab: earlier start did not lengthen the entry (' + d + ')');
-                          r2.querySelector('[data-tm="edit"]').click(); await w(150);
-                          const del = v.querySelector('.cp-tm-ed [data-tm="del"]'); if (del) del.click(); await w(200);
-                          if (rowOf(/Smoke timer edited/)) out.push('Timer tab: Delete did not remove the entry');
-                          else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo(); await w(1100);
-                            const r3 = rowOf(/Smoke timer edited/);
-                            if (!r3) out.push('Timer tab: Undo did not bring the entry back');
-                            else { r3.querySelector('[data-tm="edit"]').click(); await w(150); const d2 = v.querySelector('.cp-tm-ed [data-tm="del"]'); if (d2) d2.click(); await w(150); window.fwUndo.flush && window.fwUndo.flush(); } } } } } }
+                    const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+                    const nm0 = (rowOf(/Smoke timer row/) || v).querySelector('[data-tm="iname"]');
+                    if (!nm0) out.push('Timer tab: name not tappable');
+                    else { nm0.click(); await w(120);
+                      const inp = v.querySelector('.cp-tm-inl.cp-tm-iname');
+                      if (!inp || v.querySelector('.cp-tm-itime')) out.push('Timer tab: name tap did not open only a name box');
+                      else { inp.value = 'Smoke timer edited'; key(inp, 'Enter'); await w(200);
+                        const r1 = rowOf(/Smoke timer edited/);
+                        if (!r1 || v.querySelector('.cp-tm-inl')) out.push('Timer tab: name edit did not save / box stayed');
+                        else { r1.querySelector('[data-tm="ia"]').click(); await w(120);
+                          const ta = v.querySelector('.cp-tm-inl.cp-tm-itime');
+                          if (!ta || v.querySelector('.cp-tm-iname')) out.push('Timer tab: start tap did not open only a time box');
+                          else { const [hh, mm] = ta.value.split(':').map(Number), t = (hh * 60 + mm + 1440 - 30) % 1440;
+                            ta.value = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); key(ta, 'Enter'); await w(200);
+                            const r2 = rowOf(/Smoke timer edited/), d = ((r2 && r2.querySelector('.cp-tm-d')) || {}).textContent || '';
+                            if (!/^(29|30|31):\d\d$/.test(d)) out.push('Timer tab: earlier start did not lengthen the entry (' + d + ')');
+                            if (r2) { const rr = r2.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: rr.left + 40, clientY: rr.top + 10, pointerId: 2, isPrimary: true};
+                              r2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(600); r2.dispatchEvent(new PointerEvent('pointerup', o)); await w(200);
+                              if (rowOf(/Smoke timer edited/)) out.push('Timer tab: hold did not delete the entry');
+                              else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo(); await w(1100);
+                                const r3 = rowOf(/Smoke timer edited/);
+                                if (!r3) out.push('Timer tab: Undo did not bring the entry back');
+                                else { window.fwTimer.swDel(r3.dataset.id); window.fwUndo.flush && window.fwUndo.flush(); } } } } } } } }
                   if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');

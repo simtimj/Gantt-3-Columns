@@ -29,7 +29,7 @@ watch quick-add needs it.
 
 | # | Item | Gain | Effort | Risk |
 |---|---|---|---|---|
-| S1 | Restore from 🗄 Archived on the Cloud Function | rare action, ~1.5 s → ~0.4 s | 1 h | low |
+| S1 | ~~Restore from 🗄 Archived on the Cloud Function~~ **done 12/6** (🧪, needs functions deploy) | rare action, ~1.5 s → ~0.4 s | 1 h | low |
 | S2 | "Send tasks to a day" (`appendTasksToDay`) through the days queue | works offline, instant | 1–2 h | med (day conflicts) |
 | S3 | Calendar `calSave` confirm: one write instead of write + re-read | background ~1.2 s → ~0.5 s | 2 h | med |
 | S4 | Split the PWA page by view (calendar first, rest after) | open ~0.8 → ~0.5 s | 3–5 h | med |

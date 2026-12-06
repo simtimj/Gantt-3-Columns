@@ -390,11 +390,29 @@ console.log('✓ functions M: hold-menu fields on the database (save, prune, urg
   assert.equal(Object.values(S.items).filter(i => i.summary === core.ARCHIVE_PREFIX + '2026-11-22').length, 1);
   assert.ok(arc.description.includes('Walk Bo') && arc.description.includes('Late one'));
   assert.equal(copyEv(db).filter(e => e.title === core.ARCHIVE_PREFIX + '2026-11-22').length, 1, 'still one copy entry');
+  // Restore from 🗄 Archived (S1, 2026-12-06): back on its day as Graphite, out of the list; last one deletes the list
+  const mWalk = arc.description.match(/\[x\] Walk Bo\n    all day · Park · (⟦id [^⟧]+⟧)/);
+  let rs = await cal.OPS.calRestoreArchived({ date: '2026-11-22', marker: mWalk[1] });
+  assert.ok(rs.ok && !rs.listGone && rs.copyAt);
+  const back = Object.values(S.items).find(i => i.summary === 'Walk Bo');
+  assert.ok(back && back.colorId === '8' && back.start.date === '2026-11-22' && back.location === 'Park', 'restored as done, all day, place kept');
+  assert.ok(!arc.description.includes('Walk Bo') && arc.description.includes('Late one'), 'entry out of the list');
+  assert.equal(copyEv(db).filter(e => e.title === 'Walk Bo').length, 1, 'restored event in the copy');
+  await assert.rejects(cal.OPS.calRestoreArchived({ date: '2026-11-22', marker: mWalk[1] }), /already restored/);
+  // timed entry (written by hand like calClearDone's format): end time + notes come back
+  arc.description += '\n[x] Dentist\n    9:30–10:15 AM · Main St · ⟦id t1@google.com@' + core.wallMs(2026, 11, 22, 9, 30) + '⟧\n    bring card';
+  rs = await cal.OPS.calRestoreArchived({ date: '2026-11-22', marker: '⟦id t1@google.com@' + core.wallMs(2026, 11, 22, 9, 30) + '⟧' });
+  const dn = Object.values(S.items).find(i => i.summary === 'Dentist');
+  assert.equal(Date.parse(dn.end.dateTime) - Date.parse(dn.start.dateTime), 45 * 60000, 'timed: 45 min'); assert.equal(dn.description, 'bring card');
+  for (const m of arc.description.match(/⟦id [^⟧]+⟧/g)) rs = await cal.OPS.calRestoreArchived({ date: '2026-11-22', marker: m });
+  assert.ok(rs.listGone && !Object.values(S.items).some(i => i.summary === core.ARCHIVE_PREFIX + '2026-11-22'), 'last restore deletes the list');
+  assert.equal(copyEv(db).filter(e => e.title === core.ARCHIVE_PREFIX + '2026-11-22').length, 0, 'list out of the copy');
+  await assert.rejects(cal.OPS.calRestoreArchived({ date: '2026-11-22', marker: 'nope' }), /Bad marker/);
   assert.equal(core.hm(core.wallMs(2026, 11, 22, 14, 5), true), '2:05 PM'); assert.equal(core.hm(core.wallMs(2026, 11, 22, 0, 30), false), '12:30');
   // Code.gs constants match
   assert.ok(code.includes("const ARCHIVE_PREFIX = '" + core.ARCHIVE_PREFIX + "';"), 'archive prefix = Code.gs');
 }
-console.log('✓ functions: Send to Backlog (add op, list, copy, opsV gate), Done ▸ Delete / Archive (verified, appended, copy)');
+console.log('✓ functions: Send to Backlog (add op, list, copy, opsV gate), Done ▸ Delete / Archive (verified, appended, copy), restore from 🗄 Archived');
 // ---- faster pickup: changes made outside Gaunt reach the copy (2026-12-06)
 {
   const TTP = 'ttp@group.calendar.google.com', now = core.wallMs(2026, 11, 22, 9, 0), upd = new Date(now - 30000).toISOString();

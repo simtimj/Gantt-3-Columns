@@ -796,6 +796,53 @@ export function makeCal(api, db) {
         out.copyAt = await intoCopyMany([{ drop: e => gone.indexOf(e.id) >= 0 || (uid && e.eventId === uid), entry: arcOut }]);
       }
       return out;
+    },
+    /* Restore one archived task (2026-12-06, OPTIMIZATION_PLAN S1: Code.gs calRestoreArchived on the function). Finds the
+       "[x] " entry whose next line holds the marker in the day's "✅ Completed Tasks — <date>" event, puts the task back
+       on its old day / time as a finished (Graphite) event, then takes the entry out of the list (list event deleted
+       when it was the last). Same entry format as calClearDone writes. */
+    async calRestoreArchived(req) {
+      const r = req || {}, date = String(r.date || ''), marker = String(r.marker || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date');
+      const mm = marker.match(/^⟦id .+@(\d+)⟧$/); if (!mm) throw new Error('Bad marker');
+      const title = ARCHIVE_PREFIX + date;
+      const found = (await ev.list({ calendarId: MAIN, timeMin: new Date(dayMs(date)).toISOString(), timeMax: new Date(dayMs(addDays(date, 1))).toISOString(),
+        singleEvents: true, showDeleted: false, maxResults: 250 })).data.items || [];
+      const arc = found.find(e => e.start && e.start.date && e.summary === title);
+      if (!arc) throw new Error('Archive not found');
+      const lines = String(arc.description || '').split('\n');
+      let at = -1;
+      for (let i = 0; i < lines.length; i++) if (/^\[x\] /.test(lines[i]) && lines[i + 1] && lines[i + 1].indexOf(marker) >= 0) { at = i; break; }
+      if (at < 0) throw new Error('Not in the archive (already restored?)');
+      let end = at + 2; while (end < lines.length && !/^\[x\] /.test(lines[end])) end++;
+      const name = lines[at].slice(4).trim() || '(no title)';
+      const meta = lines[at + 1].trim().replace(' · ' + marker, '').replace(marker, '').trim();
+      const ps = meta.split(' · '), whenTxt = ps[0] || '', loc = ps.slice(1).join(' · ');
+      const notes = lines.slice(at + 2, end).map(l => l.replace(/^ {4}/, '')).join('\n').replace(/\s+$/, '');
+      const startMs = Number(mm[1]), day = ymd(startMs);
+      const body = { summary: name, colorId: '8', reminders: { useDefault: false, overrides: [] } };
+      if (notes) body.description = notes; if (loc) body.location = loc;
+      const em = /–/.test(whenTxt) && whenTxt.split('–')[1].trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (whenTxt === 'all day' || !em) Object.assign(body, { start: { date: day }, end: { date: addDays(day, 1) } });
+      else {
+        const h = (Number(em[1]) % 12) + (/pm/i.test(em[3]) ? 12 : 0);
+        let e = wallMs(+day.slice(0, 4), +day.slice(5, 7), +day.slice(8, 10), h, +em[2]);
+        if (!(e > startMs)) e += DAY;
+        Object.assign(body, { start: { dateTime: new Date(startMs).toISOString(), timeZone: TZ }, end: { dateTime: new Date(e).toISOString(), timeZone: TZ } });
+      }
+      const it = (await ev.insert({ calendarId: MAIN, requestBody: body })).data;
+      const outEv = await panel(it, MAIN, null);
+      const rest = lines.slice(0, at).concat(lines.slice(end)).join('\n').replace(/^\s+|\s+$/g, '');
+      const res = { ok: true, eventId: outEv.eventId, listGone: false };
+      let arcOut = null;
+      try {
+        if (rest) arcOut = await panel((await ev.patch({ calendarId: MAIN, eventId: arc.id, requestBody: { description: rest } })).data, MAIN, null);
+        else { await ev.delete({ calendarId: MAIN, eventId: arc.id }); res.listGone = true; }
+      } catch (e) { res.warn = 'Restored, but the archive list kept it: ' + e.message; }
+      const arcUid = arc.iCalUID || (arc.id + '@google.com');
+      const changes = [{ drop: [], entry: outEv }];
+      if (res.listGone || arcOut) changes.push({ drop: x => x.eventId === arcUid, entry: arcOut });
+      return withCopy(res, await intoCopyMany(changes));
     }
   };
   /* Faster pickup (2026-12-06, speed): edits made outside Gaunt (Google Calendar app, Time To Pet) reach the copy within

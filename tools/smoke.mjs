@@ -2176,6 +2176,14 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               if (!window.fwTimer.events().some(e => e.blk.startsWith('sw-') && e.act === 'finish')) out.push('stopwatch: no finish event');
               if (!await until(() => panel.querySelector('.cp-swl-bar') && !panel.querySelector('.cp-swl-bar.on'))) out.push('stopwatch: finished entry not a dim line');
               else if (!/Light the fireplace\s+\d+:\d\d/.test((panel.querySelector('.cp-swl-lab.done') || {}).textContent || '')) out.push('stopwatch: finished entry lost its name / time label');
+              { // 12/6 13:25: hold a lane line = delete (Undo brings it back)
+                const bar = panel.querySelector('.cp-swl-bar.done[data-id]');
+                if (!bar) out.push('stopwatch: lane line has no id for hold');
+                else { const id = bar.dataset.id, r = bar.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 1, clientY: r.top + 2, pointerId: 1, isPrimary: true};
+                  bar.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(600); bar.dispatchEvent(new PointerEvent('pointerup', o));
+                  if (!await until(() => !panel.querySelector('.cp-swl-bar[data-id="' + id + '"]'))) out.push('stopwatch: hold did not delete the lane line');
+                  else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo();
+                    if (!await until(() => panel.querySelector('.cp-swl-bar[data-id="' + id + '"]'))) out.push('stopwatch: Undo did not bring the lane line back'); } } }
             }
           }
           // Focus follows the calendar day (2026-12-06): next day on the calendar → that day's Focus pad docked.
@@ -2248,14 +2256,14 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           for (let i = 0; i < 80 && !(p.querySelector('.fc-timegrid-event .cp-chk') && p.getBoundingClientRect().right <= innerWidth + 1); i++) await new Promise(r => setTimeout(r, 50));
           await new Promise(r => setTimeout(r, 400)); });
         const box = await pg.evaluate(() => { const ev = document.querySelector('#calPanel .fc-timegrid-event:not(.cp-done):not(.fc-event-mirror)'); if (!ev) return null;
-          ev.setAttribute('data-realtap', '1'); window.__rtId = (ev.querySelector('.cp-ev') || {}).dataset?.ceId; ev.scrollIntoView({block: 'center'}); const r = ev.querySelector('.cp-chk').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: (ev.querySelector('.cp-ev') || {}).dataset?.ceId }; });
+          ev.setAttribute('data-realtap', '1'); window.__rtId = (ev.querySelector('.cp-ev') || {}).dataset?.ceId; ev.scrollIntoView({block: 'center'}); const r = ev.querySelector('.cp-chk').getBoundingClientRect(), hx = r.left + r.width / 2, hy = r.top + r.height / 2, hit = document.elementFromPoint(hx, hy); return { x: hx, y: hy, id: (ev.querySelector('.cp-ev') || {}).dataset?.ceId, hit: hit ? hit.tagName + '.' + String(hit.className).slice(0, 40) + (hit.parentElement ? ' < ' + String(hit.parentElement.className).slice(0, 40) : '') : 'none' }; });
         if (!box) errs.push('real tap: no timed event with a checkbox');
         else {
           const n0 = await pg.evaluate(() => window.__calls.filter(c => c[0] === 'setCalendarEventDone').length);
           if (view.hasTouch) await pg.touchscreen.tap(box.x, box.y); else await pg.mouse.click(box.x, box.y);
           await pg.waitForTimeout(700);
           const r = await pg.evaluate(n0 => ({ n: window.__calls.filter(c => c[0] === 'setCalendarEventDone').length - n0, det: !document.querySelector('#calPanel [data-cal-detail]').hidden }), n0);
-          if (r.n !== 1) errs.push('real ' + (view.hasTouch ? 'tap' : 'click') + ' on a checkbox did not mark the event done (' + r.n + ' saves' + (r.det ? ', opened the details instead' : '') + ')');
+          if (r.n !== 1) errs.push('real ' + (view.hasTouch ? 'tap' : 'click') + ' on a checkbox did not mark the event done (' + r.n + ' saves' + (r.det ? ', opened the details instead' : '') + '; hit ' + box.hit + ')');
           // Tap again = undo (and leaves the fixture as it was for the next phases).
           await pg.waitForTimeout(500);
           const b2 = await pg.evaluate(() => { const ev = document.querySelector('#calPanel .fc-timegrid-event[data-realtap].cp-done .cp-chk') || [...document.querySelectorAll('#calPanel .fc-timegrid-event.cp-done')].find(e => e.querySelector('.cp-ev')?.dataset.ceId === window.__rtId)?.querySelector('.cp-chk'); if (!ev) return null; ev.scrollIntoView({block: 'center'}); const r = ev.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
@@ -2937,7 +2945,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           if (!kimEd) return ['no Keep In Mind editor'];
           { // Tracks indent 9 / +9 + Reddit-style thread lines (2026-12-06): level 2 = 18 px, ::before spans the indent.
             kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="2" data-smk-th><input type="checkbox"><span class="check-text">Thread sub</span></div>');
-            const th = kimEd.querySelector('[data-smk-th]'), cs = getComputedStyle(th), bf = getComputedStyle(th, '::before');
+            const th = kimEd.querySelector('[data-smk-th]'), cs = getComputedStyle(th), bf = getComputedStyle(th.querySelector('.check-text'), '::before'); // 12/6 13:40: check lines draw them on .check-text
             if (parseFloat(cs.marginLeft) !== 18) out.push('Tracks level 2 indent is ' + cs.marginLeft + ' (want 18px)');
             if (bf.content === 'none' || parseFloat(bf.width) !== 18 || !/gradient/.test(bf.backgroundImage)) out.push('Tracks thread lines missing (' + bf.content + ' ' + bf.width + ')');
             th.remove(); }
@@ -3504,7 +3512,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                         v.querySelector('[data-tm="lane"]').click(); await w(1100); } }
                     // B (12/6): tap a row → edit name / start / end, Save; Delete hides it, Undo brings it back.
                     const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
-                    const m0 = again && again.querySelector('[data-tm="edit"]');
+                    const again2 = rowOf(/Smoke timer row/), m0 = again2 && again2.querySelector('[data-tm="edit"]'); // fresh: the lane toggle redrew the list
                     if (!m0) out.push('Timer tab: row not tappable to edit');
                     else { m0.click(); await w(150);
                       const ed = v.querySelector('.cp-tm-ed');

@@ -4,3 +4,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 
 2026-12-06 13:40 · Dev-speed batch D4: STATE.md → one screen, 🧪 ≤ 12/2 archived to README_ARCHIVE as working, NOTES split to docs/notes/YYYY-MM.md · ✅ docs only · notes/2026-12 "Dev-speed batch D1–D6"
 2026-12-06 14:05 · D1 generated docs/INDEX.md (tools/gen-index.mjs) + stale check in check.mjs (deploy exempt) · ✅ tooling · notes/2026-12 "Dev-speed batch D1–D6"
+2026-12-06 14:20 · Timer: hold a Timer tab row / calendar lane line = delete (Undo); lane labels click-through; Tracks thread lines centered + kept on subtasks with subtasks; Tracks chip count inline (13:10) · 🧪 · notes/2026-12 "Timer tab + event ▶ + thread lines"

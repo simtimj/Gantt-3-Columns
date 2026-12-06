@@ -1017,6 +1017,38 @@
   function renameNow(){ clearTimeout(rnT); const id = rnId, v = rnVal.replace(/\s+/g,' ').trim(); rnId = '';
     if(!id || !v || !window.fwTimer || !fwTimer.swEdit) return;
     const x = entries(Date.now()).find(q => q.id === id); if(x && x.name !== v) fwTimer.swEdit(id, {name: v}); }
+  /* Hold to delete (12/6 13:25, Julius): hold a Timer tab row or a line on the calendar lane ~450 ms → deleted, 10 s Undo. */
+  function delEntry(id){
+    if(!id || !window.fwTimer || !fwTimer.swDel) return;
+    const x = entries(Date.now()).find(q => q.id === id); if(!x) return;
+    if(edId === id) edId = '';
+    fwTimer.swDel(id);
+    if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted · ' + x.name, commit: () => {}, revert: () => fwTimer.swDel(id, false)});
+    try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
+    if(window.fwSwPaint) fwSwPaint();
+  }
+  function holdWire(root, sel, onHold, opts){
+    let t = 0, sx = 0, sy = 0, on = false, held = 0, own = false;
+    const stop = opts && opts.stop;
+    root.addEventListener('pointerdown', e => {
+      own = false;
+      const n = e.target.closest && e.target.closest(sel); if(!n || (e.button && e.button !== 0)) return;
+      if(!stop && e.target.closest('button,input')) return;
+      if(stop){ e.stopPropagation(); own = true; }
+      on = true; sx = e.clientX; sy = e.clientY; clearTimeout(t);
+      t = setTimeout(() => { on = false; held = Date.now(); onHold(n); }, 450);
+    }, true);
+    root.addEventListener('pointermove', e => { if(on && Math.hypot(e.clientX - sx, e.clientY - sy) > 10){ on = false; clearTimeout(t); } }, true);
+    // stop: the whole press stays ours (up / cancel / click too), so the calendar never sees half a gesture (a lone
+    // pointerup left its press state stuck: the next checkbox tap opened the event card, 12/6 smoke).
+    ['pointerup', 'pointercancel'].forEach(k => root.addEventListener(k, e => { on = false; clearTimeout(t); if(stop && own){ if(k === 'pointercancel') own = false; e.stopPropagation(); } }, true));
+    root.addEventListener('click', e => { const mine = stop && own; own = false; if(mine || (held && Date.now() - held < 800)){ held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+    root.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest(sel)) e.preventDefault(); }, true);
+    if(stop) ['mousedown', 'touchstart'].forEach(k => root.addEventListener(k, e => { if(e.target.closest && e.target.closest(sel)) e.stopPropagation(); }, {capture: true, passive: true}));
+    if(stop) ['mouseup', 'touchend'].forEach(k => root.addEventListener(k, e => { if(own) e.stopPropagation(); }, {capture: true, passive: true}));
+  }
+  // Calendar lane lines: listened on document (capture) so the calendar never sees the press (no select / drag / swipe).
+  holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => delEntry(n.dataset.id), {stop: true});
   /* Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device. */
   const showKey = 'fw.swShow';
   const swShow = () => { try{ return localStorage.getItem(showKey) !== '0'; }catch(e){ return true; } };
@@ -1150,7 +1182,7 @@
         const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.s.x.name).join('|');
         if(layer.dataset.k !== key){ // rebuild only when entries change, so the tip's pulse keeps running
           layer.dataset.k = key;
-          layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + '" title="' + esc(g.s.x.name) + '">' +
+          layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + '" data-id="' + esc(g.s.x.id) + '" title="' + esc(g.s.x.name) + ' · hold = delete">' +
             (g.s.tip ? '<i class="cp-swl-tip"></i>' : '') +
             (g.s.tip || g.s.lab ? '<span class="cp-swl-lab' + (g.s.tip ? '' : ' done') + '"><b>' + esc(g.s.x.name) + '</b> <span class="cp-swl-t"></span></span>' : '') + '</div>').join('');
         }
@@ -1220,15 +1252,14 @@
         else if(a === 'cancel'){ edId = ''; v.dataset.k = ''; }
         else if(a === 'save'){ if(edSave(v)){ edId = ''; v.dataset.k = ''; } else return; }
         else if(a === 'del'){
-          const id = edId, x = entries(Date.now()).find(q => q.id === id); edId = ''; v.dataset.k = '';
-          if(id && fwTimer.swDel){ fwTimer.swDel(id);
-            if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted' + (x ? ' · ' + x.name : ''), commit: () => {}, revert: () => fwTimer.swDel(id, false)}); }
+          const id = edId; edId = ''; v.dataset.k = ''; delEntry(id);
         }
         { const ae = document.activeElement; if(ae && ae.closest && ae.closest('.cp-tm-ed')) ae.blur(); } // let the list redraw
         paint();
       });
       v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')) lDraft = e.target.value; });
       v.addEventListener('focusout', e => { if(e.target.matches('.cp-tm-rn') && rnId) renameNow(); });
+      holdWire(v, '.cp-tm-row', n => { const m = n.querySelector('[data-tm="edit"]'); if(m){ delEntry(m.dataset.id); v.dataset.k = ''; } });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
         else if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); }

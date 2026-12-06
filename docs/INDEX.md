@@ -27,8 +27,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_Calendar.html:1435 ×3 |
 |  | `calBacklogSend` | Code.gs:3881 ×3 · Index_Calendar.html:1479 ×2 · functions/cal-core.mjs:704 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_Calendar.html:2582 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_Calendar.html:2570 ×2 · Index_Extras.html:1210 · Index_LateCss.html:2192 ×5 |
-|  | `listPaint` | Index_Extras.html:1165 ×2 · Index_LateCss.html:2190 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_Calendar.html:2570 ×2 · Index_Extras.html:1242 · Index_LateCss.html:2192 ×5 |
+|  | `listPaint` | Index_Extras.html:1197 ×2 · Index_LateCss.html:2190 |
 |  | `Stopwatch` | Index_Calendar.html:2583 · Index_Extras.html:953 ×5 · Index_LateCss.html:2165 |
 | Ember line (timer lane) | `Ember` | Index_Extras.html:1002 · Index_LateCss.html:2165 ×2 |
 | All day box / reorder | `adPlace` | Index_Calendar.html:243 ×7 |
@@ -70,8 +70,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Cards.html | 220 | 3310 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 70 | 1732 |
-| Index_Extras.html | 106 | 1581 |
-| Index_LateCss.html | 239 | 2280 |
+| Index_Extras.html | 108 | 1612 |
+| Index_LateCss.html | 241 | 2292 |
 | Index_Layout.html | 19 | 323 |
 | Index_Main.html | 54 | 993 |
 | Index_NextSteps.html | 54 | 982 |
@@ -91,13 +91,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
-| tools/smoke.mjs | 535 | 5439 |
+| tools/smoke.mjs | 537 | 5447 |
 
 ## Smoke suites
 
 Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by changed file).
 
-- tools/smoke.mjs: main:61, drafts:1501, snap:1560, tracker:1588, calendar:1828, pwa:4295, pwa-fb:4413, pwa-days:4513, pwa-hist:4668, pwa-ref:4848, pwa-cal:4995, pwa-d2:5111, resume:5363, calcache:5413
+- tools/smoke.mjs: main:61, drafts:1501, snap:1560, tracker:1588, calendar:1828, pwa:4303, pwa-fb:4421, pwa-days:4521, pwa-hist:4676, pwa-ref:4856, pwa-cal:5003, pwa-d2:5119, resume:5371, calcache:5421
 
 ## Notes sections (docs/notes)
 
@@ -325,10 +325,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 172 Tracks chips grid + counts + color; parallel calendar saves (2026-12-06 08:03–08:16, Julius)
 - 181 Stopwatch in the main calendar — decided 09:46, built ~10:30 (2026-12-06, Julius; "do it anyway" over the fric
 - 190 Timer tab + event ▶ + thread lines (2026-12-06 ~11:30, Julius)
-- 206 Focus follows the calendar day (2026-12-06 09:51, Julius: "the focus section… bottom left corner of the half c
-- 210 Speed batch 12/6 (2026-12-06 13:30, Julius: picked all three remaining non-UI speed gaps; calendar UI / stopwa
-- 220 STATE.md before the D4 diet (2026-12-06, archived verbatim; 🧪 items ≤ 12/2 count as working unless reported)
-- 323 Dev-speed batch D1–D6 (2026-12-06 13:35, Julius: "spare usage, keep it rolling"; OPTIMIZATION_PLAN Decisions)
+- 209 Focus follows the calendar day (2026-12-06 09:51, Julius: "the focus section… bottom left corner of the half c
+- 213 Speed batch 12/6 (2026-12-06 13:30, Julius: picked all three remaining non-UI speed gaps; calendar UI / stopwa
+- 223 STATE.md before the D4 diet (2026-12-06, archived verbatim; 🧪 items ≤ 12/2 count as working unless reported)
+- 326 Dev-speed batch D1–D6 (2026-12-06 13:35, Julius: "spare usage, keep it rolling"; OPTIMIZATION_PLAN Decisions)
 
 ## Functions (one per line: name file:line)
 
@@ -1615,59 +1615,61 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fmt Index_Extras.html:1010
 - renameSoon Index_Extras.html:1016
 - renameNow Index_Extras.html:1017
-- swShow Index_Extras.html:1022
-- swShowSet Index_Extras.html:1023
-- entries Index_Extras.html:1026
-- close Index_Extras.html:1031
-- num Index_Extras.html:1045
-- pieces Index_Extras.html:1059
-- yAt Index_Extras.html:1067
-- setCss Index_Extras.html:1075
-- ctl Index_Extras.html:1082
-- wire Index_Extras.html:1097
-- go Index_Extras.html:1119
-- paint Index_Extras.html:1127
-- hm Index_Extras.html:1170
-- hhmm Index_Extras.html:1174
-- laMs Index_Extras.html:1175
-- edHtml Index_Extras.html:1181
-- edSave Index_Extras.html:1190
-- msg Index_Extras.html:1193
-- listPaint Index_Extras.html:1209
-- fwSwPaint Index_Extras.html:1281
-- edge Index_Extras.html:1315
-- wire Index_Extras.html:1320
-- shown Index_Extras.html:1336
-- items Index_Extras.html:1337
-- bar Index_Extras.html:1340
-- scan Index_Extras.html:1350
-- tuckScan Index_Extras.html:1371
-- watch Index_Extras.html:1373
-- start Index_Extras.html:1377
-- still Index_Extras.html:1388
-- shownBg Index_Extras.html:1390
-- zoom Index_Extras.html:1398
-- padOf Index_Extras.html:1409
-- repaintSecs Index_Extras.html:1411
-- settle Index_Extras.html:1414
-- close Index_Extras.html:1415
-- open Index_Extras.html:1423
-- resolve Index_Extras.html:1440
-- lines Index_Extras.html:1477
-- lineOf Index_Extras.html:1478
-- isLabel Index_Extras.html:1479
-- paint Index_Extras.html:1480
-- pick Index_Extras.html:1486
-- stop Index_Extras.html:1495
-- del Index_Extras.html:1501
-- start Index_Extras.html:1513
-- fwMultiSel Index_Extras.html:1538
-- host Index_Extras.html:1548
-- atTop Index_Extras.html:1549
-- set Index_Extras.html:1550
-- back Index_Extras.html:1551
-- end Index_Extras.html:1575
-- fwEdgeBounce Index_Extras.html:1578
+- delEntry Index_Extras.html:1021
+- holdWire Index_Extras.html:1030
+- swShow Index_Extras.html:1054
+- swShowSet Index_Extras.html:1055
+- entries Index_Extras.html:1058
+- close Index_Extras.html:1063
+- num Index_Extras.html:1077
+- pieces Index_Extras.html:1091
+- yAt Index_Extras.html:1099
+- setCss Index_Extras.html:1107
+- ctl Index_Extras.html:1114
+- wire Index_Extras.html:1129
+- go Index_Extras.html:1151
+- paint Index_Extras.html:1159
+- hm Index_Extras.html:1202
+- hhmm Index_Extras.html:1206
+- laMs Index_Extras.html:1207
+- edHtml Index_Extras.html:1213
+- edSave Index_Extras.html:1222
+- msg Index_Extras.html:1225
+- listPaint Index_Extras.html:1241
+- fwSwPaint Index_Extras.html:1312
+- edge Index_Extras.html:1346
+- wire Index_Extras.html:1351
+- shown Index_Extras.html:1367
+- items Index_Extras.html:1368
+- bar Index_Extras.html:1371
+- scan Index_Extras.html:1381
+- tuckScan Index_Extras.html:1402
+- watch Index_Extras.html:1404
+- start Index_Extras.html:1408
+- still Index_Extras.html:1419
+- shownBg Index_Extras.html:1421
+- zoom Index_Extras.html:1429
+- padOf Index_Extras.html:1440
+- repaintSecs Index_Extras.html:1442
+- settle Index_Extras.html:1445
+- close Index_Extras.html:1446
+- open Index_Extras.html:1454
+- resolve Index_Extras.html:1471
+- lines Index_Extras.html:1508
+- lineOf Index_Extras.html:1509
+- isLabel Index_Extras.html:1510
+- paint Index_Extras.html:1511
+- pick Index_Extras.html:1517
+- stop Index_Extras.html:1526
+- del Index_Extras.html:1532
+- start Index_Extras.html:1544
+- fwMultiSel Index_Extras.html:1569
+- host Index_Extras.html:1579
+- atTop Index_Extras.html:1580
+- set Index_Extras.html:1581
+- back Index_Extras.html:1582
+- end Index_Extras.html:1606
+- fwEdgeBounce Index_Extras.html:1609
 
 ### Index_Layout.html
 
@@ -2872,16 +2874,17 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### Index_Extras.html
 
 - 1014 Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after 
-- 1020 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
-- 1080 ---- control: ⏱ → input + ▶; running = ■ name time ----
-- 1126 ---- ember lines ----
-- 1167 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
-- 1172 Edit / delete an entry (2026-12-06, Julius "B"): tap a row → name, start, end (Pacific, HH:MM) + Del
-- 1289 Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, 
-- 1332 Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides it
-- 1382 Long-press section labels to expand the original pane; tap backdrop to restore.
-- 1472 Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Sele
-- 1542 Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, 
+- 1020 Hold to delete (12/6 13:25, Julius): hold a Timer tab row or a line on the calendar lane ~450 ms → d
+- 1052 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
+- 1112 ---- control: ⏱ → input + ▶; running = ■ name time ----
+- 1158 ---- ember lines ----
+- 1199 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
+- 1204 Edit / delete an entry (2026-12-06, Julius "B"): tap a row → name, start, end (Pacific, HH:MM) + Del
+- 1320 Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, 
+- 1363 Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides it
+- 1413 Long-press section labels to expand the original pane; tap backdrop to restore.
+- 1503 Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Sele
+- 1573 Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, 
 
 ### Index_LateCss.html
 
@@ -3143,6 +3146,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 2242 Tracks indent + thread lines (2026-12-06 11:17, Julius: "make the indenting of these subtasks a litt
 - 2258 Tracks chips: count at the end of the title text, one flow (2026-12-06 13:08, Julius: the count colu
 - 2262 Timer (12/6 13:16, Julius): finished entries stay on the calendar lane (bar + name · time), lane tog
+- 2279 Timer: hold a lane line / row = delete (12/6 13:25)
+- 2284 Tracks thread lines on a subtask that has its own subtasks (12/6 13:40, Julius: lines not centered):
 
 ### tracker/App.html
 

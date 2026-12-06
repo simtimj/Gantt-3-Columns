@@ -1713,3 +1713,8 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - 09:37 add-on: chip titles wrap (`.kim-chip-t` white-space normal, overflow-wrap anywhere; count top-aligned). Edge bounce = small IIFE at the end of Index_Extras (`fwEdgeBounce`): any `.scroll` at top/bottom → wheel = 6 px nudge + spring back; touch = stretch follows the finger ×0.22, max 9 px, springs back on release; side swipes ignored. Transform only (no reflow).
 - 09:42 request (not built, own session): Prev tab should also list today and future days the same way, list can be expanded, and drag events between days (e.g. Thu → Sun).
 
+
+## Stopwatch in the main calendar — decided, not built (2026-12-06 09:46, Julius; "do it anyway" over the friction-first rule)
+- Julius: Toggl Track-style. An input box: type what he's doing ("set up fireplace", "take a shower"), press ▶, it starts recording; a **stopwatch** (counts up: 1 s, 2 s…, not a countdown). Shown on the main calendar **to the left of the events**, growing with time (Toggl: a box that grows, with a checked line); the calendar needs a lane on the left for it, events shift right. "Let's just try that for now."
+- Look picked: **A. Ember line**: a thin 3 px bar that grows down from the start time, a soft warm glow at the growing tip pulsing ~1/s, task name + elapsed time in small text beside the tip. Subtle, dark mode first.
+- Reuse the existing block timer / Timer Log data (`Store` area `timer`, NOTES "Block timer MVP", "B. Timer + Cal Events list on Firestore") rather than a new store, if it fits.

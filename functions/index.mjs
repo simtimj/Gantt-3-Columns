@@ -91,3 +91,11 @@ export const calWarm = onSchedule({ region: REGION, schedule: '*/5 6-23 * * *', 
   const url = 'https://' + REGION + '-' + process.env.GCLOUD_PROJECT + '.cloudfunctions.net/cal?warm=1';
   try { await fetch(url); } catch (e) { console.warn('warm ping: ' + e.message); }
 });
+
+// Faster calendar pickup (2026-12-06, speed): every minute 6 am–11:59 pm Pacific, changes made outside Gaunt go into
+// the calendar copy (cal-core pull: updatedMin list per picked calendar; quiet minute = no month reads).
+export const calPullTick = onSchedule({ region: REGION, serviceAccount: SA, schedule: '* 6-23 * * *', timeZone: 'America/Los_Angeles',
+  memory: '256MiB', timeoutSeconds: 50, retryCount: 0 }, async () => {
+  try { const r = await makeCal(calendar(), getFirestore()).pull(); if (r.skip && r.skip.length) console.warn('pull skipped: ' + r.skip.join('; ')); }
+  catch (e) { console.warn('pull: ' + e.message); }
+});

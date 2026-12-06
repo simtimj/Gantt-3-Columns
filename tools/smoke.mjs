@@ -4958,6 +4958,29 @@ if (only('pwa-ref')) {
   await run('saveReferenceItem', { id: 'r1', fwSync: true, content: cur + '<p>lost</p>', contentChanged: true, baseHash: md5(cur) }); await pg.waitForTimeout(300);
   if (!(await pg.evaluate(() => __fs.backups.some(b => b.area === 'ref' && b.card === 'r1' && /newest wins/.test(b.reason))))) errs.push('refused card edit not backed up');
   await pg.evaluate(() => { __fs.refuse = false; });
+  // Offline (2026-12-06): card text queues on the device, answered as saved; back online it reaches the doc. Changed
+  // elsewhere meanwhile → the offline text goes to Backup, the doc keeps the other device's text.
+  {
+    const r1 = (await fsr()).r1.content, r2 = (await fsr()).r2.content, sets1 = await pg.evaluate(() => __fs.sets);
+    await ctx.setOffline(true); await pg.waitForTimeout(200);
+    const typed = await pg.evaluate(() => { const ed = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="r1"] .ref-cell');
+      const e = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: 'x' }); ed.dispatchEvent(e); return !e.defaultPrevented; });
+    if (!typed) errs.push('offline: typing in a Reference card was blocked');
+    const q1 = await run('saveReferenceItem', { id: 'r1', fwSync: true, content: r1 + '<p>off 1</p>', contentChanged: true, baseHash: md5(r1) });
+    const q2 = await run('saveReferenceItem', { id: 'r1', fwSync: true, content: r1 + '<p>off 2</p>', contentChanged: true, baseHash: q1.ch });
+    await run('saveReferenceItem', { id: 'r2', fwSync: true, content: r2 + '<p>mine</p>', contentChanged: true, baseHash: md5(r2) });
+    if (!q1.queued || q2.ch !== md5(r1 + '<p>off 2</p>')) errs.push('offline save answer: ' + JSON.stringify(q2));
+    if (await pg.evaluate(() => __fs.sets) !== sets1) errs.push('offline save wrote the doc');
+    const bar = await pg.evaluate(() => (document.getElementById('pwaOffline') || {}).textContent || '');
+    if (!/Reference text/.test(bar)) errs.push('offline banner text: ' + bar);
+    await pg.evaluate(() => { __fs.ref.r2.content = '<h2>Tablet edit</h2>'; __fs.ref.r2.at = Date.now() + 9000; });
+    await ctx.setOffline(false); await pg.waitForTimeout(1200);
+    R = await fsr();
+    if (R.r1.content !== r1 + '<p>off 2</p>' || R.r1.base !== md5(r1)) errs.push('back online: queued text not in the doc: ' + String(R.r1.content).slice(-40));
+    if (R.r2.content !== '<h2>Tablet edit</h2>') errs.push('back online: changed-elsewhere card was overwritten');
+    if (!(await pg.evaluate(() => __fs.backups.some(b => b.card === 'r2' && /changed elsewhere/.test(b.reason) && /mine/.test(b.html))))) errs.push('changed-elsewhere offline text not backed up');
+    if (await pg.evaluate(() => localStorage.getItem('pwa.ref.unconfirmed'))) errs.push('queue not emptied after going online');
+  }
   // Not seeded yet (a device that hasn't seen the seed; seeded devices remember it) → the server answers.
   await pg.evaluate(() => { localStorage.setItem('fake.unseeded', '1'); localStorage.removeItem('pwa.ref.seen'); });
   await pg.reload(); await pg.waitForTimeout(3000);
@@ -4965,7 +4988,7 @@ if (only('pwa-ref')) {
   if (!a2.length || a2[0].id !== 'srv') errs.push('before the seed: getArchive did not go to the server');
   await ctx.close(); srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa-ref:\n  ' + errs.join('\n  ')); }
-  else console.log('✓ pwa-ref: Reference on Firestore — card saves (server hashes), add, order, expand, delete → Archive → restore, live sync, refused backup, server before the seed');
+  else console.log('✓ pwa-ref: Reference on Firestore — card saves (server hashes), add, order, expand, delete → Archive → restore, live sync, refused backup, offline text queue (sent back online, changed elsewhere → Backup), server before the seed');
 }
 // Calendar copy (H5 B2, 2026-11-23): calendar reads from the server's month docs in the database (server shapes),
 // server path when outside the window / copy stale / refused / right after an edit (which asks the server to re-copy).

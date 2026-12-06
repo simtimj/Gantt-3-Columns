@@ -1045,7 +1045,7 @@ const Store = {
     dirty: false,
     publish(items, sweep) {
       if (storeBackend_('plan') !== 'db') return false;
-      const now = Date.now(), rec = { items: JSON.stringify(items || []), at: now, up: new Date(now) };
+      const now = Date.now(), rec = { items: JSON.stringify(items || []), at: now, up: new Date(now), opsV: 2 }; // opsV 2 = applies `add` ops (Cloud Function Send to Backlog)
       if (sweep && sweep.swept) rec.sweep = JSON.stringify({ swept: sweep.swept, at: now });
       StoreFs.patch('gantt/calBacklog', rec);
       this.dirty = false;

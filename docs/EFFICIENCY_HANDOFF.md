@@ -2,6 +2,10 @@
 
 Updated 2026-11-10. This is the current engineering handoff, not a declaration that the whole efficiency project or actual-device verification is finished. Read the latest `main`, deployment result and confirmation queue before changing code. Keep this guide current when resuming work.
 
+## Speed batch — 2026-12-06 (implemented + tested in functions-test / smoke pwa-ref, not measured live; NOTES "Speed batch 12/6")
+
+Send to Backlog + Done ▸ Archive / Delete moved to the Cloud Function (expected confirm ~1.5 s → ~0.4 s; screen was already optimistic). Outside calendar edits reach the copy within ~1 min (was ≤ 5) via the scheduled `calPullTick` + pull on open / return; quiet minutes do no month reads. Reference card text saves offline (queued, newest-wins backup). Resume: check `gantt/calPull` (skip list, at) and Firestore reads/day after one day; Speed Log `calSave` rows unchanged by this.
+
 ## Faster inserts — 2026-11-30 (implemented + smoke-tested, not measured live; NOTES "Faster inserts")
 
 New events show at once (form closes on Save; quick add / drops skip the post-save full re-read); Cloud Function create runs its Firestore steps in parallel and only touches the months the event covers. Expected: event visible ~0 ms after Save (was the full server round trip), server reply a few hundred ms shorter. Resume: Julius phone feel test; a Speed Log row for create time if it still feels slow.

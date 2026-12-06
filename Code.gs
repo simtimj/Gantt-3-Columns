@@ -3692,6 +3692,14 @@ function calBacklogApplyOps_() {
   if (!ops.length || !Store.calBacklog.exists()) return 0;
   const rows = Store.calBacklog.rows(), logs = [];
   ops.forEach(o => {
+    // 2026-12-06: Send to Backlog on the Cloud Function leaves `add` = JSON row tuple; append it once, then v (if any) closes it.
+    if (o.add && !rows.some(r => r[0] === String(o.id))) {
+      let t = null; try { t = JSON.parse(o.add); } catch (e) { console.error('backlog add op: ' + e.message); }
+      if (Array.isArray(t) && String(t[0]) === String(o.id)) {
+        const row = CAL_BACKLOG_HEAD.map((_, k) => String(t[k] == null ? '' : t[k]));
+        Store.calBacklog.add([row]); rows.push(row);
+      }
+    }
     const i = rows.findIndex(r => r[0] === String(o.id));
     if (i >= 0 && !rows[i][6] && o.v) { Store.calBacklog.setPlaced(i, String(o.v)); rows[i][6] = String(o.v); }
     if (o.logDay && o.logTitle) logs.push([String(o.logDay), 'Backlog', String(o.logTitle), 'Marked done from the calendar backlog', 'Julius', '']);

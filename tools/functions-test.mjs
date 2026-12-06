@@ -27,7 +27,10 @@ function fakeCal() {
       S.calls.push('list');
       if (q.privateExtendedProperty) { const [k, v] = q.privateExtendedProperty.split('='); return { data: { items: Object.values(S.items).filter(i => i.cal === q.calendarId && ((i.extendedProperties || {}).private || {})[k] === v).map(i => JSON.parse(JSON.stringify(i))) } }; }
       const lo = Date.parse(q.timeMin), hi = Date.parse(q.timeMax);
-      return { data: { items: Object.values(S.items).filter(i => i.cal === q.calendarId && i.iCalUID === q.iCalUID && st(i) >= lo && st(i) < hi).map(i => JSON.parse(JSON.stringify(i))) } };
+      if (q.updatedMin) S.calls.push('pull:' + q.calendarId);
+      if (S.deny && S.deny.includes(q.calendarId)) throw Object.assign(new Error('Not Found'), { code: 404 });
+      return { data: { items: Object.values(S.items).filter(i => i.cal === q.calendarId && (q.iCalUID === undefined || i.iCalUID === q.iCalUID) && st(i) >= lo && st(i) < hi &&
+        (!q.updatedMin || Date.parse(i.updated || 0) >= Date.parse(q.updatedMin)) && (q.showDeleted || i.status !== 'cancelled')).map(i => JSON.parse(JSON.stringify(i))) } };
     },
     async get(q) { return { data: JSON.parse(JSON.stringify(S.items[key(q.calendarId, q.eventId)])) }; },
     async insert(q) {
@@ -338,6 +341,88 @@ console.log('✓ functions M: hold-menu fields on the database (save, prune, urg
   r = await cal.OPS.calBacklogComplete({ id: items[0].id, mode: 'delete' });
   assert.deepEqual([r.mode, ops()[0].v, ops()[0].logDay], ['delete', 'deleted', undefined]);
 }
+// ---- Send to Backlog + Done ▸ Archive / Delete on the function (2026-12-06, speed)
+{
+  const { S, db, cal } = setup();
+  const mk = async (title, day, color) => { const x = await cal.OPS.calPanelCreateEvent({ title, allDay: true, start: day, end: core.addDays(day, 1) }); if (color) Object.values(S.items).find(i => i.summary === title).colorId = color; return x; };
+  const a = await mk('Send me', '2026-11-20', '5');
+  const req = { eventId: a.eventId, startMs: a.startMs, calId: core.MAIN };
+  // old Apps Script (no opsV) → Apps Script does the send
+  db.D['gantt/calBacklog'] = { items: '[]', at: Date.now() };
+  await assert.rejects(cal.OPS.calBacklogSend(req), e => e.fallback === true);
+  db.D['gantt/calBacklog'].opsV = 2;
+  const r = await cal.OPS.calBacklogSend(req);
+  assert.deepEqual([r.ok, r.item.date, r.item.title, r.item.colorId, r.item.urg], [true, '2026-11-20', 'Send me', '5', '2']);
+  assert.equal(Object.values(S.items).filter(i => i.summary === 'Send me').length, 0, 'event off the calendar');
+  const op = Object.keys(db.D).filter(k => k.startsWith('ganttBacklogOps/')).map(k => db.D[k])[0];
+  assert.deepEqual(JSON.parse(op.add).slice(0, 5), [r.item.id, '2026-11-20', 'Send me', '5', '2']); assert.equal(op.v, undefined);
+  assert.deepEqual(JSON.parse(db.D['gantt/calBacklog'].items).map(x => x.id), [r.item.id], 'on the open list at once');
+  assert.equal(copyEv(db).filter(e => e.title === 'Send me').length, 0, 'out of the copy');
+  // placing it back before Apps Script applied the add: the op keeps `add` and gets v
+  await cal.OPS.calBacklogPlace({ id: r.item.id, allDay: true, start: '2026-11-25', end: '2026-11-26' });
+  const op2 = db.D[Object.keys(db.D).find(k => k.startsWith('ganttBacklogOps/'))];
+  assert.ok(op2.add && op2.v === '2026-11-25', 'add kept, v added');
+  // timed / repeating refused
+  const t = await cal.OPS.calPanelCreateEvent({ title: 'Timed', allDay: false, start: '2026-11-20T10:00', end: '2026-11-20T11:00' });
+  await assert.rejects(cal.OPS.calBacklogSend({ eventId: t.eventId, startMs: t.startMs }), /all-day/);
+
+  // Done ▸ Delete: only Graphite, non-repeating
+  const d1 = await mk('[x] Done one', '2026-11-22', '8'), d2 = await mk('Open one', '2026-11-22'), d3 = await mk('[x] Done two', '2026-11-22', '8');
+  const it = x => ({ eventId: x.eventId, startMs: x.startMs, calId: core.MAIN });
+  let c = await cal.OPS.calClearDone({ date: '2026-11-22', mode: 'delete', items: [it(d1), it(d2)] });
+  assert.deepEqual([c.deleted, c.skipped], [1, 1]);
+  assert.ok(!Object.values(S.items).some(i => i.summary === '[x] Done one') && Object.values(S.items).some(i => i.summary === 'Open one'));
+  assert.equal(copyEv(db).filter(e => e.title === '[x] Done one').length, 0); assert.ok(c.copyAt);
+  // Done ▸ Archive: archive event made (Graphite, all day), entry + marker written, original deleted only after the re-read
+  const d4 = await mk('[x] Walk Bo', '2026-11-22', '8');
+  Object.values(S.items).find(i => i.summary === '[x] Walk Bo').location = 'Park';
+  c = await cal.OPS.calClearDone({ date: '2026-11-22', mode: 'archive', items: [it(d3), it(d4)] });
+  assert.deepEqual([c.archived, c.deleted, c.errors.length], [2, 2, 0]);
+  const arc = Object.values(S.items).find(i => i.summary === core.ARCHIVE_PREFIX + '2026-11-22');
+  assert.ok(arc && arc.colorId === '8' && arc.start.date === '2026-11-22');
+  assert.ok(arc.description.includes('[x] Done two\n    all day · ⟦id ' + d3.eventId + '@' + d3.startMs + '⟧'));
+  assert.ok(arc.description.includes('[x] Walk Bo\n    all day · Park · ⟦id '));
+  assert.ok(!Object.values(S.items).some(i => /Done two|Walk Bo/.test(i.summary) && i !== arc));
+  assert.equal(copyEv(db).filter(e => e.title === core.ARCHIVE_PREFIX + '2026-11-22').length, 1, 'archive event in the copy');
+  // a second archive pass appends to the same list event
+  const d5 = await mk('[x] Late one', '2026-11-22', '8');
+  c = await cal.OPS.calClearDone({ date: '2026-11-22', mode: 'archive', items: [it(d5)] });
+  assert.equal(Object.values(S.items).filter(i => i.summary === core.ARCHIVE_PREFIX + '2026-11-22').length, 1);
+  assert.ok(arc.description.includes('Walk Bo') && arc.description.includes('Late one'));
+  assert.equal(copyEv(db).filter(e => e.title === core.ARCHIVE_PREFIX + '2026-11-22').length, 1, 'still one copy entry');
+  assert.equal(core.hm(core.wallMs(2026, 11, 22, 14, 5), true), '2:05 PM'); assert.equal(core.hm(core.wallMs(2026, 11, 22, 0, 30), false), '12:30');
+  // Code.gs constants match
+  assert.ok(code.includes("const ARCHIVE_PREFIX = '" + core.ARCHIVE_PREFIX + "';"), 'archive prefix = Code.gs');
+}
+console.log('✓ functions: Send to Backlog (add op, list, copy, opsV gate), Done ▸ Delete / Archive (verified, appended, copy)');
+// ---- faster pickup: changes made outside Gaunt reach the copy (2026-12-06)
+{
+  const TTP = 'ttp@group.calendar.google.com', now = core.wallMs(2026, 11, 22, 9, 0), upd = new Date(now - 30000).toISOString();
+  const { S, db, cal } = setup([
+    { id: 'old1@google.com|' + core.wallMs(2026, 11, 22, 10, 0), eventId: 'old1@google.com', startMs: core.wallMs(2026, 11, 22, 10, 0), calId: TTP, title: 'Walk Rex', allDay: false, start: '2026-11-22T10:00:00-08:00', end: '2026-11-22T10:30:00-08:00', editable: false, due: '2026-11-30' },
+    { id: 'gone@google.com|' + core.wallMs(2026, 11, 22, 12, 0), eventId: 'gone@google.com', startMs: core.wallMs(2026, 11, 22, 12, 0), calId: TTP, title: 'Walk Bo', allDay: false, start: '2026-11-22T12:00:00-08:00', end: '2026-11-22T12:30:00-08:00', editable: false }]);
+  Object.assign(db.D['ganttCal/meta'], { from: '2026-11-01', to: '2027-01-01', cals: JSON.stringify([{ id: core.MAIN, name: 'Julius' }, { id: TTP, name: 'Time To Pet' }, { id: 'nope@x', name: 'Hidden' }]) });
+  S.deny = ['nope@x'];
+  const tEv = (id, h, title, extra) => Object.assign({ id, iCalUID: id + '@google.com', cal: TTP, summary: title, status: 'confirmed', updated: upd,
+    start: { dateTime: new Date(core.wallMs(2026, 11, 22, h, 0)).toISOString() }, end: { dateTime: new Date(core.wallMs(2026, 11, 22, h, 30)).toISOString() } }, extra || {});
+  // quiet minute: no month reads, state stamped
+  let r = await cal.pull(now);
+  assert.equal(r.changed, 0); assert.equal(db.D['gantt/calPull'].at, now); assert.ok(/nope@x/.test(db.D['gantt/calPull'].skip));
+  S.items[TTP + '/old1'] = tEv('old1', 11, 'Walk Rex (moved)');
+  S.items[TTP + '/new1'] = tEv('new1', 15, 'Walk Luna');
+  S.items[TTP + '/gone'] = tEv('gone', 12, 'Walk Bo', { status: 'cancelled' });
+  S.items[TTP + '/stale'] = tEv('stale', 16, 'Old edit', { updated: new Date(now - 3600000).toISOString() });
+  r = await cal.pull(now + 60000);
+  const ev = copyEv(db).filter(e => e.calId === TTP).map(e => e.title + '@' + e.start.slice(11, 16) + (e.editable ? '' : ' ro') + (e.due ? ' due' : ''));
+  assert.deepEqual(ev.sort(), ['Walk Luna@15:00 ro', 'Walk Rex (moved)@11:00 ro'], 'moved (no old spot left), new in, cancelled out, old edits not re-read');
+  assert.ok(r.copyAt && db.D['ganttCal/' + month].fnAt === r.copyAt);
+  // hold-menu fields stay when the event didn't move
+  S.items[TTP + '/old1'].summary = 'Walk Rex!'; S.items[TTP + '/old1'].updated = new Date(now + 90000).toISOString();
+  db.D['ganttCal/' + month].ev = JSON.stringify(copyEv(db).map(e => e.title === 'Walk Rex (moved)' ? Object.assign(e, { due: '2026-11-30' }) : e));
+  await cal.pull(now + 120000);
+  assert.equal(copyEv(db).find(e => e.title === 'Walk Rex!').due, '2026-11-30');
+}
+console.log('✓ functions pull: outside edits into the copy (moved, new, cancelled, read-only kept, hold-menu fields kept, unreadable calendar skipped, quiet minute cheap)');
 console.log('✓ functions P: Schedule (create, again = move, slot, lost link finds the tagged event), Move to date (length / clock time kept), rows + links follow, Backlog place / bulk / fresh / done / drop / delete');
 
 // ---- Gaunt AI (functions/ai-core.mjs, 2026-11-29): fast path, AI path (fake Groq), validation, no duplicates, stats, cap

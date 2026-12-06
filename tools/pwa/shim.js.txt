@@ -154,7 +154,8 @@
     var FN_URL = String(FB_CFG.calFn || ''), FN_NAMES = { calPanelCreateEvent: 1, calPanelUpdateEvent: 1, calPanelMoveEvent: 1,
       calPanelDeleteEvent: 1, calPanelDuplicateEvent: 1, setCalendarEventTitle: 1, setCalendarEventDone: 1,
       addAllDayTask: 1, calPanelSetOrder: 1, calRetitleLinked: 1, calPanelSetColor: 1, setCalendarEventMeta: 1,
-      planSchedule: 1, planMoveEvent: 1, calBacklogPlace: 1, calBacklogPlaceMany: 1, calBacklogComplete: 1 }; // P (2026-11-24)
+      planSchedule: 1, planMoveEvent: 1, calBacklogPlace: 1, calBacklogPlaceMany: 1, calBacklogComplete: 1, // P (2026-11-24)
+      calBacklogSend: 1, calClearDone: 1 }; // 2026-12-06 speed: Send to Backlog + Done ▸ Archive / Delete (Apps Script on fallback)
     if (FN_URL && CAL) Object.keys(FN_NAMES).forEach(function (n) { NAMES[n] = 1; });
     var db = null, user = null, lastAt = null, watching = false;
     var dev = ls.get(DEV_LS);
@@ -182,7 +183,7 @@
           if (u && String(u.email || '').toLowerCase() !== OWNER) { firebase.auth().signOut(); u = null; }
           user = u || null;
           signButton(!user);
-          if (user) { if (KIM) watch(); if (DAYS) days.watch(); if (REF) refs.watch(); if (CAL) cal.watch(); }
+          if (user) { if (KIM) watch(); if (DAYS) days.watch(); if (REF) refs.watch(); if (CAL) { cal.watch(); setTimeout(pullSoon, 1500); } }
           ok();
         });
       });
@@ -1270,14 +1271,74 @@
           syncT = setTimeout(function () { if (typeof window.fwSync === 'function') try { window.fwSync(false); } catch (e) {} }, 400);
         }, function (e) { watching = false; console.warn('Reference live sync stopped: ' + (e.code || e)); });
       }
+      /* Offline edits (2026-12-06, speed): card text typed offline is kept on this device (pwa.ref.unconfirmed: id →
+         { c: text, b: the hash it was based on, at }) and answered as saved; back online it goes to the card doc when the
+         card still has that base (or already has this text). Changed elsewhere meanwhile / card deleted → this device's
+         text goes to Backup (newest-wins rule, same as online conflicts) and the app syncs. Text only: moves / open
+         state / new / deleted cards stay online-only. */
+      var UK = 'pwa.ref.unconfirmed', flushQ = null;
+      function un() { try { return JSON.parse(ls.get(UK) || '{}') || {}; } catch (e) { return {}; } }
+      function unSet(m) { if (Object.keys(m).length) ls.set(UK, JSON.stringify(m)); else ls.del(UK); }
+      function canQueue() { return !!user && ls.get('pwa.ref.seen') === '1'; }
+      function queue(item) {
+        if (!item || !item.fwSync || !item.id || !item.contentChanged || !canQueue()) return null;
+        var mc = item.metaChanges || {};
+        if (Object.keys(mc).some(function (k) { return mc[k] && mc[k].before !== mc[k].after; })) return null;
+        var m = un(), id = String(item.id), c = String(item.content || ''), prev = m[id];
+        m[id] = { c: c, b: prev ? prev.b : String(item.baseHash || (item.baseText != null ? hash(String(item.baseText)) : '')), at: Date.now() };
+        unSet(m);
+        return Promise.resolve({ id: id, build: '', release: '', ch: hash(c), queued: true });
+      }
+      function flushOne(id, u) {
+        return one(id).then(function (d) {
+          var m = un();
+          if (!m[id] || m[id].at !== u.at) return; // typed again meanwhile: the next flush sends the newer text
+          if (!d || d.del) { backup(id, u.c, 'offline edit: card ' + (d ? 'deleted' : 'gone') + ' elsewhere'); delete m[id]; unSet(m); return 'sync'; }
+          var cur = String(d.content || '');
+          if (cur === u.c) { delete m[id]; unSet(m); return; }
+          if (u.b && hash(cur) !== u.b) { backup(id, u.c, 'offline edit lost: card changed elsewhere'); delete m[id]; unSet(m); return 'sync'; }
+          if (cur.length > 400 && u.c.length < cur.length * 0.6) backup(id, cur, 'big shrink');
+          else if (openTasks(u.c) < openTasks(cur)) backup(id, cur, 'open task removed');
+          return rdoc(id).set(stamp({ content: u.c, ch: hash(u.c), base: hash(cur) }, d.at), { merge: true }).then(function () {
+            var m2 = un(); if (m2[id] && m2[id].at === u.at) { delete m2[id]; unSet(m2); }
+          });
+        });
+      }
+      // Send queued edits (one pass at a time). Failures keep them queued for the next try.
+      function flush() {
+        if (!navigator.onLine || !user) return Promise.resolve();
+        if (flushQ) return flushQ;
+        var m = un(), ids = Object.keys(m);
+        if (!ids.length) return Promise.resolve();
+        flushQ = ready().then(function (ok) {
+          if (!ok) return;
+          return Promise.all(ids.map(function (id) { return flushOne(id, m[id]).catch(function (e) { lost(e); }); })).then(function (r) {
+            if (r.indexOf('sync') >= 0 && typeof window.fwSync === 'function') try { window.fwSync(false); } catch (e) {}
+          });
+        }).catch(function () {}).then(function () { flushQ = null; });
+        return flushQ;
+      }
+      window.addEventListener('online', function () { setTimeout(flush, 300); });
+      // This device's queued text over cards read from the database / server (an answer can't undo it).
+      function overCards(list) {
+        var m = un();
+        if (!Array.isArray(list) || !Object.keys(m).length) return list;
+        list.forEach(function (c) { var u = c && m[String(c.id)]; if (u) { c.content = u.c; c.ch = hash(u.c); } });
+        return list;
+      }
       return {
-        watch: watchRef,
+        flush: flush,
+        hasQueued: function () { return Object.keys(un()).length > 0; },
+        overCards: overCards,
+        dropQueued: function (ref) { var m = un(); if (ref && typeof ref === 'object') Object.keys(m).forEach(function (id) { delete ref[id]; }); },
+        watch: function () { watchRef(); setTimeout(flush, 500); },
         // Live cards for the opening (H5 D), or null (not seeded / offline / refused).
-        cards: function () { return ready().then(function (ok) { return ok ? liveCards().then(function (docs) { return docs.filter(function (d) { return !d.del; }); }) : null; }); },
+        cards: function () { return ready().then(function (ok) { return ok ? flush().then(liveCards).then(function (docs) { return overCards(docs.filter(function (d) { return !d.del; }).map(function (d) { return Object.assign({}, d); })); }) : null; }); },
         run: function (name, a) {
+          if (name === 'saveReferenceItem' && !navigator.onLine) { var q = queue(a[0]); if (q) return q; }
           return ready().then(function (ok) {
             if (!ok) return null;
-            if (name === 'saveReferenceItem') return save(a[0]);
+            if (name === 'saveReferenceItem') return flush().then(function () { return save(a[0]); });
             if (name === 'addReferenceItem') return add(a[0], a[1], a[2]);
             if (name === 'getArchive') return all().then(archive);
             if (name === 'restoreArchivedItem') return restore(a[0], a[1]);
@@ -1403,6 +1464,18 @@
             dayRows: Object.keys(by).length, refRows: reference.length } };
       });
     }
+    // Faster pickup (2026-12-06): on open / return, ask the function to pull outside calendar edits now (the 1-min
+    // schedule does it otherwise). Fire and forget, ≤ 1 per 45 s; the ganttCal listener shows what changed.
+    var pullAt = 0;
+    function pullSoon() {
+      if (!FN_URL || !CAL || !user || !navigator.onLine || document.hidden || Date.now() - pullAt < 45000) return;
+      pullAt = Date.now();
+      user.getIdToken().then(function (tok) {
+        return withTimeout(fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ fn: 'calPull', a: [] }) }), 15000);
+      }).catch(function () {});
+    }
+    document.addEventListener('visibilitychange', pullSoon);
     // Calendar edit on the Cloud Function: its answer, or null (→ Apps Script). A create whose request may have gone
     // through is retried here (same opId = no second event) instead of handed to Apps Script.
     function fnRun(name, args, again) {
@@ -1521,16 +1594,22 @@
         if (KIM && el.closest('#kimScroll')) return true;
         if (focus && el.closest('.fx')) return true; // D2: Focus + Inbox save offline (queued)
         if (inbox && el.closest('#inboxPanel')) return true;
+        if (refs && el.closest('.ref-cell') && ls.get('pwa.ref.seen') === '1') return true; // 2026-12-06: card text queues offline
         return !!(days && days.editable(el));
       },
       offlineText: function () {
         if (!user) return 'Offline · read-only';
         var parts = [];
-        if (KIM) parts.push('Keep In Mind'); if (focus) parts.push('Focus'); if (inbox) parts.push('Inbox'); if (DAYS) parts.push('today ± 7 days');
+        if (KIM) parts.push('Keep In Mind'); if (focus) parts.push('Focus'); if (inbox) parts.push('Inbox'); if (refs) parts.push('Reference text'); if (DAYS) parts.push('today ± 7 days');
         return 'Offline · only ' + parts.join(' + ') + ' save' + (parts.length === 1 && !DAYS ? 's' : '');
       },
       // Server answers that carry days: edits not yet in the database stay on top.
       overlay: function (name, r) {
+        // 2026-12-06: queued Reference text stays on top of answers carrying cards.
+        if (refs && r && refs.hasQueued()) {
+          if (name === 'getWorkspaceData' && Array.isArray(r.reference)) refs.overCards(r.reference);
+          if ((name === 'getSyncState' || name === 'runImports') && r.ref) refs.dropQueued(r.ref);
+        }
         if (!days) return r;
         // batchCalls (speed plan E): each answer gets the same overlay as if it came alone.
         if (name === 'batchCalls' && Array.isArray(r) && Array.isArray(arguments[2])) {

@@ -74,6 +74,12 @@ function apiTimes(w) {
 }
 export function startOf(it) { return it.start.date ? dayMs(it.start.date) : Date.parse(it.start.dateTime); }
 function endOf(it) { return it.end.date ? dayMs(it.end.date) : Date.parse(it.end.dateTime); }
+export const ARCHIVE_PREFIX = '✅ Completed Tasks — '; // = Code.gs ARCHIVE_PREFIX
+// Utilities.formatDate 'h:mm' / 'h:mm a' in Los Angeles time.
+export function hm(ms, ampm) {
+  const p = parts(ms), h = Number(p.hour), h12 = h % 12 || 12;
+  return h12 + ':' + p.minute + (ampm ? ' ' + (h < 12 ? 'AM' : 'PM') : '');
+}
 function priv(it) { return (it.extendedProperties && it.extendedProperties.private) || {}; }
 function clean(o) { const out = {}; Object.keys(o).forEach(k => { if (o[k] !== null) out[k] = o[k]; }); return out; }
 
@@ -313,11 +319,12 @@ export function makeCal(api, db) {
     try { const v = JSON.parse(d.items || '[]'); if (Array.isArray(v)) return v; } catch (e) { /* below */ }
     throw new Fallback('backlog list unreadable');
   }
-  async function blPending(id) { const s = await db.doc(BL_OPS + '/' + opKey(id)).get(); return s.exists ? String(s.data().v || 'done') : ''; }
+  // A Send-to-Backlog `add` op alone (no v) = still open, not placed.
+  async function blPending(id) { const s = await db.doc(BL_OPS + '/' + opKey(id)).get(); if (!s.exists) return ''; const d = s.data(); return d.v ? String(d.v) : d.add ? '' : 'done'; }
   async function blMark(id, v, log) {
     const now = Date.now(), rec = { key: opKey(id), id: String(id), v, at: now };
     if (log) { rec.logDay = log.day; rec.logTitle = log.title; }
-    await db.doc(BL_OPS + '/' + rec.key).set(rec);
+    await db.doc(BL_OPS + '/' + rec.key).set(rec, { merge: true }); // merge: keeps a Send-to-Backlog `add` not yet applied
   }
   // Take rows off the published open list (the app's Backlog reads it); `at` untouched so a stale list still falls back.
   async function blTakeOut(ids) {
@@ -693,9 +700,157 @@ export function makeCal(api, db) {
       }
       await blTakeOut([id]);
       return withCopy(mode === 'delete' ? { ok: true, mode } : { ok: true, mode, day }, at);
+    },
+    /* Send to Backlog (2026-12-06, speed: Code.gs calBacklogSend). The new row goes to the published open list now and
+       as an `add` op (JSON tuple, Cal Backlog tab columns) that Apps Script appends in calBacklogApplyOps_. Only when
+       that Apps Script knows `add` (published list carries opsV ≥ 2); otherwise Apps Script does the whole send. */
+    async calBacklogSend(req) {
+      const r = req || {}, calId = String(r.calId || MAIN);
+      const s = await db.doc(BL).get();
+      if (!s.exists || !(Number(s.data().opsV) >= 2)) throw new Fallback('backlog add not supported yet');
+      await blItems();
+      await writable(calId);
+      const it = await find(calId, r.eventId, r.startMs);
+      if (!it.start.date) throw new Error('Only all-day tasks can go to the backlog');
+      if (it.recurringEventId) throw new Error('Repeating events can’t go to the backlog');
+      const day = it.start.date, title = String(it.summary || '').replace(/^\[x\]\s*/i, '').trim() || '(no title)';
+      const colorId = String(it.colorId || '') === '8' ? '' : String(it.colorId || '');
+      const u = URG_COLOR[String(r.urg || '')] ? String(r.urg) : (Object.keys(URG_COLOR).find(k => URG_COLOR[k] === colorId) || '');
+      const id = 'blsend' + Date.now().toString(32) + Math.floor(Math.random() * 1024).toString(32) + '|' + day;
+      const item = { id, date: day, title, colorId, urg: u, color: COLORS[colorId] || UNASSIGNED };
+      // Row first (like Apps Script): if the delete fails the row is closed, so the task is never in two places.
+      const key = opKey(id), op = db.doc(BL_OPS + '/' + key);
+      await op.set({ key, id, add: JSON.stringify([id, day, title, colorId, u, stamp(), '']), at: Date.now() }, { merge: true });
+      try { await ev.delete({ calendarId: calId, eventId: it.id }); }
+      catch (e) {
+        if (!notFound(e)) { await op.set({ v: 'dropped', at: Date.now() }, { merge: true }); throw new Error('Couldn’t take it off the calendar — ' + (e.message || e)); }
+      }
+      const ref = db.doc(BL), add = snap => {
+        if (!snap.exists) return null;
+        let items; try { items = JSON.parse(snap.data().items || '[]'); } catch (e) { return null; }
+        if (items.some(x => x.id === id)) return null;
+        items.push(item);
+        return { items: JSON.stringify(items), fnAt: Date.now() };
+      };
+      if (db.runTransaction) await db.runTransaction(async t => { const rec = add(await t.get(ref)); if (rec) t.set(ref, rec, { merge: true }); });
+      else { const rec = add(await ref.get()); if (rec) await ref.set(rec, { merge: true }); }
+      const at = await intoCopy([String(r.eventId) + '|' + startOf(it)], null);
+      return withCopy({ ok: true, item }, at);
+    },
+    /* Done ▸ Archive / Delete (2026-12-06, speed: Code.gs calClearDone + archiveIntoDay_). Same rules: only Graphite,
+       non-repeating, guest-free events that aren't the archive itself; archive = main calendar only, written into the
+       day's "✅ Completed Tasks — <date>" event, read back, and only verified originals deleted. */
+    async calClearDone(req) {
+      const r = req || {}, date = String(r.date || ''), mode = r.mode === 'delete' ? 'delete' : 'archive';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date');
+      const items = Array.isArray(r.items) ? r.items.slice(0, 200) : [];
+      const out = { ok: true, mode, archived: 0, deleted: 0, skipped: 0, errors: [] }, list = [];
+      for (const x of items) {
+        const calId = String(x.calId || MAIN);
+        await writable(calId);
+        let it;
+        try { it = await find(calId, x.eventId, x.startMs); }
+        catch (e) { if (/not found/i.test(e.message)) out.skipped++; else out.errors.push(e.message); continue; }
+        const ok = String(it.colorId || '') === '8' && !it.recurringEventId && !(it.attendees && it.attendees.length) &&
+          String(it.summary || '').indexOf(ARCHIVE_PREFIX) !== 0;
+        if (!ok) { out.skipped++; continue; }
+        list.push({ it, calId, id: String(x.eventId) + '|' + startOf(it), main: calId === MAIN });
+      }
+      const gone = [];
+      const del = async x => { try { await ev.delete({ calendarId: x.calId, eventId: x.it.id }); out.deleted++; gone.push(x.id); } catch (e) { if (notFound(e)) gone.push(x.id); else out.errors.push('Could not delete "' + x.it.summary + '": ' + e.message); } };
+      let arcOut = null;
+      if (mode === 'delete') await pool(list, del);
+      else {
+        const main = list.filter(x => x.main); out.skipped += list.length - main.length;
+        if (main.length) {
+          const title = ARCHIVE_PREFIX + date;
+          const found = (await ev.list({ calendarId: MAIN, timeMin: new Date(dayMs(date)).toISOString(), timeMax: new Date(dayMs(addDays(date, 1))).toISOString(),
+            singleEvents: true, showDeleted: false, maxResults: 250 })).data.items || [];
+          let arc = found.find(e => e.start && e.start.date && e.summary === title) || null;
+          const before = arc ? String(arc.description || '') : '';
+          const marker = x => '⟦id ' + (x.it.iCalUID || x.it.id + '@google.com') + '@' + startOf(x.it) + '⟧';
+          const fresh = main.filter(x => before.indexOf(marker(x)) < 0);
+          const text = fresh.map(x => {
+            const name = String(x.it.summary || '').trim().replace(/^\[x\]\s*/i, '').replace(/\s+X$/, '');
+            const whenTxt = x.it.start.date ? 'all day' : hm(startOf(x.it), false) + '–' + hm(endOf(x.it), true);
+            const desc = String(x.it.description || '').trim(), loc = String(x.it.location || '').trim();
+            return '[x] ' + name + '\n    ' + whenTxt + (loc ? ' · ' + loc : '') + ' · ' + marker(x) +
+              (desc ? '\n' + desc.split('\n').map(l => '    ' + l).join('\n') : '');
+          }).join('\n');
+          try {
+            if (!arc) arc = (await ev.insert({ calendarId: MAIN, requestBody: { summary: title, description: text, colorId: '8',
+              start: { date }, end: { date: addDays(date, 1) }, reminders: { useDefault: false, overrides: [] } } })).data;
+            else if (text) arc = (await ev.patch({ calendarId: MAIN, eventId: arc.id, requestBody: { description: before ? before.replace(/\s+$/, '') + '\n' + text : text } })).data;
+          } catch (e) { out.errors.push('Could not write the archive: ' + e.message + ' (nothing deleted)'); return out; }
+          out.archived = fresh.length;
+          let saved = '';
+          try { saved = String((await ev.get({ calendarId: MAIN, eventId: arc.id })).data.description || ''); }
+          catch (e) { out.errors.push('Could not re-read the archive: ' + e.message + ' (nothing deleted)'); return out; }
+          const ok = main.filter(x => { if (saved.indexOf(marker(x)) >= 0) return true; out.errors.push('Not found in archive, kept: ' + x.it.summary); return false; });
+          await pool(ok, del);
+          arcOut = await panel(arc, MAIN, null);
+        }
+      }
+      if (gone.length || arcOut) {
+        const uid = arcOut && arcOut.eventId;
+        out.copyAt = await intoCopyMany([{ drop: e => gone.indexOf(e.id) >= 0 || (uid && e.eventId === uid), entry: arcOut }]);
+      }
+      return out;
     }
   };
-  return { OPS, find, panel, when };
+  /* Faster pickup (2026-12-06, speed): edits made outside Gaunt (Google Calendar app, Time To Pet) reach the copy within
+     about a minute instead of the 5-min Apps Script copy. Every picked calendar in ganttCal/meta is listed with updatedMin
+     (= last pull − 1 min overlap, showDeleted), so a quiet minute costs one list call per calendar and no month reads.
+     Changed events go into the month docs with fnAt (the 5-min copy leaves newer months alone, Store.cal.sync).
+     Calendars the function account can't read are skipped (the 5-min copy still covers them); listed in gantt/calPull.skip. */
+  const PULL = 'gantt/calPull';
+  async function pull(now) {
+    now = now || Date.now();
+    const m = await copyMeta();
+    if (!m || !m.from || !m.to) return { off: 'no copy' };
+    const st = await db.doc(PULL).get(), last = st.exists ? Number(st.data().at) || 0 : 0;
+    const since = Math.max(last || 0, now - 6 * 60000) - 60000; // never further back than the 5-min copy + overlap
+    const timeMin = new Date(dayMs(String(m.from).slice(0, 10))).toISOString(), timeMax = new Date(dayMs(String(m.to).slice(0, 10))).toISOString();
+    const seen = [], skip = [];
+    for (const c of list(m.cals)) {
+      let token = null;
+      try {
+        do {
+          const q = { calendarId: c.id, timeMin, timeMax, singleEvents: true, showDeleted: true, maxResults: 2500, updatedMin: new Date(since).toISOString() };
+          if (token) q.pageToken = token;
+          const r = (await ev.list(q)).data;
+          (r.items || []).forEach(it => seen.push({ it, calId: c.id }));
+          token = r.nextPageToken;
+        } while (token);
+      } catch (e) { skip.push(c.id + ' (' + (e.code || e.message) + ')'); }
+    }
+    const rec = { at: now, skip: skip.join(', '), n: seen.length };
+    if (!seen.length) { await db.doc(PULL).set(rec, { merge: true }); return { changed: 0, skip }; }
+    // Current copy entries (for hold-menu fields + editable flags) — read only when something changed.
+    const cur = [];
+    for (const mo of list(m.months)) { const d = await db.doc('ganttCal/' + mo).get(); if (d.exists) cur.push(...list(d.data().ev)); }
+    const byId = new Map(cur.map(e => [e.id, e])), editOf = {};
+    cur.forEach(e => { if (!(e.calId in editOf)) editOf[e.calId] = e.editable !== false; });
+    const changes = [];
+    for (const { it, calId } of seen) {
+      const uids = [it.iCalUID, it.id + '@google.com', it.recurringEventId ? it.recurringEventId + '@google.com' : ''].filter(Boolean);
+      const orig = it.originalStartTime ? (it.originalStartTime.date ? dayMs(it.originalStartTime.date) : Date.parse(it.originalStartTime.dateTime)) : null;
+      const rec1 = !!it.recurringEventId;
+      // Non-repeating: every spot of the event on that calendar; repeating: only this instance (by its original start).
+      const drop = e => e.calId === calId && uids.indexOf(e.eventId) >= 0 && (!rec1 || e.startMs === orig || (it.start && e.startMs === startOf(it)));
+      if (it.status === 'cancelled' || !it.start || !it.end) { changes.push({ drop, entry: null }); continue; }
+      const eventId = it.iCalUID || (it.id + '@google.com');
+      const out = await panel(it, calId, byId.get(eventId + '|' + startOf(it)) || null);
+      out.editable = calId === MAIN ? true : (calId in editOf ? editOf[calId] : false);
+      changes.push({ drop, entry: out });
+    }
+    const at = await intoCopyMany(changes);
+    await db.doc(PULL).set(Object.assign(rec, { copyAt: at }), { merge: true });
+    return { changed: changes.length, skip, copyAt: at };
+  }
+  OPS.calPull = async () => pull();
+
+  return { OPS, find, panel, when, pull };
 }
 
 // calPanelDesc_ (same rules): the description as plain text, short enough for the copy.

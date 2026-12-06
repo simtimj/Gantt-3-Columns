@@ -137,6 +137,16 @@ export function makeCal(api, db) {
     if (!out.urg) { const u = Object.keys(URG_COLOR).find(k => URG_COLOR[k] === colorId); if (u) { out.urg = u; out.uc = 1; } }
     return out;
   }
+  /* One month doc of the copy, read-modify-write as a transaction (2026-12-06, Julius: "marking a bunch complete…
+     sometimes it doesn't save everything accurately if it's more than one at a time"). Each month doc is one JSON list,
+     so two saves landing together each read the old list and the last write dropped the other's change; the quiet
+     re-read then showed the lost tick / event as not saved. Firestore retries a transaction that raced, so fn must be
+     pure. fn(snap) → fields to merge, or null for no change. Returns true when it wrote. */
+  async function editMonth(mo, fn) {
+    const ref = db.doc('ganttCal/' + mo);
+    if (db.runTransaction) return db.runTransaction(async t => { const w = fn(await t.get(ref)); if (w) t.set(ref, w, { merge: true }); return !!w; });
+    const w = fn(await ref.get()); if (w) await ref.set(w, { merge: true }); return !!w;
+  }
   // Put the edited event into the copy now (and drop its old spot), stamp meta.at; Apps Script's 5-min copy won't
   // overwrite a month doc with fnAt newer than when its own read started (Store.cal.sync).
   // dropIds: panel ids, or a function (entry → true = drop), e.g. every spot of one non-repeating event.
@@ -152,14 +162,13 @@ export function makeCal(api, db) {
     // side by side instead of one month after another.
     const noDrop = changes.every(c => Array.isArray(c.drop) && !c.drop.length);
     const touch = noDrop ? months.filter(mo => ch.some(c => hits(c, mo))) : months;
-    await Promise.all(touch.map(async mo => {
-      const ref = db.doc('ganttCal/' + mo), s = await ref.get();
-      if (!s.exists) return;
+    await Promise.all(touch.map(mo => editMonth(mo, s => {
+      if (!s.exists) return null;
       const evs = list(s.data().ev), kept = evs.filter(e => !ch.some(c => c.drop(e))), add = ch.filter(c => hits(c, mo)).map(c => c.entry);
       kept.push(...add);
-      if (kept.length === evs.length && !add.length) return;
-      await ref.set({ ev: JSON.stringify(kept), n: kept.length, fnAt: now, at: now }, { merge: true });
-    }));
+      if (kept.length === evs.length && !add.length) return null;
+      return { ev: JSON.stringify(kept), n: kept.length, fnAt: now, at: now };
+    })));
     await db.doc('ganttCal/meta').set({ at: now, fnAt: now }, { merge: true });
     return now;
   }
@@ -168,17 +177,14 @@ export function makeCal(api, db) {
     const m = await copyMeta();
     if (!m || !ids.length) return 0;
     const now = Date.now();
-    let hit = false;
-    for (const mo of list(m.months)) {
-      const ref = db.doc('ganttCal/' + mo), snap = await ref.get();
-      if (!snap.exists) continue;
+    // Months side by side (was one after another), each an atomic edit.
+    const hits = await Promise.all(list(m.months).map(mo => editMonth(mo, snap => {
+      if (!snap.exists) return null;
       let changed = false;
       const evs = list(snap.data().ev).map(e => { if (ids.indexOf(e.id) < 0) return e; const n = fn(Object.assign({}, e)); if (n) { changed = true; return n; } return e; });
-      if (!changed) continue;
-      hit = true;
-      await ref.set({ ev: JSON.stringify(evs), n: evs.length, fnAt: now, at: now }, { merge: true });
-    }
-    if (!hit) return 0;
+      return changed ? { ev: JSON.stringify(evs), n: evs.length, fnAt: now, at: now } : null;
+    })));
+    if (!hits.some(Boolean)) return 0;
     await db.doc('ganttCal/meta').set({ at: now, fnAt: now }, { merge: true });
     return now;
   }

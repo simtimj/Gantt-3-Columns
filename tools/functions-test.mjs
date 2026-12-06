@@ -60,8 +60,13 @@ function fakeDb(docs) {
   const coll = (c, fs) => ({ where: (f, op, v) => coll(c, fs.concat([[f, op, v]])),
     get: async () => ({ docs: Object.keys(D).filter(k => k.startsWith(c + '/') && k.split('/').length === 2 && fs.every(([f, op, v]) => D[k][f] !== undefined && cmp[op](D[k][f], v)))
       .map(k => ({ id: k.split('/')[1], data: () => JSON.parse(JSON.stringify(D[k])) })) }) });
-  return { D, collection: c => coll(c, []), doc: p => ({ get: async () => ({ exists: !!D[p], data: () => JSON.parse(JSON.stringify(D[p])) }),
-    set: async (v, o) => { D[p] = o && o.merge ? Object.assign({}, D[p], v) : v; } }) };
+  // A real read takes a network trip: the 1–2 ms waits let parallel saves interleave like they do live.
+  const doc = p => ({ get: async () => { await new Promise(r => setTimeout(r, 1)); const v = D[p] && JSON.stringify(D[p]); return { exists: !!v, data: () => JSON.parse(v) }; },
+    set: async (v, o) => { await new Promise(r => setTimeout(r, 2)); D[p] = o && o.merge ? Object.assign({}, D[p], v) : v; } });
+  // Transactions run one at a time (same end result as Firestore's retry on a race).
+  let txq = Promise.resolve();
+  const runTransaction = f => { const r = txq.then(async () => { const w = []; const out = await f({ get: ref => ref.get(), set: (ref, v, o) => w.push([ref, v, o]) }); for (const [ref, v, o] of w) await ref.set(v, o); return out; }); txq = r.catch(() => {}); return r; };
+  return { D, collection: c => coll(c, []), doc, runTransaction };
 }
 const month = '2026-11';
 function setup(extraEv) {
@@ -125,6 +130,15 @@ const copyEv = (db, m) => JSON.parse(db.D['ganttCal/' + (m || month)].ev);
   await cal.OPS.setCalendarEventDone(core.MAIN, b.eventId, b.startMs, true);
   d = await cal.OPS.setCalendarEventDone(core.MAIN, b.eventId, b.startMs, false); assert.equal(d.color, '');
 }
+// ---- several at once (2026-12-06): parallel adds and ticks all land in the copy (month doc edits are transactions)
+{
+  const { db, cal } = setup();
+  const made = await Promise.all([1, 2, 3, 4, 5].map(i => cal.OPS.calPanelCreateEvent({ title: 'Batch ' + i, allDay: true, start: '2026-11-2' + i, end: '2026-11-2' + (i + 1) })));
+  assert.equal(copyEv(db).length, 5, 'all 5 parallel adds in the copy');
+  await Promise.all(made.slice(0, 4).map(a => cal.OPS.setCalendarEventDone(core.MAIN, a.eventId, a.startMs, true)));
+  assert.equal(copyEv(db).filter(e => e.done).length, 4, 'all 4 parallel ticks in the copy');
+}
+console.log('✓ functions: parallel adds + ticks all kept in the copy');
 // ---- update, title, duplicate (done copy starts in its old color), delete (gone = ok)
 {
   const { S, db, cal } = setup();

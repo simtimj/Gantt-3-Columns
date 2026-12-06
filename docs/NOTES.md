@@ -1704,3 +1704,10 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 
 ## Tracks indents 6 / +7 (2026-12-05 22:01, Julius: "way too small now")
 - Levels 6 / 13 / 20 / 27 / 34 px (was 2 / +5; before that 4 / +6 and 6 / +12, "too big"). Likely his 21:38 look was still the 6 / +12 build.
+
+## Tracks chips grid + counts + color; parallel calendar saves (2026-12-06 08:03–08:16, Julius)
+- Julius: "bottom left half screen view on the tracks section… include the count of tasks… complete out of total, like the prev section… don't make them go too horizontally… maxed out at 3 columns… expand downward"; "click the cell when it's minimized… then I can assign a color"; "adding multiple things to the calendar or marking a bunch complete takes a while, and sometimes it doesn't save everything accurately if more than one at a time".
+- Chips: `.kim-chips` = grid `repeat(3, minmax(0,1fr))` (LateCss, after the 12/5 21:24 block). Chip = `.kim-chip-t` (title, …) + `.kim-chip-c` (`tlFrac(done, total)` of the list's check-lines, `data-ok` when all done = green). Count format picked: done/total (same as the title pill; Prev's ○n ✓n too wide for 3 columns).
+- Chip color: hold 450 ms (moving > 10 px cancels) → `kimColorPicker(ed, title, …)` (Index_Editors), saved on the title as `data-tbc` (syncs). Chip shows `--kc` edge + 22 % fill. Tap still opens; a hold's following click is swallowed (`kcHeld`). Test hook `fwKimChipColor(key)`. Observer now also watches `data-tbc`.
+- Save bug cause: `functions/cal-core.mjs` `intoCopyMany` / `patchCopy` read-modify-wrote whole month docs (`ganttCal/<yyyy-mm>`, one JSON list) with no transaction. Parallel adds / ticks each read the old list; the last write dropped the others; `settleSoon`'s re-read 4 s later then showed them as not saved (Google had them; the copy didn't, and the 5-min copy skips months with a newer fnAt). Fix: `editMonth(mo, fn)` = `db.runTransaction` (fn pure, retried on a race); patchCopy's months now in parallel (was sequential). functions-test: fake db reads snapshot + 1–2 ms waits + serial `runTransaction`; new case 5 parallel adds + 4 ticks (old code: 1 of 5 kept).
+

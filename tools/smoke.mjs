@@ -192,11 +192,19 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
           '<div data-kc-q><br></div><div class="check-line" data-level="0" data-tl="1" data-tcr="9" data-kc-q="b"><input type="checkbox"><span class="check-text">Chip new</span></div>' + L('Chip new task', 1) + '<div data-kc-q><br></div>');
         window.fwKimChipLayout(); await wait(60);
         const ha = ed.querySelector('[data-kc-q="a"]'), hb = ed.querySelector('[data-kc-q="b"]'), row = document.querySelector('#kimScroll .kim-chips');
-        const chipTxt = () => [...row.querySelectorAll('.kim-chip')].map(c => c.textContent);
+        const chipTxt = () => [...row.querySelectorAll('.kim-chip-t')].map(c => c.textContent);
         if (!ha.hasAttribute('data-kchiphid') || !ha.nextElementSibling.hasAttribute('data-kchiphid')) out.push('chips: closed list not hidden');
         const ct = chipTxt(), ia = ct.indexOf('Chip old'), ib = ct.indexOf('Chip new');
         if (ia < 0 || ib < 0 || ib > ia) out.push('chips: not shown newest first ' + JSON.stringify(ct));
         if (typeof cardCleanHtml === 'function' && /data-kchiphid/.test(cardCleanHtml(ed))) out.push('chips: hidden mark saved');
+        // 12/6: each chip shows done/total; the row is a 3-column grid that grows down.
+        { const c7 = row.querySelector('[data-kc-key="7"] .kim-chip-c'); if (!c7 || c7.textContent !== '0/1') out.push('chips: no done/total count (' + (c7 && c7.textContent) + ')'); }
+        // 12/6: hold a chip = color (data-tbc on the title, saved); the chip shows it.
+        if (typeof window.fwKimChipColor !== 'function' || !window.fwKimChipColor('7')) out.push('chips: no color picker');
+        else { const sw = document.querySelector('.kc-pop [data-c]'); if (!sw) out.push('chips: picker has no swatches'); else { sw.click(); await wait(300);
+          if (!ha.getAttribute('data-tbc') || !row.querySelector('[data-kc-key="7"][data-col]')) out.push('chips: color not on the title / chip'); } }
+        document.querySelectorAll('.kc-pop').forEach(p => p.remove());
+        { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols !== 3) out.push('chips: not a 3-column grid (' + cols + ')'); }
         row.querySelector('[data-kc-key="7"]').click(); await wait(60);
         if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0 || chipTxt().includes('Chip old')) out.push('chips: tap did not open the list');
         // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).

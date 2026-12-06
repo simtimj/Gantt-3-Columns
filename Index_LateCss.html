@@ -2100,6 +2100,20 @@
   /* Tracks (12/5 21:24, Julius): chips at the bottom (open lists above them); open lists numbered 1, 2… in order ("my
      focuses", CSS counter, render-only); the count pill and ＋ look like buttons; subtask indents small (4 px, +6 per level). */
   #kimScroll .kim-chips{padding:6px 2px 4px;}
+  /* Chips grid (12/6, Julius: "don't make them go too horizontally… maxed out at 3 columns… then it'll expand downward",
+     phone or tablet): always 3 equal columns, more chips = more rows. Each chip = title (cut with …) + done/total count. */
+  #kimScroll .kim-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+  #kimScroll .kim-chips[hidden]{display:none;}
+  #kimScroll .kim-chip{display:flex;align-items:center;gap:5px;min-width:0;max-width:none;padding:2px 7px 2px 9px;text-align:left;}
+  #kimScroll .kim-chip-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #kimScroll .kim-chip-c{flex:0 0 auto;font-size:10.5px;font-weight:500;color:#9aa0a6;font-variant-numeric:tabular-nums;text-decoration:none;}
+  #kimScroll .kim-chip-c[data-ok]{color:#81c995;}
+  /* Chip color (hold a chip → picker, saved as the title's data-tbc): colored edge + soft fill. */
+  #kimScroll .kim-chip[data-col]{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 22%,#202124);box-shadow:inset 3px 0 0 var(--kc);}
+  html[data-theme=light] #kimScroll .kim-chip[data-col]{background:color-mix(in srgb,var(--kc) 18%,#ffffff);}
+  #kimScroll .kim-chip{-webkit-touch-callout:none;user-select:none;}
+  html[data-theme=light] #kimScroll .kim-chip-c{color:#5f6368;}
+  html[data-theme=light] #kimScroll .kim-chip-c[data-ok]{color:#188038;}
   #kimScroll .kim-editor{counter-reset:kcn;}
   #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd]){counter-increment:kcn;}
   #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,

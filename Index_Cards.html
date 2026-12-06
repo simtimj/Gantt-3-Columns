@@ -3195,15 +3195,22 @@
           if(st.has(key) || (an && g.some(n => n === an || n.contains(an)))) return;
           g.forEach(n => hidden.add(n));
           const nx = g[g.length - 1].nextElementSibling; if(nx && isBlankK(nx) && nx.nextElementSibling) hidden.add(nx); // its gap line too
-          chips.push({key, title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0});
+          // Count like Prev / the title pill (12/6, Julius: "include the count of tasks… complete out of total"): done/total of its task lines.
+          const tasks = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd'));
+          const done = tasks.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+          chips.push({key, title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done, tasks.length), ok: tasks.length > 0 && done === tasks.length,
+            col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : ''});
         });
         ed.querySelectorAll(':scope > [data-kchiphid]').forEach(n => { if(!hidden.has(n)) n.removeAttribute('data-kchiphid'); });
         hidden.forEach(n => { if(!n.hasAttribute('data-kchiphid')) n.setAttribute('data-kchiphid', ''); });
         chips.sort((a, b) => b.at - a.at);
-        const sig = chips.map(c => c.key + '\u0001' + c.title).join('\u0002');
+        const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col).join('\u0002');
         if(kcRow.dataset.sig !== sig){
           kcRow.dataset.sig = sig; kcRow.replaceChildren();
-          chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.textContent = c.title; b.title = 'Open ' + c.title; kcRow.appendChild(b); });
+          chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.title = 'Open ' + c.title + ' · ' + c.cnt + ' done · hold = color'; if(c.col){ b.style.setProperty('--kc', c.col); b.dataset.col = '1'; }
+            const t = document.createElement('span'); t.className = 'kim-chip-t'; t.textContent = c.title;
+            const n = document.createElement('span'); n.className = 'kim-chip-c'; n.textContent = c.cnt; if(c.ok) n.dataset.ok = '1';
+            b.append(t, n); kcRow.appendChild(b); });
         }
         kcRow.hidden = !chips.length;
         // First shown line: no separator line above it (12/5 21:38, Julius: "remove that top line there in the tracks").
@@ -3214,13 +3221,29 @@
     }
     let kcT = 0;
     const kcSoon = ms => { clearTimeout(kcT); kcT = setTimeout(() => { try { kcLayout(); } catch (e) {} }, ms == null ? 200 : ms); };
-    new MutationObserver(() => kcSoon()).observe(ed, {childList: true, attributes: true, attributeFilter: ['data-tl', 'data-kpin']});
+    new MutationObserver(() => kcSoon()).observe(ed, {childList: true, attributes: true, attributeFilter: ['data-tl', 'data-kpin', 'data-tbc']});
     ed.addEventListener('input', () => kcSoon(400));
     ed.addEventListener('focusout', () => kcSoon(300));
-    kcRow.addEventListener('pointerdown', e => { if(e.target.closest('.kim-chip')) e.preventDefault(); });
+    /* Hold a chip = pick its color (12/6, Julius: "click the cell when it's minimized… then I can assign a color"); a tap
+       still opens the list. Same picker + saved data-tbc as the title's 🎨 color, so it syncs. */
+    let kcHoldT = 0, kcHeld = null, kcAt = null;
+    const kcHoldOff = () => { clearTimeout(kcHoldT); kcHoldT = 0; };
+    kcRow.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.kim-chip'); if(!b) return;
+      e.preventDefault(); kcHeld = null; kcAt = {x: e.clientX, y: e.clientY}; kcHoldOff();
+      kcHoldT = setTimeout(() => { kcHoldT = 0; kcHeld = b;
+        const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
+        if(h && typeof kimColorPicker === 'function'){ try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} const r = b.getBoundingClientRect(); kimColorPicker(ed, h, {x: r.left, y: r.bottom + 4}); }
+      }, 450);
+    });
+    kcRow.addEventListener('pointermove', e => { if(kcHoldT && kcAt && Math.hypot(e.clientX - kcAt.x, e.clientY - kcAt.y) > 10) kcHoldOff(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kcRow.addEventListener(t, kcHoldOff));
+    kcRow.addEventListener('contextmenu', e => { if(e.target.closest('.kim-chip')) e.preventDefault(); });
+    window.fwKimChipColor = key => { const b = kcRow.querySelector('.kim-chip[data-kc-key="' + CSS.escape(String(key)) + '"]'), h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(String(key)) + '"]'); if(b && h) kimColorPicker(ed, h, {x: 10, y: 10}); return !!(b && h); };
     kcRow.addEventListener('click', e => {
       const b = e.target.closest('.kim-chip'); if(!b) return;
       e.preventDefault(); e.stopPropagation();
+      if(kcHeld === b){ kcHeld = null; return; } // that press was a hold (color), not a tap
       const st = kcOpen(); st.add(b.dataset.kcKey); kcSave(st); kcLayout();
       const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
       if(h){ h.classList.add('urg-flash'); setTimeout(() => h.classList.remove('urg-flash'), 1200); try { h.scrollIntoView({block: 'nearest'}); } catch (err) {} }

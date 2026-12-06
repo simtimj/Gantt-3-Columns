@@ -3482,7 +3482,30 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                     const st = v.querySelector('[data-tm="stop"]'); if (st) st.click(); await w(1200);
                     const again = [...v.querySelectorAll('.cp-tm-row')].find(r => /Smoke timer row/.test(r.textContent));
                     if (!again || !again.querySelector('[data-tm="again"]')) out.push('Timer tab: finished entry not a row with ▶');
-                    if (!v.querySelector('.cp-tm-day')) out.push('Timer tab: no day header'); }
+                    if (!v.querySelector('.cp-tm-day')) out.push('Timer tab: no day header');
+                    // B (12/6): tap a row → edit name / start / end, Save; Delete hides it, Undo brings it back.
+                    const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
+                    const m0 = again && again.querySelector('[data-tm="edit"]');
+                    if (!m0) out.push('Timer tab: row not tappable to edit');
+                    else { m0.click(); await w(150);
+                      const ed = v.querySelector('.cp-tm-ed');
+                      if (!ed || !ed.querySelector('.cp-tm-en') || !ed.querySelector('.cp-tm-ea[type="time"]') || !ed.querySelector('.cp-tm-eb[type="time"]')) out.push('Timer tab: no entry editor');
+                      else { const en = ed.querySelector('.cp-tm-en'), ea = ed.querySelector('.cp-tm-ea');
+                        en.value = 'Smoke timer edited';
+                        const [hh, mm] = ea.value.split(':').map(Number), t = (hh * 60 + mm + 1440 - 30) % 1440; // 30 min earlier
+                        ea.value = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+                        ed.querySelector('[data-tm="save"]').click(); await w(200);
+                        const r2 = rowOf(/Smoke timer edited/);
+                        if (!r2 || v.querySelector('.cp-tm-ed')) out.push('Timer tab: edit did not save / editor stayed open');
+                        else { const d = (r2.querySelector('.cp-tm-d') || {}).textContent || '';
+                          if (!/^(29|30|31):\d\d$/.test(d)) out.push('Timer tab: earlier start did not lengthen the entry (' + d + ')');
+                          r2.querySelector('[data-tm="edit"]').click(); await w(150);
+                          const del = v.querySelector('.cp-tm-ed [data-tm="del"]'); if (del) del.click(); await w(200);
+                          if (rowOf(/Smoke timer edited/)) out.push('Timer tab: Delete did not remove the entry');
+                          else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo(); await w(1100);
+                            const r3 = rowOf(/Smoke timer edited/);
+                            if (!r3) out.push('Timer tab: Undo did not bring the entry back');
+                            else { r3.querySelector('[data-tm="edit"]').click(); await w(150); const d2 = v.querySelector('.cp-tm-ed [data-tm="del"]'); if (d2) d2.click(); await w(150); window.fwUndo.flush && window.fwUndo.flush(); } } } } } }
                   if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');

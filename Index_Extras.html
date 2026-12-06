@@ -962,7 +962,25 @@
     if(!id || !id.startsWith('sw-')) return false;
     record('finish', id, '', '', today()); flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return true;
   }
-  window.fwTimer = {swStart, swStop, replay: () => replay(Date.now()), events: () => events.slice(), merge: l => { const n = merge(l, false); paintAll(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
+  /* Edit / delete an entry (2026-12-06, Timer tab): stored as `fix` events (item swname / swa / swb / swdel) on the
+     entry's id, so the server, Firestore shim and Timer Log need no change; the Stopwatch IIFE applies the newest one. */
+  function swFix(id, item, value, name){
+    if(!id || !String(id).startsWith('sw-')) return false;
+    record('fix', id, item, name || '', today(), value); return true;
+  }
+  function swDone(){ flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); }
+  function swEdit(id, ch){
+    ch = ch || {}; let n = 0;
+    if(ch.name != null) n += swFix(id, 'swname', null, String(ch.name).replace(/\s+/g,' ').trim().slice(0,120) || '(no name)');
+    if(ch.a > 0) n += swFix(id, 'swa', Math.round(ch.a));
+    if(ch.b > 0) n += swFix(id, 'swb', Math.round(ch.b));
+    if(n) swDone(); return n;
+  }
+  function swDel(id, on){
+    if(on !== false && replay(Date.now()).cur === id) record('finish', id, '', '', today());
+    if(swFix(id, 'swdel', on === false ? 0 : 1)) swDone();
+  }
+  window.fwTimer = {swStart, swStop, swEdit, swDel, replay: () => replay(Date.now()), events: () => events.slice(), merge: l => { const n = merge(l, false); paintAll(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
 
   setInterval(() => { if(document.visibilityState !== 'hidden') paintAll(); }, 1000);
   window.addEventListener('resize', () => paintAll());
@@ -999,10 +1017,11 @@
     const T = window.fwTimer; if(!T) return [];
     const all = T.events().sort((a,b) => a.at - b.at || (a.op < b.op ? -1 : 1));
     if(!all.some(e => e.blk && e.blk.startsWith('sw-'))) return [];
-    const E = {}; let cur = null;
+    const E = {}, F = {}; let cur = null;
     const close = t => { if(cur){ const x = E[cur]; if(x.open != null){ x.segs.push([x.open, t]); x.open = null; } cur = null; } };
     all.forEach(e => {
       const sw = e.blk && e.blk.startsWith('sw-');
+      if(e.act === 'fix'){ if(sw && /^sw/.test(e.item || '')) (F[e.blk] || (F[e.blk] = {}))[e.item] = e; return; } // newest wins
       if(e.act === 'start' || e.act === 'istart'){
         if(cur && cur !== e.blk) close(e.at);
         if(sw && e.act === 'start'){
@@ -1013,8 +1032,18 @@
     });
     const runId = cur;
     if(runId) E[runId].segs.push([E[runId].open, now]);
-    return Object.values(E).filter(x => x.segs.length).map(x => ({id: x.id, name: x.name || '(no name)', segs: x.segs, run: x.id === runId,
-      ms: x.segs.reduce((n, [a, b]) => n + Math.max(0, b - a), 0)}));
+    const num = e => e && Number(e.value) > 0 ? Number(e.value) : null;
+    return Object.values(E).filter(x => x.segs.length).map(x => {
+      const f = F[x.id] || {}, run = x.id === runId;
+      if(f.swdel && Number(f.swdel.value) === 1) return null;
+      let segs = x.segs; const a = num(f.swa), b = run ? null : num(f.swb);
+      if(a != null || b != null){ // an edited start / end makes the entry one span
+        const A = a != null ? a : segs[0][0], B = run ? now : b != null ? b : segs[segs.length - 1][1];
+        if(B > A) segs = [[A, B]];
+      }
+      return {id: x.id, name: (f.swname && f.swname.name) || x.name || '(no name)', segs, run, edited: !!(f.swname || a != null || b != null),
+        ms: segs.reduce((n, [p, q]) => n + Math.max(0, q - p), 0)};
+    }).filter(Boolean);
   }
   // Split a time span into per-day pieces in Pacific time (minutes from midnight).
   function pieces(a, b){
@@ -1124,7 +1153,44 @@
      bottom-left task log tab, Toggl-style. Top = what's running (■) or a name box + ▶; then entries newest first,
      grouped by day: name · start–end · duration, ▶ = start again with that name (a new entry, like Toggl). ---- */
   const hm = ms => { const p = laParts(ms), h = Math.floor(p.min / 60), m = Math.floor(p.min % 60); return (h % 12 || 12) + ':' + String(m).padStart(2,'0') + (h < 12 ? 'a' : 'p'); };
-  let lDraft = '';
+  let lDraft = '', edId = '';
+  /* Edit / delete an entry (2026-12-06, Julius "B"): tap a row → name, start, end (Pacific, HH:MM) + Delete / Cancel / Save.
+     Running entry: end stays "now". End earlier than start = the next day. Saved as fwTimer.swEdit / swDel (fix events). */
+  const hhmm = ms => { const p = laParts(ms); return String(Math.floor(p.min / 60)).padStart(2,'0') + ':' + String(Math.floor(p.min % 60)).padStart(2,'0'); };
+  function laMs(date, hm){ // Pacific wall clock (YYYY-MM-DD, HH:MM) → ms
+    const [y, mo, d] = date.split('-').map(Number), [h, mi] = hm.split(':').map(Number), want = Date.UTC(y, mo - 1, d, h, mi);
+    let t = want;
+    for(let k = 0; k < 3; k++){ const p = laParts(t), wall = Date.UTC(+p.date.slice(0,4), +p.date.slice(5,7) - 1, +p.date.slice(8,10)) + Math.round(p.min * 60) * 1e3; if(wall === want) break; t += want - wall; }
+    return t;
+  }
+  function edHtml(x, a, b){
+    return '<div class="cp-tm-ed" data-ed="' + esc(x.id) + '">' +
+      '<input class="cp-tm-en" type="text" enterkeyhint="done" autocomplete="off" value="' + esc(x.name) + '" aria-label="Name">' +
+      '<div class="cp-tm-er"><label>Start<input class="cp-tm-ea" type="time" value="' + hhmm(a) + '"></label>' +
+      '<label>End' + (x.run ? '<input class="cp-tm-eb" type="text" value="now" disabled>' : '<input class="cp-tm-eb" type="time" value="' + hhmm(b) + '">') + '</label></div>' +
+      '<div class="cp-tm-emsg" hidden></div>' +
+      '<div class="cp-tm-eac"><button type="button" class="cp-tm-eb2 del" data-tm="del">Delete</button><span></span>' +
+      '<button type="button" class="cp-tm-eb2" data-tm="cancel">Cancel</button><button type="button" class="cp-tm-eb2 save" data-tm="save">Save</button></div></div>';
+  }
+  function edSave(v){
+    const ed = v.querySelector('.cp-tm-ed'); if(!ed || !window.fwTimer || !fwTimer.swEdit) return true;
+    const now = Date.now(), x = entries(now).find(q => q.id === ed.dataset.ed); if(!x) return true;
+    const msg = t => { const m = ed.querySelector('.cp-tm-emsg'); m.textContent = t; m.hidden = false; return false; };
+    const en = ed.querySelector('.cp-tm-en'), ea = ed.querySelector('.cp-tm-ea'), eb = ed.querySelector('.cp-tm-eb');
+    const a0 = x.segs[0][0], b0 = x.segs[x.segs.length - 1][1], ch = {};
+    const name = en.value.replace(/\s+/g,' ').trim();
+    if(name && name !== x.name) ch.name = name;
+    const aCh = ea.value && ea.value !== hhmm(a0), bCh = !x.run && eb.value && eb.value !== hhmm(b0);
+    const A = aCh ? laMs(laParts(a0).date, ea.value) : a0;
+    let B = x.run ? now : bCh ? laMs(laParts(A).date, eb.value) : b0;
+    if(bCh && B <= A) B += 864e5; // end before start = past midnight
+    if(B <= A) return msg(x.run ? 'Start can’t be in the future.' : 'End must be after start.');
+    if(aCh) ch.a = A;
+    if(bCh) ch.b = B;
+    if(Object.keys(ch).length) fwTimer.swEdit(x.id, ch);
+    if(document.activeElement && ed.contains(document.activeElement)) document.activeElement.blur();
+    return true;
+  }
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;
@@ -1134,16 +1200,34 @@
         if(a === 'stop') fwTimer.swStop();
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
+        else if(a === 'edit'){ edId = edId === b.dataset.id ? '' : b.dataset.id; v.dataset.k = ''; }
+        else if(a === 'cancel'){ edId = ''; v.dataset.k = ''; }
+        else if(a === 'save'){ if(edSave(v)){ edId = ''; v.dataset.k = ''; } else return; }
+        else if(a === 'del'){
+          const id = edId, x = entries(Date.now()).find(q => q.id === id); edId = ''; v.dataset.k = '';
+          if(id && fwTimer.swDel){ fwTimer.swDel(id);
+            if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted' + (x ? ' · ' + x.name : ''), commit: () => {}, revert: () => fwTimer.swDel(id, false)}); }
+        }
+        { const ae = document.activeElement; if(ae && ae.closest && ae.closest('.cp-tm-ed')) ae.blur(); } // let the list redraw
         paint();
       });
       v.addEventListener('input', e => { if(e.target.matches('.cp-tm-in')) lDraft = e.target.value; });
-      v.addEventListener('keydown', e => { if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); } });
+      v.addEventListener('keydown', e => {
+        if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); }
+        else if(e.target.closest('.cp-tm-ed')){
+          if(e.key === 'Enter'){ e.preventDefault(); v.querySelector('.cp-tm-ed [data-tm="save"]').click(); }
+          else if(e.key === 'Escape'){ e.preventDefault(); v.querySelector('.cp-tm-ed [data-tm="cancel"]').click(); }
+        }
+      });
     }
     const rows = list.map(x => ({x, a: x.segs[0][0], b: x.segs[x.segs.length - 1][1]})).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
-    const key = (cur ? cur.id : '-') + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '')).join(',');
+    if(edId && !list.some(x => x.id === edId)) edId = ''; // deleted elsewhere
+    const key = (cur ? cur.id : '-') + '|' + edId + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',');
     if(v.dataset.k !== key){
-      const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('.cp-tm-in') && v.contains(document.activeElement);
+      const ae = document.activeElement, inV = ae && v.contains(ae);
+      if(inV && ae.closest('.cp-tm-ed')) return; // editing an entry: never redraw under the cursor
+      const typing = inV && ae.matches && ae.matches('.cp-tm-in');
       if(typing && !cur) return; // don't redraw under the cursor
       v.dataset.k = key;
       let h = cur
@@ -1159,13 +1243,15 @@
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
-        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + '"><div class="cp-tm-main"><span class="cp-tm-nm">' + esc(r.x.name) + '</span><span class="cp-tm-when">' + hm(r.a) + '–' + (r.x.run ? 'now' : hm(r.b)) + '</span></div>' +
+        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + (r.x.id === edId ? ' ed' : '') + '"><div class="cp-tm-main" data-tm="edit" data-id="' + esc(r.x.id) + '" title="Edit"><span class="cp-tm-nm">' + esc(r.x.name) + '</span><span class="cp-tm-when">' + hm(r.a) + '–' + (r.x.run ? 'now' : hm(r.b)) + '</span></div>' +
           '<span class="cp-tm-d" data-tmt="' + esc(r.x.id) + '"></span>' +
           (r.x.run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>';
+        if(r.x.id === edId) h += edHtml(r.x, r.a, r.b);
       });
       if(!rows.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶.</div>';
       v.innerHTML = h;
       const i = v.querySelector('.cp-tm-in'); if(i) i.value = lDraft;
+      const en = v.querySelector('.cp-tm-en'); if(en) setTimeout(() => { try{ en.focus({preventScroll: true}); en.select(); }catch(e){} }, 0);
     }
     const byId = {}; list.forEach(x => byId[x.id] = x);
     v.querySelectorAll('[data-tmt]').forEach(el => { const x = byId[el.dataset.tmt]; if(x) el.textContent = fmt(x.ms); });

@@ -31,6 +31,9 @@ on:
       - 'tools/study-read-test.mjs'
       - 'tools/deploy-log-test.py'
       - 'tools/smoke.mjs'
+      - 'tools/smoke/**'
+      - 'tools/gen-index.mjs'
+      - 'tools/check.mjs'
       - '.github/scripts/build_deploy_log.py'
       - '.github/workflows/reference-checks.yaml'
   push:
@@ -64,6 +67,9 @@ on:
       - 'tools/study-read-test.mjs'
       - 'tools/deploy-log-test.py'
       - 'tools/smoke.mjs'
+      - 'tools/smoke/**'
+      - 'tools/gen-index.mjs'
+      - 'tools/check.mjs'
       - '.github/scripts/build_deploy_log.py'
       - '.github/workflows/reference-checks.yaml'
   workflow_dispatch:

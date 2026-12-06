@@ -91,13 +91,41 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
-| tools/smoke.mjs | 537 | 5447 |
+| tools/smoke.mjs | 1 | 16 |
+| tools/smoke/_harness.mjs | 6 | 62 |
+| tools/smoke/calcache.mjs | 3 | 34 |
+| tools/smoke/calendar.mjs | 276 | 2594 |
+| tools/smoke/drafts.mjs | 7 | 66 |
+| tools/smoke/main.mjs | 133 | 1447 |
+| tools/smoke/pwa-cal.mjs | 11 | 123 |
+| tools/smoke/pwa-d2.mjs | 24 | 263 |
+| tools/smoke/pwa-days.mjs | 14 | 162 |
+| tools/smoke/pwa-fb.mjs | 9 | 106 |
+| tools/smoke/pwa-hist.mjs | 19 | 189 |
+| tools/smoke/pwa-ref.mjs | 14 | 156 |
+| tools/smoke/pwa.mjs | 11 | 127 |
+| tools/smoke/resume.mjs | 4 | 56 |
+| tools/smoke/snap.mjs | 2 | 27 |
+| tools/smoke/tracker.mjs | 11 | 146 |
 
 ## Smoke suites
 
 Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by changed file).
 
-- tools/smoke.mjs: main:61, drafts:1501, snap:1560, tracker:1588, calendar:1828, pwa:4303, pwa-fb:4421, pwa-days:4521, pwa-hist:4676, pwa-ref:4856, pwa-cal:5003, pwa-d2:5119, resume:5371, calcache:5421
+- tools/smoke/calcache.mjs: calcache:8
+- tools/smoke/calendar.mjs: calendar:119
+- tools/smoke/drafts.mjs: drafts:7
+- tools/smoke/main.mjs: main:6
+- tools/smoke/pwa-cal.mjs: pwa-cal:8
+- tools/smoke/pwa-d2.mjs: pwa-d2:9
+- tools/smoke/pwa-days.mjs: pwa-days:9
+- tools/smoke/pwa-fb.mjs: pwa-fb:7
+- tools/smoke/pwa-hist.mjs: pwa-hist:10
+- tools/smoke/pwa-ref.mjs: pwa-ref:9
+- tools/smoke/pwa.mjs: pwa:8
+- tools/smoke/resume.mjs: resume:6
+- tools/smoke/snap.mjs: snap:8
+- tools/smoke/tracker.mjs: tracker:17
 
 ## Notes sections (docs/notes)
 

@@ -19,6 +19,16 @@ for (const f of [...fs.readdirSync('.'), ...fs.readdirSync('tracker').map(x => '
     });
   }
 }
+// Split parts (2026-12-06, D2): Index_Calendar / Index_LateCss parts can open a <script> in one file and close it in
+// the next, so the per-file pass above skips them. Parse every script of the joined page too.
+{
+  const { readIndexHtml } = await import('./index-html.mjs');
+  const page = readIndexHtml();
+  [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].forEach((m, i) => {
+    if (/<script[^>]*\bsrc=/.test(m[0].slice(0, 200))) return;
+    parse(m[1].replace(/<\?!?=?[\s\S]*?\?>/g, 'null'), 'joined Index page <script> #' + (i + 1));
+  });
+}
 if (bad) { console.error(bad + ' syntax error(s)'); process.exit(1); }
 console.log('✓ syntax OK');
 // Storage layer (2026-11-21 H2): no new direct Sheet/Properties calls outside Store.gs.

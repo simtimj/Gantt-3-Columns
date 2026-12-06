@@ -124,7 +124,9 @@ export function build() {
   // CSS blocks: top-level comments inside <style> (indent ≤ 2) in the HTML parts.
   o.push('## CSS blocks (line comment)', '');
   for (const f of files.filter(f => /\.html$/.test(f))) {
-    const L = lines[f]; let inStyle = false; const blocks = [];
+    // A part can start inside a <style> its previous part opened (D2 split, 2026-12-06).
+    const t = text[f], c0 = t.indexOf('</style>'), o0 = t.search(/<style[\s>]/);
+    const L = lines[f]; let inStyle = c0 >= 0 && (o0 < 0 || c0 < o0); const blocks = [];
     L.forEach((l, k) => {
       if (/<style[\s>]/.test(l)) inStyle = true;
       if (inStyle && /^\s{0,2}\/\*/.test(l)) blocks.push(`- ${k + 1} ${l.trim().replace(/^\/\*+\s*=*\s*/, '').replace(/\s*=*\s*\*\/\s*$/, '').replace(/\|/g, '/').slice(0, 100)}`);

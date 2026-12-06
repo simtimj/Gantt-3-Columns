@@ -1,6 +1,6 @@
 # Gaunt (formerly Gantt; "Cairn" 11/25–29, dropped; repo Gantt-3-Columns) — notes for Claude
 
-Google Apps Script web app (Today / Notes / Reference columns over a Google Sheet). Files: `Code.gs` (server), `Index.html` (UI shell) + `Index_*.html` parts (Css / Main + 7 main-script parts / Cards / Extras / Calendar / Layout — see docs/CODE_MAP.md; grep, never read whole), `WeekdayIcons.html`, `appsscript.json`. Push to `main` → `clasp push` (deploy.yaml); Julius tests on the **/dev link** (~30 s, tap ↻), mostly from his phone.
+Google Apps Script web app (Today / Notes / Reference columns over a Google Sheet). Files: `Code.gs` (server), `Index.html` (UI shell) + `Index_*.html` parts (Css / LateCss ×5 / Main + 7 main-script parts / Cards / Extras / Calendar ×7 / Layout — docs/INDEX.md; grep, never read whole). Calendar + LateCss parts are **byte-split**: a part may open a `<script>` / `<style>` the next part closes; new "last block" CSS goes at the end of `Index_LateCssBatch.html`, `WeekdayIcons.html`, `appsscript.json`. Push to `main` → `clasp push` (deploy.yaml); Julius tests on the **/dev link** (~30 s, tap ↻), mostly from his phone.
 
 ## Token-lean coding (Julius 2026-11-21: usage efficiency matters)
 - **One feature = one session.** When Julius brings a new feature idea mid-session, suggest a new session in one line; fixes to the feature in hand stay.
@@ -16,7 +16,7 @@ Google Apps Script web app (Today / Notes / Reference columns over a Google Shee
 
 ## Git + checks
 - **Commit as Julius**: `git -c user.name="Julius Simtim" -c user.email="juliussimtim@gmail.com" commit ...`; Claude only in Co-Authored-By.
-- **Before every push**: `node tools/quick-check.mjs` (check + only the smoke suites the changed files touch; `--full` = everything). CI runs the full suite on every push to main. Add new file → suite mappings in quick-check's `MAP`. Extend `tools/smoke.mjs`, don't build a new harness.
+- **Before every push**: `node tools/quick-check.mjs` (check + only the smoke suites the changed files touch; `--full` = everything). CI runs the full suite on every push to main. Add new file → suite mappings in quick-check's `MAP`. Smoke suites = `tools/smoke/<suite>.mjs` (shared fixtures `tools/smoke/_harness.mjs`, runner `tools/smoke.mjs`); extend a suite, don't build a new harness.
 - **Ship small, confirm big**: small changes go straight to `main` once checks pass. Big (new feature, rewrite, multi-file, risky) → one short confirm (what + plan bullets) first.
 - **PWA-first (Julius 2026-11-25)**: new features are built for the PWA only. The /dev page is an emergency backup (keeps working, not kept at parity); the Apps Script fallback for failed Firestore / Function calls stays. Don't add new /dev-only code or tests.
 - **Build your own ideas**: just ship them, mention in one line.

@@ -27,9 +27,9 @@ const MAP = [
   [/^tools\/(pwa\/|pwa-api\/|build-pwa\.mjs$)/, PWA],
   [/^Store\.gs$/, ['main', ...PWA]],
   [/^Code\.gs$/, ['main', 'resume', 'calendar']],
-  [/^Index_Calendar\.html$/, ['calendar', 'calcache', 'pwa-cal']],
+  [/^Index_Cal(endar|Card|Plan|Backlog|View|TaskLog|Full)\.html$/, ['calendar', 'calcache', 'pwa-cal']],
   [/^Index_(Main|Editors|Sync|Reference|Search|NextSteps|CalEvents|RefOptions)\.html$/, ['main', 'snap', 'resume', 'calcache']],
-  [/^(Index\.html|Index_(Css|LateCss|Cards|Extras|Layout)\.html|WeekdayIcons\.html)$/, ['main', 'pwa']],
+  [/^(Index\.html|Index_(Css|LateCss\w*|Cards|Extras|Layout)\.html|WeekdayIcons\.html)$/, ['main', 'pwa']],
   [/^Drafts\.html$/, ['drafts', 'pwa-days']],
   [/^tracker\//, ['tracker']],
   [/^functions\//, ['pwa-d2']],
@@ -38,6 +38,9 @@ const MAP = [
 ];
 const suites = new Set(); let unknown = full;
 for (const f of files) {
+  // D3 (2026-12-06): a suite file runs just that suite; the shared harness / runner run everything.
+  const sm = f.match(/^tools\/smoke\/([\w-]+)\.mjs$/);
+  if (sm && sm[1] !== '_harness') { suites.add(sm[1]); continue; }
   const hit = MAP.find(([re]) => re.test(f));
   if (hit) hit[1].forEach(s => suites.add(s)); else unknown = true;
 }

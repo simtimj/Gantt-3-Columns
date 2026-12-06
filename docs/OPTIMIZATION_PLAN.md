@@ -104,3 +104,5 @@ What well-run codebases do, applied here:
 |---|---|---|
 | 2026-12-06 | Native app parked; local-first PWA is the target form | Julius (after measurements) |
 | 2026-12-06 | Speed batch: Reference offline + Send to Backlog / Done clear on the function + 1-min calendar pickup | Julius |
+| 2026-12-06 | Next maintenance batch (next spare-usage session, behind calendar UI friction): D4 state diet + D1 index + D6 log, then D3 test split, then D2 Calendar / LateCss split (move-only, byte-identical) | Julius |
+| 2026-12-06 | 🧪 items older than 3 days count as working unless reported → archive them in D4 | Julius |

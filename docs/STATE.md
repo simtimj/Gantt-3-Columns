@@ -1,4 +1,4 @@
-# Current state (read this first; updated 2026-12-06 08:20)
+# Current state (read this first; updated 2026-12-06 10:30)
 
 App name: **Gaunt** (Julius 2026-11-29: back from "Cairn", which voice heard as "Karen"; no further rename planned). Name shows in title, manifest, toolbar wordmark, setup page. Repo + Sheet names stay.
 
@@ -29,7 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
-**Stopwatch (next feature, decided 12/6 09:46)**: Toggl-style stopwatch + ember-line lane on the main calendar; spec in NOTES "Stopwatch in the main calendar".
+**12/6 ~10:30 (🧪)**: Stopwatch v1 on the main calendar (⏱ bottom left → name → ▶; Ember line lane; `sw-` block-timer events) + Focus pad follows the calendar day (`focusDock`). NOTES "Stopwatch in the main calendar", "Focus follows the calendar day". Needs: phone test. Next for it: resume a past entry, tap a dim line for name / time.
 
 **12/6 08:20 (🧪)**: Tracks chips = 3-column grid, done/total count, hold = color (`data-tbc`); calendar copy month edits are transactions (parallel adds / ticks were lost; NOTES "Tracks chips grid + counts + color; parallel calendar saves"). Needs: phone test after functions deploy.
 **12/5 afternoon (🧪)**: Title counts = plain 3/7, no box, text size, everywhere (`data-tlv` via `tlFrac`, `data-tlok`, render-only; diagonal tried 13:14, dropped 13:32); Tracks checkbox 15 px, subtask folds bare ▾ / ▸; event card tab = half screen (`min(50vw,340px)`, min 200), Tmrw / ✓ / color dot in one quick row, ↻ `cp-erep` by the title; task log header aligned + open tab filled blue (LateCss last block); checkbox hold = menu with 📌 Today first (`kimTodayOk`), no Big Three / Waiting in Tracks; text hold always the task menu (typing exception removed in `fwKimHold`); event card on phone = left side tab (LateCss last block, `cpTabIn`, swipe-left close in the sheet drag code), colors folded (`cp-ecfold` / `colorfold`), `html.cal-card-open` hides #aiFab + `.cp-fnav`. TRACKS_SHOT=dir screenshots Tracks titles in the main suite. Task log: ✦ tab removed (`aiTabEnsure` returns), Prev / BL counts hidden (CSS), Tracks tab = drawn vertical tracks SVG (`.cp-trk`).

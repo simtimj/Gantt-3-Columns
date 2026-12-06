@@ -60,6 +60,11 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - Sort: Original order, Title A–Z, Last modified.
 - Delete asks to confirm; deleted cells go to the **Archive** (restore any time, children come back with them).
 
+## 🧪 To be confirmed (2026-12-06)
+
+- **⏱ Stopwatch on the main calendar** (Toggl-style): ⏱ at the bottom left of the timeline → type what you're doing → ▶ (or Enter) starts a stopwatch counting up; the button becomes ■ + name + time, ■ stops it. Shown as the **Ember line**: a thin lane on the left of the day column (events shift right), a 3 px bar growing down from the start time, a pulsing warm tip, name + elapsed beside it; finished entries stay as a dim line. Saved as block-timer events (Timer Log / day docs), so it syncs across devices; starting it pauses a running Blocks timer and the other way round.
+- **Focus follows the calendar day**: switching the half view's calendar to another day (‹ › / swipe) docks that day's Focus / Thinking pad in the bottom-left box (also feeds the full view's Focus tab). Only the Focus pad moves; Dailies / History stay on their day. A day whose week isn't loaded keeps the current pad.
+
 ## 🧪 To be confirmed (2026-12-05)
 - **Focus tab tidy**: "What do I want to do today" becomes an underlined Title Case title line; tighter task spacing (like Tracks); hold a task's checkbox = + Subtask / ← Outdent / Indent → on top of the menu. Every ↑ (Focus, Prev, new on BL rows) is 18 × 18 with its right edge 3 px from the box.
 - **Focus / Thinking tab in the task log** (full calendar bottom-left box, left of Tracks, ring + dot icon): the day's Focus / Thinking pad, editable and saving as usual. Each open task gets an ↑ in a narrow right column: tap = all-day on the day on screen (linked, 10 s Undo), hold = pick an hour.

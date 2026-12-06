@@ -894,7 +894,8 @@
       if(b.run && Date.now() - b.since > FORGOT_MS && !warned.has(id)){
         warned.add(id);
         const hit = findLine(id);
-        status('⏱ "' + (hit ? lineName(hit.line) : 'A block') + '" has been running ' + fmt(b.ms, true) + ' — tap its time to correct it if you forgot to stop');
+        const nm = hit ? lineName(hit.line) : ((events.filter(x => x.blk === id && x.name).pop() || {}).name || 'A block');
+        status('⏱ "' + nm + '" has been running ' + fmt(b.ms, true) + ' — tap its time to correct it if you forgot to stop');
       }
     });
   }
@@ -949,7 +950,19 @@
       } else if(m === 'remove' && typeof pad._blkRemove === 'function') pad._blkRemove(title);
     });
   }
-  window.fwTimer = {replay: () => replay(Date.now()), events: () => events.slice(), merge: l => { const n = merge(l, false); paintAll(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
+  /* Stopwatch on the main calendar (2026-12-06): an entry = a block with id `sw-…` and no line; same events, store
+     and rules (starting one pauses whatever runs, and the other way round). Drawn by the Stopwatch IIFE below. */
+  function swStart(name){
+    const id = rid('sw-');
+    record('start', id, '', String(name || '').replace(/\s+/g,' ').trim().slice(0,120) || '(no name)', today());
+    flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return id;
+  }
+  function swStop(){
+    const s = replay(Date.now()), id = s.cur;
+    if(!id || !id.startsWith('sw-')) return false;
+    record('finish', id, '', '', today()); flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return true;
+  }
+  window.fwTimer = {swStart, swStop, replay: () => replay(Date.now()), events: () => events.slice(), merge: l => { const n = merge(l, false); paintAll(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
 
   setInterval(() => { if(document.visibilityState !== 'hidden') paintAll(); }, 1000);
   window.addEventListener('resize', () => paintAll());
@@ -962,6 +975,154 @@
   // After the page has drawn: show device events at once, then merge the Timer Log and send anything unsent.
   setTimeout(() => { paintAll(); checkForgot(); }, 300);
   setTimeout(pull, 1500);
+})();
+</script>
+<script>
+/* Stopwatch on the main calendar (2026-12-06, Julius; NOTES "Stopwatch in the main calendar"). Toggl-style:
+   ⏱ (bottom left of the timeline) → type what you're doing → ▶ starts a stopwatch counting up. Entries are block-timer
+   events (fwTimer.swStart / swStop, ids `sw-…`), so they save, sync and show the same way as Blocks timers.
+   Drawn as the Ember line in a thin lane on the left of each day column (events shift right): a 3 px bar from the
+   start time down to now, a pulsing glow at the tip, name + elapsed beside it. Finished entries stay as a dim line.
+   Render-only: nothing is written into the calendar; the CSS lane comes from one <style> (like lkPaint). */
+(function(){
+  const TZ = 'America/Los_Angeles';
+  const dFmt = new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
+  function laParts(ms){ const o = {}; dFmt.formatToParts(new Date(ms)).forEach(p => o[p.type] = p.value); return {date: o.year + '-' + o.month + '-' + o.day, min: +o.hour * 60 + +o.minute + +o.second / 60}; }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  function fmt(ms){
+    const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
+    return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(sec).padStart(2,'0');
+  }
+  // Entries from the timer events, segment by segment. Same rule as replay: any start (another entry, a Blocks block
+  // or a Blocks task) stops the running one; pause / finish stop their own.
+  function entries(now){
+    const T = window.fwTimer; if(!T) return [];
+    const all = T.events().sort((a,b) => a.at - b.at || (a.op < b.op ? -1 : 1));
+    if(!all.some(e => e.blk && e.blk.startsWith('sw-'))) return [];
+    const E = {}; let cur = null;
+    const close = t => { if(cur){ const x = E[cur]; if(x.open != null){ x.segs.push([x.open, t]); x.open = null; } cur = null; } };
+    all.forEach(e => {
+      const sw = e.blk && e.blk.startsWith('sw-');
+      if(e.act === 'start' || e.act === 'istart'){
+        if(cur && cur !== e.blk) close(e.at);
+        if(sw && e.act === 'start'){
+          const x = E[e.blk] || (E[e.blk] = {id: e.blk, name: e.name || '', segs: [], open: null});
+          if(x.open == null) x.open = e.at; cur = e.blk;
+        }
+      } else if((e.act === 'pause' || e.act === 'finish') && sw && cur === e.blk) close(e.at);
+    });
+    const runId = cur;
+    if(runId) E[runId].segs.push([E[runId].open, now]);
+    return Object.values(E).filter(x => x.segs.length).map(x => ({id: x.id, name: x.name || '(no name)', segs: x.segs, run: x.id === runId,
+      ms: x.segs.reduce((n, [a, b]) => n + Math.max(0, b - a), 0)}));
+  }
+  // Split a time span into per-day pieces in Pacific time (minutes from midnight).
+  function pieces(a, b){
+    const out = []; let t = a;
+    while(t < b){
+      const p = laParts(t), left = (1440 - p.min) * 6e4, end = Math.min(b, t + left);
+      out.push({date: p.date, m0: p.min, m1: p.min + (end - t) / 6e4}); t = end;
+    }
+    return out;
+  }
+  function yAt(lanes, m){
+    if(!lanes.length) return null;
+    const step = lanes.length > 1 ? (lanes[1].m - lanes[0].m) || 30 : 30;
+    let ln = lanes[0];
+    for(const l of lanes){ if(l.m <= m) ln = l; else break; }
+    return ln.top + (m - ln.m) / step * ln.h;
+  }
+  let styleEl = null, lastCss = '';
+  function setCss(css){
+    if(css === lastCss) return; lastCss = css;
+    if(!styleEl){ styleEl = document.createElement('style'); styleEl.id = 'fwSwCss'; document.head.appendChild(styleEl); }
+    styleEl.textContent = css;
+  }
+  /* ---- control: ⏱ → input + ▶; running = ■ name time ---- */
+  let open = false, draft = '';
+  function ctl(h, cur){
+    let c = h.querySelector(':scope > .cp-sw');
+    if(!c){ c = document.createElement('div'); c.className = 'cp-sw'; h.appendChild(c); wire(c); }
+    const mode = cur ? 'run' : open ? 'edit' : 'idle';
+    if(c.dataset.mode !== mode || (cur && c.dataset.id !== cur.id)){
+      c.dataset.mode = mode; c.dataset.id = cur ? cur.id : '';
+      if(mode === 'run') c.innerHTML = '<button type="button" class="cp-sw-stop" data-sw="stop" title="Stop" aria-label="Stop">■</button><span class="cp-sw-name">' + esc(cur.name) + '</span><span class="cp-sw-t"></span>';
+      else if(mode === 'edit'){
+        c.innerHTML = '<input class="cp-sw-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"><button type="button" class="cp-sw-go" data-sw="go" title="Start" aria-label="Start">▶</button>';
+        const i = c.querySelector('input'); i.value = draft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
+      } else c.innerHTML = '<button type="button" class="cp-sw-open" data-sw="open" title="Stopwatch" aria-label="Stopwatch">⏱</button>';
+    }
+    if(cur){ const t = c.querySelector('.cp-sw-t'); if(t) t.textContent = fmt(cur.ms); }
+  }
+  function wire(c){
+    c.addEventListener('pointerdown', e => e.stopPropagation()); // not a calendar tap / drag
+    c.addEventListener('click', e => {
+      e.stopPropagation();
+      const b = e.target.closest('[data-sw]'); if(!b) return;
+      const a = b.dataset.sw;
+      if(a === 'open'){ open = true; paint(); }
+      else if(a === 'go') go(c);
+      else if(a === 'stop'){ window.fwTimer && fwTimer.swStop(); paint(); }
+    });
+    c.addEventListener('input', e => { if(e.target.matches('.cp-sw-in')) draft = e.target.value; });
+    c.addEventListener('keydown', e => {
+      if(!e.target.matches('.cp-sw-in')) return;
+      if(e.key === 'Enter'){ e.preventDefault(); go(c); }
+      else if(e.key === 'Escape'){ open = false; draft = ''; paint(); }
+    });
+    c.addEventListener('focusout', () => setTimeout(() => {
+      if(open && !c.contains(document.activeElement) && !draft.trim()){ open = false; paint(); }
+    }, 150));
+  }
+  function go(c){
+    if(!window.fwTimer) return;
+    const i = c.querySelector('.cp-sw-in'); const name = (i ? i.value : draft).trim();
+    if(i) i.blur();
+    open = false; draft = '';
+    fwTimer.swStart(name);
+  }
+  /* ---- ember lines ---- */
+  function paint(){
+    const now = Date.now(), list = entries(now), cur = list.find(x => x.run) || null;
+    const harnesses = [...document.querySelectorAll('#calPanel .fc-view-harness')];
+    const days = new Set(); const segs = [];
+    list.forEach(x => x.segs.forEach(([a, b], i) => pieces(a, b).forEach(p => { days.add(p.date); segs.push({x, p, tip: x.run && i === x.segs.length - 1 && b === now}); })));
+    harnesses.forEach(h => {
+      const tg = h.querySelector('.fc-timegrid');
+      const old = h.querySelector(':scope > .cp-sw');
+      if(!tg){ if(old) old.remove(); h.querySelectorAll('.cp-swl').forEach(n => n.remove()); return; }
+      ctl(h, cur);
+      const lanes = [...h.querySelectorAll('td.fc-timegrid-slot-lane[data-time]')].map(el => {
+        const m = String(el.dataset.time).match(/^(\d+):(\d+)/); if(!m) return null;
+        const r = el.getBoundingClientRect(); return {m: +m[1] * 60 + +m[2], abs: r.top, h: r.height};
+      }).filter(Boolean);
+      h.querySelectorAll('td.fc-timegrid-col[data-date]').forEach(col => {
+        const date = col.dataset.date, fr = col.querySelector('.fc-timegrid-col-frame'); if(!fr) return;
+        let layer = fr.querySelector(':scope > .cp-swl');
+        const mine = segs.filter(s => s.p.date === date);
+        if(!mine.length){ if(layer) layer.remove(); return; }
+        if(!layer){ layer = document.createElement('div'); layer.className = 'cp-swl'; fr.appendChild(layer); }
+        const top0 = fr.getBoundingClientRect().top, L = lanes.map(l => ({m: l.m, top: l.abs - top0, h: l.h}));
+        const geo = mine.map(s => { const y0 = yAt(L, s.p.m0), y1 = yAt(L, s.p.m1); return y0 == null ? null : {s, y0, h: Math.max(2, y1 - y0)}; }).filter(Boolean);
+        const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : '')).join('|');
+        if(layer.dataset.k !== key){ // rebuild only when entries change, so the tip's pulse keeps running
+          layer.dataset.k = key;
+          layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : '') + '" title="' + esc(g.s.x.name) + '">' +
+            (g.s.tip ? '<i class="cp-swl-tip"></i><span class="cp-swl-lab"><b>' + esc(g.s.x.name) + '</b> <span class="cp-swl-t"></span></span>' : '') + '</div>').join('');
+        }
+        [...layer.children].forEach((el, i) => {
+          const g = geo[i]; if(!g) return;
+          el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px';
+          const t = el.querySelector('.cp-swl-t'); if(t) t.textContent = fmt(g.s.x.ms);
+        });
+      });
+    });
+    setCss([...days].map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:11px!important;}').join('\n'));
+  }
+  window.fwSwPaint = () => { try{ paint(); }catch(e){ console.error(e); } };
+  setInterval(() => { if(document.visibilityState !== 'hidden') window.fwSwPaint(); }, 1000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') window.fwSwPaint(); });
+  setTimeout(window.fwSwPaint, 600);
 })();
 </script>
 <!-- style moved to Index_LateCss.html (2026-11-24: first paint = final look) -->

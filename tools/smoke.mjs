@@ -2137,6 +2137,44 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           } }
           window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone'); window.__mDone = {};
         }
+        { // Stopwatch (2026-12-06): ⏱ → name → ▶ = ember line in the left lane of today's column; ■ stops it.
+          const api = window.fwCalendar.api(), v0 = api.view.type; api.changeView('timeGridDay', new Date());
+          await until(() => panel.querySelector('.fc-view-harness > .cp-sw'));
+          const sw = () => panel.querySelector('.fc-view-harness > .cp-sw');
+          if (!sw()) out.push('stopwatch: no ⏱ control on the timeline');
+          else {
+            sw().querySelector('[data-sw="open"]').click(); await until(() => sw().dataset.mode === 'edit');
+            const inp = sw().querySelector('.cp-sw-in');
+            if (!inp) out.push('stopwatch: ⏱ did not open the input');
+            else {
+              inp.value = 'Set up fireplace'; inp.dispatchEvent(new Event('input', {bubbles: true}));
+              sw().querySelector('[data-sw="go"]').click();
+              if (!await until(() => sw().dataset.mode === 'run' && /Set up fireplace/.test(sw().textContent))) out.push('stopwatch: ▶ did not start it: ' + sw().textContent);
+              const ev = window.fwTimer.events().filter(e => e.blk.startsWith('sw-'));
+              if (!ev.some(e => e.act === 'start' && e.name === 'Set up fireplace')) out.push('stopwatch: no start event saved');
+              if (!await until(() => panel.querySelector('.cp-swl-bar.on .cp-swl-tip'))) out.push('stopwatch: no ember line / tip');
+              else {
+                const lab = panel.querySelector('.cp-swl-lab');
+                if (!lab || !/Set up fireplace\s+\d+:\d\d/.test(lab.textContent)) out.push('stopwatch: label missing name + time: ' + (lab && lab.textContent));
+                const col = panel.querySelector('.cp-swl').closest('td.fc-timegrid-col'), ce = col.querySelector('.fc-timegrid-col-events');
+                if (ce && parseFloat(getComputedStyle(ce).marginLeft) < 10) out.push('stopwatch: events not shifted right for the lane');
+              }
+              sw().querySelector('[data-sw="stop"]').click();
+              if (!await until(() => sw().dataset.mode === 'idle')) out.push('stopwatch: ■ did not stop it');
+              if (!window.fwTimer.events().some(e => e.blk.startsWith('sw-') && e.act === 'finish')) out.push('stopwatch: no finish event');
+              if (!await until(() => panel.querySelector('.cp-swl-bar') && !panel.querySelector('.cp-swl-bar.on'))) out.push('stopwatch: finished entry not a dim line');
+            }
+          }
+          // Focus follows the calendar day (2026-12-06): next day on the calendar → that day's Focus pad docked.
+          if (document.body.classList.contains('one-day') && window.focusDock) {
+            const bs = document.getElementById('blocksScroll');
+            api.next(); await wait(200);
+            const day = panel.querySelector('td.fc-timegrid-col[data-date]')?.dataset.date, p = bs && bs.querySelector(':scope > .thought-pad');
+            if (day && document.querySelector('#todayScroll .day-row[data-date="' + day + '"]') && (!p || p.dataset.date !== day)) out.push('focus: calendar next day did not dock its Focus pad (' + (p && p.dataset.date) + ' vs ' + day + ')');
+            api.prev(); await wait(200);
+          }
+          api.changeView(v0); await wait(200);
+        }
         window.__calManyAllDay = 0; panel.querySelector('[data-cal-refresh]').click();
         if (!await until(() => panel.querySelectorAll('.fc-daygrid-event').length < 10)) out.push('all-day cap: short list did not come back'); // grip always shown since 2026-11-14 (Julius)
         panel.querySelector('[data-cal-close]').click(); await wait(320);

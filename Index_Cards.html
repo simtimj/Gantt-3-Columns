@@ -2444,6 +2444,24 @@
     }
     window.odApply = () => { odApply(); if(window.applyDayLines) applyDayLines(); };
     window.odGo = odGo;
+    // Focus follows the calendar day (2026-12-06, Julius): dock that day's Focus / Thinking pad without moving the
+    // one-day view itself (Dailies / History stay on their day). Only the Focus pad moves; a day whose week isn't
+    // loaded keeps the current pad (no week loading from a calendar swipe).
+    window.focusDock = date => {
+      if(!on || !date) return;
+      const bs = document.getElementById('blocksScroll'); if(!bs) return;
+      const rp = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(date) + '"] > .thought-pad');
+      const cur = bs.querySelector(':scope > .thought-pad');
+      if(!rp || cur === rp) return;
+      if(cur){
+        if(document.activeElement && cur.contains(document.activeElement)) document.activeElement.blur();
+        const home = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(cur.dataset.date || '') + '"]');
+        if(home && !home.querySelector(':scope > .thought-pad')) home.appendChild(cur); else cur.remove();
+      }
+      bs.appendChild(rp);
+      const jr = document.querySelector('#journalScroll .day-row[data-date="' + CSS.escape(date) + '"]') || rp.closest('.day-row');
+      if(jr){ const cs = getComputedStyle(jr); bs.style.background = cs.backgroundColor; bs.style.color = cs.color; }
+    };
     const step = n => () => odGo(addDays(window.odDate || state.today, n));
     document.getElementById('odUp')?.addEventListener('click', step(-1));
     document.getElementById('odDown')?.addEventListener('click', step(1));

@@ -450,6 +450,7 @@
   const adScroller = () => { const b = mount.querySelector('.fc-daygrid-body'); return b && b.closest('.fc-scroller'); };
   const adRO = window.ResizeObserver ? new ResizeObserver(() => adLayout()) : null;
   if(adRO) adRO.observe(mount);
+  if(adRO && cpBody) adRO.observe(cpBody);
   function adLayout(){
     cpGroupsSoon(); cpGapsSoon();
     const h = mount.querySelector('.fc-view-harness'), sc = adScroller();
@@ -464,6 +465,11 @@
     // 2026-11-14 (Julius: "I still want to drag the dividing line"): always draggable, not only once the list overflows.
     adGrip.style.top = Math.round(sc.getBoundingClientRect().bottom - cpBody.getBoundingClientRect().top - 7) + 'px'; // centered on the 3 px line
     adGrip.classList.add('on');
+    /* 2026-12-06 (History column removed → the app no longer slides, so nothing re-laid the calendar after a day change):
+       one settle pass 250 ms later puts the grip back on the line if the all-day list moved it without a resize. */
+    clearTimeout(adLayout.t); adLayout.t = setTimeout(() => { const s2 = adScroller(); if(!s2 || !cpBody || adDrag) return;
+      const want = Math.round(s2.getBoundingClientRect().bottom - cpBody.getBoundingClientRect().top - 7) + 'px';
+      if(adGrip.style.top !== want) adGrip.style.top = want; }, 250);
   }
   adGrip.addEventListener('pointerdown', e => {
     const h = mount.querySelector('.fc-view-harness'), sc = adScroller(); if(!h || !sc) return;

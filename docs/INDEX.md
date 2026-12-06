@@ -8,11 +8,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
 | main calendar (docked right-side) | `calMount` | Index_CalFull.html:89 · Index_Calendar.html:26 ×2 · Index_LateCssBatch.html:246 ×4 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · +1 |
-|  | `eventContent` | Index_CalView.html:579 |
+|  | `eventContent` | Index_CalView.html:585 |
 | big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:255 ×3 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×68 · Index_LateCssCal.html:59 ×160 · +1 |
 |  | `fullStep` | Index_CalFull.html:60 ×5 · Index_CalView.html:283 |
 | 3D view (full screen) | `cp-full3` | Index_CalFull.html:16 ×2 · Index_CalView.html:255 ×3 · Index_LateCssBatch.html:321 · Index_LateCssCal.html:165 ×15 |
-|  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:633 |
+|  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:639 |
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · Index_LateCssBatch.html:349 ×19 · Index_LateCssGcal.html:298 ×5 |
 |  | `cp-equick` | Index_CalCard.html:135 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
@@ -21,7 +21,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3092 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×15 · Index_LateCssCal.html:212 ×5 |
 |  | `kimItemMenu` | Index_Cards.html:3078 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:331 · Index_Cards.html:357 ×11 · Index_Editors.html:857 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×5 · +4 |
-|  | `focusDock` | Index_CalView.html:633 · Index_Cards.html:2453 |
+|  | `focusDock` | Index_CalView.html:639 · Index_Cards.html:2453 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:417 ×11 |
 |  | `prevAnchor` | Index_CalTaskLog.html:398 ×3 |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
@@ -71,7 +71,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalFull.html | 81 | 993 |
 | Index_CalPlan.html | 35 | 432 |
 | Index_CalTaskLog.html | 45 | 530 |
-| Index_CalView.html | 75 | 867 |
+| Index_CalView.html | 76 | 873 |
 | Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 220 | 3313 |
 | Index_Css.html | 173 | 2213 |
@@ -1096,38 +1096,38 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - cpGaps Index_CalView.html:423
 - gapFit Index_CalView.html:440
 - adScroller Index_CalView.html:450
-- adLayout Index_CalView.html:453
-- move Index_CalView.html:472
-- up Index_CalView.html:474
-- adReset Index_CalView.html:483
-- cpFitWatch Index_CalView.html:488
-- cpFit Index_CalView.html:489
-- over Index_CalView.html:495
-- build Index_CalView.html:506
-- __fwTapSwallowed Index_CalView.html:662
-- tb Index_CalView.html:669
-- start Index_CalView.html:697
-- open Index_CalView.html:704
-- close Index_CalView.html:714
-- emptyDbl Index_CalView.html:741
-- emptyOneSlot Index_CalView.html:745
-- unselEv Index_CalView.html:749
-- unselSoon Index_CalView.html:750
-- scopeHtml Index_CalView.html:752
-- askScope Index_CalView.html:754
-- calsWritable Index_CalView.html:769
-- renderCals Index_CalView.html:771
-- loadCals Index_CalView.html:779
-- mountCals Index_CalView.html:807
-- retry Index_CalView.html:812
-- saveDockTop Index_CalView.html:822
-- restoreDockTop Index_CalView.html:823
-- dockReady Index_CalView.html:824
-- prepareDock Index_CalView.html:825
-- dockTo Index_CalView.html:831
-- dkHead Index_CalView.html:850
-- park Index_CalView.html:857
-- undock Index_CalView.html:858
+- adLayout Index_CalView.html:454
+- move Index_CalView.html:478
+- up Index_CalView.html:480
+- adReset Index_CalView.html:489
+- cpFitWatch Index_CalView.html:494
+- cpFit Index_CalView.html:495
+- over Index_CalView.html:501
+- build Index_CalView.html:512
+- __fwTapSwallowed Index_CalView.html:668
+- tb Index_CalView.html:675
+- start Index_CalView.html:703
+- open Index_CalView.html:710
+- close Index_CalView.html:720
+- emptyDbl Index_CalView.html:747
+- emptyOneSlot Index_CalView.html:751
+- unselEv Index_CalView.html:755
+- unselSoon Index_CalView.html:756
+- scopeHtml Index_CalView.html:758
+- askScope Index_CalView.html:760
+- calsWritable Index_CalView.html:775
+- renderCals Index_CalView.html:777
+- loadCals Index_CalView.html:785
+- mountCals Index_CalView.html:813
+- retry Index_CalView.html:818
+- saveDockTop Index_CalView.html:828
+- restoreDockTop Index_CalView.html:829
+- dockReady Index_CalView.html:830
+- prepareDock Index_CalView.html:831
+- dockTo Index_CalView.html:837
+- dkHead Index_CalView.html:856
+- park Index_CalView.html:863
+- undock Index_CalView.html:864
 
 ### Index_Calendar.html
 

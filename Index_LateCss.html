@@ -2105,7 +2105,10 @@
   #kimScroll .kim-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
   #kimScroll .kim-chips[hidden]{display:none;}
   #kimScroll .kim-chip{display:flex;align-items:center;gap:5px;min-width:0;max-width:none;padding:2px 7px 2px 9px;text-align:left;}
-  #kimScroll .kim-chip-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  /* Chip titles always fully readable (12/6 09:37, Julius: "don't cut off the title… always fully readable"): wrap to more
+     lines instead of …; the count stays on the first line. */
+  #kimScroll .kim-chip{white-space:normal;overflow:visible;text-overflow:clip;align-items:flex-start;}
+  #kimScroll .kim-chip-t{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;hyphens:auto;}
   #kimScroll .kim-chip-c{flex:0 0 auto;font-size:10.5px;font-weight:500;color:#9aa0a6;font-variant-numeric:tabular-nums;text-decoration:none;}
   #kimScroll .kim-chip-c[data-ok]{color:#81c995;}
   /* Chip color (hold a chip → picker, saved as the title's data-tbc): colored edge + soft fill. */

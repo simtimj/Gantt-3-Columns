@@ -204,6 +204,12 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
         else { const sw = document.querySelector('.kc-pop [data-c]'); if (!sw) out.push('chips: picker has no swatches'); else { sw.click(); await wait(300);
           if (!ha.getAttribute('data-tbc') || !row.querySelector('[data-kc-key="7"][data-col]')) out.push('chips: color not on the title / chip'); } }
         document.querySelectorAll('.kc-pop').forEach(p => p.remove());
+        // 12/6 09:37: chip titles wrap, never cut with …
+        { const t = row.querySelector('.kim-chip-t'), cs = t && getComputedStyle(t); if (!cs || cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis') out.push('chips: title still cut off'); }
+        // Edge bounce: a wheel past the top of a scroller nudges it, then it springs back.
+        { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
+          else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));
+            if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await wait(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
         { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols !== 3) out.push('chips: not a 3-column grid (' + cols + ')'); }
         row.querySelector('[data-kc-key="7"]').click(); await wait(60);
         if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0 || chipTxt().includes('Chip old')) out.push('chips: tap did not open the list');

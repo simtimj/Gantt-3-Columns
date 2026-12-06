@@ -1218,3 +1218,43 @@
   window.fwMultiSel = {start, stop, pick: n => pick(n), active: () => !!ed};
 })();
 </script>
+<script>
+/* Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, just so I know
+   it's not frozen… same thing with the top, the little stretch thing. But just a subtle one"). Any pane scroller
+   (.scroll, incl. Tracks): at the top / bottom, pulling or wheeling further nudges it a few px (max 9) and it springs
+   back. Transform only, so nothing reflows; vertical drags only (side swipes between panes untouched). */
+(function(){
+  const MAX = 9;
+  const host = t => { const s = t && t.closest && t.closest('.scroll'); return s && s.scrollHeight > s.clientHeight + 1 ? s : null; };
+  const atTop = s => s.scrollTop <= 0, atBot = s => s.scrollTop + s.clientHeight >= s.scrollHeight - 1;
+  const set = (s, px, anim) => { s.style.transition = anim ? 'transform .22s cubic-bezier(.2,.8,.3,1)' : 'none'; s.style.transform = px ? 'translateY(' + px + 'px)' : ''; if(!px) s.dataset.ebOn = ''; else s.dataset.ebOn = '1'; };
+  const back = s => { set(s, 0, true); setTimeout(() => { if(!s.dataset.ebOn) s.style.transition = ''; }, 260); };
+  // Wheel / trackpad: one short nudge per burst.
+  const wt = new WeakMap();
+  document.addEventListener('wheel', e => {
+    if(Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    const s = host(e.target); if(!s) return;
+    const dir = e.deltaY > 0 ? (atBot(s) ? -1 : 0) : (atTop(s) ? 1 : 0); if(!dir) return;
+    if(wt.get(s)) return; wt.set(s, 1);
+    set(s, dir * 6, true); setTimeout(() => { back(s); setTimeout(() => wt.delete(s), 200); }, 140);
+  }, {passive: true});
+  // Touch: stretch follows the finger (with resistance) past the edge, springs back on release.
+  let T = null;
+  document.addEventListener('touchstart', e => {
+    if(e.touches.length !== 1) { T = null; return; }
+    const s = host(e.target); T = s ? {s, x: e.touches[0].clientX, y: e.touches[0].clientY, top: atTop(s), bot: atBot(s), on: false} : null;
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if(!T || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - T.x, dy = e.touches[0].clientY - T.y;
+    if(!T.on && Math.abs(dx) > Math.abs(dy)) { T = null; return; }
+    const pull = dy > 0 && T.top && atTop(T.s) ? dy : dy < 0 && T.bot && atBot(T.s) ? dy : 0;
+    if(!pull){ if(T.on){ T.on = false; back(T.s); } return; }
+    T.on = true; set(T.s, Math.sign(pull) * Math.min(MAX, Math.abs(pull) * 0.22), false);
+  }, {passive: true});
+  const end = () => { if(T && T.on) back(T.s); T = null; };
+  document.addEventListener('touchend', end, {passive: true});
+  document.addEventListener('touchcancel', end, {passive: true});
+  window.fwEdgeBounce = {MAX};
+})();
+</script>

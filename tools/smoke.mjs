@@ -2922,6 +2922,12 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
           document.querySelector('[data-ctab="focus"]')?.click(); await wait(600);
           const kimEd = document.querySelector('#kimScroll .kim-editor');
           if (!kimEd) return ['no Keep In Mind editor'];
+          { // Tracks indent 9 / +9 + Reddit-style thread lines (2026-12-06): level 2 = 18 px, ::before spans the indent.
+            kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="2" data-smk-th><input type="checkbox"><span class="check-text">Thread sub</span></div>');
+            const th = kimEd.querySelector('[data-smk-th]'), cs = getComputedStyle(th), bf = getComputedStyle(th, '::before');
+            if (parseFloat(cs.marginLeft) !== 18) out.push('Tracks level 2 indent is ' + cs.marginLeft + ' (want 18px)');
+            if (bf.content === 'none' || parseFloat(bf.width) !== 18 || !/gradient/.test(bf.backgroundImage)) out.push('Tracks thread lines missing (' + bf.content + ' ' + bf.width + ')');
+            th.remove(); }
           kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Wax board</span></div>');
           const src = [...kimEd.querySelectorAll('.check-line')].find(l => l.textContent.trim() === 'Wax board');
           if (!src) return ['no source line'];
@@ -3462,6 +3468,23 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80);
                 if (wrap.querySelector(':scope > .ref-cell') !== ed0 || ed0.closest('#calPanel')) out.push('Buy card editor did not go back to its Reference card');
                 wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); } }
+            { // Timer tab (12/6, Julius): stopwatch entries as a vertical list; name + ▶ starts, ■ stops, row ▶ starts again.
+              const tt = p.querySelector('[data-bl-tab="tmr"]');
+              if (!tt || !tt.offsetParent) out.push('no Timer tab');
+              else if (window.fwTimer && window.fwTimer.swStart) { tt.click(); await w(150);
+                const v = p.querySelector('.cp-tmrv');
+                if (!p.classList.contains('cp-tmrtab') || !v || !v.offsetParent) out.push('Timer tab did not open');
+                else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await w(1100); }
+                  const inp = v.querySelector('.cp-tm-in');
+                  if (!inp) out.push('Timer tab: no name box');
+                  else { inp.value = 'Smoke timer row'; inp.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="go"]').click(); await w(1200);
+                    if (!v.querySelector('.cp-tm-top.run') || !/Smoke timer row/.test(v.textContent)) out.push('Timer tab: ▶ did not start a listed entry: ' + v.textContent.slice(0, 80));
+                    const st = v.querySelector('[data-tm="stop"]'); if (st) st.click(); await w(1200);
+                    const again = [...v.querySelectorAll('.cp-tm-row')].find(r => /Smoke timer row/.test(r.textContent));
+                    if (!again || !again.querySelector('[data-tm="again"]')) out.push('Timer tab: finished entry not a row with ▶');
+                    if (!v.querySelector('.cp-tm-day')) out.push('Timer tab: no day header'); }
+                  if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');
             if (!pt || !pt.offsetParent) out.push('no Prev tab');
             else { pt.click(); await w(120);
@@ -3474,7 +3497,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
               { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
-                if (order !== 'focus kim prev bl buy') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5
+                if (order !== 'focus kim prev bl buy tmr') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5; Timer 12/6
                 if (!p.querySelector('[data-bl-tab="buy"] svg.cp-buyi')) out.push('Buy tab: no drawn cart icon');
                 if (!p.querySelector('[data-bl-tab="focus"] svg.cp-foci')) out.push('Focus tab: no drawn ring icon');
                 if (p.querySelector('[data-bl-tab="ai"]')) out.push('✦ AI tab still in the task log');

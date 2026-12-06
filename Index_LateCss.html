@@ -2185,4 +2185,58 @@
   html[data-theme=light] #calPanel .cp-sw .cp-sw-t{color:#c5541a;}
   html[data-theme=light] #calPanel .cp-swl-lab{background:rgba(255,255,255,.92);color:#c5541a;box-shadow:0 1px 3px rgba(0,0,0,.2);}
   html[data-theme=light] #calPanel .cp-swl-lab b{color:#202124;}
+
+  /* Timer tab (2026-12-06, Julius): Focus · Tracks · Prev · BL · Buy · Timer; stopwatch entries as a vertical list
+     (Index_Extras listPaint). Ember orange like the Ember line, dark first. */
+  #calPanel .cp-tmrv{display:none;position:relative;}
+  #calPanel.cp-full.cp-tmrtab:not(.cp-blmin) .cp-tmrv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:2px 3px 6px;font-size:13px;}
+  #calPanel.cp-full.cp-tmrtab .cp-blb,#calPanel.cp-full.cp-tmrtab .cp-blbar,#calPanel.cp-full.cp-tmrtab .cp-blhint,#calPanel.cp-full.cp-tmrtab [data-bl-selmode],#calPanel.cp-full.cp-tmrtab [data-bl-sort],#calPanel.cp-full.cp-tmrtab .cp-kimv,#calPanel.cp-full.cp-tmrtab .cp-prevv,#calPanel.cp-full.cp-tmrtab .cp-focv,#calPanel.cp-full.cp-tmrtab .cp-buyv{display:none!important;}
+  #calPanel.cp-full.cp-tmrtab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-tmrtab .cp-blh [data-bl-tab="tmr"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-tmrtab .cp-blh [data-bl-tab="tmr"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-tmri{width:15px;height:15px;}
+  #calPanel .cp-tm-top{display:flex;align-items:center;gap:6px;height:32px;padding:0 3px 0 6px;margin:2px 0 6px;border-radius:10px;border:1px solid var(--cp-line,var(--border));background:rgba(255,255,255,.04);}
+  #calPanel .cp-tm-top.run{border-color:rgba(255,138,61,.55);}
+  #calPanel .cp-tm-in{flex:1 1 auto;min-width:0;height:28px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:16px;padding:0;}
+  #calPanel .cp-tm-btn{all:unset;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:12px;line-height:1;}
+  #calPanel .cp-tm-btn.go{background:#ff8a3d;color:#1b1b1b;}
+  #calPanel .cp-tm-btn.stop{background:#ea4335;color:#fff;font-size:11px;}
+  #calPanel .cp-tm-btn.again{color:var(--cp-muted,var(--muted));width:24px;height:24px;}
+  #calPanel .cp-tm-btn.again:hover{color:#ff8a3d;}
+  #calPanel .cp-tm-top .cp-tm-nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-tm-day{display:flex;justify-content:space-between;padding:6px 32px 2px 2px;font-size:11.5px;font-weight:600;color:var(--cp-muted,var(--muted));border-bottom:1px solid var(--cp-line,var(--border));font-variant-numeric:tabular-nums;}
+  #calPanel .cp-tm-row{display:flex;align-items:center;gap:6px;min-height:34px;padding:2px 0 2px 2px;border-bottom:1px solid rgba(255,255,255,.05);}
+  #calPanel .cp-tm-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+  #calPanel .cp-tm-row .cp-tm-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-tm-when{font-size:11px;color:var(--cp-muted,var(--muted));font-variant-numeric:tabular-nums;}
+  #calPanel .cp-tm-d{flex:0 0 auto;font-variant-numeric:tabular-nums;font-size:12.5px;}
+  #calPanel .cp-tm-row.run .cp-tm-d,#calPanel .cp-tm-top.run .cp-tm-d{color:#ffb27a;}
+  #calPanel .cp-tm-dot{flex:0 0 auto;width:24px;height:24px;display:flex;align-items:center;justify-content:center;}
+  #calPanel .cp-tm-dot::after{content:"";width:7px;height:7px;border-radius:50%;background:#ffc08a;box-shadow:0 0 6px 2px rgba(255,138,61,.75);animation:cpSwPulse 1s ease-in-out infinite;}
+  html[data-theme=light] #calPanel .cp-tm-row{border-bottom-color:rgba(0,0,0,.06);}
+  html[data-theme=light] #calPanel :is(.cp-tm-row.run,.cp-tm-top.run) .cp-tm-d{color:#c5541a;}
+  /* ▶ Start now in the event card quick row (2026-12-06). */
+  #calPanel .cp-equick .cp-eqsw{color:#ff8a3d!important;font-size:12px;padding:3px 8px!important;}
+  /* Task log tabs a bit smaller with side margin (2026-12-06, Julius: "make those tabs a little bit smaller… a little
+     bit of left and right margin"): 24 → 21 px, icons 15 → 13, 3 px gap, 4 px header side padding. */
+  #calPanel.cp-full .cp-blh{padding-left:4px!important;padding-right:4px!important;gap:3px!important;}
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){height:21px!important;min-width:26px;padding:0 5px!important;font-size:11.5px!important;}
+  #calPanel.cp-full .cp-blh .cp-bltab .cp-trk{width:13px!important;height:13px!important;}
+
+  /* Tracks indent + thread lines (2026-12-06 11:17, Julius: "make the indenting of these subtasks a little further…
+     lines… like in a Reddit thread… to indicate how nested something is"). Indent 6 / +7 → 9 / +9 px. Each indented
+     line draws one thin vertical line per parent level in its indent (::before, render-only, no taps), lined up under
+     the parents' checkboxes; the nearest parent's line is brighter. Lines of consecutive subtasks join into threads. */
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:9px!important;--thw:9px;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:18px!important;--thw:18px;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:27px!important;--thw:27px;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:36px!important;--thw:36px;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:45px!important;--thw:45px;}
+  #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]){position:relative;}
+  #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"])::before{
+    content:"";position:absolute;top:-1px;bottom:-1px;right:100%;width:var(--thw);pointer-events:none;
+    background:linear-gradient(to right,transparent calc(100% - 2px),var(--thn) calc(100% - 2px) calc(100% - 1px),transparent calc(100% - 1px)),
+      repeating-linear-gradient(to right,transparent 0 7px,var(--thl) 7px 8px,transparent 8px 9px);}
+  #kimScroll{--thl:rgba(255,255,255,.13);--thn:rgba(138,180,248,.55);}
+  html[data-theme=light] #kimScroll{--thl:rgba(0,0,0,.12);--thn:rgba(26,115,232,.5);}
 </style>

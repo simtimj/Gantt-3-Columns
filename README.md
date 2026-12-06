@@ -62,6 +62,10 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- **⏱ Timer tab in the task log** (2026-12-06): Focus · Tracks · Prev · BL · Buy · **Timer** (stopwatch icon). Toggl-style vertical list of stopwatch entries: top = name box + ▶ (or ■ + name + time while one runs), then entries newest first grouped by day (Today / Yesterday / date, day total): name · start–end · duration, ▶ on a finished entry starts it again as a new entry.
+- **▶ Start now in the event card** (2026-12-06): orange ▶ first in the card's quick row starts the stopwatch named after the event title (shows on the Ember line and in the Timer tab).
+- **Task log tabs smaller** (2026-12-06): 24 → 21 px, smaller icons, 4 px side margin, 3 px gaps.
+- **Tracks thread lines + deeper indent** (2026-12-06): subtasks indent 9 px per level (was 6 / +7); Reddit-style thin vertical lines under each parent's checkbox, the nearest parent's line brighter blue, so nesting depth reads at a glance.
 - **⏱ Stopwatch on the main calendar** (Toggl-style): ⏱ at the bottom left of the timeline → type what you're doing → ▶ (or Enter) starts a stopwatch counting up; the button becomes ■ + name + time, ■ stops it. Shown as the **Ember line**: a thin lane on the left of the day column (events shift right), a 3 px bar growing down from the start time, a pulsing warm tip, name + elapsed beside it; finished entries stay as a dim line. Saved as block-timer events (Timer Log / day docs), so it syncs across devices; starting it pauses a running Blocks timer and the other way round.
 - **Focus follows the calendar day**: switching the half view's calendar to another day (‹ › / swipe) docks that day's Focus / Thinking pad in the bottom-left box (also feeds the full view's Focus tab). Only the Focus pad moves; Dailies / History stay on their day. A day whose week isn't loaded keeps the current pad.
 

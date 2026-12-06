@@ -557,6 +557,8 @@
     if(ed){
       const evDay = cardEvDay(x), tmrw = L().now().setZone(TZ).plus({days: 1}).toISODate();
       h += '<div class="cp-equick">' +
+        // ▶ Start now (2026-12-06, Julius: "start that event from my current spot… a timer with that title"): starts the stopwatch named after the event.
+        (window.fwTimer && fwTimer.swStart ? '<button type="button" data-cal-act="swgo" class="cp-eqsw" title="Start a stopwatch now with this title" aria-label="Start timer now">▶</button>' : '') +
         // One row (2026-12-03 00:23, Julius: "consolidate the buttons… remove All day, there's the All day slider on top"):
         // Move to today / tomorrow + Mark done, short labels; the one-tap All day button is gone (the switch in the card does it).
         (x.done || evDay === todayLA() ? '' : '<button type="button" data-cal-act="mvtoday" title="Move to today">' + ico('today') + 'Today</button>') +
@@ -691,6 +693,7 @@
     else if(a === 'mvtoday') cardMoveDay(sheetEv, todayLA(), 'Moved to today ✓');
     else if(a === 'mvtomorrow') cardMoveDay(sheetEv, L().now().setZone(TZ).plus({days: 1}).toISODate(), 'Moved to tomorrow ✓');
     else if(a === 'done') cardDone(sheetEv);
+    else if(a === 'swgo'){ const nm = sheetEv.title || ''; if(window.fwTimer && fwTimer.swStart){ fwTimer.swStart(nm); sheetClose(); flash('Timer started: ' + nm.slice(0, 40)); } }
     else if(a === 'colorfold'){ const g = t.closest('.cp-ecfold'); if(g){ const o = g.classList.toggle('open'); t.setAttribute('aria-expanded', o ? 'true' : 'false'); } }
     else if(a === 'color'){ cardColor(sheetEv, t.dataset.c || ''); const g = t.closest('.cp-ecfold'); if(g){ g.classList.remove('open'); const tg = g.querySelector('.cp-ectog'); if(tg){ tg.setAttribute('aria-expanded', 'false'); if(t.style.getPropertyValue('--sw')) tg.style.setProperty('--sw', t.style.getPropertyValue('--sw')); } } }
     else if(a === 'dup'){ const x = sheetEv.extendedProps; cardMore = false; cardRun('calPanelDuplicateEvent', {calId: x.calId, eventId: x.eventId, startMs: x.startMs}, 'Duplicated ✓', r => r && r.eventId ? {eventId: r.eventId, startMs: r.startMs} : null); }
@@ -2531,6 +2534,8 @@
     if(bh && !bh.querySelector('[data-bl-tab="focus"]')){ const k0 = bh.querySelector('[data-bl-tab="kim"]'); if(k0) k0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="focus" title="Focus / Thinking" aria-label="Focus / Thinking"><svg class="cp-trk cp-foci" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg></button>'); }
     // Buy tab (2026-12-05, Julius: "add that as a tab on the very right side"): Focus · Tracks · Prev · BL · Buy. Drawn cart icon.
     if(bh && !bh.querySelector('[data-bl-tab="buy"]')){ const bb = bh.querySelector(':scope > b'); if(bb) bb.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab" data-bl-tab="buy" title="Buy list" aria-label="Buy list"><svg class="cp-trk cp-buyi" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h2l1.6 7.2h7.4l1.5-5.2H4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.3" cy="12.9" r="1.2" fill="currentColor"/><circle cx="11.6" cy="12.9" r="1.2" fill="currentColor"/></svg></button>'); }
+    // Timer tab (2026-12-06, Julius: "a vertical list… as another tab" in the bottom left): stopwatch entries, Toggl-style. Far right, after Buy.
+    if(bh && !bh.querySelector('[data-bl-tab="tmr"]')){ const by = bh.querySelector('[data-bl-tab="buy"]'); if(by) by.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab" data-bl-tab="tmr" title="Timer entries" aria-label="Timer entries"><svg class="cp-trk cp-tmri" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 9V6.2M6.3 1.5h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>'); }
     // Prev tab (2026-11-26, Julius): order KIM · Prev · BL.
     if(bh && !bh.querySelector('[data-bl-tab="prev"]')){ const c0 = bh.querySelector(':scope > b'); if(c0) c0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="prev" title="Unfinished all-day tasks from the last 7 days">Prev <span data-prev-n></span></button>'); }
     blEl.addEventListener('click', e => {
@@ -2562,18 +2567,20 @@
   let kimLines = [], kimLayT = 0, kimObs = null;
   let kimHome = null;
   function kimTabOn(){ return panel.classList.contains('cp-kimtab'); }
-  function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-focustab') ? 'focus' : panel.classList.contains('cp-buytab') ? 'buy' : panel.classList.contains('cp-prevtab') ? 'prev' : panel.classList.contains('cp-aitab') ? 'ai' : 'bl'; }
+  function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-focustab') ? 'focus' : panel.classList.contains('cp-buytab') ? 'buy' : panel.classList.contains('cp-tmrtab') ? 'tmr' : panel.classList.contains('cp-prevtab') ? 'prev' : panel.classList.contains('cp-aitab') ? 'ai' : 'bl'; }
   function fullTabSet(t){
     aiTabEnsure();
-    t = t === 'kim' || t === 'focus' || t === 'buy' || t === 'prev' || (t === 'ai' && typeof window.fwAiDock === 'function') ? t : 'bl';
+    t = t === 'kim' || t === 'focus' || t === 'buy' || t === 'tmr' || t === 'prev' || (t === 'ai' && typeof window.fwAiDock === 'function') ? t : 'bl';
     panel.classList.toggle('cp-focustab', t === 'focus');
     panel.classList.toggle('cp-buytab', t === 'buy');
+    panel.classList.toggle('cp-tmrtab', t === 'tmr');
     panel.classList.toggle('cp-kimtab', t === 'kim'); panel.classList.toggle('cp-prevtab', t === 'prev'); panel.classList.toggle('cp-aitab', t === 'ai'); panel.classList.toggle('cp-bltabon', t === 'bl');
     if(blEl) blEl.querySelectorAll('[data-bl-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.blTab === t ? 'true' : 'false'));
     lsSet('fw.calFullTab', t);
     if(t === 'kim') kimRender(); else kimDetach();
     if(t === 'focus') focRender(); else focDetach();
     if(t === 'buy') buyRender(); else buyDetach();
+    if(t === 'tmr' && window.fwSwPaint) window.fwSwPaint(); // list drawn by the Stopwatch script (Index_Extras) into .cp-tmrv
     if(t === 'prev') prevLoad();
     if(t === 'bl') blRender(); // 12/2 23:18 (Julius: tapping BL after Prev sometimes looked minimized): redraw the list on switch
     if(t === 'ai') window.fwAiDock(aiView); else aiDetach();
@@ -2815,6 +2822,8 @@
      card the Ref Inbox import writes to). No ↑ send per line (buy items aren't events). Collapsed card: shown anyway. */
   const buyView = document.createElement('div'); buyView.className = 'cp-buyv'; buyView.setAttribute('data-bl-buy', '');
   if(blEl && blBody) blBody.after(buyView);
+  const tmrView = document.createElement('div'); tmrView.className = 'cp-tmrv'; tmrView.setAttribute('data-bl-tmr', ''); // Timer tab body
+  if(blEl && blBody) blBody.after(tmrView);
   const buyHost = document.createElement('div'); buyHost.className = 'cp-buyhost'; buyHost.setAttribute('data-ref-away', '');
   let buyHome = null, buyEd = null;
   const buyTabOn = () => panel.classList.contains('cp-buytab');

@@ -1118,6 +1118,59 @@
       });
     });
     setCss([...days].map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:11px!important;}').join('\n'));
+    listPaint(now, list);
+  }
+  /* ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to keep track of"):
+     bottom-left task log tab, Toggl-style. Top = what's running (■) or a name box + ▶; then entries newest first,
+     grouped by day: name · start–end · duration, ▶ = start again with that name (a new entry, like Toggl). ---- */
+  const hm = ms => { const p = laParts(ms), h = Math.floor(p.min / 60), m = Math.floor(p.min % 60); return (h % 12 || 12) + ':' + String(m).padStart(2,'0') + (h < 12 ? 'a' : 'p'); };
+  let lDraft = '';
+  function listPaint(now, list){
+    const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
+    if(!v._w){ v._w = 1;
+      v.addEventListener('click', e => {
+        const b = e.target.closest('[data-tm]'); if(!b || !window.fwTimer) return; e.stopPropagation();
+        const a = b.dataset.tm;
+        if(a === 'stop') fwTimer.swStop();
+        else if(a === 'go'){ const i = v.querySelector('.cp-tm-in'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
+        else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
+        paint();
+      });
+      v.addEventListener('input', e => { if(e.target.matches('.cp-tm-in')) lDraft = e.target.value; });
+      v.addEventListener('keydown', e => { if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); } });
+    }
+    const rows = list.map(x => ({x, a: x.segs[0][0], b: x.segs[x.segs.length - 1][1]})).sort((p, q) => q.a - p.a).slice(0, 60);
+    const cur = list.find(x => x.run);
+    const key = (cur ? cur.id : '-') + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '')).join(',');
+    if(v.dataset.k !== key){
+      const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('.cp-tm-in') && v.contains(document.activeElement);
+      if(typing && !cur) return; // don't redraw under the cursor
+      v.dataset.k = key;
+      let h = cur
+        ? '<div class="cp-tm-top run"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><span class="cp-tm-nm">' + esc(cur.name) + '</span><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
+        : '<div class="cp-tm-top"><input class="cp-tm-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
+      let day = '';
+      const todayD = laParts(now).date, yD = laParts(now - 864e5).date;
+      rows.forEach(r => {
+        const d = laParts(r.a).date;
+        if(d !== day){
+          day = d;
+          const tot = rows.filter(q => laParts(q.a).date === d).reduce((n, q) => n + q.x.ms, 0);
+          const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
+          h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
+        }
+        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + '"><div class="cp-tm-main"><span class="cp-tm-nm">' + esc(r.x.name) + '</span><span class="cp-tm-when">' + hm(r.a) + '–' + (r.x.run ? 'now' : hm(r.b)) + '</span></div>' +
+          '<span class="cp-tm-d" data-tmt="' + esc(r.x.id) + '"></span>' +
+          (r.x.run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>';
+      });
+      if(!rows.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶.</div>';
+      v.innerHTML = h;
+      const i = v.querySelector('.cp-tm-in'); if(i) i.value = lDraft;
+    }
+    const byId = {}; list.forEach(x => byId[x.id] = x);
+    v.querySelectorAll('[data-tmt]').forEach(el => { const x = byId[el.dataset.tmt]; if(x) el.textContent = fmt(x.ms); });
+    const td = v.querySelector('[data-tmday]');
+    if(td){ const d0 = laParts(now).date; td.textContent = fmt(list.filter(x => laParts(x.segs[0][0]).date === d0).reduce((n, x) => n + x.ms, 0)); }
   }
   window.fwSwPaint = () => { try{ paint(); }catch(e){ console.error(e); } };
   setInterval(() => { if(document.visibilityState !== 'hidden') window.fwSwPaint(); }, 1000);

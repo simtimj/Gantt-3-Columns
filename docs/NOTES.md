@@ -1723,6 +1723,15 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
   - Not done: resume an old entry (Toggl ▶ on a past one), rename / edit times, tap a dim line for its name, list of today's entries, big calendar.
   - Smoke calendar (desktop + phone): open → name → ▶ → start event, ember tip + label, lane shift, ■ → finish, dim line.
 
+## Timer tab + event ▶ + thread lines (2026-12-06 ~11:30, Julius)
+- Julius 10:55: click an event → start a timer from now with its title; show timer entries as a vertical list, as another tab in the half view's bottom-left task log; tabs a little smaller with left / right margin. Picked (multiple choice): list = **timer entries** (Toggl-style), start = **▶ in the event card**, built in the same session.
+- Built: tab `data-bl-tab="tmr"` after Buy (stopwatch icon), `fullTabSet('tmr')` → `cp-tmrtab`; view `.cp-tmrv` (Index_Calendar, next to the Buy view). The list is drawn by `listPaint(now, list)` inside the Stopwatch IIFE (Index_Extras), called from its 1 s `paint()`: rebuilt only when entries / running state change (key), times updated in place; no redraw while typing in the name box. Top = name box + ▶ (Enter) or ■ + running name + time; rows newest first (max 60) grouped by Pacific day with a day total; ▶ on a row = `fwTimer.swStart(name)` (a new entry, like Toggl's continue).
+- Event card: `cp-eqsw` ▶ first in `.cp-equick` (only when `fwTimer.swStart` exists) → `swStart(event title)`, card closes, flash "Timer started".
+- Tabs: 21 px tall, icons 13 px, header side padding 4 px, gap 3 px (LateCss last block).
+- 11:17 Julius: Tracks subtasks indent a bit more + Reddit-thread-style lines. Indent 9 / +9 px (level 5–6 = 45). Each indented line's `::before` (absolute, right:100%, width = indent `--thw`) draws a repeating 1 px line every 9 px at 7 px (under each parent checkbox center) + the last (nearest parent) line in blue (`--thl` / `--thn`). Render-only.
+- Smoke (calendar suite): Timer tab opens, name + ▶ lists a running entry, ■ → row with ▶, day header, tabs ≤ 22.5 px; tab order `focus kim prev bl buy tmr`; Tracks level 2 = 18 px + thread `::before`.
+- Not done: edit / delete an entry, rename, swipe to delete, tap an Ember line → its row.
+
 ## Focus follows the calendar day (2026-12-06 09:51, Julius: "the focus section… bottom left corner of the half calendar view… should also show the current day's focus… if I switch the day to tomorrow on the calendar it will reflect that day's focus")
 - Calendar `datesSet` (timeGridDay only, not while typing in the Focus pad) → `window.focusDock(date)` (Index_Cards, next to `odGo`): moves only the `.thought-pad` of that day into #blocksScroll (old one back to its row) + day tint. `odDate` / Dailies / History unchanged; no week loading (a calendar swipe must not load weeks; the calendar smoke checks the workspace didn't change). A day not loaded keeps the current pad. odApply / a row rebuild re-docks `odDate`'s pad (last action wins).
 - Smoke calendar: next day → its pad docked (when one-day mode is on in the test).

@@ -12,3 +12,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-06 15:55 · Functions deployed (6ec9149): S1 restore + the 12/6 speed batch are live on the function; CI full suite green on the D2/D3 split (9740b54) · ✅ · notes/2026-12 "S1: Restore from 🗄 Archived"
 2026-12-06 14:25 · Timer C: tap a lane line → name / time chip + Timer tab opens its editor; overlapping entries side by side in the lane · 🧪 · notes/2026-12 "Timer tab + event ▶ + thread lines"
 2026-12-06 14:45 · Timer lane entries = boxes start→end; Timer tab edit in place (name / start / end one at a time), lane tap highlights the row · 🧪 · notes/2026-12 "Timer C: lane tap + overlap"
+2026-12-06 15:20 · Fix: 180 ms class-rewrite loop on section-less editors (Focus pad) that stopped Gboard dictation · 🧪 phone · notes/2026-12 "Focus dictation stops early"

@@ -1356,6 +1356,9 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     if (!ts || getComputedStyle(ts).display === 'none') out.push('no empty Timer slot bottom-left'); else if (ts.textContent.trim()) out.push('Timer slot not empty');
     const pp = document.querySelector('#todayScroll .od-on > .plan-pad');
     if (pp && getComputedStyle(pp).display !== 'none') out.push('Blocks still showing');
+    { // 12/6: an idle pad stays still (a 180 ms class-rewrite loop broke Gboard voice typing)
+      let n = 0; const mo = new MutationObserver(ms => { n += ms.length; }); mo.observe(tp, { subtree: true, attributes: true, childList: true, characterData: true });
+      await wait(1000); mo.disconnect(); if (n) out.push('Focus / Thinking pad keeps changing while idle (' + n + ' changes / s)'); }
     tp.focus(); tp.innerHTML = 'free thought, no rules'; tp.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(1500);
     // 2026-11-13: Focus / Thinking is a full editor — tasks get checkboxes + cards, and a tick saves.

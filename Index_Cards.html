@@ -847,7 +847,10 @@
     const secs = legacySecs.length ? legacySecs : [...ed.children].filter(n => n.dataset && SEC_TINT[n.dataset.tsec] && n.offsetParent !== null);
     if(!secs.length){
       if(layer) layer.remove();
-      ed.classList.remove('sec-painted'); host.classList.remove('sec-host');
+      // Only when set (12/6, Julius: Gboard voice typing stopped early in Focus): classList.remove of an absent class still
+      // rewrites the class attribute → the card observer saw an edit → refreshCards → here again, every 180 ms forever.
+      if(ed.classList.contains('sec-painted')) ed.classList.remove('sec-painted');
+      if(host.classList.contains('sec-host')) host.classList.remove('sec-host');
       return;
     }
     if(!ed.classList.contains('sec-painted')){ ed.classList.add('sec-painted'); host.classList.add('sec-host'); if(secRO) secRO.observe(ed,{box:'border-box'}); }

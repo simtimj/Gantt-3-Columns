@@ -1276,8 +1276,8 @@
   function hiddenEditBlocked(e){
     const sel = window.getSelection(); if(!sel || !sel.rangeCount) return false;
     const r = sel.getRangeAt(0), ed = r.startContainer.nodeType === 1 ? r.startContainer.closest && r.startContainer.closest('.editor') : r.startContainer.parentElement && r.startContainer.parentElement.closest('.editor');
-    if(!ed || !ed.querySelector(':scope > [data-tlhid]')) return false;
-    const hid = [...ed.querySelectorAll(':scope > [data-tlhid]')];
+    if(!ed || !ed.querySelector(':scope > [data-tlhid],:scope > [data-kchiphid]')) return false;
+    const hid = [...ed.querySelectorAll(':scope > [data-tlhid],:scope > [data-kchiphid]')];
     if(!r.collapsed) return hid.some(h => r.intersectsNode(h));
     const t = e.type === 'keydown' ? (e.key === 'Backspace' ? 'deleteContentBackward' : e.key === 'Delete' ? 'deleteContentForward' : '') : (e.inputType || '');
     if(!/^delete/.test(t)) return false;
@@ -1288,12 +1288,12 @@
       pre.setEnd(r.startContainer,r.startOffset);
       const atStart = !pre.toString().replace(/[\s\u200b\u00a0]/g,'') && !pre.cloneContents().querySelector('input,img');
       const pv = line.previousElementSibling;
-      return atStart && !!(pv && pv.hasAttribute('data-tlhid'));
+      return atStart && !!(pv && (pv.hasAttribute('data-tlhid') || pv.hasAttribute('data-kchiphid')));
     }
     pre.setStart(r.startContainer,r.startOffset);
     const atEnd = !pre.toString().replace(/[\s\u200b\u00a0]/g,'');
     const nx = line.nextElementSibling;
-    return atEnd && !!(nx && nx.hasAttribute('data-tlhid'));
+    return atEnd && !!(nx && (nx.hasAttribute('data-tlhid') || nx.hasAttribute('data-kchiphid')));
   }
   ['beforeinput','keydown'].forEach(type => document.addEventListener(type,e => {
     if(type === 'keydown' && e.key !== 'Backspace' && e.key !== 'Delete' && !(e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey) && e.key !== 'Enter') return;
@@ -1423,6 +1423,7 @@
       if(p.moved || Math.hypot(e.clientX - p.x,e.clientY - p.y) > 6 || Date.now() - p.at > 350 || hit(e) !== p.t) return;
       e.preventDefault(); e.stopPropagation();
       window.__tlFoldAt = Date.now();
+      if(window.fwKimMinimize && window.fwKimMinimize(p.t)) return; // Tracks list → back to a chip (12/5)
       toggleTitleFold(p.t,p.t.parentElement);
     },true);
     document.addEventListener('click',e => { if(suppress){ const s = suppress; suppress = null; if(s.contains(e.target)){ e.preventDefault(); e.stopPropagation(); } } },true);
@@ -3134,6 +3135,83 @@
     const kfSoon = () => { clearTimeout(kfT); kfT = setTimeout(() => { try { kfLayout(); } catch (e) {} }, 300); };
     new MutationObserver(kfSoon).observe(ed, {childList: true, attributes: true, attributeFilter: ['data-kpin']});
     window.fwKimFocusLayout = kfLayout;
+    /* Tracks lists as chips (2026-12-05, Julius: "when a list is not in focus, it's minimized in the form of a cell… order
+       them in recency order… click one and it opens it up; when I minimize it, it goes back"). A list = a title line
+       (data-tl="1") + its lines down to the empty line. Open = the 🎯 Focus block (📌 pinned) + lists he tapped (this
+       device, fw.kimChipOpen); every other list hides (data-kchiphid, render-only, stripped on save) and shows as a chip in
+       a row above the editor (.kim-chips, outside the editor, travels with #kimScroll into the task log). Chip order =
+       newest first by data-tcr (saved creation stamp; titles there at load without one get small numbers in their current order).
+       The − on an open list's title = minimize back to a chip (fwKimMinimize, called by the fold tap). The list holding
+       the caret never hides. */
+    const KC_LS = 'fw.kimChipOpen';
+    const kcOpen = () => { try { return new Set(JSON.parse(localStorage.getItem(KC_LS) || '[]')); } catch (e) { return new Set(); } };
+    const kcSave = st => { try { localStorage.setItem(KC_LS, JSON.stringify([...st].slice(-80))); } catch (e) {} };
+    const kcRow = document.createElement('div'); kcRow.className = 'kim-chips'; kcRow.setAttribute('data-kim-chips', '');
+    ed.before(kcRow);
+    const kcTitle = n => (n.querySelector(':scope > .check-text') || n).textContent.replace(/\s+/g, ' ').trim();
+    const kcIsList = g => !!g[0] && g[0].getAttribute('data-tl') === '1' && !g[0].hasAttribute('data-kpin') && !g[0].hasAttribute('data-render-kd');
+    let kcBusy = false;
+    function kcStamp(){ // creation stamps; returns true if the saved HTML changed
+      const heads = [...ed.children].filter(n => n.getAttribute('data-tl') === '1');
+      const missing = heads.filter(n => !n.getAttribute('data-tcr'));
+      if(!missing.length) return false;
+      const st = kcOpen();
+      if(!kcInit){ missing.forEach((n, i) => n.setAttribute('data-tcr', String(missing.length - i))); return true; } // lists there at load: keep the current order
+      let t = Date.now(); missing.forEach(n => { n.setAttribute('data-tcr', String(t)); st.add(String(t)); t++; }); // new lists start open
+      kcSave(st); return true;
+    }
+    let kcInit = false; // false until the first layout after load: titles without a stamp then are old lists
+    function kcLayout(){
+      if(!loaded || dictating || kcBusy) return;
+      kcBusy = true;
+      try {
+        if(kcStamp()) schedule();
+        kcInit = true;
+        const st = kcOpen(), sel = window.getSelection(), an = sel && sel.rangeCount && ed.contains(sel.anchorNode) ? sel.anchorNode : null;
+        const gs = kfGroups(), chips = [];
+        const hidden = new Set();
+        gs.forEach(g => {
+          if(!kcIsList(g)) return;
+          const key = g[0].getAttribute('data-tcr') || '';
+          if(st.has(key) || (an && g.some(n => n === an || n.contains(an)))) return;
+          g.forEach(n => hidden.add(n));
+          const nx = g[g.length - 1].nextElementSibling; if(nx && isBlankK(nx) && nx.nextElementSibling) hidden.add(nx); // its gap line too
+          chips.push({key, title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0});
+        });
+        ed.querySelectorAll(':scope > [data-kchiphid]').forEach(n => { if(!hidden.has(n)) n.removeAttribute('data-kchiphid'); });
+        hidden.forEach(n => { if(!n.hasAttribute('data-kchiphid')) n.setAttribute('data-kchiphid', ''); });
+        chips.sort((a, b) => b.at - a.at);
+        const sig = chips.map(c => c.key + '\u0001' + c.title).join('\u0002');
+        if(kcRow.dataset.sig !== sig){
+          kcRow.dataset.sig = sig; kcRow.replaceChildren();
+          chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.textContent = c.title; b.title = 'Open ' + c.title; kcRow.appendChild(b); });
+        }
+        kcRow.hidden = !chips.length;
+      } finally { kcBusy = false; }
+    }
+    let kcT = 0;
+    const kcSoon = ms => { clearTimeout(kcT); kcT = setTimeout(() => { try { kcLayout(); } catch (e) {} }, ms == null ? 200 : ms); };
+    new MutationObserver(() => kcSoon()).observe(ed, {childList: true, attributes: true, attributeFilter: ['data-tl', 'data-kpin']});
+    ed.addEventListener('input', () => kcSoon(400));
+    ed.addEventListener('focusout', () => kcSoon(300));
+    kcRow.addEventListener('pointerdown', e => { if(e.target.closest('.kim-chip')) e.preventDefault(); });
+    kcRow.addEventListener('click', e => {
+      const b = e.target.closest('.kim-chip'); if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const st = kcOpen(); st.add(b.dataset.kcKey); kcSave(st); kcLayout();
+      const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
+      if(h){ h.classList.add('urg-flash'); setTimeout(() => h.classList.remove('urg-flash'), 1200); try { h.scrollIntoView({block: 'nearest'}); } catch (err) {} }
+      repaint();
+    });
+    // The − on an open list's title → back to a chip (instead of folding). Pinned (🎯 Focus) titles fold as before.
+    window.fwKimMinimize = t => {
+      if(!t || t.parentElement !== ed || t.getAttribute('data-tl') !== '1' || t.hasAttribute('data-kpin') || t.dataset.tlon !== 'o') return false;
+      const key = t.getAttribute('data-tcr'); if(!key) return false;
+      const st = kcOpen(); st.delete(key); kcSave(st);
+      const a = document.activeElement; if(a && ed.contains(a)){ const g = kfGroups().find(x => x[0] === t); const an = getSelection().anchorNode; if(g && an && g.some(n => n.contains(an))) a.blur(); }
+      kcLayout(); repaint(); return true;
+    };
+    window.fwKimChipLayout = kcLayout;
     let kdBusy = false;
     const kdRun = () => { if(kdBusy) return; kdBusy = true; try { kdLayout(); } finally { setTimeout(() => { kdBusy = false; }, 0); } };
     let kdT = 0;

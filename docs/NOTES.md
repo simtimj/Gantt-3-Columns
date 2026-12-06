@@ -1636,11 +1636,16 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - **Speed estimate (not measured)**: Gemini ~2–4 s to save after speech; ours ~0.3 s fast path / ~0.8 s AI, "Added" shown instantly. Same speech engine speed; cold app start can cost ~1 s.
 - **Rejected**: Tasker + AutoWear (paid, phone nearby, laggy); replacing Gemini's long-press (likely not allowed on Wear OS, unverified). Gemini → Google Calendar = zero-code stopgap (no priority / track).
 
-## Tracks lists as chips — spec (2026-12-05 11:13, Julius; NOT built yet, next session)
+## Tracks lists as chips — spec (2026-12-05 11:13, Julius) — built 12/5 ~18:30
 - Julius: "When a list is not in focus, it's minimized in the form of a cell, so multiple cells fit on a row if the words are short enough… order them in recency order, whatever I added last… click one and it opens it up; when I minimize it, it goes back."
 - Picks (clickable, all recommended): **open = 🎯 Focus block (pinned) + any list he taps**; every other Tracks list (title + its lines) shows as a **chip** (title text only, wrapping row of chips); **several can be open at once** — each goes back to a chip only when he minimizes it; **chip order = newest-added first** (needs a creation stamp per title, e.g. `data-tcr` ms, set when a title is made; old titles without one keep their current order after the stamped ones).
 - Where: everywhere Tracks shows (half-view pane + full calendar task log). Open/closed state = per-device display state unless he asks to sync it.
 - Open questions for the session: does today's fold (− / + pill, `data-tlon`) become the minimize control, or a separate ▾; does the chip show the count (e.g. "Music 3")?
+
+- **Built 12/5 (Julius: "keep going")**, picks for the open questions: the existing − on an open list's title = minimize to a chip (`fwKimMinimize`, called first in the fold tap; pinned 🎯 Focus titles still fold); chips show the **title only** (no count).
+- How: chip module in initKim (Index_Cards, after `kfLayout`): `kcLayout` groups like `kfGroups`; list = group starting with `data-tl="1"`, not 📌 pinned. Closed lines (+ the gap line after) get `data-kchiphid` (render-only, stripped in cardCleanHtml; `hiddenEditBlocked` protects them like folded lines). Chip row `.kim-chips` sits before the editor in #kimScroll (outside the editor, so it travels into the task log). Open set = `fw.kimChipOpen` (localStorage, keys = `data-tcr`). The list holding the caret never hides.
+- `data-tcr` (saved): titles without one at load (first layout after load) get 1…n so old lists keep their current order after new ones; titles added later get Date.now() and start open. Chip order = data-tcr desc.
+- Smoke main: closed list hidden, newest first, mark not saved, tap opens, − minimizes back.
 
 ## Focus / Thinking tab in the task log — spec (2026-12-05 12:53, Julius; BUILT 12/5 14:30, see below)
 - Julius: "make another button [in the full calendar's bottom-left box] that goes to the left of the Tracks tab… the focus/thinking section… similar functionality like the up arrow next to each task… a narrow column for those buttons on the right side so it doesn't take up too much text space… come up with a symbol for focus."

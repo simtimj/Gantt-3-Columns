@@ -184,6 +184,25 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
         if (!keep) out.push('backspace (' + kind + ') deleted the card above');
         else { const a = getSelection().anchorNode; if (!a || !keep.contains(a)) out.push('backspace (' + kind + '): caret not on the card above'); keep.remove(); }
       }
+      // Tracks lists as chips (12/5, Julius): a closed list hides and shows as a chip (newest first); tap opens; − minimizes back.
+      if (typeof window.fwKimChipLayout !== 'function') out.push('chips: no layout');
+      else { document.activeElement && document.activeElement.blur && document.activeElement.blur(); getSelection().removeAllRanges();
+        try { localStorage.removeItem('fw.kimChipOpen'); } catch (e) {}
+        ed.insertAdjacentHTML('beforeend', '<div data-kc-q><br></div><div class="check-line" data-level="0" data-tl="1" data-tcr="7" data-kc-q="a"><input type="checkbox"><span class="check-text">Chip old</span></div>' + L('Chip old task', 1) +
+          '<div data-kc-q><br></div><div class="check-line" data-level="0" data-tl="1" data-tcr="9" data-kc-q="b"><input type="checkbox"><span class="check-text">Chip new</span></div>' + L('Chip new task', 1) + '<div data-kc-q><br></div>');
+        window.fwKimChipLayout(); await wait(60);
+        const ha = ed.querySelector('[data-kc-q="a"]'), hb = ed.querySelector('[data-kc-q="b"]'), row = document.querySelector('#kimScroll .kim-chips');
+        const chipTxt = () => [...row.querySelectorAll('.kim-chip')].map(c => c.textContent);
+        if (!ha.hasAttribute('data-kchiphid') || !ha.nextElementSibling.hasAttribute('data-kchiphid')) out.push('chips: closed list not hidden');
+        const ct = chipTxt(), ia = ct.indexOf('Chip old'), ib = ct.indexOf('Chip new');
+        if (ia < 0 || ib < 0 || ib > ia) out.push('chips: not shown newest first ' + JSON.stringify(ct));
+        if (typeof cardCleanHtml === 'function' && /data-kchiphid/.test(cardCleanHtml(ed))) out.push('chips: hidden mark saved');
+        row.querySelector('[data-kc-key="7"]').click(); await wait(60);
+        if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0 || chipTxt().includes('Chip old')) out.push('chips: tap did not open the list');
+        refreshCards(ed); await wait(150);
+        if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
+        [...ed.querySelectorAll('[data-kc-q="a"],[data-kc-q="b"]')].forEach(h => { const nx = h.nextElementSibling; if (nx) nx.remove(); }); ed.querySelectorAll('[data-kc-q]').forEach(x => x.remove());
+        try { localStorage.removeItem('fw.kimChipOpen'); } catch (e) {} window.fwKimChipLayout(); }
       t.insertAdjacentHTML('afterend', L('Under Q', 1)); refreshCards(ed); await wait(200);
       const n0 = ed.querySelectorAll('.check-line').length;
       // Run the same removal the 🗑 Delete section button does.

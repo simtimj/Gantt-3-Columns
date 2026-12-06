@@ -1,5 +1,7 @@
 # Code map (2026-11-21)
 
+> Generated, always-current version: `docs/INDEX.md` (`node tools/gen-index.mjs`). This file stays as the hand-written area map.
+
 Where things live, so a session can jump straight there. **Grep the quoted text; don't trust line numbers** (they drift; the ones here are only rough). Update this file when you add or move a big section.
 
 ## Store.gs — storage layer (2026-11-21, NOTES "H2")

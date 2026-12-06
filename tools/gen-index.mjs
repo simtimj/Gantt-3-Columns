@@ -1,0 +1,150 @@
+// Generated code index (2026-12-06, OPTIMIZATION_PLAN D1). Writes docs/INDEX.md: Julius's words → where in the code,
+// files, smoke suites, functions, CSS blocks and notes sections, each with file:line, so a session greps INDEX.md
+// instead of searching the big files. Never edit INDEX.md by hand.
+//   node tools/gen-index.mjs           → rewrite docs/INDEX.md
+//   node tools/gen-index.mjs --check   → exit 1 if docs/INDEX.md is stale (check.mjs calls this)
+// Rebase conflict in INDEX.md: take either side, rerun this, git add.
+import fs from 'fs';
+import path from 'path';
+
+const OUT = 'docs/INDEX.md';
+
+// Julius's words (CLAUDE.md "His words" + feature names) → grep terms that exist in the code. Add a row when a new
+// name comes up; the locations are found on every run, so they never drift.
+export const WORDS = [
+  ['main calendar (docked right-side)', ['calMount', 'eventContent']],
+  ['big / full calendar (pop-out, home)', ['cp-full', 'fullStep']],
+  ['3D view (full screen)', ['cp-full3', 'fullWkSync']],
+  ['event card / bottom sheet', ['cp-bsheet', 'cp-equick']],
+  ['task log (full calendar bottom-left box)', ['cp-fadgrip', 'cp-trk']],
+  ['Tracks (= Keep In Mind, KIM)', ['kimRepaintGroups', 'cp-kimv', 'kimItemMenu']],
+  ['Focus / Thinking pad', ['thought-editor', 'focusDock']],
+  ['Prev tab', ['prevRender', 'prevAnchor']],
+  ['BL / Backlog', ['blSendReqs', 'calBacklogSend']],
+  ['Buy tab', ['buyRender']],
+  ['Timer tab / stopwatch', ['cp-tmrtab', 'listPaint', 'Stopwatch']],
+  ['Ember line (timer lane)', ['Ember']],
+  ['All day box / reorder', ['adPlace', 'cp-adqa']],
+  ['Send to day + Undo', ['sendDay', 'undoStart']],
+  ['Done group clear / archive', ['calClearDone', 'archiveIntoDay_']],
+  ['event colors (softColor)', ['softColor']],
+  ['calendar zoom', ['zoomFit']],
+  ['urgency cell = Next Steps', ['Index_NextSteps', 'data-urg']],
+  ['reference cell / Reference cards', ['refCellAway', 'refArea']],
+  ['Gaunt AI (✦ panel)', ['fwAiDock', 'aiTabEnsure']],
+  ['calendar pickup (1-min pull)', ['calPullTick', 'pullSoon']],
+  ['Speed Log', ['logSpeed', 'calSave']],
+  ['open save hold / catch-up sync', ['fwCatchUpStart']],
+  ['imports / mirror / auto archive (Apps Script)', ['importsTick', 'storeMirror', 'archiveTick_']],
+  ['storage layer (Store.*)', ['Store.sheetFirst', 'STORE_DB_AREAS_']],
+  ['PWA shim / build', ['refArea', 'INDEX_PARTS']],
+];
+
+const exists = f => fs.existsSync(f);
+const ls = d => exists(d) ? fs.readdirSync(d).sort().map(f => path.posix.join(d, f)) : [];
+const rd = f => fs.readFileSync(f, 'utf8');
+
+// Code files that get indexed (WeekdayIcons = icon data, skipped).
+export function codeFiles() {
+  return [
+    // Root data files (donelog / dayplan / inbox / tasks .js) are written by scheduled runs, not code: skipped.
+    ...ls('.').filter(f => /\.gs$/.test(f) || (/^Index.*\.html$|^Drafts\.html$/.test(f))),
+    ...ls('functions').filter(f => /\.mjs$/.test(f)),
+    ...ls('tools/pwa').filter(f => /\.js\.txt$/.test(f)),
+    ...ls('tracker').filter(f => /\.(js|html|gs)$/.test(f)),
+  ].map(f => f.replace(/^\.\//, ''));
+}
+const smokeFiles = () => [...(exists('tools/smoke.mjs') ? ['tools/smoke.mjs'] : []), ...ls('tools/smoke').filter(f => /\.mjs$/.test(f))];
+const noteFiles = () => ls('docs/notes').filter(f => /\.md$/.test(f));
+
+const FN = /^\s*(?:async\s+)?function\s+([\w$]+)|^\s*(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)|^\s{0,4}([\w$]+)\s*\([^)]*\)\s*\{\s*$|^\s*(?:window|fw)\.([\w$]+)\s*=(?!=)/;
+const KW = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'with']);
+
+export function build() {
+  const files = codeFiles();
+  const text = Object.fromEntries(files.map(f => [f, rd(f)]));
+  const lines = Object.fromEntries(files.map(f => [f, text[f].split('\n')]));
+  const o = [];
+  o.push('# Code index (generated — do not edit)', '',
+    'Made by `node tools/gen-index.mjs`; `tools/check.mjs` fails when it is stale (rerun it, commit). Grep this file, then read only the',
+    'range it points at. Rebase conflict here: take either side and rerun the tool. Sections: Words · Files · Smoke suites · Notes · Functions · CSS blocks.', '');
+
+  // Words → where.
+  o.push('## Words (Julius\'s names → code)', '', '| Word | Term | Where (file:first line, count) |', '|---|---|---|');
+  for (const [word, terms] of WORDS) {
+    terms.forEach((t, i) => {
+      const hits = [];
+      for (const f of files) {
+        const L = lines[f]; let first = 0, n = 0;
+        for (let k = 0; k < L.length; k++) if (L[k].includes(t)) { n++; if (!first) first = k + 1; }
+        if (n) hits.push(`${f}:${first}${n > 1 ? ' ×' + n : ''}`);
+      }
+      o.push(`| ${i ? '' : word} | \`${t}\` | ${hits.length ? hits.slice(0, 5).join(' · ') + (hits.length > 5 ? ' · +' + (hits.length - 5) : '') : '— (not found)'} |`);
+    });
+  }
+  o.push('');
+
+  // Files.
+  o.push('## Files', '', '| File | KB | Lines |', '|---|---|---|');
+  for (const f of [...files, ...smokeFiles()]) {
+    const s = rd(f);
+    o.push(`| ${f} | ${Math.round(Buffer.byteLength(s) / 1024)} | ${s.split('\n').length} |`);
+  }
+  o.push('');
+
+  // Smoke suites: only('name') blocks.
+  o.push('## Smoke suites', '', 'Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by changed file).', '');
+  for (const f of smokeFiles()) {
+    const L = rd(f).split('\n'); const seen = [];
+    L.forEach((l, k) => { for (const m of l.matchAll(/only\('([\w-]+)'\)/g)) if (!seen.some(x => x[0] === m[1])) seen.push([m[1], k + 1]); });
+    if (seen.length) o.push(`- ${f}: ` + seen.map(([n, k]) => `${n}:${k}`).join(', '));
+  }
+  o.push('');
+
+  // Notes sections.
+  o.push('## Notes sections (docs/notes)', '');
+  for (const f of noteFiles()) {
+    o.push(`### ${f}`, '');
+    rd(f).split('\n').forEach((l, k) => { if (l.startsWith('## ')) o.push(`- ${k + 1} ${l.slice(3).replace(/\|/g, '/').slice(0, 110)}`); });
+    o.push('');
+  }
+
+  // Functions per file.
+  o.push('## Functions (one per line: name file:line)', '');
+  for (const f of files) {
+    const names = [];
+    lines[f].forEach((l, k) => {
+      const m = l.match(FN); if (!m) return;
+      const n = m[1] || m[2] || m[3] || m[4];
+      if (n && !KW.has(n)) names.push(`${n}:${k + 1}`);
+    });
+    if (names.length) o.push(`### ${f}`, '', ...names.map(n => '- ' + n.replace(/:(\d+)$/, ' ' + f + ':$1')), '');
+  }
+
+  // CSS blocks: top-level comments inside <style> (indent ≤ 2) in the HTML parts.
+  o.push('## CSS blocks (line comment)', '');
+  for (const f of files.filter(f => /\.html$/.test(f))) {
+    const L = lines[f]; let inStyle = false; const blocks = [];
+    L.forEach((l, k) => {
+      if (/<style[\s>]/.test(l)) inStyle = true;
+      if (inStyle && /^\s{0,2}\/\*/.test(l)) blocks.push(`- ${k + 1} ${l.trim().replace(/^\/\*+\s*=*\s*/, '').replace(/\s*=*\s*\*\/\s*$/, '').replace(/\|/g, '/').slice(0, 100)}`);
+      if (/<\/style>/.test(l)) inStyle = false;
+    });
+    if (blocks.length) o.push(`### ${f}`, '', ...blocks, '');
+  }
+  return o.join('\n').replace(/\n+$/, '\n');
+}
+
+export function indexStale() {
+  return !exists(OUT) || rd(OUT) !== build();
+}
+
+if (import.meta.url === 'file://' + path.resolve(process.argv[1] || '')) {
+  if (process.argv.includes('--check')) {
+    if (indexStale()) { console.error('✗ docs/INDEX.md is stale: run node tools/gen-index.mjs and commit it'); process.exit(1); }
+    console.log('✓ docs/INDEX.md current');
+  } else {
+    fs.writeFileSync(OUT, build());
+    console.log('✓ wrote ' + OUT + ' (' + Math.round(fs.statSync(OUT).size / 1024) + ' KB)');
+  }
+}

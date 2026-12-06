@@ -206,6 +206,11 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
         document.querySelectorAll('.kc-pop').forEach(p => p.remove());
         // 12/6 09:37: chip titles wrap, never cut with …
         { const t = row.querySelector('.kim-chip-t'), cs = t && getComputedStyle(t); if (!cs || cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis') out.push('chips: title still cut off'); }
+        // 12/6 13:08: the count follows the title text on its last line, not its own column.
+        { const c = row.querySelector('.kim-chip-c'), t = c && c.previousElementSibling;
+          if (!c || getComputedStyle(c).display !== 'inline') out.push('chips: count not inline after the title');
+          else if (t) { const rs = t.getClientRects(), last = rs[rs.length - 1], cr = c.getBoundingClientRect();
+            if (last && Math.abs(cr.top + cr.height / 2 - (last.top + last.height / 2)) > 6) out.push('chips: count not on the title’s last line'); } }
         // Edge bounce: a wheel past the top of a scroller nudges it, then it springs back.
         { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
           else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));

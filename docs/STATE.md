@@ -1,4 +1,4 @@
-# Current state (read this first; updated 2026-12-06 13:30)
+# Current state (read this first; updated 2026-12-06 13:40)
 
 App name: **Gaunt** (Julius 2026-11-29: back from "Cairn", which voice heard as "Karen"; no further rename planned). Name shows in title, manifest, toolbar wordmark, setup page. Repo + Sheet names stay.
 
@@ -29,6 +29,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 - ✦ tab in the task log (2026-11-30, 🧪): KIM · Prev · BL · ✦; the real AI panel docks into the box (`fwAiDock` / `fwAiUndock` in ai.js, `aiTabEnsure` / `cp-aitab` in Index_Calendar). NOTES "AI task log tab".
 
 ## Next (in order)
+**12/6 13:30 (🧪)**: Timer: rename while running (both boxes), finished entries stay on the calendar lane with name · time, lane On/Off toggle in the Timer tab, one-line history rows. NOTES "Timer tab + event ▶ + thread lines" 13:16.
 **12/6 13:10 (🧪)**: Tracks chip count = inline at the end of the title text (was a column). NOTES "Tracks chips grid…" 13:08.
 **12/6 ~13:30 (🧪)**: Timer tab entries editable: tap a row → name / Start / End + Delete (Undo) / Cancel / Save (`fix` events `swname` / `swa` / `swb` / `swdel`, `fwTimer.swEdit` / `swDel`; no server change). NOTES "Timer tab + event ▶ + thread lines" (B). Needs: phone test. Next for it: C = tap an Ember line → name / time + its row.
 **12/6 ~11:30 (🧪)**: Timer tab in the task log (Focus · Tracks · Prev · BL · Buy · Timer; `cp-tmrtab` / `.cp-tmrv`, list drawn by `listPaint` in the Stopwatch IIFE, Index_Extras); ▶ Start now in the event card (`data-cal-act="swgo"`); task log tabs 21 px; Tracks indent 9 / +9 + Reddit-style thread lines (`::before` gradients, LateCss last block). Smoke PWA size guard → 1.45 MB. NOTES "Timer tab + event ▶ + thread lines". Needs: phone test.

@@ -2154,7 +2154,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             else {
               inp.value = 'Set up fireplace'; inp.dispatchEvent(new Event('input', {bubbles: true}));
               sw().querySelector('[data-sw="go"]').click();
-              if (!await until(() => sw().dataset.mode === 'run' && /Set up fireplace/.test(sw().textContent))) out.push('stopwatch: ▶ did not start it: ' + sw().textContent);
+              if (!await until(() => sw().dataset.mode === 'run' && (sw().querySelector('.cp-sw-name') || {}).value === 'Set up fireplace')) out.push('stopwatch: ▶ did not start it: ' + sw().textContent);
               const ev = window.fwTimer.events().filter(e => e.blk.startsWith('sw-'));
               if (!ev.some(e => e.act === 'start' && e.name === 'Set up fireplace')) out.push('stopwatch: no start event saved');
               if (!await until(() => panel.querySelector('.cp-swl-bar.on .cp-swl-tip'))) out.push('stopwatch: no ember line / tip');
@@ -2164,10 +2164,18 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 const col = panel.querySelector('.cp-swl').closest('td.fc-timegrid-col'), ce = col.querySelector('.fc-timegrid-col-events');
                 if (ce && parseFloat(getComputedStyle(ce).marginLeft) < 10) out.push('stopwatch: events not shifted right for the lane');
               }
+              { // 12/6 13:16: rename while it runs (typed in the box, saved ~0.5 s later)
+                const rn = sw().querySelector('input.cp-sw-name');
+                if (!rn) out.push('stopwatch: running name not editable');
+                else { rn.focus(); rn.value = 'Light the fireplace'; rn.dispatchEvent(new Event('input', {bubbles: true}));
+                  if (!await until(() => window.fwTimer.events().some(e => e.act === 'fix' && e.item === 'swname' && e.name === 'Light the fireplace'))) out.push('stopwatch: rename while running not saved');
+                  rn.blur();
+                  if (!await until(() => /Light the fireplace/.test((panel.querySelector('.cp-swl-lab') || {}).textContent || ''))) out.push('stopwatch: rename not on the ember label'); } }
               sw().querySelector('[data-sw="stop"]').click();
               if (!await until(() => sw().dataset.mode === 'idle')) out.push('stopwatch: ■ did not stop it');
               if (!window.fwTimer.events().some(e => e.blk.startsWith('sw-') && e.act === 'finish')) out.push('stopwatch: no finish event');
               if (!await until(() => panel.querySelector('.cp-swl-bar') && !panel.querySelector('.cp-swl-bar.on'))) out.push('stopwatch: finished entry not a dim line');
+              else if (!/Light the fireplace\s+\d+:\d\d/.test((panel.querySelector('.cp-swl-lab.done') || {}).textContent || '')) out.push('stopwatch: finished entry lost its name / time label');
             }
           }
           // Focus follows the calendar day (2026-12-06): next day on the calendar → that day's Focus pad docked.
@@ -3483,11 +3491,17 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                   const inp = v.querySelector('.cp-tm-in');
                   if (!inp) out.push('Timer tab: no name box');
                   else { inp.value = 'Smoke timer row'; inp.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="go"]').click(); await w(1200);
-                    if (!v.querySelector('.cp-tm-top.run') || !/Smoke timer row/.test(v.textContent)) out.push('Timer tab: ▶ did not start a listed entry: ' + v.textContent.slice(0, 80));
+                    if (!v.querySelector('.cp-tm-top.run') || (v.querySelector('.cp-tm-rn') || {}).value !== 'Smoke timer row') out.push('Timer tab: ▶ did not start a listed entry: ' + v.textContent.slice(0, 80));
                     const st = v.querySelector('[data-tm="stop"]'); if (st) st.click(); await w(1200);
                     const again = [...v.querySelectorAll('.cp-tm-row')].find(r => /Smoke timer row/.test(r.textContent));
                     if (!again || !again.querySelector('[data-tm="again"]')) out.push('Timer tab: finished entry not a row with ▶');
                     if (!v.querySelector('.cp-tm-day')) out.push('Timer tab: no day header');
+                    if (again) { const nm = again.querySelector('.cp-tm-nm'), wh = again.querySelector('.cp-tm-when');
+                      if (nm && wh && Math.abs(nm.getBoundingClientRect().top - wh.getBoundingClientRect().top) > 6) out.push('Timer tab: history row not one line'); }
+                    { const lb = v.querySelector('[data-tm="lane"]'); // lane toggle hides / shows the calendar lane
+                      if (!lb) out.push('Timer tab: no calendar lane toggle');
+                      else { lb.click(); await w(1100); if (p.querySelector('.cp-swl')) out.push('Timer tab: lane Off still shows lines');
+                        v.querySelector('[data-tm="lane"]').click(); await w(1100); } }
                     // B (12/6): tap a row → edit name / start / end, Save; Delete hides it, Undo brings it back.
                     const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
                     const m0 = again && again.querySelector('[data-tm="edit"]');

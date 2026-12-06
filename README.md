@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 ## 🧪 To be confirmed (2026-12-06)
 
 - **⏱ Timer tab in the task log** (2026-12-06): Focus · Tracks · Prev · BL · Buy · **Timer** (stopwatch icon). Toggl-style vertical list of stopwatch entries: top = name box + ▶ (or ■ + name + time while one runs), then entries newest first grouped by day (Today / Yesterday / date, day total): name · start–end · duration, ▶ on a finished entry starts it again as a new entry.
+- **Timer: rename while running, lasting lane, one-line history** (2026-12-06 13:30, 🧪): the running name (Timer tab top box and the calendar ■ box) is editable, saved ~0.5 s after typing. Finished entries stay on the calendar's left lane as a bar with name · time (no longer just a faint line). Timer tab: "Calendar lane · On/Off" toggle (per device). History rows = one line (name · start–end · time).
 - **Edit / delete a timer entry** (2026-12-06): Timer tab, tap a row → name, Start, End (End earlier than Start = past midnight; running entry: end = now) · Delete (10 s Undo) · Cancel · Save. Edits show on the Ember line too.
 - **▶ Start now in the event card** (2026-12-06): orange ▶ first in the card's quick row starts the stopwatch named after the event title (shows on the Ember line and in the Timer tab).
 - **Task log tabs smaller** (2026-12-06): 24 → 21 px, smaller icons, 4 px side margin, 3 px gaps.

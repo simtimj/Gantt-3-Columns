@@ -69,7 +69,7 @@ if (only('pwa-days')) {
   await pg.goto(base + '#k=smokekey'); await pg.waitForTimeout(3000);
   const ED = `#todayScroll .day-editor[data-date="${today}"]`;
   const type = t => pg.evaluate(([sel, t]) => { const ed = document.querySelector(sel); ed.insertAdjacentHTML('beforeend', '<div>' + t + '</div>'); ed.dispatchEvent(new Event('input', { bubbles: true })); }, [ED, t]);
-  const shown = () => pg.evaluate(sel => (document.querySelector(sel) || {}).innerText || '', ED);
+  const shown = () => pg.evaluate(sel => (document.querySelector(sel) || {}).textContent || '', ED);
   if (!await pg.evaluate(sel => !!document.querySelector(sel), ED)) errs.push('no Today editor for ' + today);
   // Edit → day doc (Today only, server-matching base hash), never the server.
   await type('Typed today'); await pg.waitForTimeout(1800);
@@ -140,14 +140,14 @@ if (only('pwa-days')) {
     const p2 = await ctx2.newPage();
     p2.on('pageerror', e => errs.push('open-save page error: ' + e.message));
     await p2.goto(base);
-    await p2.waitForSelector(ED, { timeout: 8000 }).catch(() => errs.push('open-save: no Today editor'));
+    await p2.waitForSelector(ED, { timeout: 8000, state: 'attached' }).catch(() => errs.push('open-save: no Today editor'));
     const fromCopy = await p2.evaluate(() => !!(window.__PWA__ && window.__PWA__.fromCache));
     if (!fromCopy) errs.push('open-save: page did not open from the device copy');
     // Automatic change (no typing) right after opening.
     await p2.evaluate(sel => { const ed = document.querySelector(sel); ed.insertAdjacentHTML('beforeend', '<div>Auto line</div>'); saveEditorOwner(ed); }, ED);
     await p2.waitForTimeout(5000);
     const r2 = await p2.evaluate(([t, sel]) => ({ samples: fwSaveSamples.filter(x => x.kind === 'day').map(x => x.status + (x.held ? '(held)' : '')),
-      doc: __fs.days[t].tasks, screen: document.querySelector(sel).innerText }), [today, ED]);
+      doc: __fs.days[t].tasks, screen: document.querySelector(sel).textContent }), [today, ED]);
     if (!r2.samples.length || r2.samples[0].startsWith('conflict')) errs.push('open-save: first day save after open = ' + JSON.stringify(r2.samples));
     if (!/From the PC/.test(r2.doc) || !/Auto line/.test(r2.doc)) errs.push('open-save: saved day lost a side: ' + r2.doc.slice(-120));
     if (!/From the PC/.test(r2.screen) || !/Auto line/.test(r2.screen)) errs.push('open-save: screen lost a side');

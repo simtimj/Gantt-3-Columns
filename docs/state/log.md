@@ -13,3 +13,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-06 14:25 · Timer C: tap a lane line → name / time chip + Timer tab opens its editor; overlapping entries side by side in the lane · 🧪 · notes/2026-12 "Timer tab + event ▶ + thread lines"
 2026-12-06 14:45 · Timer lane entries = boxes start→end; Timer tab edit in place (name / start / end one at a time), lane tap highlights the row · 🧪 · notes/2026-12 "Timer C: lane tap + overlap"
 2026-12-06 15:20 · Fix: 180 ms class-rewrite loop on section-less editors (Focus pad) that stopped Gboard dictation · 🧪 phone · notes/2026-12 "Focus dictation stops early"
+2026-12-06 16:10 · History column removed (New Tasks row 48): #todayPane hidden day-data host, VIEW_PANES = Notes + calendar, header + Timer slot gone, Done Log → History import off; Focus tab lists the 7 earlier days read-only under the pad · 🧪 · notes/2026-12 "History column removed"

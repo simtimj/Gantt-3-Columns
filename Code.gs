@@ -150,7 +150,8 @@ function doGet(e) {
 function runImportSteps_(t, req) {
   let snapshot = null;
   try { applyDeployedCodeLog_(); } catch (e) { console.error(e); } t.mark('deployLog');
-  try { importGate_(t, 'done', 'Done Log', typeof CLAUDE_DONE !== 'undefined' ? CLAUDE_DONE : null, () => applyClaudeDone_(t)); } catch (e) { console.error(e); } t.mark('done');
+  // Done Log → History import (Claude groups in the day's Today cell) stopped 2026-12-06 with the History column
+  // (Julius, New Tasks row 48). The Done Log tab itself keeps its rows; applyClaudeDone_ stays dormant.
   try { applyClaudeNotes_(); } catch (e) { console.error(e); } t.mark('notes');
   try { importGate_(t, 'refInbox', 'Ref Inbox', null, () => applyRefInbox_()); } catch (e) { console.error(e); } t.mark('refInbox');
   try { importGate_(t, 'tasks', 'New Tasks', typeof CLAUDE_TASKS !== 'undefined' ? CLAUDE_TASKS : null, () => applyClaudeTasks_()); } catch (e) { console.error(e); } t.mark('tasks');

@@ -62,6 +62,8 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- **History column removed** (2026-12-06, 🧪; New Tasks row 48): the leftmost HISTORY / LOG column is gone (title, detail buttons, Timer slot); the screen is Notes + the calendar (half view = one half each). The Done Log → History auto import (Claude groups) is off; the Done Log tab still gets its rows. Day data still saves underneath, so Send to day, Prev and day sync keep working.
+- **Focus tab shows earlier days** (2026-12-06, 🧪): in the task log's Focus tab, the day's Focus / Thinking pad stays on top and editable; under it, the 7 days before it, newest first, each day's Focus as a read-only copy (like Prev). Tap a day header to fold it; empty days show one dim line.
 - **⚡ Speed: Send to Backlog + Done ▸ Archive / Delete on the Cloud Function** (2026-12-06): both now run on the fast function (~0.3–0.6 s) instead of Apps Script; the calendar copy updates at once. Apps Script still does them if the function can't (fallback). Restore from 🗄 Archived and "send tasks to a day" stay on Apps Script (rare).
 - **⚡ Speed: Restore from 🗄 Archived on the Cloud Function** (2026-12-06, 🧪): ↩ on an archived task now runs on the fast function (~0.4 s, was ~1.5 s on Apps Script); same result (back on its day / time as done, out of the list; the list goes when empty). Apps Script still does it if the function isn't deployed yet. Needs: functions deploy.
 - **⚡ Speed: faster Google Calendar pickup** (2026-12-06): edits made outside Gaunt (Google Calendar app, Time To Pet) show in about a minute (was up to 5), and right away when you open or return to the app. Calendars the function account can't read still come through the 5-min copy.
@@ -140,7 +142,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 - **Pages over time** (Julius 2026-11-07): totals across days, e.g. pages this week / month, maybe per book.
 - **✨ New things: suggestions** (Julius 2026-11-07): ideas for new things to try, to think through next (e.g. per-type goals, "try something from the oldest chip" nudge).
-- **History checkbox hold** (2026-11-04): holding a History checkbox didn't work on Julius's phone; not reproduced yet (which day unknown).
+- **History checkbox hold** (2026-11-04, moot: History column removed 12/6): holding a History checkbox didn't work on Julius's phone; not reproduced yet (which day unknown).
 - **Recurring blocks** (2026-11-04): a section at the bottom holding reusable blocks, so he can mark one as next, e.g. the usual morning block of stretch and coffee.
 - **Uniform look** (2026-11-04): come up with a way to make the separate sections look and work the same.
 - **Corner resize**: hold where a column line meets a section line and drag, like resizing a desktop window. On hold (2026-11-04): try the new resize pills first. Open question: how it picks the section; the drag direction could decide it (Julius, 2026-11-03).

@@ -34,7 +34,7 @@
   let savedRange = null;
   const TYPOGRAPHY_STORAGE_KEY = 'focusWorkspaceTypographyV1';
   const VIEW_STORAGE_KEY = 'focusWorkspaceViewV1';
-  const VIEW_PANES = ['today','journal','reference'];
+  const VIEW_PANES = ['journal','reference']; // History column removed 2026-12-06 (#todayPane = hidden day-data host)
   // 4-panel layout (2026-11-11): the 'reference' column on screen is Cal Events (#calPane); #referencePane is the drawer.
   function colPaneEl(n){ return (n === 'reference' && document.getElementById('calPane')) || document.getElementById(n + 'Pane'); }
   const PANE_LABELS = {today:'Today / Tasks',journal:'Notes',reference:'Cal Events'};
@@ -826,10 +826,10 @@
       { const top = document.createElement('div'); top.className = 'od-top';
         row.insertBefore(top, row.firstElementChild);
         [...row.children].forEach(n => { if(n !== top && n.matches('.day-label,.od-head:not(.od-pad-head),.editor')) top.appendChild(n); }); }
-      // 2026-11-12 (Julius, later): bottom-left = Timer, left empty for now (.timer-slot).
+      // Timer slot (2026-11-12) removed with the History column (2026-12-06); the timer lives on the main calendar.
       // Focus / Thinking (the .thought-pad, Days column E, unique to each day) is docked by odApply into
       // #blocksScroll at the bottom of the middle column. Blocks (.plan-pad) stays built + saved but hidden.
-      row.insertAdjacentHTML('beforeend','<div class="od-head od-pad-head"><span class="od-pad-lab">Timer</span></div><div class="timer-slot"></div><div class="editor thought-editor thought-pad" contenteditable="true" data-date="' + day.date + '" data-placeholder="Today\'s focus — tasks, plans, thinking."></div><div class="editor plan-editor plan-pad" contenteditable="true" data-date="' + day.date + '" data-placeholder="Add a block or task…"></div>');
+      row.insertAdjacentHTML('beforeend','<div class="editor thought-editor thought-pad" contenteditable="true" data-date="' + day.date + '" data-placeholder="Today\'s focus — tasks, plans, thinking."></div><div class="editor plan-editor plan-pad" contenteditable="true" data-date="' + day.date + '" data-placeholder="Add a block or task…"></div>');
       const tpad = row.querySelector('.thought-pad');
       tpad.innerHTML = storedToHtml(day.tho || '');
       const pad = row.querySelector('.plan-pad');

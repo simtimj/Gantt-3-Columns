@@ -20,12 +20,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3289 · Index_Editors.html:1386 · Index_LateCssBatch.html:411 ×2 |
 |  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3092 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×15 · Index_LateCssCal.html:212 ×5 |
 |  | `kimItemMenu` | Index_Cards.html:3078 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:291 · Index_Cards.html:357 ×11 · Index_Editors.html:857 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×5 · +4 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:331 · Index_Cards.html:357 ×11 · Index_Editors.html:857 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×5 · +4 |
 |  | `focusDock` | Index_CalView.html:633 · Index_Cards.html:2453 |
-| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:377 ×11 |
-|  | `prevAnchor` | Index_CalTaskLog.html:358 ×3 |
+| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:417 ×11 |
+|  | `prevAnchor` | Index_CalTaskLog.html:398 ×3 |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
-|  | `calBacklogSend` | Code.gs:3881 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:704 ×2 · tools/pwa/shim.js.txt:150 ×2 |
+|  | `calBacklogSend` | Code.gs:3882 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:704 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
 | Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1074 ×2 · Index_LateCssBatch.html:671 ×5 |
 |  | `listPaint` | Index_Extras.html:1229 ×2 · Index_LateCssBatch.html:669 |
@@ -35,42 +35,42 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-adqa` | Index_CalFull.html:372 ×2 · Index_LateCssCal.html:129 ×2 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:513 · Index_CalTaskLog.html:171 ×4 |
-| Done group clear / archive | `calClearDone` | Code.gs:3303 · Index_CalFull.html:309 ×3 · functions/cal-core.mjs:740 ×3 · tools/pwa/shim.js.txt:150 ×2 |
-|  | `archiveIntoDay_` | Code.gs:3237 ×3 · functions/cal-core.mjs:740 |
+| Done group clear / archive | `calClearDone` | Code.gs:3304 · Index_CalFull.html:309 ×3 · functions/cal-core.mjs:740 ×3 · tools/pwa/shim.js.txt:150 ×2 |
+|  | `archiveIntoDay_` | Code.gs:3238 ×3 · functions/cal-core.mjs:740 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:251 · Index_CalPlan.html:378 · Index_CalView.html:172 · Index_Calendar.html:224 ×2 · +1 |
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
-| urgency cell = Next Steps | `Index_NextSteps` | Code.gs:496 · Index.html:390 |
-|  | `data-urg` | Code.gs:316 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:891 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +8 |
-| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:307 · Index_Reference.html:392 ×2 · Index_Sync.html:1031 ×2 |
+| urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
+|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:891 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +8 |
+| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:347 · Index_Reference.html:392 ×2 · Index_Sync.html:1031 ×2 |
 |  | `refArea` | tools/pwa/shim.js.txt:1115 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:98 |
 |  | `pullSoon` | tools/pwa/shim.js.txt:187 ×3 |
-| Speed Log | `logSpeed` | Code.gs:282 · Index_Main.html:273 ×2 |
+| Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:273 ×2 |
 |  | `calSave` | Index_Calendar.html:156 ×3 |
 | open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:859 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1243 · Store.gs:227 |
 |  | `storeMirror` | Store.gs:14 ×5 |
-|  | `archiveTick_` | Code.gs:3176 · Store.gs:1321 |
-| storage layer (Store.*) | `Store.sheetFirst` | Code.gs:283 ×12 · Store.gs:217 ×2 · StudyLog.gs:256 ×2 |
-|  | `STORE_DB_AREAS_` | Code.gs:2707 · Store.gs:14 ×3 |
+|  | `archiveTick_` | Code.gs:3177 · Store.gs:1321 |
+| storage layer (Store.*) | `Store.sheetFirst` | Code.gs:284 ×12 · Store.gs:217 ×2 · StudyLog.gs:256 ×2 |
+|  | `STORE_DB_AREAS_` | Code.gs:2708 · Store.gs:14 ×3 |
 | PWA shim / build | `refArea` | tools/pwa/shim.js.txt:1115 ×2 |
-|  | `INDEX_PARTS` | Code.gs:496 ×2 |
+|  | `INDEX_PARTS` | Code.gs:497 ×2 |
 
 ## Files
 
 | File | KB | Lines |
 |---|---|---|
-| Code.gs | 213 | 3933 |
+| Code.gs | 213 | 3934 |
 | Drafts.html | 4 | 62 |
-| Index.html | 31 | 404 |
+| Index.html | 30 | 401 |
 | Index_CalBacklog.html | 21 | 256 |
 | Index_CalCard.html | 45 | 539 |
 | Index_CalEvents.html | 41 | 560 |
 | Index_CalFull.html | 81 | 993 |
 | Index_CalPlan.html | 35 | 432 |
-| Index_CalTaskLog.html | 42 | 490 |
+| Index_CalTaskLog.html | 45 | 530 |
 | Index_CalView.html | 75 | 867 |
 | Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 220 | 3313 |
@@ -78,14 +78,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Editors.html | 70 | 1732 |
 | Index_Extras.html | 111 | 1643 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 86 | 797 |
+| Index_LateCssBatch.html | 87 | 811 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
 | Index_Main.html | 54 | 993 |
 | Index_NextSteps.html | 54 | 982 |
-| Index_RefOptions.html | 66 | 1188 |
+| Index_RefOptions.html | 66 | 1190 |
 | Index_Reference.html | 58 | 1126 |
 | Index_Search.html | 87 | 1323 |
 | Index_Sync.html | 69 | 1369 |
@@ -104,9 +104,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 279 | 2616 |
+| tools/smoke/calendar.mjs | 279 | 2611 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 133 | 1450 |
+| tools/smoke/main.mjs | 126 | 1372 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
 | tools/smoke/pwa-d2.mjs | 24 | 263 |
 | tools/smoke/pwa-days.mjs | 14 | 162 |
@@ -370,6 +370,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 334 S1: Restore from 🗄 Archived on the Cloud Function (2026-12-06 15:40, "keep it rolling")
 - 336 Timer C: lane tap + overlap (2026-12-06, follows "Timer tab + event ▶ + thread lines")
 - 344 Focus dictation stops early (2026-12-06 14:28, Julius; Samsung + Gboard)
+- 347 History column removed (2026-12-06, Julius; New Tasks row 48)
 
 ## Functions (one per line: name file:line)
 
@@ -383,258 +384,258 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - doGet Code.gs:95
 - kb Code.gs:115
 - runImportSteps_ Code.gs:150
-- runImports Code.gs:171
-- importsTick Code.gs:186
-- importsSetup Code.gs:192
-- importsEnsureTrigger_ Code.gs:198
-- batchCalls Code.gs:207
-- getWorkspaceData Code.gs:216
-- kb Code.gs:253
-- deployedBuild_ Code.gs:264
-- speedTimer_ Code.gs:265
-- speedPart_ Code.gs:279
-- logSpeed Code.gs:282
-- readAllDays_ Code.gs:296
-- getNotesSeeds_ Code.gs:298
-- getUrgentDays_ Code.gs:318
-- has Code.gs:325
-- getDaysRange Code.gs:336
-- getDaysRange_ Code.gs:342
-- hashesFor Code.gs:345
-- saveDay Code.gs:398
-- savePlanPad Code.gs:424
-- saveThoughtPad Code.gs:440
-- getScratchPad Code.gs:455
-- saveScratchPad Code.gs:459
-- syncCol_ Code.gs:472
-- openTasks_ Code.gs:485
-- cellHash_ Code.gs:490
-- appBuild_ Code.gs:499
-- backupCell_ Code.gs:510
-- getSyncState Code.gs:526
-- readScheduleForSync_ Code.gs:543
-- syncDiff_ Code.gs:556
-- referenceManifest_ Code.gs:588
-- moveScheduleToNotes_ Code.gs:601
-- fixUrgentBold_ Code.gs:623
-- fix Code.gs:626
-- splitSchedule_ Code.gs:651
-- addToScheduleCell_ Code.gs:671
-- getRefPins_ Code.gs:700
-- setReferencePin Code.gs:704
-- getReference_ Code.gs:717
-- saveReferenceItem Code.gs:728
-- normalize Code.gs:757
-- saveReferenceOrder Code.gs:784
-- saveReferenceExpanded Code.gs:791
-- addReferenceItem Code.gs:797
-- deleteReferenceItem Code.gs:804
-- archiveRows_ Code.gs:819
-- getArchive Code.gs:824
-- key Code.gs:826
-- restoreArchivedItem Code.gs:842
-- todayString_ Code.gs:876
-- isDate_ Code.gs:885
-- addDaysToDateString_ Code.gs:892
-- formatDate_ Code.gs:907
-- parseDate_ Code.gs:942
-- inboxRead_ Code.gs:963
-- inboxWrite_ Code.gs:969
-- getCardCats_ Code.gs:981
-- cardCatsMisc_ Code.gs:1003
-- words Code.gs:1004
-- cardCatsLearn_ Code.gs:1011
-- words Code.gs:1012
-- cardCatsHealth_ Code.gs:1020
-- cardCatsBatch2_ Code.gs:1030
-- cardCatsBatch1_ Code.gs:1043
-- saveCardCats Code.gs:1063
-- focusGenerationText_ Code.gs:1082
-- fail Code.gs:1083
-- readFocus_ Code.gs:1099
-- writeFocus_ Code.gs:1108
-- focusMirror_ Code.gs:1117
-- readFocusProps_ Code.gs:1128
-- getFocus Code.gs:1150
-- mergeFocus_ Code.gs:1159
-- same Code.gs:1161
-- object Code.gs:1162
-- stamp Code.gs:1163
-- merge Code.gs:1164
-- records Code.gs:1179
-- uniq Code.gs:1180
-- order Code.gs:1189
-- saveFocus Code.gs:1210
-- writeFocusProps_ Code.gs:1231
-- getFun Code.gs:1276
-- saveFun Code.gs:1280
-- mergeList Code.gs:1285
-- getNewThings Code.gs:1300
-- saveNewThings Code.gs:1304
-- mergeList Code.gs:1309
-- inboxOut_ Code.gs:1324
-- inboxFromDocs_ Code.gs:1328
-- inboxDoc_ Code.gs:1336
-- getInbox Code.gs:1342
-- updateInboxItem Code.gs:1361
-- addInboxItem Code.gs:1390
-- dismissInboxItem Code.gs:1408
-- doneEsc_ Code.gs:1441
-- doneProject_ Code.gs:1449
-- doneItemName_ Code.gs:1450
-- doneCheck_ Code.gs:1451
-- doneHeaderHtml_ Code.gs:1452
-- normLogType_ Code.gs:1458
-- guessLogType_ Code.gs:1462
-- doneItemHtml_ Code.gs:1469
-- doneLineHtml_ Code.gs:1487
-- doneBlocks_ Code.gs:1494
-- doneAttr_ Code.gs:1505
-- doneText_ Code.gs:1506
-- doneUnesc_ Code.gs:1507
-- doneStrip_ Code.gs:1508
-- groupClaudeDone_ Code.gs:1512
-- groupOf Code.gs:1522
-- isBlank Code.gs:1571
-- doneNowHm_ Code.gs:1594
-- doneSecOfHm_ Code.gs:1595
-- doneSecNow_ Code.gs:1596
-- doneTargetDate_ Code.gs:1602
-- doneFutureLines_ Code.gs:1610
-- appendDoneInSection_ Code.gs:1627
-- sectionOf Code.gs:1629
-- stripDaySections_ Code.gs:1647
-- removeDaySections_ Code.gs:1652
-- intakeUrg_ Code.gs:1681
-- applyDeployedCodeLog_ Code.gs:1697
-- text Code.gs:1721
-- refInboxClean_ Code.gs:1745
-- applyRefInbox_ Code.gs:1753
-- confirmRows_ Code.gs:1791
-- confirmCardHtml_ Code.gs:1810
-- short Code.gs:1812
-- clip Code.gs:1813
-- render Code.gs:1822
-- syncConfirmCard_ Code.gs:1860
-- confirmCardWork_ Code.gs:1873
-- intakeDate_ Code.gs:1911
-- intakeDateFormatter_ Code.gs:1917
-- intakeTime_ Code.gs:1928
-- doneRowHashes_ Code.gs:1940
-- rowIdentityHashes_ Code.gs:1944
-- sheetDoneRows_ Code.gs:1982
-- sheetTaskRows_ Code.gs:2002
-- importGate_ Code.gs:2033
-- importEvery_ Code.gs:2048
-- applyClaudeDone_ Code.gs:2055
-- noteInline_ Code.gs:2125
-- noteLineHtml_ Code.gs:2133
-- noteBlockHtml_ Code.gs:2155
-- noteBlockFlatHtml_ Code.gs:2175
-- applyClaudeTasks_ Code.gs:2191
-- line Code.gs:2215
-- applyClaudeNotes_ Code.gs:2244
-- revKey Code.gs:2254
-- calAccess_ Code.gs:2325
-- pickedCalendars_ Code.gs:2350
-- calWritable_ Code.gs:2357
-- calRequireWritable_ Code.gs:2362
-- getCalendarPicker Code.gs:2366
-- setCalendarPicked Code.gs:2373
-- getCalEventsHide Code.gs:2382
-- setCalEventsHide Code.gs:2387
-- getMainCalendarEvents Code.gs:2397
-- addAllDayTask Code.gs:2440
-- calMetaKey_ Code.gs:2454
-- syncCalUrgencyColor_ Code.gs:2459
-- setCalendarEventMeta Code.gs:2470
-- getCalendarEvents Code.gs:2483
-- calPanelSetOrder Code.gs:2545
-- calTidClean_ Code.gs:2560
-- calPanelEventOut_ Code.gs:2561
-- calPanelDesc_ Code.gs:2586
-- getCalendarRange Code.gs:2594
-- calPanelRead_ Code.gs:2605
-- calPanelAttachMeta_ Code.gs:2624
-- calPanelRangeApi_ Code.gs:2637
-- calCopyWindow_ Code.gs:2694
-- next Code.gs:2696
-- calCopyMonths_ Code.gs:2702
-- calCopySync_ Code.gs:2706
-- calSyncNow Code.gs:2728
-- calPanelMain_ Code.gs:2737
-- calApiStartMs_ Code.gs:2746
-- calApiInstance_ Code.gs:2747
-- calApiTimes_ Code.gs:2755
-- d Code.gs:2756
-- calRecurringEdit_ Code.gs:2760
-- calPanelWhen_ Code.gs:2781
-- calPanelOut_ Code.gs:2799
-- calPanelEditable_ Code.gs:2805
-- calPanelCreateEvent Code.gs:2811
-- calPanelUpdateEvent Code.gs:2835
-- calPanelMoveEvent Code.gs:2846
-- calPanelSetColor Code.gs:2868
-- calMetaUrgFromColor Code.gs:2879
-- calPanelDuplicateEvent Code.gs:2888
-- calPanelDeleteEvent Code.gs:2904
-- planEventParts_ Code.gs:2936
-- planEventInfo_ Code.gs:2941
-- getPlan Code.gs:2952
-- planSave Code.gs:2962
-- inGroup Code.gs:2967
-- planSchedule Code.gs:3012
-- planRelink_ Code.gs:3045
-- planRelinkEvent Code.gs:3054
-- planRelinkLocked_ Code.gs:3058
-- planMoveEv_ Code.gs:3063
-- planMoveEvent Code.gs:3078
-- calEventAt_ Code.gs:3087
-- calRetitleLinked Code.gs:3098
-- setCalendarEventTitle Code.gs:3118
-- setCalendarEventDone Code.gs:3129
-- archiveAuto_ Code.gs:3172
-- archiveTick_ Code.gs:3176
-- setArchiveAuto Code.gs:3184
-- archiveName_ Code.gs:3190
-- archiveMarker_ Code.gs:3192
-- archiveIsEligible_ Code.gs:3194
-- archiveCompletedTasks Code.gs:3205
-- archiveIntoDay_ Code.gs:3250
-- calClearDone Code.gs:3303
-- calRestoreArchived Code.gs:3346
-- authorizeCalendar Code.gs:3387
-- appendTasksToDay Code.gs:3394
-- taskMetaAttrs_ Code.gs:3415
-- getDayTasks Code.gs:3429
-- parseTasks_ Code.gs:3435
-- attr Code.gs:3443
-- taskText_ Code.gs:3462
-- appendTaskToDay Code.gs:3480
-- saveLookSnapshot Code.gs:3497
-- calBacklogRestoreColor_ Code.gs:3540
-- calBacklogEventId_ Code.gs:3553
-- calBacklogSweep_ Code.gs:3556
-- calBacklogIsDone_ Code.gs:3606
-- calBacklogStartDay_ Code.gs:3611
-- calBacklogRoll_ Code.gs:3618
-- calBacklogApplyOps_ Code.gs:3689
-- calBacklogList_ Code.gs:3711
-- calBacklogSync Code.gs:3719
-- calBacklogPublishIfDirty_ Code.gs:3730
-- calBacklogTick_ Code.gs:3733
-- planEvRefresh_ Code.gs:3743
-- calBacklogPlace Code.gs:3760
-- calBacklogPlace__ Code.gs:3763
-- calBacklogPlaceMany Code.gs:3775
-- calBacklogPlaceMany__ Code.gs:3778
-- calBacklogPlaceIn_ Code.gs:3789
-- calBacklogComplete Code.gs:3843
-- calBacklogComplete__ Code.gs:3846
-- calBacklogSend Code.gs:3881
-- calBacklogSend__ Code.gs:3884
-- getKim Code.gs:3917
-- saveKim Code.gs:3922
+- runImports Code.gs:172
+- importsTick Code.gs:187
+- importsSetup Code.gs:193
+- importsEnsureTrigger_ Code.gs:199
+- batchCalls Code.gs:208
+- getWorkspaceData Code.gs:217
+- kb Code.gs:254
+- deployedBuild_ Code.gs:265
+- speedTimer_ Code.gs:266
+- speedPart_ Code.gs:280
+- logSpeed Code.gs:283
+- readAllDays_ Code.gs:297
+- getNotesSeeds_ Code.gs:299
+- getUrgentDays_ Code.gs:319
+- has Code.gs:326
+- getDaysRange Code.gs:337
+- getDaysRange_ Code.gs:343
+- hashesFor Code.gs:346
+- saveDay Code.gs:399
+- savePlanPad Code.gs:425
+- saveThoughtPad Code.gs:441
+- getScratchPad Code.gs:456
+- saveScratchPad Code.gs:460
+- syncCol_ Code.gs:473
+- openTasks_ Code.gs:486
+- cellHash_ Code.gs:491
+- appBuild_ Code.gs:500
+- backupCell_ Code.gs:511
+- getSyncState Code.gs:527
+- readScheduleForSync_ Code.gs:544
+- syncDiff_ Code.gs:557
+- referenceManifest_ Code.gs:589
+- moveScheduleToNotes_ Code.gs:602
+- fixUrgentBold_ Code.gs:624
+- fix Code.gs:627
+- splitSchedule_ Code.gs:652
+- addToScheduleCell_ Code.gs:672
+- getRefPins_ Code.gs:701
+- setReferencePin Code.gs:705
+- getReference_ Code.gs:718
+- saveReferenceItem Code.gs:729
+- normalize Code.gs:758
+- saveReferenceOrder Code.gs:785
+- saveReferenceExpanded Code.gs:792
+- addReferenceItem Code.gs:798
+- deleteReferenceItem Code.gs:805
+- archiveRows_ Code.gs:820
+- getArchive Code.gs:825
+- key Code.gs:827
+- restoreArchivedItem Code.gs:843
+- todayString_ Code.gs:877
+- isDate_ Code.gs:886
+- addDaysToDateString_ Code.gs:893
+- formatDate_ Code.gs:908
+- parseDate_ Code.gs:943
+- inboxRead_ Code.gs:964
+- inboxWrite_ Code.gs:970
+- getCardCats_ Code.gs:982
+- cardCatsMisc_ Code.gs:1004
+- words Code.gs:1005
+- cardCatsLearn_ Code.gs:1012
+- words Code.gs:1013
+- cardCatsHealth_ Code.gs:1021
+- cardCatsBatch2_ Code.gs:1031
+- cardCatsBatch1_ Code.gs:1044
+- saveCardCats Code.gs:1064
+- focusGenerationText_ Code.gs:1083
+- fail Code.gs:1084
+- readFocus_ Code.gs:1100
+- writeFocus_ Code.gs:1109
+- focusMirror_ Code.gs:1118
+- readFocusProps_ Code.gs:1129
+- getFocus Code.gs:1151
+- mergeFocus_ Code.gs:1160
+- same Code.gs:1162
+- object Code.gs:1163
+- stamp Code.gs:1164
+- merge Code.gs:1165
+- records Code.gs:1180
+- uniq Code.gs:1181
+- order Code.gs:1190
+- saveFocus Code.gs:1211
+- writeFocusProps_ Code.gs:1232
+- getFun Code.gs:1277
+- saveFun Code.gs:1281
+- mergeList Code.gs:1286
+- getNewThings Code.gs:1301
+- saveNewThings Code.gs:1305
+- mergeList Code.gs:1310
+- inboxOut_ Code.gs:1325
+- inboxFromDocs_ Code.gs:1329
+- inboxDoc_ Code.gs:1337
+- getInbox Code.gs:1343
+- updateInboxItem Code.gs:1362
+- addInboxItem Code.gs:1391
+- dismissInboxItem Code.gs:1409
+- doneEsc_ Code.gs:1442
+- doneProject_ Code.gs:1450
+- doneItemName_ Code.gs:1451
+- doneCheck_ Code.gs:1452
+- doneHeaderHtml_ Code.gs:1453
+- normLogType_ Code.gs:1459
+- guessLogType_ Code.gs:1463
+- doneItemHtml_ Code.gs:1470
+- doneLineHtml_ Code.gs:1488
+- doneBlocks_ Code.gs:1495
+- doneAttr_ Code.gs:1506
+- doneText_ Code.gs:1507
+- doneUnesc_ Code.gs:1508
+- doneStrip_ Code.gs:1509
+- groupClaudeDone_ Code.gs:1513
+- groupOf Code.gs:1523
+- isBlank Code.gs:1572
+- doneNowHm_ Code.gs:1595
+- doneSecOfHm_ Code.gs:1596
+- doneSecNow_ Code.gs:1597
+- doneTargetDate_ Code.gs:1603
+- doneFutureLines_ Code.gs:1611
+- appendDoneInSection_ Code.gs:1628
+- sectionOf Code.gs:1630
+- stripDaySections_ Code.gs:1648
+- removeDaySections_ Code.gs:1653
+- intakeUrg_ Code.gs:1682
+- applyDeployedCodeLog_ Code.gs:1698
+- text Code.gs:1722
+- refInboxClean_ Code.gs:1746
+- applyRefInbox_ Code.gs:1754
+- confirmRows_ Code.gs:1792
+- confirmCardHtml_ Code.gs:1811
+- short Code.gs:1813
+- clip Code.gs:1814
+- render Code.gs:1823
+- syncConfirmCard_ Code.gs:1861
+- confirmCardWork_ Code.gs:1874
+- intakeDate_ Code.gs:1912
+- intakeDateFormatter_ Code.gs:1918
+- intakeTime_ Code.gs:1929
+- doneRowHashes_ Code.gs:1941
+- rowIdentityHashes_ Code.gs:1945
+- sheetDoneRows_ Code.gs:1983
+- sheetTaskRows_ Code.gs:2003
+- importGate_ Code.gs:2034
+- importEvery_ Code.gs:2049
+- applyClaudeDone_ Code.gs:2056
+- noteInline_ Code.gs:2126
+- noteLineHtml_ Code.gs:2134
+- noteBlockHtml_ Code.gs:2156
+- noteBlockFlatHtml_ Code.gs:2176
+- applyClaudeTasks_ Code.gs:2192
+- line Code.gs:2216
+- applyClaudeNotes_ Code.gs:2245
+- revKey Code.gs:2255
+- calAccess_ Code.gs:2326
+- pickedCalendars_ Code.gs:2351
+- calWritable_ Code.gs:2358
+- calRequireWritable_ Code.gs:2363
+- getCalendarPicker Code.gs:2367
+- setCalendarPicked Code.gs:2374
+- getCalEventsHide Code.gs:2383
+- setCalEventsHide Code.gs:2388
+- getMainCalendarEvents Code.gs:2398
+- addAllDayTask Code.gs:2441
+- calMetaKey_ Code.gs:2455
+- syncCalUrgencyColor_ Code.gs:2460
+- setCalendarEventMeta Code.gs:2471
+- getCalendarEvents Code.gs:2484
+- calPanelSetOrder Code.gs:2546
+- calTidClean_ Code.gs:2561
+- calPanelEventOut_ Code.gs:2562
+- calPanelDesc_ Code.gs:2587
+- getCalendarRange Code.gs:2595
+- calPanelRead_ Code.gs:2606
+- calPanelAttachMeta_ Code.gs:2625
+- calPanelRangeApi_ Code.gs:2638
+- calCopyWindow_ Code.gs:2695
+- next Code.gs:2697
+- calCopyMonths_ Code.gs:2703
+- calCopySync_ Code.gs:2707
+- calSyncNow Code.gs:2729
+- calPanelMain_ Code.gs:2738
+- calApiStartMs_ Code.gs:2747
+- calApiInstance_ Code.gs:2748
+- calApiTimes_ Code.gs:2756
+- d Code.gs:2757
+- calRecurringEdit_ Code.gs:2761
+- calPanelWhen_ Code.gs:2782
+- calPanelOut_ Code.gs:2800
+- calPanelEditable_ Code.gs:2806
+- calPanelCreateEvent Code.gs:2812
+- calPanelUpdateEvent Code.gs:2836
+- calPanelMoveEvent Code.gs:2847
+- calPanelSetColor Code.gs:2869
+- calMetaUrgFromColor Code.gs:2880
+- calPanelDuplicateEvent Code.gs:2889
+- calPanelDeleteEvent Code.gs:2905
+- planEventParts_ Code.gs:2937
+- planEventInfo_ Code.gs:2942
+- getPlan Code.gs:2953
+- planSave Code.gs:2963
+- inGroup Code.gs:2968
+- planSchedule Code.gs:3013
+- planRelink_ Code.gs:3046
+- planRelinkEvent Code.gs:3055
+- planRelinkLocked_ Code.gs:3059
+- planMoveEv_ Code.gs:3064
+- planMoveEvent Code.gs:3079
+- calEventAt_ Code.gs:3088
+- calRetitleLinked Code.gs:3099
+- setCalendarEventTitle Code.gs:3119
+- setCalendarEventDone Code.gs:3130
+- archiveAuto_ Code.gs:3173
+- archiveTick_ Code.gs:3177
+- setArchiveAuto Code.gs:3185
+- archiveName_ Code.gs:3191
+- archiveMarker_ Code.gs:3193
+- archiveIsEligible_ Code.gs:3195
+- archiveCompletedTasks Code.gs:3206
+- archiveIntoDay_ Code.gs:3251
+- calClearDone Code.gs:3304
+- calRestoreArchived Code.gs:3347
+- authorizeCalendar Code.gs:3388
+- appendTasksToDay Code.gs:3395
+- taskMetaAttrs_ Code.gs:3416
+- getDayTasks Code.gs:3430
+- parseTasks_ Code.gs:3436
+- attr Code.gs:3444
+- taskText_ Code.gs:3463
+- appendTaskToDay Code.gs:3481
+- saveLookSnapshot Code.gs:3498
+- calBacklogRestoreColor_ Code.gs:3541
+- calBacklogEventId_ Code.gs:3554
+- calBacklogSweep_ Code.gs:3557
+- calBacklogIsDone_ Code.gs:3607
+- calBacklogStartDay_ Code.gs:3612
+- calBacklogRoll_ Code.gs:3619
+- calBacklogApplyOps_ Code.gs:3690
+- calBacklogList_ Code.gs:3712
+- calBacklogSync Code.gs:3720
+- calBacklogPublishIfDirty_ Code.gs:3731
+- calBacklogTick_ Code.gs:3734
+- planEvRefresh_ Code.gs:3744
+- calBacklogPlace Code.gs:3761
+- calBacklogPlace__ Code.gs:3764
+- calBacklogPlaceMany Code.gs:3776
+- calBacklogPlaceMany__ Code.gs:3779
+- calBacklogPlaceIn_ Code.gs:3790
+- calBacklogComplete Code.gs:3844
+- calBacklogComplete__ Code.gs:3847
+- calBacklogSend Code.gs:3882
+- calBacklogSend__ Code.gs:3885
+- getKim Code.gs:3918
+- saveKim Code.gs:3923
 
 ### Drafts.html
 
@@ -662,10 +663,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - apply Index.html:57
 - set Index.html:67
 - fwTheme Index.html:68
-- __FW_INITIAL__ Index.html:365
-- __FW_BUILD__ Index.html:366
-- __FW_RELEASE__ Index.html:367
-- got Index.html:376
+- __FW_INITIAL__ Index.html:362
+- __FW_BUILD__ Index.html:363
+- __FW_RELEASE__ Index.html:364
+- got Index.html:373
 
 ### Index_CalBacklog.html
 
@@ -1000,40 +1001,43 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimHourMenu Index_CalTaskLog.html:151
 - item Index_CalTaskLog.html:156
 - kimSend Index_CalTaskLog.html:162
-- focTabOn Index_CalTaskLog.html:189
-- focBs Index_CalTaskLog.html:190
-- focFind Index_CalTaskLog.html:191
-- focSendHome Index_CalTaskLog.html:198
-- focGoalTitle Index_CalTaskLog.html:204
-- focRender Index_CalTaskLog.html:219
-- focDetach Index_CalTaskLog.html:237
-- focWatch Index_CalTaskLog.html:255
-- focLaySoon Index_CalTaskLog.html:262
-- focOpen Index_CalTaskLog.html:263
-- focLay Index_CalTaskLog.html:270
-- focSend Index_CalTaskLog.html:281
-- focBtnLine Index_CalTaskLog.html:295
-- buyTabOn Index_CalTaskLog.html:315
-- buyItem Index_CalTaskLog.html:316
-- key Index_CalTaskLog.html:318
-- buyMsg Index_CalTaskLog.html:321
-- buyRender Index_CalTaskLog.html:322
-- buyDetach Index_CalTaskLog.html:333
-- prevAnchor Index_CalTaskLog.html:358
-- prevDay Index_CalTaskLog.html:359
-- prevFrom Index_CalTaskLog.html:360
-- prevItems Index_CalTaskLog.html:364
-- prevTitle Index_CalTaskLog.html:372
-- prevLoad Index_CalTaskLog.html:375
-- prevSoon Index_CalTaskLog.html:383
-- prevRender Index_CalTaskLog.html:384
-- dowOf Index_CalTaskLog.html:394
-- row Index_CalTaskLog.html:395
-- set Index_CalTaskLog.html:430
-- prevSend Index_CalTaskLog.html:438
-- blWidth Index_CalTaskLog.html:450
-- blMode Index_CalTaskLog.html:451
-- blPlace Index_CalTaskLog.html:463
+- focDow Index_CalTaskLog.html:194
+- focPadOf Index_CalTaskLog.html:195
+- focPrevRender Index_CalTaskLog.html:200
+- focTabOn Index_CalTaskLog.html:227
+- focBs Index_CalTaskLog.html:228
+- focFind Index_CalTaskLog.html:229
+- focSendHome Index_CalTaskLog.html:236
+- focGoalTitle Index_CalTaskLog.html:242
+- focRender Index_CalTaskLog.html:257
+- focDetach Index_CalTaskLog.html:277
+- focWatch Index_CalTaskLog.html:295
+- focLaySoon Index_CalTaskLog.html:302
+- focOpen Index_CalTaskLog.html:303
+- focLay Index_CalTaskLog.html:310
+- focSend Index_CalTaskLog.html:321
+- focBtnLine Index_CalTaskLog.html:335
+- buyTabOn Index_CalTaskLog.html:355
+- buyItem Index_CalTaskLog.html:356
+- key Index_CalTaskLog.html:358
+- buyMsg Index_CalTaskLog.html:361
+- buyRender Index_CalTaskLog.html:362
+- buyDetach Index_CalTaskLog.html:373
+- prevAnchor Index_CalTaskLog.html:398
+- prevDay Index_CalTaskLog.html:399
+- prevFrom Index_CalTaskLog.html:400
+- prevItems Index_CalTaskLog.html:404
+- prevTitle Index_CalTaskLog.html:412
+- prevLoad Index_CalTaskLog.html:415
+- prevSoon Index_CalTaskLog.html:423
+- prevRender Index_CalTaskLog.html:424
+- dowOf Index_CalTaskLog.html:434
+- row Index_CalTaskLog.html:435
+- set Index_CalTaskLog.html:470
+- prevSend Index_CalTaskLog.html:478
+- blWidth Index_CalTaskLog.html:490
+- blMode Index_CalTaskLog.html:491
+- blPlace Index_CalTaskLog.html:503
 
 ### Index_CalView.html
 
@@ -1993,22 +1997,22 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - initWorkspaceHorizontalSwipe Index_RefOptions.html:973
 - wsAtEnd Index_RefOptions.html:996
 - tryFull Index_RefOptions.html:997
-- initSingleSwipe Index_RefOptions.html:1045
-- active Index_RefOptions.html:1047
-- neighbor Index_RefOptions.html:1048
-- seamX Index_RefOptions.html:1051
-- isMid Index_RefOptions.html:1052
-- begin Index_RefOptions.html:1053
-- paint Index_RefOptions.html:1069
-- cleanup Index_RefOptions.html:1075
-- settle Index_RefOptions.html:1089
-- armHold Index_RefOptions.html:1097
-- openMenu Index_RefOptions.html:1101
-- short Index_RefOptions.html:1106
-- item Index_RefOptions.html:1108
-- split Index_RefOptions.html:1120
-- skip Index_RefOptions.html:1130
-- end Index_RefOptions.html:1155
+- initSingleSwipe Index_RefOptions.html:1047
+- active Index_RefOptions.html:1049
+- neighbor Index_RefOptions.html:1050
+- seamX Index_RefOptions.html:1053
+- isMid Index_RefOptions.html:1054
+- begin Index_RefOptions.html:1055
+- paint Index_RefOptions.html:1071
+- cleanup Index_RefOptions.html:1077
+- settle Index_RefOptions.html:1091
+- armHold Index_RefOptions.html:1099
+- openMenu Index_RefOptions.html:1103
+- short Index_RefOptions.html:1108
+- item Index_RefOptions.html:1110
+- split Index_RefOptions.html:1122
+- skip Index_RefOptions.html:1132
+- end Index_RefOptions.html:1157
 
 ### Index_Reference.html
 
@@ -2895,8 +2899,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### Index.html
 
-- 363 Filled in by Apps Script (Code.gs doGet), so the first screen needs no
-- 370 Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25 as /dev-only bloat):
+- 360 Filled in by Apps Script (Code.gs doGet), so the first screen needs no
+- 367 Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25 as /dev-only bloat):
 
 ### Index_Css.html
 
@@ -3088,6 +3092,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 770 Lane line tap → name / time chip (12/6, C)
 - 775 Timer lane = boxes sized to the time span (12/6 14:27, Julius); width / left set by paint()
 - 786 Timer tab: edit in place (12/6 14:27)
+- 796 History column removed (2026-12-06, Julius; New Tasks row 48): #todayPane only hosts the day editors
+- 799 Focus tab: earlier days under the day's pad (2026-12-06, Julius: "similar to Prev"). The pad keeps a
 
 ### Index_LateCssCal.html
 

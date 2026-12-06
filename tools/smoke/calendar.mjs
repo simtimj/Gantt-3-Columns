@@ -1470,13 +1470,12 @@ let fails = 0;
           if (!ws.classList.contains('ws-halves')) return ['half view not on'];
           ws.scrollLeft = 0; await wait(200);
           const r = id => document.getElementById(id).getBoundingClientRect(), W = ws.getBoundingClientRect();
-          const t = r('todayPane'), j = r('journalPane');
-          if (Math.abs(t.width - W.width / 2) > 3) out.push('History not half the screen: ' + t.width + ' / ' + W.width);
-          if (Math.abs(j.right - W.right) > 3) out.push('middle column not at the right edge: ' + j.right + ' / ' + W.right);
-          ws.scrollLeft = ws.scrollWidth; await wait(300);
+          // 2026-12-06: History column removed → the middle column + the calendar fill the screen, one half each, no slide.
+          if (r('todayPane').width) out.push('History column still showing');
+          if (ws.scrollWidth > ws.clientWidth + 2) out.push('app still slides sideways: ' + ws.scrollWidth + ' / ' + ws.clientWidth);
           const j2 = r('journalPane'), c2 = r('calPane');
-          if (Math.abs(j2.left - W.left) > 3) out.push('scrolled right: middle not on the left: ' + j2.left);
-          if (Math.abs(c2.right - W.right) > 3 || Math.abs(c2.width - W.width / 2) > 3) out.push('scrolled right: calendar not the right half: ' + c2.left + '-' + c2.right);
+          if (Math.abs(j2.left - W.left) > 3 || Math.abs(j2.width - W.width / 2) > 3) out.push('middle not the left half: ' + j2.left + '-' + j2.right);
+          if (Math.abs(c2.right - W.right) > 3 || Math.abs(c2.width - W.width / 2) > 3) out.push('calendar not the right half: ' + c2.left + '-' + c2.right);
           ws.scrollLeft = 0; await wait(200);
           // Options → Columns (this device): 3 columns turns it off, Half view back on.
           const sel = document.getElementById('halvesMode');
@@ -1495,20 +1494,18 @@ let fails = 0;
           const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
           const swipe = async (x, y, dx) => { await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(700); // 2026-11-29: then wait for the slide to settle (slow CI: 'did not go back (200)' mid-slide)
             let a = -1, b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); for (let i = 0; i < 12 && a !== b; i++) { await pg.waitForTimeout(120); a = b; b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); } return b; };
-          for (const [x, y] of [[100, 450], [300, 450], [300, 700]]) {
-            await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.waitForTimeout(100);
-            const sl = await swipe(x, y, -260);
-            if (sl < 150) errs.push('half view: swipe left at ' + x + ',' + y + ' did not reach the calendar (' + sl + ')');
-          }
+          // (2026-12-06) The swipe-left-to-the-calendar checks went with the History column: the calendar is always in view.
           // 2026-11-13: a sideways swipe ON the docked calendar changes its day (the app stays); sliding back starts
           // from the search line above it (or anywhere left of the calendar).
           {
             await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(150);
             const d0 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString());
-            const sl = await swipe(300, 450, 160);
+            const sl0 = await pg.evaluate(() => document.getElementById('workspace').scrollLeft);
+            const cx = await pg.evaluate(() => { const r = document.getElementById('calMount').getBoundingClientRect(); return Math.round(r.left + r.width * .3); });
+            const sl = await swipe(cx, 450, 160);
             const d1 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString());
             if (d1 === d0) errs.push('half view: swipe on the calendar did not change the day');
-            if (sl < 150) errs.push('half view: swipe on the calendar slid the app (' + sl + ')');
+            if (Math.abs(sl - sl0) > 2) errs.push('half view: swipe on the calendar slid the app (' + sl0 + ' → ' + sl + ')');
             await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200);
           }
           // Empty grid (2026-11-15, Julius): a quick tap opens New event, a hold doesn't (no fight with scrolling).
@@ -1529,7 +1526,7 @@ let fails = 0;
               const fm = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), r = d.getBoundingClientRect(), t = d.querySelector('input[name=title]').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), th: Math.round(t.height) }; });
               const sheet = await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').classList.contains('cp-bsheet'));
               if (sheet ? fm.th > 40 : (fm.w > 345 || fm.th > 34)) errs.push('new event form not compact: ' + JSON.stringify(fm));
-              const hdr = await pg.evaluate(() => { const r = document.getElementById('todayScroll').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 40 }; });
+              const hdr = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom - 60) }; }); // History gone (12/6): tap low in the middle column, under the sheet
               await T('touchStart', hdr.x, hdr.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(300);
               if (await formOpen()) { await pg.mouse.click(hdr.x, hdr.y); await pg.waitForTimeout(300); }
               if (await formOpen()) errs.push('new event form: a tap outside did not close it');
@@ -1596,18 +1593,7 @@ let fails = 0;
           }
         }
       }
-      // Computer wheel slide (2026-11-14, Julius: "calendar does not appear when I scroll right"): small sideways wheel
-      // steps over the middle column must move the app to the calendar half (the snap used to pull each one back).
-      if (name === 'desktop') {
-        await pg.evaluate(() => { window.fwCalendar.close(); document.getElementById('workspace').scrollLeft = 0; }); await pg.waitForTimeout(900);
-        await pg.mouse.move(view.width * 0.75, view.height / 2);
-        for (let i = 0; i < 16; i++) { await pg.mouse.wheel(60, 0); await pg.waitForTimeout(16); }
-        await pg.waitForTimeout(900);
-        const ws = await pg.evaluate(() => { const w = document.getElementById('workspace'); return [w.scrollLeft, w.scrollWidth - w.clientWidth]; });
-        if (ws[0] < ws[1] - 3) errs.push('wheel slide right did not reach the calendar: ' + ws.join(' / '));
-        if (await pg.evaluate(() => document.body.classList.contains('cal-full'))) errs.push('wheel slide to the calendar overshot into full screen');
-        await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.waitForTimeout(300);
-      }
+      // (2026-12-06) Wheel-slide-to-the-calendar check removed with the History column: the calendar is always in view.
       // Full-screen calendar (2026-11-14, Julius): at the half-screen calendar, one more slide left → big calendar
       // full screen; starts in Day, remembers Day / Week; backlog beside it with full task names; ✕ / Esc / slide back.
       {
@@ -1738,6 +1724,15 @@ let fails = 0;
                 if (!p.classList.contains('cp-focustab') || p.classList.contains('cp-blmin')) out.push('Focus tab did not open');
                 const pad = p.querySelector('.cp-focv > .thought-pad');
                 if (pad0 && (!pad || pad !== pad0 || !pad.offsetParent || pad.getAttribute('contenteditable') !== 'true')) out.push('Focus tab: the real Focus / Thinking pad is not in the task log');
+                { // Earlier days under the pad, like Prev (12/6, Julius): 7 read-only day blocks, newest first, no ids, boxes disabled.
+                  const fp = p.querySelector('.cp-focv > .cp-focprev'), days = fp ? fp.querySelectorAll(':scope > .cp-focday') : [];
+                  if (!fp || (pad && fp.previousElementSibling !== pad)) out.push('Focus tab: no earlier-days list under the pad');
+                  else if (days.length !== 7) out.push('Focus tab: earlier days ' + days.length + ' ≠ 7');
+                  if (fp && fp.querySelector('[contenteditable="true"],[data-tid],input:not([disabled])')) out.push('Focus tab: an earlier day is editable / linked');
+                  const fh = fp && fp.querySelector('[data-foc-fold]');
+                  if (fh) { const k = fh.dataset.focFold; fh.click(); await w(60); const nh = fp.querySelector('[data-foc-fold="' + k + '"]');
+                    if (!nh || !nh.closest('.cp-focday').classList.contains('cp-fold')) out.push('Focus tab: day header did not fold');
+                    else { nh.click(); await w(60); } } }
                 if (pad) { const was = pad.innerHTML;
                   pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc><input type="checkbox"><span class="check-text">Smoke focus task</span></div><div class="check-line" data-level="0" data-smoke-foc><input type="checkbox" checked><span class="check-text">Done one</span></div>');
                   await w(400);

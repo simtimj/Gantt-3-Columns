@@ -92,12 +92,14 @@ assert.equal(profile.done().total,15);
 // failure and continues the remaining stages. Only fixed numeric keys escape.
 const seen=[];
 for(const name of ['applyDeployedCodeLog_','applyClaudeNotes_','applyClaudeTasks_',
-  'syncStudyLog_','moveScheduleToNotes_','fixUrgentBold_','removeDaySections_']) timingServer[name]=()=>seen.push(name);
-timingServer.applyClaudeDone_=t=>{assert.equal(t,profile);t.measure('done.sourceRead',()=>{clock+=11;throw failure;});};
+  'moveScheduleToNotes_','fixUrgentBold_','removeDaySections_','applyClaudeDone_']) timingServer[name]=()=>seen.push(name);
+// 2026-12-06: the Done Log → History import is off (History column removed); the study log stands in as the timed stage.
+timingServer.syncStudyLog_=t=>{assert.equal(t,profile);t.measure('study.sourceRead',()=>{clock+=11;throw failure;});};
 timingServer.syncConfirmCard_=t=>{assert.equal(t,profile);t.measure('confirm.check.sourceRead',()=>{clock+=4;});};
 timingServer.runImportSteps_(profile);
 const parts=profile.done().steps;
-assert.equal(parts['done.sourceRead'],11);assert.equal(parts.done,11);
+assert.equal(parts['study.sourceRead'],11);assert.equal(parts.study,11);
+assert.ok(!seen.includes('applyClaudeDone_'),'Done Log → History import stays off (2026-12-06)');
 assert.equal(parts['confirm.check.sourceRead'],4);assert.equal(parts.confirm,4);
 assert.ok(seen.includes('removeDaySections_'),'later imports run after a failed source read');
 assert.ok(Object.values(parts).every(v=>typeof v==='number'));
@@ -183,11 +185,11 @@ const run=()=>{dayReads=[];return imports.runImports(importRequest);};
 assert.equal(run().days['2026-11-07'].tasks,'initial');assert.equal(dayReads.length,1,'unchanged import reads range once');
 body='direct edit';assert.equal(run().days['2026-11-07'].tasks,'direct edit');
 assert.equal(dayReads.length,1,'each new request still gets a fresh read');
-imports.applyClaudeDone_=()=>{body='intake changed';};
+imports.applyClaudeNotes_=()=>{body='intake changed';};
 assert.equal(run().days['2026-11-07'].tasks,'intake changed','snapshot is read after intake writes');
-imports.applyClaudeDone_=()=>{body='partial intake changed';throw Error('intake failure');};
+imports.applyClaudeNotes_=()=>{body='partial intake changed';throw Error('intake failure');};
 assert.equal(run().days['2026-11-07'].tasks,'partial intake changed','early failure cannot stale the later read');
-imports.applyClaudeDone_=()=>{};
+imports.applyClaudeNotes_=()=>{};
 for(const mode of ['write','failure']) {
   scheduleWrite=mode==='write';throwSchedule=mode==='failure';body='before schedule';
   assert.equal(run().days['2026-11-07'].tasks,'schedule changed');

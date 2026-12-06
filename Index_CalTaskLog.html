@@ -185,6 +185,44 @@
   const focView = document.createElement('div'); focView.className = 'cp-focv'; focView.setAttribute('data-bl-focus', '');
   if(blEl && blBody) blBody.after(focView);
   const focCol = document.createElement('div'); focCol.className = 'cp-focgo-col';
+  /* Earlier days under the pad (2026-12-06, Julius: "make the focus section similar to Prev, so I see all the focus
+     sections of the previous things, but I can still write my own there"): the day's pad stays editable on top; the 7
+     days before it follow, newest first, read-only copies of each day's saved Focus / Thinking (from the day rows that
+     the hidden History host keeps loaded). Tap a day header = fold (fw.focFold). Render-only, never saved. */
+  const FOC_DAYS = 7;
+  const focPrev = document.createElement('div'); focPrev.className = 'cp-focprev'; focPrev.setAttribute('contenteditable', 'false');
+  const focDow = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
+  function focPadOf(day){
+    const docked = focPadEl && focPadEl.dataset.date === day ? focPadEl : null;
+    return docked || document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(day) + '"] > .thought-pad')
+      || document.querySelector('#blocksScroll > .thought-pad[data-date="' + CSS.escape(day) + '"]');
+  }
+  function focPrevRender(){
+    const p = focPadEl; if(!p) { focPrev.replaceChildren(); return; }
+    const base = p.dataset.date || todayLA(), ff = foldGet('fw.focFold'), out = document.createDocumentFragment();
+    for(let i = 1; i <= FOC_DAYS; i++){
+      const day = addDays(base, -i), src = focPadOf(day), k = 'd:' + day, f = ff.has(k);
+      const has = !!(src && ((src.textContent || '').trim() || src.querySelector('img,hr')));
+      const wrap = document.createElement('div'); wrap.className = 'cp-focday' + (has ? '' : ' cp-focnone') + (f ? ' cp-fold' : '');
+      const h = document.createElement('div'); h.className = 'cp-prevh'; h.dataset.dow = focDow(day);
+      if(has){ h.dataset.focFold = k; h.textContent = (f ? '▸ ' : '▾ ') + fmtDay(day); }
+      else { h.textContent = fmtDay(day); h.insertAdjacentHTML('beforeend', '<span class="cp-prevc"><i>' + (src ? 'nothing written' : 'not loaded') + '</i></span>'); }
+      wrap.appendChild(h);
+      if(has && !f){
+        const c = document.createElement('div'); c.className = 'cp-focold'; c.dataset.date = day;
+        c.innerHTML = src.innerHTML;
+        // A copy only: no ids (task mirrors / calendar links stay on the real lines), no editing, boxes can't tick.
+        c.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
+        c.querySelectorAll('[data-tid],[data-ceid],[id]').forEach(n => { n.removeAttribute('data-tid'); n.removeAttribute('data-ceid'); n.removeAttribute('id'); });
+        c.querySelectorAll('input').forEach(n => { n.disabled = true; n.tabIndex = -1; });
+        wrap.appendChild(c);
+      }
+      out.appendChild(wrap);
+    }
+    focPrev.replaceChildren(out);
+  }
+  focPrev.addEventListener('click', e => { const h = e.target.closest('[data-foc-fold]'); if(!h) return; e.preventDefault(); foldFlip('fw.focFold', h.dataset.focFold); focPrevRender(); focLaySoon(0); });
+  focPrev.addEventListener('change', e => e.stopPropagation(), true);
   let focHome = null, focPadEl = null, focLines = [], focLayT = 0, focObs = null;
   const focTabOn = () => panel.classList.contains('cp-focustab');
   const focBs = () => document.getElementById('blocksScroll');
@@ -227,16 +265,18 @@
       }
       if(focHome && focHome.isConnected) focHome.remove();
       focHome = document.createComment('focus-home'); p.before(focHome);
-      focView.replaceChildren(p, focCol); focPadEl = p;
+      focView.replaceChildren(p, focPrev, focCol); focPadEl = p;
       focWatch(p);
     }
+    if(focPrev.parentNode !== focView || focPrev.previousElementSibling !== p) p.after(focPrev);
     if(focCol.parentNode !== focView) focView.appendChild(focCol);
+    try { focPrevRender(); } catch (e) { console.error(e); }
     try { focGoalTitle(p); } catch (e) {}
     focLaySoon(0);
   }
   function focDetach(){
     if(focObs){ focObs.disconnect(); focObs = null; }
-    const p = focPadEl; focPadEl = null; focLines = []; focCol.replaceChildren();
+    const p = focPadEl; focPadEl = null; focLines = []; focCol.replaceChildren(); focPrev.remove(); focPrev.replaceChildren();
     if(p && p.parentNode === focView){
       const a = document.activeElement; if(a && p.contains(a)) a.blur();
       const bs = focBs(), other = bs && bs.querySelector(':scope > .thought-pad');

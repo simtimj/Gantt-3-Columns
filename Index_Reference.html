@@ -117,10 +117,10 @@
   const MOBILE_SPLIT_KEY = 'focusWorkspaceMobileSplitV1';
   const MOBILE_SPLIT_SIZE_KEY = 'focusWorkspaceMobileSplitSizeV1';
   const MOBILE_SPLIT_OPTIONS_KEY = 'focusWorkspaceMobileSplitOptionsV1';
-  let splitOptions = {first:'today',second:'reference',third:'none',orientation:'vertical'};
+  let splitOptions = {first:'journal',second:'reference',third:'none',orientation:'vertical'};
   try{splitOptions={...splitOptions,...JSON.parse(localStorage.getItem(MOBILE_SPLIT_OPTIONS_KEY)||'{}')};}catch(e){}
   function normalizeSplitOptions(){
-    if(!VIEW_PANES.includes(splitOptions.first)) splitOptions.first='today';
+    if(!VIEW_PANES.includes(splitOptions.first)) splitOptions.first='journal';
     if(!VIEW_PANES.includes(splitOptions.second)) splitOptions.second='reference';
     if(splitOptions.third!=='none' && !VIEW_PANES.includes(splitOptions.third)) splitOptions.third='none';
     if(!['vertical','horizontal','top','bottom'].includes(splitOptions.orientation)) splitOptions.orientation='vertical';
@@ -793,7 +793,7 @@
        all three columns on, each column is half the screen. It opens on History + the middle column; slide / scroll right
        and it snaps to the middle column on the left half + the calendar on the right half. Resizer lines are off here.
        localStorage fw.halves = '0' turns it off (old sized columns). */
-    const halves=!phone && !peek && visiblePanes.length===3 && halvesOn();
+    const halves=!phone && !peek && visiblePanes.length===VIEW_PANES.length && halvesOn();
     const halfW=halves ? Math.max(TUCK,Math.floor((width-1)/2)) : 0;
     const wasRight=halves && lastHalfW>0 && workspace.scrollLeft>lastHalfW/2;
     workspace.classList.toggle('ws-halves',halves);
@@ -913,14 +913,14 @@
   function updateColumnsLabel(){
     const label = isSplitActive()
       ? 'Cols (split)'
-      : visiblePanes.length === 3 ? 'Cols' : `Cols (${visiblePanes.length})`;
+      : visiblePanes.length === VIEW_PANES.length ? 'Cols' : `Cols (${visiblePanes.length})`;
     document.querySelectorAll('.view-menu-trigger').forEach(trigger => trigger.textContent = label);
   }
   function applyWorkspaceView(selection){
     if(typeof selection === 'string') selection = selection === 'all' ? [...VIEW_PANES] : [selection];
     if(!Array.isArray(selection)) selection = [...VIEW_PANES];
     visiblePanes = VIEW_PANES.filter(name => selection.includes(name));
-    if(!visiblePanes.length) visiblePanes = ['today'];
+    if(!visiblePanes.length) visiblePanes = [...VIEW_PANES];
     VIEW_PANES.forEach(name => {
       document.getElementById(name + 'Pane').classList.toggle('view-hidden',!visiblePanes.includes(name));
     });
@@ -953,7 +953,7 @@
         <label class="split-field"><span data-split-label="third">Third</span><select class="top-select" data-split="third">${paneOptions(true)}</select></label>
         <label class="split-field">Layout<select class="top-select" data-split="orientation"><option value="vertical">Stacked (top / bottom)</option><option value="horizontal">Side by side</option><option value="top">Row on top + 2 columns</option><option value="bottom">2 columns + row below</option></select></label>
         <div class="view-menu-actions">
-          <button class="btn" type="button" data-split-preset title="Reference across the top, Today / Tasks and Notes side by side below">Ref top · Today | Notes</button>
+          <button class="btn" type="button" data-split-preset title="Cal Events on top, Notes below">Cal top · Notes</button>
           <button class="btn" type="button" data-split-rotate title="Move every pane one spot over, keeping the layout">↻ Rotate panes</button>
           <button class="btn" type="button" data-split-swap title="Swap the two side-by-side panes">⇄ Swap columns</button>
         </div>
@@ -1021,7 +1021,7 @@
       const applySplitNow=()=>{ normalizeSplitOptions(); saveSplitOptions(); popup.querySelectorAll('[data-split]').forEach(sel => { sel.value = splitOptions[sel.dataset.split]; }); labelSplitFields(popup); setSplit(true); };
       popup.querySelector('[data-split="orientation"]').addEventListener('change',()=>labelSplitFields(popup));
       popup.querySelector('[data-split-preset]').addEventListener('click',()=>{
-        splitOptions={...splitOptions,first:'reference',second:'today',third:'journal',orientation:'top'};
+        splitOptions={...splitOptions,first:'reference',second:'journal',third:'none',orientation:'vertical'};
         applySplitNow(); closeColumnsMenus();
       });
       popup.querySelector('[data-split-rotate]').addEventListener('click',()=>{

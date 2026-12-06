@@ -978,7 +978,7 @@
     let drag=null;
     workspace.addEventListener('pointerdown',e=>{
       if(e.pointerType==='touch' || e.button!==0 || !e.target.closest('.pane-header') ||
-         e.target.closest('button,input,select,a,[data-jump-today]') || workspace.scrollWidth<=workspace.clientWidth+2 ||
+         e.target.closest('button,input,select,a,[data-jump-today]') || (workspace.scrollWidth<=workspace.clientWidth+2 && !workspace.classList.contains('ws-halves')) ||
          isSplitActive())return;
       drag={x:e.clientX,left:workspace.scrollLeft,end:wsAtEnd()};
       workspace.setPointerCapture(e.pointerId);
@@ -1006,7 +1006,9 @@
     document.addEventListener('wheel',e=>{
       if(!document.getElementById('app').contains(e.target) ||
          isSplitActive() ||
-         workspace.scrollWidth<=workspace.clientWidth+2 ||
+         // 2026-12-06 (History column removed): Notes + calendar fill the screen with nothing to slide, but the half view
+         // still takes a sideways slide at the calendar end → big calendar full screen.
+         (workspace.scrollWidth<=workspace.clientWidth+2 && !workspace.classList.contains('ws-halves')) ||
          e.ctrlKey || e.metaKey)return;  // preserve trackpad pinch/browser zoom
       // On most trackpads a sideways swipe is deltaX. Shift+wheel is a
       // convenient alternative for ordinary mice and external keyboards.

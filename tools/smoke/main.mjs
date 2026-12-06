@@ -843,27 +843,7 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     else { const fs = document.querySelector('#histMode [data-hm="' + (prev || 'full') + '"]'); if (fs) fs.click(); await wait(100); }
     return out; });
   cyc.forEach(x => errs.push('History count cycle: ' + x));
-  // Fold buttons (2026-11-07: the wrapped "+ hidden" button didn't respond): time section header, group −, title-line button.
-  const folds = await pg.evaluate(async () => {
-    const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
-    const tap = async (el, x, y) => { const o = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, isPrimary: true }, t = document.elementFromPoint(x, y) || el;
-      t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', o)); t.dispatchEvent(new MouseEvent('click', o)); await wait(300); };
-    const h = ed.querySelector(':scope > [data-tsec="morning"]'); h.scrollIntoView({ block: 'center' }); await wait(50);
-    let r = h.getBoundingClientRect(), s0 = h.dataset.tsf; await tap(h, r.left + r.width / 2, r.top + 6);
-    if (h.dataset.tsf === s0) out.push('time section header did not fold'); else await tap(h, r.left + r.width / 2, r.top + 6);
-    const st = ed.querySelector('[data-study][data-tlon]');
-    if (st) { st.scrollIntoView({ block: 'center' }); await wait(50);
-      const tx = st.querySelector('.check-text').getBoundingClientRect(), lr = st.getBoundingClientRect(), wrapped = lr.bottom - tx.bottom > 8, b0 = st.dataset.tlon;
-      await tap(st, wrapped ? lr.left + 20 : tx.right + 14, wrapped ? tx.bottom + 6 : tx.top + 8);
-      if (st.dataset.tlon === b0) out.push('title-line button (' + (wrapped ? 'wrapped' : 'beside') + ') did not toggle');
-      else await tap(st, wrapped ? lr.left + 20 : tx.right + 14, wrapped ? tx.bottom + 6 : tx.top + 8); }
-    const g = ed.querySelector(':scope > [data-cgrp="Gantt"]');
-    if (g) { g.scrollIntoView({ block: 'center' }); await wait(50); const br = g.querySelector('b').getBoundingClientRect(), g0 = g.dataset.tlon;
-      await tap(g, br.right + 10, br.top + br.height / 2); if (g.dataset.tlon === g0) out.push('group − did not fold'); else await tap(g, br.right + 10, br.top + br.height / 2); }
-    return out;
-  });
-  folds.forEach(x => errs.push('History folds: ' + x));
+  // (2026-12-06) History column removed: its fold / short-list / group-box / zoom checks went with it.
   // History counts read ✓ instead of "done" (2026-11-07).
   const doneWord = await pg.evaluate(() => [...document.querySelectorAll('#todayScroll [data-tlinfo],#todayScroll [data-tsinfo]')].map(n => n.dataset.tlinfo || n.dataset.tsinfo).filter(t => / done$/.test(t)));
   if (doneWord.length) errs.push('History: still says done: ' + doneWord.slice(0,3).join(' | '));
@@ -1027,42 +1007,7 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
   }
   // Short folded lists (2026-11-07): List mode's folded Morning shows the Gantt list in a 3-row box (scrolls), ⤢ opens all.
   await setHM('compact');
-  const hx1 = await pg.evaluate(async () => {
-    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
-    const cap = ed.querySelector('.ts-row .ts-items.hx-cap'), btn = cap && cap.parentElement.querySelector('.hx-btn');
-    if (!cap) return ['List mode: no 3-row box'];
-    const lh = parseFloat(getComputedStyle(cap.querySelector('.ts-it')).lineHeight) || 16;
-    if (cap.clientHeight > lh * 3.6 || cap.scrollHeight <= cap.clientHeight) return ['3-row box size: ' + cap.clientHeight + '/' + cap.scrollHeight + ' lh ' + lh];
-    if (!btn || btn.textContent !== '⤢') return ['no ⤢ button'];
-    btn.click(); await new Promise(r => setTimeout(r, 300));
-    const open = ed.querySelector('.ts-row .ts-items');
-    if (!open || open.classList.contains('hx-cap') || open.clientHeight < lh * 10) return ['⤢ did not open the list'];
-    if (ed.querySelector('[data-tsec="morning"]').dataset.tsf !== 'c') return ['⤢ unfolded the section'];
-    ed.querySelector('.ts-row .hx-btn').click(); await new Promise(r => setTimeout(r, 300));
-    return ed.querySelector('.ts-row .ts-items.hx-cap') ? [] : ['⤡ did not shrink it back'];
-  });
-  hx1.forEach(x => errs.push('History short list: ' + x));
   await setHM('full');
-  const hx2 = await pg.evaluate(async () => {
-    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
-    const g = ed.querySelector(':scope > [data-cgrp="Gantt"]');
-    if (!g) return ['no Gantt group'];
-    g.dataset.fold = '1'; refreshTitleLines(ed);
-    const box = g.querySelector(':scope > .tl-sum'), list = box && box.querySelector('.hx-list');
-    if (!box) return ['folded group: no box'];
-    const lh = parseFloat(getComputedStyle(list.firstElementChild).lineHeight) || 16;
-    if (list.clientHeight > lh * 3.6 || list.scrollHeight <= list.clientHeight) return ['group box size: ' + list.clientHeight + '/' + list.scrollHeight];
-    if (getComputedStyle(g, '::after').content !== 'none') return ['old ::after summary still drawn'];
-    box.querySelector('.hx-btn').click(); await new Promise(r => setTimeout(r, 300));
-    const b2 = g.querySelector(':scope > .tl-sum');
-    if (!b2 || !b2.classList.contains('hx-open') || b2.querySelector('.hx-list').clientHeight < lh * 10) return ['group ⤢ did not open'];
-    if (g.dataset.tlon !== 'c') return ['⤢ unfolded the group'];
-    if (typeof cardCleanHtml === 'function' && /tl-sum|data-tlbox/.test(cardCleanHtml(ed))) return ['box leaked into saved HTML'];
-    b2.querySelector('.hx-btn').click(); await new Promise(r => setTimeout(r, 200));
-    delete g.dataset.fold; refreshTitleLines(ed);
-    return g.querySelector('.tl-sum') ? ['box left after unfold'] : [];
-  });
-  hx2.forEach(x => errs.push('History group box: ' + x));
   const [list, mini, full] = modes;
   if (list.mode !== 'compact' || list.items < 50 || list.leak || list.wide) errs.push('History List mode: ' + JSON.stringify(list));
   if (mini.mode !== 'mini' || mini.items || mini.leak) errs.push('History Mini mode: ' + JSON.stringify(mini));
@@ -1163,31 +1108,8 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     return out;
   });
   quad.forEach(x => errs.push('Cal Events: ' + x));
-  // Hold-to-zoom (2026-11-05): History zooms alone, on top of everything, and closes cleanly.
-  const zm = await pg.evaluate(async () => {
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-    const j = document.querySelector('.today-jump'); if (!j) return ['no HISTORY label'];
-    const r = j.getBoundingClientRect(), o = { bubbles: true, clientX: r.left + 5, clientY: r.top + 5, button: 0 };
-    j.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(1400);
-    j.dispatchEvent(new PointerEvent('pointerup', o));
-    const t = document.querySelector('.fw-focus-target'); if (!t) return ['History did not zoom'];
-    const out = [];
-    if (t.querySelector('.plan-pad') || t.matches('.plan-pad')) out.push('zoom includes Blocks');
-    const b = t.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-    if (!hit || !t.contains(hit)) out.push('something draws over the zoomed History: ' + (hit && hit.className));
-    if (b.width < innerWidth * .85) out.push('zoom narrower than 85% of the window');
-    // 2026-11-07: zoomed History = List with everything open; the ≡ / ▤ bar switches; closing restores the mode.
-    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
-    if (document.body.dataset.hist !== 'compact') out.push('zoom not in List mode: ' + document.body.dataset.hist);
-    if (ed && ed.querySelector(':scope > [data-tsec][data-tsf="c"]')) out.push('a section is still folded in the zoom');
-    const bar = document.querySelector('.hz-bar');
-    if (!bar) out.push('no ≡ / ▤ bar'); else { bar.querySelector('[data-hz="full"]').click(); await wait(100); if (document.body.dataset.hist !== 'full') out.push('▤ Full did not switch'); }
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(900);
-    if (document.querySelector('.fw-focus-target') || document.querySelector('.fw-focus-spacer')) out.push('zoom did not close cleanly');
-    if (document.querySelector('.hz-bar') || document.body.dataset.hist !== 'full') out.push('mode not restored after zoom: ' + document.body.dataset.hist);
-    return out;
-  });
-  zm.forEach(x => errs.push('Zoom: ' + x));
+  // Hold-to-zoom on HISTORY went with the History column (2026-12-06): no label left to hold.
+  if (await pg.evaluate(() => !!document.querySelector('.today-jump,#histMode'))) errs.push('History header still built');
   // 2026-11-06: hold the BLOCKS word → Blocks zooms and History keeps its height; hold a top-middle tab icon → that tab, zoomed.
   const zm2 = await pg.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
@@ -1201,8 +1123,7 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       if (c) out.push('FOCUS label ' + c); else if (!document.querySelector('.thought-pad.fw-focus-target')) out.push('Focus / Thinking did not zoom');
       else if (Math.abs(top.getBoundingClientRect().height - h0) > 2) out.push('History changed height behind zoomed Focus');
       await close(); } else out.push('no Focus label in the middle column');
-    const tlab = document.querySelector('#todayScroll .od-on > .od-pad-head .od-pad-lab');
-    if (!tlab || tlab.textContent.trim() !== 'Timer') out.push('bottom-left label is not Timer');
+    if (document.querySelector('#todayScroll .od-pad-head .od-pad-lab')) out.push('History Timer label still built'); // removed 2026-12-06
     const tab = document.querySelector('#journalPane button[data-ctab="review"]'), c2 = await hold(tab);
     if (c2) out.push('tab icon ' + c2); else if (!document.querySelector('#journalPane.fw-focus-target') || document.getElementById('journalPane').dataset.ctab !== 'review') out.push('holding 📊 did not open Day Review zoomed');
     await close(); document.querySelector('#journalPane button[data-ctab="notes"]').click(); await wait(100);
@@ -1352,8 +1273,9 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     const tp = bs && bs.querySelector(':scope > .thought-pad[data-date="' + localToday() + '"]');
     if (!tp) return ['no Focus / Thinking pad in the middle column'];
     if (getComputedStyle(tp).display === 'none' || getComputedStyle(bs).display === 'none') out.push('Focus / Thinking hidden');
-    const ts = document.querySelector('#todayScroll .od-on > .timer-slot');
-    if (!ts || getComputedStyle(ts).display === 'none') out.push('no empty Timer slot bottom-left'); else if (ts.textContent.trim()) out.push('Timer slot not empty');
+    // 2026-12-06: History column + its Timer slot removed; the pane stays only as the hidden day-data host.
+    if (document.querySelector('#todayScroll .timer-slot')) out.push('Timer slot still built');
+    if (getComputedStyle(document.getElementById('todayPane')).display !== 'none') out.push('History column still showing');
     const pp = document.querySelector('#todayScroll .od-on > .plan-pad');
     if (pp && getComputedStyle(pp).display !== 'none') out.push('Blocks still showing');
     { // 12/6: an idle pad stays still (a 180 ms class-rewrite loop broke Gboard voice typing)

@@ -216,12 +216,10 @@
     </span>
   </div>
   <div id="workspace">
-    <section class="pane" id="todayPane">
-      <div class="pane-header">
-        <span class="today-jump" data-jump-today role="button" tabindex="0" title="Jump to today">HISTORY<span class="hl-log"> / LOG</span></span>
-        <span id="histMode" class="hist-modes" role="group" aria-label="History detail"><button type="button" class="hist-mode" data-hm="full" title="History detail: Full" aria-label="History detail: Full">▤</button><button type="button" class="hist-mode" data-hm="compact" title="History detail: List" aria-label="History detail: List">≡</button><button type="button" class="hist-mode" data-hm="types" title="History detail: Types" aria-label="History detail: Types">#</button><button type="button" class="hist-mode" data-hm="mini" title="History detail: Mini" aria-label="History detail: Mini">–</button></span>
-        <span id="focusStatus" class="focus-status">Loading…</span>
-      </div>
+    <!-- History column removed (2026-12-06, Julius; New Tasks row 48): #todayPane stays as a hidden host for the day
+         editors, so day data keeps saving (Send to day, Prev, day sync read / write it). Never shown. -->
+    <section class="pane" id="todayPane" hidden aria-hidden="true">
+      <!-- Big Three strip kept (never shown here): its script also loads the Plan (★ Big Three / ⏳ Waiting) for the rest of the app. -->
       <div id="b3Strip" class="b3-strip" aria-label="Big Three" hidden></div>
       <div
         class="scroll"
@@ -229,7 +227,6 @@
       </div>
     </section>
     <div id="mobileSplitResizer" title="Drag to resize split"></div>
-    <div class="column-resizer" data-left="today" data-right="journal" title="Drag to resize columns"></div>
     <section class="pane" id="journalPane" data-ctab="notes">
       <div class="pane-header">
         <!-- Center Up tabs (2026-11-01, Julius): small symbols switch what Center Up shows. -->

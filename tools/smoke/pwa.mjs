@@ -49,7 +49,7 @@ if (only('pwa')) {
   await pg.goto(base + '#k=smokekey&s=' + carried); await pg.waitForTimeout(2500);
   const st = await pg.evaluate(() => [localStorage.getItem('fw.theme'), localStorage.getItem('focusWorkspaceTypographyV1'), localStorage.getItem('evil'), window.__PWA__.settingsCopied]);
   if (st[0] !== 'dark' || st[1] !== '{"x":1}' || st[2] !== null || st[3] !== 2) errs.push('setup link: look settings not copied right ' + JSON.stringify(st));
-  const first = await pg.evaluate(() => ({ key: localStorage.getItem('pwa.key'), hash: location.hash, text: document.body.innerText,
+  const first = await pg.evaluate(() => ({ key: localStorage.getItem('pwa.key'), hash: location.hash, text: document.body.innerText + ((document.getElementById('todayScroll') || {}).textContent || '') /* day data lives in the hidden History host since 12/6 */,
     keyBox: !!document.getElementById('pwaKeyBox'), title: document.title }));
   if (first.key !== 'smokekey' || first.hash) errs.push('setup link: key not saved / not stripped from the URL');
   if (first.keyBox) errs.push('key box shown even though the key was given');
@@ -61,7 +61,7 @@ if (only('pwa')) {
   await pg.evaluate(() => new Promise(ok => google.script.run.withSuccessHandler(ok).getWorkspaceData({ fast: true })));
   calls.length = 0;
   await pg.reload(); await pg.waitForTimeout(2500);
-  const second = await pg.evaluate(() => ({ cache: !!(window.__PWA__ && window.__PWA__.fromCache), sw: !!navigator.serviceWorker.controller, text: document.body.innerText }));
+  const second = await pg.evaluate(() => ({ cache: !!(window.__PWA__ && window.__PWA__.fromCache), sw: !!navigator.serviceWorker.controller, text: document.body.innerText + ((document.getElementById('todayScroll') || {}).textContent || '') /* day data lives in the hidden History host since 12/6 */ }));
   if (!second.sw) errs.push('service worker is not controlling the page on the second open');
   if (!second.cache) errs.push('second open did not start from the stored data');
   if (calls.includes('getWorkspaceData')) errs.push('second open still waited on getWorkspaceData');
@@ -71,7 +71,7 @@ if (only('pwa')) {
   await ctx.setOffline(true); netOff = true;
   await pg.reload(); await pg.waitForTimeout(2000);
   const off = await pg.evaluate(async () => {
-    const out = { banner: !!document.getElementById('pwaOffline'), text: document.body.innerText };
+    const out = { banner: !!document.getElementById('pwaOffline'), text: document.body.innerText + ((document.getElementById('todayScroll') || {}).textContent || '') /* day data lives in the hidden History host since 12/6 */ };
     const span = [...document.querySelectorAll('[contenteditable="true"] .check-text')].find(s => s.offsetWidth);
     if (span) { const ed = span.closest('[contenteditable="true"]'); const before = ed.innerHTML;
       const ev = new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true });

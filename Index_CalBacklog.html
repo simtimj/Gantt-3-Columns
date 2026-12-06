@@ -1,0 +1,255 @@
+  /* Task-log cells (2026-12-01 23:34, Julius: "each of those items [Prev, Backlog] to be cells… keep the cells invisible,
+     regular text; when I click on it, it'll show the cell border; hold and drag to all day or into my calendar"). One
+     picked cell at a time across the task log (.cp-cellon); a 2nd tap on it sends it to the day on screen (his pick). */
+  function cellPick(el){ if(!blEl) return false; const on = el.classList.contains('cp-cellon');
+    blEl.querySelectorAll('.cp-cellon').forEach(n => n.classList.remove('cp-cellon')); if(!on) el.classList.add('cp-cellon'); return on; }
+  // Prev row dropped on the calendar: all-day → that day; a time → 30 min there (the event itself moves).
+  function dropPrev(info){
+    const x = evById.get(info.draggedEl.closest('[data-prev-id]').dataset.prevId); if(!x) return;
+    prevMove(x, info.allDay ? slotReq(true, info.dateStr.slice(0, 10), '', 0) : slotReq(false, info.dateStr, '', 30), info.allDay ? 'Moved ✓' : 'Scheduled ✓');
+  }
+  function prevMove(x, req, msg){
+    if(!x || !x.eventId || !x.editable || x.recurring){ flash('This one can’t be moved here'); return; }
+    if(!canRun()) return;
+    prevHide.add(x.id); prevRender(); flash(msg);
+    google.script.run.withSuccessHandler(() => { refetchFresh(); setTimeout(() => { prevHide.delete(x.id); prevRender(); }, 900); })
+      .withFailureHandler(err => { prevHide.delete(x.id); prevRender(); moveFail('Couldn’t move it — ' + errText(err)); })
+      .calPanelMoveEvent(Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one', ord: Date.now()}, req));
+  }
+  /* A FullCalendar Draggable row let go over the full calendar's All day box (outside the grid, so FullCalendar's own
+     drop never fires) → onDrop(row). Mouse: moved > 10 px; touch: held (fwHoldMs) then moved. */
+  function extFadDrop(src, sel, onDrop){
+    let cur = null;
+    const start = (x, y, t, touch) => { const r = t && t.closest && t.closest(sel); cur = r ? {r, x, y, at: Date.now(), moved: false, touch} : null; };
+    const move = (x, y) => { if(cur && Math.hypot(x - cur.x, y - cur.y) > 10) cur.moved = true; };
+    const end = (x, y) => { const c = cur; cur = null; if(!c || !c.moved || (c.touch && Date.now() - c.at < window.fwHoldMs())) return;
+      if(typeof fadOver === 'function' && fadOver(x, y)) setTimeout(() => onDrop(c.r), 0); };
+    src.addEventListener('mousedown', e => { if(e.button === 0) start(e.clientX, e.clientY, e.target, false); }, true);
+    document.addEventListener('mousemove', e => move(e.clientX, e.clientY), true);
+    document.addEventListener('mouseup', e => end(e.clientX, e.clientY), true);
+    src.addEventListener('touchstart', e => { const t = e.touches[0]; if(e.touches.length === 1) start(t.clientX, t.clientY, e.target, true); else cur = null; }, {capture: true, passive: true});
+    document.addEventListener('touchmove', e => { const t = e.touches[0]; if(t) move(t.clientX, t.clientY); }, {capture: true, passive: true});
+    document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if(t) end(t.clientX, t.clientY); }, {capture: true, passive: true});
+  }
+  window.fwTaskLogDrop = {fad: (sel, x, y) => typeof fadOver === 'function' && fadOver(x, y)}; // smoke hook
+  function dropBacklog(info){
+    const id = info.draggedEl.closest('[data-blid]').dataset.blid, it = blById(id);
+    if(!it) return;
+    // Dragging a ticked row carries every ticked row (2026-11-15, Julius). All-day → all on that day; a time → stacked 30 min each.
+    const ids = blSel && blSel.has(id) ? [id, ...[...blSel].filter(x => x !== id && blById(x))] : [id];
+    if(info.allDay){ blSendMany(ids, info.dateStr.slice(0, 10)); return; }
+    const t0 = L().fromISO(info.dateStr).setZone(TZ);
+    blSendReqs(ids.map((x, k) => Object.assign({id: x}, slotReq(false, t0.plus({minutes: 30 * k}).toISO(), '', 30))), (ids.length > 1 ? ids.length + ' ' : '') + 'Scheduled ✓');
+  }
+  panel.addEventListener('click', e => { if(e.target.closest('[data-bl-toggle]')){ e.stopPropagation(); blToggle(); } });
+  /* Hold a backlog row and let go without moving (2026-11-15, Julius) → small menu: 📌 Send to Today (all-day task
+     today). Hold + drag still places it on a day / time. "Mark complete" is next, once Julius decides what it does. */
+  // 2026-11-15 14:10 (Julius: "speed up backlog → all day"): optimistic — rows leave the backlog and stand-in
+  // cards show at once; the save runs in the background (one calBacklogPlaceMany call per batch, the server lock
+  // queues back-to-back sends). Rows that fail go back. No "Saving…" lock-out.
+  // reqs = [{id, allDay, start, end}] (slotReq shape); 14:30 bulk select sends many at once.
+  function blSendReqs(reqs, msg){
+    reqs = reqs.filter(r => blById(r.id)); if(!reqs.length) return;
+    const ord0 = Date.now(); reqs.forEach((r, k) => { if(r.allDay) r.ord = ord0 + k; }); // all-day lands at the bottom, in the order sent
+    const items = reqs.map(r => blById(r.id)), ids = new Set(reqs.map(r => r.id));
+    blData.items = blData.items.filter(x => !ids.has(x.id)); if(blSel) reqs.forEach(r => blSel.delete(r.id));
+    // 2026-12-02 (Julius: "speed up … it's slow"): the stand-ins go in as one redraw and the All day box is drawn in the
+    // same frame (was one calendar redraw per card + the box on the next frame); the backlog list redraws after.
+    const tmps = [], add = () => reqs.forEach((r, k) => { try { const it = items[k], c = softColor(it.color, false);
+      tmps.push({r: r, ev: cal.addEvent({id: 'bltmp-' + r.id, title: it.title, start: r.start, end: r.allDay ? null : r.end, allDay: !!r.allDay, backgroundColor: c.bg, borderColor: c.bd, textColor: c.fg, editable: false, extendedProps: {urg: it.urg, blTmp: true, ordKey: 0, ord: r.ord || 0}})}); } catch (e) {} });
+    if(cal){ if(cal.batchRendering) cal.batchRendering(add); else add(); }
+    if(full && typeof fadRender === 'function') fadRender(); else if(typeof fadSoon === 'function') fadSoon();
+    blRender();
+    flash(msg || 'Sent ✓');
+    window.__fwBlPending = (window.__fwBlPending || 0) + 1;
+    const done = () => { window.__fwBlPending--; tmps.forEach(t => { try { t.ev.remove(); } catch (e) {} }); };
+    // The answer carries each new event (res.events, PWA function): swap the stand-ins at once, no re-read; the
+    // event's old spots (same event id) leave the cache. No shapes (Apps Script) = the old re-read.
+    const doneReal = res => { window.__fwBlPending--; const evs = (res && res.events) || {}, bad = new Set(((res && res.failed) || []).map(f => f.id)); let miss = false;
+      tmps.forEach(t => { const out = evs[t.r.id], day = (t.ev.startStr || '').slice(0, 10);
+        if(bad.has(t.r.id)){ try { t.ev.remove(); } catch (e) {} return; } // failed = back in the backlog, stand-in gone now
+        if(out && out.id && out.start){ for(const [id, x] of evById) if(id !== out.id && x && x.eventId === out.eventId && !x.recurring) evById.delete(id);
+          window.__fwBlFast = (window.__fwBlFast || 0) + 1; placeReal(t.ev, out, t.ev.title, day); }
+        else { miss = true; dropWhenReal(t.ev, t.ev.title, day); } });
+      if(miss || !tmps.length) refetchFresh(); };
+    const putBack = failIds => { const back = items.filter(it => failIds.includes(it.id) && !blById(it.id)); if(blData) blData.items.push(...back); blRender(); if(typeof fadSoon === 'function') fadSoon(); };
+    // Success: re-read first, drop the stand-ins a moment later so the cards don't blink out while the re-read runs.
+    google.script.run.withSuccessHandler(res => {
+      const failed = (res && res.failed) || []; doneReal(res);
+      if(failed.length){ putBack(failed.map(f => f.id)); moveFail('Couldn’t send ' + failed.length + ' — put back in the backlog. ' + failed[0].error); }
+    }).withFailureHandler(err => { done(); putBack(reqs.map(r => r.id)); moveFail('Couldn’t save — put back in the backlog. ' + errText(err)); })
+      .calBacklogPlaceMany(reqs);
+  }
+  function blSendToday(id, day){ blSendMany([id], day); }
+  /* Send to Backlog (2026-11-25, Julius: "hold, click, Backlog" on a task in the full calendar's day list): an all-day
+     task leaves the calendar and lands in the Backlog list. Optimistic: off the day and into the list at once; the
+     server (calBacklogSend) deletes the event and adds the row; a failure puts it back. */
+  function canBacklog(line){ const ev = lineEvent(line), x = ev && ev.extendedProps || {}; return !!(ev && ev.allDay && x.editable && !x.recurring && !x.schCopy && !x.done && !isLife(x)); }
+  function lineEvent(line){ const d = line && line.dataset || {}; return cal && cal.getEvents().find(e => (e.extendedProps || {}).eventId === d.ceId && String(e.extendedProps.startMs) === String(d.ceStart)); }
+  function sendToBacklog(line){
+    const ev = lineEvent(line); if(!ev || !canBacklog(line)){ flash('Only open all-day tasks can go to the backlog'); return; }
+    const x = ev.extendedProps || {}, tmpId = 'bltmp-send-' + Date.now(), day = (ev.startStr || '').slice(0, 10);
+    const tmp = {id: tmpId, date: day, title: String(ev.title || '(no title)'), urg: String(x.urg || ''), color: ev.backgroundColor || '', colorId: ''};
+    const req = {eventId: x.eventId, startMs: x.startMs, calId: x.calId, urg: x.urg || ''};
+    ev.remove(); if(!blData) blData = {items: []}; blData.items.push(tmp); blRender(); if(typeof fadSoon === 'function') fadSoon();
+    flash('Sent to Backlog ✓');
+    const drop = () => { if(blData) blData.items = blData.items.filter(i => i.id !== tmpId); };
+    google.script.run.withSuccessHandler(res => { drop(); if(res && res.item && blData) blData.items.push(res.item); blRender(); refetchFresh(); })
+      .withFailureHandler(err => { drop(); blRender(); refetchFresh(); moveFail('Couldn’t send to the backlog — ' + errText(err)); })
+      .calBacklogSend(req);
+  }
+  function blSendMany(ids, day){
+    const today = L().now().setZone(TZ).toISODate(); day = day || today;
+    blSendReqs(ids.map(id => Object.assign({id: id}, slotReq(true, day, '', 0))),
+      (ids.length > 1 ? ids.length + ' ' : '') + (day === today ? 'Sent to today ✓' : 'All day ✓'));
+  }
+  /* Select mode (2026-11-15, Julius): Select in the Backlog header → tap rows to tick them; the bar at the bottom sends
+     them all: ↑ = all-day today, "All day M/d" = the day the calendar shows. Hold a group header (a day or urgency
+     group) = select that whole group. Dragging a ticked row carries all ticked rows (dropBacklog / fadEnd). */
+  function blSelSet(on){ blSel = on ? (blSel || new Set()) : null; blRender(); }
+  function blSelBar(){
+    const btn = blEl.querySelector('[data-bl-selmode]'); if(btn){ btn.classList.toggle('on', !!blSel); btn.textContent = blSel ? 'Done' : 'Select'; }
+    let bar = blEl.querySelector('[data-bl-bar]');
+    if(!bar){ bar = document.createElement('div'); bar.className = 'cp-blbar'; bar.setAttribute('data-bl-bar', '');
+      bar.innerHTML = '<span class="cp-blbn" data-bl-seln></span><button type="button" data-bl-go="today" title="Send to today (all day)" aria-label="Send to today">↑ Today</button><button type="button" data-bl-go="day" title="All-day on the day shown"></button>';
+      blEl.appendChild(bar);
+      bar.addEventListener('click', e => { const g = e.target.closest('[data-bl-go]'); if(!g || !blSel) return; e.stopPropagation();
+        const ids = [...blSel].filter(x => blById(x)); if(!ids.length){ flash('Tick some rows first'); return; }
+        blSendMany(ids, g.dataset.blGo === 'today' ? '' : (viewStart || '')); }); }
+    bar.hidden = !blSel;
+    if(blSel){ const n = [...blSel].filter(x => blById(x)).length; bar.querySelector('[data-bl-seln]').textContent = n + ' selected';
+      const d = viewStart ? L().fromISO(viewStart) : null; bar.querySelector('[data-bl-go="day"]').textContent = 'All day ' + (d && d.isValid ? d.toFormat('M/d') : '');
+      bar.querySelectorAll('button').forEach(b => { b.disabled = !n; }); }
+    blEl.classList.toggle('cp-blselon', !!blSel);
+  }
+  if(blBody){
+    let gh = null;
+    blBody.addEventListener('pointerdown', e => { const g = e.target.closest('[data-blgi]'); if(!g || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      gh = {x: e.clientX, y: e.clientY, i: Number(g.dataset.blgi)}; const h = gh;
+      h.t = setTimeout(() => { if(gh !== h) return; gh = null; blgHoldAt = Date.now(); const ids = blGroups[h.i] || []; blSel = blSel || new Set(); const all = ids.every(x => blSel.has(x));
+        ids.forEach(x => all ? blSel.delete(x) : blSel.add(x)); if(navigator.vibrate) try { navigator.vibrate(15); } catch (err) {} blRender(); }, window.fwHoldMs ? window.fwHoldMs() : 500); });
+    const gEnd = () => { if(gh){ clearTimeout(gh.t); gh = null; } };
+    blBody.addEventListener('pointermove', e => { if(gh && Math.hypot(e.clientX - gh.x, e.clientY - gh.y) > 10) gEnd(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => blBody.addEventListener(n, gEnd));
+    blBody.addEventListener('contextmenu', e => { if(e.target.closest('[data-blgi]')) e.preventDefault(); });
+  }
+  function blMenu(id, x, y){
+    if(typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function') return;
+    hideUrgencyPicker();
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-bl-menu', '');
+    const item = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label;
+      b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', e => { e.stopPropagation(); hideUrgencyPicker(); fn(); }); m.appendChild(b); };
+    // 2026-11-16 (Julius): mark complete. "Done on" date (default today) for tasks finished earlier but never ticked.
+    const today = L().now().setZone(TZ).toISODate();
+    const dr = document.createElement('label'); dr.className = 'cp-bldday'; dr.innerHTML = '<span>Done on</span>';
+    const di = document.createElement('input'); di.type = 'date'; di.value = today; di.max = today; di.setAttribute('data-bl-dday', '');
+    dr.appendChild(di); m.appendChild(dr);
+    const day = () => /^\d{4}-\d{2}-\d{2}$/.test(di.value) ? di.value : today;
+    item('✓ Done · Archive', () => blDone(id, 'archive', day()));
+    item('🗑 Done · Delete', () => blDone(id, 'delete', day()));
+    item('📌 Send to Today', () => blSendToday(id));
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
+  }
+  /* Undo for the task lists (2026-11-16 Backlog Done; generalized 2026-12-01, Julius: "an undo button if I
+     accidentally deleted something"): the change shows at once, a toast offers Undo for 10 s, then the save runs.
+     A newer action, leaving the page or hiding the tab saves the waiting one right away. One job at a time.
+     job = {label, commit(), revert(), kind}. window.fwUndo(job) for other parts (Keep In Mind). */
+  const UNDO_MS = 10000;
+  let undoJob = null;
+  function undoToast(job){
+    let t = document.querySelector('[data-bl-undo]');
+    if(!t){ t = document.createElement('div'); t.className = 'cp-bltoast'; t.setAttribute('data-bl-undo', '');
+      t.innerHTML = '<span data-bl-undo-t></span><button type="button" data-bl-undo-b>Undo</button>'; document.body.appendChild(t);
+      t.addEventListener('pointerdown', e => e.preventDefault()); // keep the caret in Keep In Mind
+      t.querySelector('[data-bl-undo-b]').addEventListener('click', e => { e.stopPropagation(); undoNow(); }); }
+    t.querySelector('[data-bl-undo-t]').textContent = job.label; t.hidden = false;
+  }
+  function undoHide(){ const t = document.querySelector('[data-bl-undo]'); if(t) t.hidden = true; }
+  function undoCommit(job){
+    if(!job || job.sent) return; job.sent = true; clearTimeout(job.t);
+    if(undoJob === job){ undoJob = null; undoHide(); }
+    try { job.commit && job.commit(); } catch (e) { moveFail('Couldn’t save — ' + errText(e)); }
+  }
+  function undoStart(job){
+    if(undoJob) undoCommit(undoJob);
+    undoJob = job; job.t = setTimeout(() => undoCommit(job), UNDO_MS);
+    undoToast(job); return job;
+  }
+  function undoNow(){
+    const job = undoJob; if(!job || job.sent) return;
+    clearTimeout(job.t); undoJob = null; undoHide(); job.sent = true;
+    try { job.revert && job.revert(); } catch (e) {}
+    flash('Undone');
+  }
+  window.addEventListener('pagehide', () => { if(undoJob) undoCommit(undoJob); });
+  document.addEventListener('visibilitychange', () => { if(document.hidden && undoJob) undoCommit(undoJob); });
+  window.fwUndo = Object.assign(job => undoStart(job), {undo: undoNow, flush: () => undoJob && undoCommit(undoJob), current: () => undoJob});
+  const blPutBack = it => { if(!blData) blData = {items: []}; if(!blById(it.id)) blData.items.push(it); blRender(); if(typeof fadSoon === 'function') fadSoon(); };
+  function blOut(id){ blData.items = blData.items.filter(x => x.id !== id); if(blSel) blSel.delete(id); blRender(); if(typeof fadSoon === 'function') fadSoon(); }
+  function blDone(id, mode, day){
+    const it = blById(id); if(!it) return;
+    if(undoJob) undoCommit(undoJob);
+    blOut(id);
+    const d = L().fromISO(day), today = L().now().setZone(TZ).toISODate();
+    undoStart({kind: 'bl', label: (mode === 'delete' ? '🗑 Deleted' : '✓ Done · archived') + (mode === 'delete' || day === today ? '' : ' (' + (d.isValid ? d.toFormat('M/d') : day) + ')'),
+      revert: () => blPutBack(it),
+      commit: () => {
+        window.__fwBlPending = (window.__fwBlPending || 0) + 1;
+        google.script.run.withSuccessHandler(() => { window.__fwBlPending--; if(cal) refetchFresh(); })
+          .withFailureHandler(err => { window.__fwBlPending--; blPutBack(it); moveFail('Couldn’t mark done — put back in the backlog. ' + errText(err)); })
+          .calBacklogComplete({id: it.id, mode: mode, day: day});
+      }});
+  }
+  // ✕ on a backlog row (2026-12-01): was instant with no way back; now the same 10 s Undo.
+  function blRemove(id){
+    const it = blById(id); if(!it) return;
+    if(undoJob) undoCommit(undoJob);
+    blOut(id);
+    undoStart({kind: 'bl', label: '✕ Removed from backlog', revert: () => blPutBack(it),
+      commit: () => google.script.run.withFailureHandler(err => { blPutBack(it); moveFail('Couldn’t remove — put back. ' + errText(err)); }).calBacklogPlace({id: it.id, drop: true})});
+  }
+  /* Send to day (2026-12-01, Julius: "click on a task [in KIM / Prev / BL] and send it to the current day as an
+     event"): all-day at the bottom of the day on screen (3D: today when it's one of the 3 days, else the first).
+     A stand-in card shows during the 10 s Undo; the real save runs after. */
+  function sendDay(){
+    const today = L().now().setZone(TZ).toISODate();
+    if(cal && cal.view.type === 'timeGrid3' && viewStart && today >= viewStart && today < viewEnd) return today;
+    return viewStart || today;
+  }
+  const dayLbl = d => { try { return d === L().now().setZone(TZ).toISODate() ? 'today' : L().fromISO(d, {zone: TZ}).toFormat('ccc M/d'); } catch (e) { return d; } };
+  let waitN = 0;
+  function waitCard(title, day, color){
+    if(!cal) return null;
+    try { const c = color ? softColor(color, false) : null;
+      return cal.addEvent(Object.assign({id: 'udwait-' + (++waitN), title: String(title || ''), start: day, allDay: true, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: Date.now()}},
+        c ? {backgroundColor: c.bg, borderColor: c.bd || c.bg, textColor: c.fg} : {})); } catch (e) { return null; }
+  }
+  const dropCard = t => { try { t && t.remove(); } catch (e) {} if(typeof fadSoon === 'function') fadSoon(); };
+  function blTapSend(id){
+    const it = blById(id); if(!it) return;
+    if(undoJob) undoCommit(undoJob);
+    const day = sendDay(); blOut(id);
+    const tmp = waitCard(it.title, day, it.color); if(typeof fadSoon === 'function') fadSoon();
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day),
+      revert: () => { dropCard(tmp); blPutBack(it); },
+      commit: () => { dropCard(tmp); if(blData && !blById(it.id)) blData.items.push(it); blSendMany([it.id], day); }});
+  }
+  window.fwSendToDay = {bl: blTapSend, day: sendDay};
+  if(blBody){
+    let bh = null;
+    const bhEnd = () => { const h = bh; bh = null; if(!h) return; clearTimeout(h.t); if(h.held || h.moved) blHoldAt = Date.now();
+      if(h.held && !h.moved && !blSel && !document.querySelector('[data-bl-menu]')) blMenu(h.id, h.x, h.y); };
+    blBody.addEventListener('pointerdown', e => {
+      const r = e.target.closest('[data-bl-drag]'); if(!r || e.target.closest('[data-bl-x]') || (e.pointerType === 'mouse' && e.button !== 0)) { bh = null; return; }
+      bh = {id: r.dataset.blid, x: e.clientX, y: e.clientY, held: false, moved: false};
+      const h = bh; h.t = setTimeout(() => { h.held = true; if(navigator.vibrate) try { navigator.vibrate(15); } catch (err) {} }, window.fwHoldMs ? window.fwHoldMs() : 500);
+    }, true);
+    const mv = (x, y) => { if(bh && Math.hypot(x - bh.x, y - bh.y) > 10){ bh.moved = true; clearTimeout(bh.t); } };
+    document.addEventListener('pointermove', e => mv(e.clientX, e.clientY), true);
+    document.addEventListener('touchmove', e => { if(e.touches[0]) mv(e.touches[0].clientX, e.touches[0].clientY); }, {capture: true, passive: true});
+    document.addEventListener('pointerup', bhEnd, true);
+    document.addEventListener('touchend', bhEnd, true);
+    document.addEventListener('pointercancel', () => { if(bh && !bh.held){ clearTimeout(bh.t); bh = null; } }, true);
+    blBody.addEventListener('contextmenu', e => { if(e.target.closest('[data-bl-drag]')) e.preventDefault(); });
+  }
+  // ── Zoom ──

@@ -1,0 +1,431 @@
+  // ---- Phase 3a: daily plan (Big Three / Stretch for the day shown, Next Up / Backlog undated). Rows live in the
+  // Sheet's Plan tab (getPlan / planSave in Code.gs) and LINK to tasks: 'tid:<id>' (Gantt line, Undated Tasks,
+  // Keep In Mind — window.fwTasks) or 'cal:<eventId>'. Nothing is copied; titles / done come from the live task.
+  const planEl = panel.querySelector('[data-cal-plan]'), planBody = panel.querySelector('[data-plan-body]');
+  // 2026-11-08 (Big Three / Biggest Return): Big Three is standing (same every day), Next Up is shown as the Waiting list,
+  // Stretch is tabled (rows still read, not offered). Projects (card:<id>) come from the ★ on a Reference card.
+  const PLAN_G = [['big','Big Three',3],['next','Waiting list',0],['backlog','Backlog',0]];
+  const PLAN_NAME = {big:'Big Three', stretch:'Stretch', next:'Waiting list', backlog:'Backlog'};
+  let planDay = '', planData = null, planBusy = false, planErr = '', planSeq = 0, addGroup = 'big';
+  try{ if(!sessionStorage.getItem('fw.planShut')){ lsSet('fw.calPlanFold', '1'); sessionStorage.setItem('fw.planShut', '1'); } }catch(e){} // Plan button hidden: start shut
+  const planFolded = () => lsGet('fw.calPlanFold') !== '0'; // hidden until the toolbar's Plan button opens it (2026-11-08)
+  const bkOpen = () => lsGet('fw.calPlanBk') === '1';
+  const fmtDay = d => { try { return L().fromISO(d, {zone: TZ}).toFormat('EEE MMM d'); } catch (e) { return d; } };
+  function pickPlanDay(){
+    const today = L().now().setZone(TZ).toISODate();
+    return cal && cal.view.type === 'timeGridDay' ? viewStart : (today >= viewStart && today < viewEnd ? today : viewStart);
+  }
+  function loadPlan(force){
+    const d = pickPlanDay();
+    if(!d || (!force && d === planDay && planData)) { renderPlan(); return; }
+    planDay = d; const seq = ++planSeq;
+    if(!planData || planData.date !== d) planData = null;
+    planErr = ''; renderPlan();
+    google.script.run.withSuccessHandler(r => { if(seq !== planSeq) return; planData = r; planErr = ''; renderPlan(); })
+      .withFailureHandler(err => { if(seq !== planSeq) return; planErr = 'Couldn’t load the plan: ' + errText(err); renderPlan(); })
+      .getPlan(d);
+  }
+  // Live view of a plan row: title, done, where / when.
+  function planView(it){
+    const ev = it.ev && !it.ev.gone ? it.ev : null;
+    let title = it.title, done = false, meta = '', canTick = true;
+    if(it.ref.indexOf('card:') === 0){
+      const c = window.fwCardInfo ? window.fwCardInfo(it.ref.slice(5)) : {title:''};
+      return {title: c.title || title, done: false, meta: 'project', canTick: false};
+    }
+    if(it.ref.indexOf('tid:') === 0){
+      const inf = window.fwTasks ? window.fwTasks.info(it.ref.slice(4)) : null;
+      if(inf){ title = inf.text || title; done = inf.done; } else if(!ev){ canTick = false; meta = 'not loaded'; }
+      if(ev){ done = done || ev.done; meta = '📅 ' + fmtDay(ev.date); }
+    } else {
+      if(ev){ title = ev.title || title; done = ev.done; meta = (ev.date === planDay ? '' : '📅 ' + fmtDay(ev.date) + ' ') + (ev.allDay ? 'all day' : ev.time); }
+      else { meta = 'event deleted'; canTick = false; }
+    }
+    if(it.ev && it.ev.gone && it.ref.indexOf('tid:') === 0) meta = (meta ? meta + ' · ' : '') + 'event gone';
+    return {title, done, meta: meta.trim(), canTick};
+  }
+  // Done sinks (2026-11-10, Julius): completed rows go to the bottom of their group, open rows keep their rank order.
+  function planItems(g){ return ((planData && planData.items) || []).filter(x => x.group === g).sort((a,b) => (!!planView(a).done - !!planView(b).done) || a.rank - b.rank); }
+  function renderPlan(){
+    if(!planEl) return;
+    const folded = planFolded();
+    planEl.classList.toggle('folded', folded);
+    const pb = panel.querySelector('.fc-cpPlan-button'); if(pb){ pb.classList.toggle('fc-button-active', !folded); pb.setAttribute('aria-pressed', String(!folded)); }
+    const all = (planData && planData.items) || [];
+    panel.querySelector('[data-plan-day]').textContent = planDay ? fmtDay(planDay) : '';
+    const nb = planItems('big').length, ns = planItems('stretch').length;
+    panel.querySelector('[data-plan-count]').textContent = planData ? 'Big ' + nb + '/3' + (ns ? ' · Stretch ' + ns : '') : '';
+    if(folded){ planBody.innerHTML = ''; return; }
+    let h = planErr ? '<div class="cp-pmsg err">' + esc(planErr) + ' <button type="button" data-plan-act="retry">Retry</button></div>' : '';
+    if(!planData){ planBody.innerHTML = h || '<div class="cp-pmsg">Loading plan…</div>'; return; }
+    PLAN_G.forEach(([g, name, max]) => {
+      const items = planItems(g), open = g !== 'backlog' || bkOpen();
+      h += '<div class="cp-pg" data-plan-group="' + g + '"><div class="cp-pgh">' + (g === 'backlog' ? '<button type="button" class="cp-pgt" data-plan-act="bkfold">' + (open ? '▾ ' : '▸ ') + name + '</button>' : '<span class="cp-pgt">' + name + '</span>') +
+        '<span class="cp-pgn">' + items.length + (max ? '/' + max : '') + '</span></div>';
+      if(open){
+        if(!items.length) h += '<div class="cp-pe">' + (g === 'big' ? 'Pick up to 3 — your standing Big Three, the same every day — + Add' : g === 'stretch' ? 'Optional, after the essentials' : g === 'next' ? 'Ranked; the top one moves up when a Big Three item is done' : 'Everything else worth keeping') + '</div>';
+        items.forEach((it, i) => {
+          const v = planView(it);
+          h += '<div class="cp-pi' + (v.done ? ' done' : '') + '" data-pid="' + esc(it.id) + '"' + (planDraggable(it, v) ? ' data-plan-drag title="Hold and drag onto the calendar"' : '') + '>' +
+            '<input type="checkbox" data-plan-done' + (v.done ? ' checked' : '') + (v.canTick ? '' : ' disabled title="Not loaded here — tick it in its list"') + ' aria-label="Done">' +
+            '<div class="cp-pt2"><span class="cp-ptt">' + (g === 'big' || g === 'next' ? '<b>' + (i + 1) + '.</b> ' : '') + esc(v.title || '(untitled)') + '</span>' +
+            (v.meta ? '<span class="cp-pm">' + esc(v.meta) + '</span>' : '') +
+            (g === 'big' ? '<button type="button" class="cp-tg" data-plan-act="target">' + (it.target ? '🎯 ' + esc(it.target) : '+ target') + '</button>' : '') + '</div>' +
+            '<span class="cp-pbtn"><button type="button" data-plan-act="up" aria-label="Move up"' + (i ? '' : ' disabled') + '>▲</button><button type="button" data-plan-act="down" aria-label="Move down"' + (i < items.length - 1 ? '' : ' disabled') + '>▼</button><button type="button" data-plan-act="more" aria-label="More">⋯</button></span></div>';
+        });
+      }
+      h += '</div>';
+    });
+    planBody.innerHTML = h;
+    void all;
+  }
+  function planOp(op, done){
+    if(planBusy) return;
+    planBusy = true; planEl.classList.add('busy');
+    google.script.run.withSuccessHandler(r => {
+      planBusy = false; planEl.classList.remove('busy');
+      if(r && r.items){ planData = r; planErr = ''; }
+      renderPlan(); if(done) done(r);
+      if(window.fwBig) window.fwBig.load();
+    }).withFailureHandler(err => {
+      planBusy = false; planEl.classList.remove('busy');
+      planErr = 'Not saved: ' + errText(err); renderPlan();
+    }).planSave(Object.assign({date: planDay}, op));
+  }
+  const planById = id => ((planData && planData.items) || []).find(x => x.id === id);
+  function planAdd(c, group, after){
+    const full = PLAN_G.find(x => x[0] === group)[2];
+    const at = planItems(group).filter(x => x.ref !== c.ref);
+    if(full && at.length >= full){ planErr = PLAN_NAME[group] + ' is full (3) — remove one first'; renderPlan(); return; }
+    planOp({type: 'upsert', item: {group, ref: c.ref, title: c.text, event: c.event || ''}}, () => { flash('Added to ' + PLAN_NAME[group] + ' ✓'); if(after) after(); });
+  }
+  // + Add: open tasks from Urgent / Undated Tasks / Keep In Mind / this day's events, plus a group choice.
+  function planCandidates(){
+    const out = [];
+    (window.fwTasks ? window.fwTasks.candidates() : []).forEach(c => out.push({src: c.src, where: c.where, text: c.text, ref: c.tid ? 'tid:' + c.tid : '', raw: c}));
+    if(cal) cal.getEvents().forEach(ev => {
+      const x = ev.extendedProps || {};
+      if(!x.editable || x.done || String(x.start).slice(0, 10) !== planDay) return;
+      out.push({src: 'cal', where: x.allDay ? 'all day' : fmtWhen(ev).split(' · ').slice(-1)[0], text: ev.title, ref: 'cal:' + x.eventId, event: x.eventId + '@' + x.startMs});
+    });
+    return out;
+  }
+  let candCache = [];
+  function openAdd(){
+    if(!planData) return;
+    if(planItems('big').length >= 3 && addGroup === 'big') addGroup = 'next';
+    candCache = planCandidates();
+    detail.classList.remove('cp-evcard'); detail.innerHTML = '<div class="cp-dt">Add to plan<span style="font-weight:400;color:var(--cp-muted);font-size:12px;margin-left:auto">' + esc(fmtDay(planDay)) + '</span></div>' +
+      '<div class="cp-seg">' + PLAN_G.map(([g, n]) => '<button type="button" data-plan-act="addgroup" data-g="' + g + '"' + (g === addGroup ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
+      '<input type="search" class="cp-psearch" data-plan-search placeholder="Find a task…" autocomplete="off" enterkeyhint="search">' +
+      '<div class="cp-plist" data-plan-list></div><div class="cp-ferr" data-cal-ferr></div>' +
+      '<div class="cp-da"><span class="cp-sp"></span><button type="button" data-cal-detail-close>Done</button></div>';
+    detail.hidden = false;
+    renderCands('');
+  }
+  function renderCands(qs){
+    const list = detail.querySelector('[data-plan-list]'); if(!list) return;
+    const q2 = qs.trim().toLowerCase(), planned = {};
+    ((planData && planData.items) || []).forEach(x => { planned[x.ref] = x.group; });
+    const SRC = [['urgent','Next Steps'],['undated','Undated Tasks'],['kim','Tracks'],['cal','Events this day']];
+    let h = '';
+    SRC.forEach(([src, name]) => {
+      const rows = candCache.map((c, i) => [c, i]).filter(([c]) => c.src === src && (!q2 || c.text.toLowerCase().indexOf(q2) >= 0));
+      if(!rows.length) return;
+      h += '<div class="cp-pls">' + name + '</div>' + rows.slice(0, 60).map(([c, i]) =>
+        '<button type="button" class="cp-pc" data-plan-act="pick" data-i="' + i + '"><span>' + esc(c.text) + '</span><small>' + esc(c.where || '') + (planned[c.ref] ? ' · ✓ ' + PLAN_NAME[planned[c.ref]] : '') + '</small></button>').join('');
+    });
+    list.innerHTML = h || '<div class="cp-pe">' + (q2 ? 'Nothing matches.' : 'No open tasks in the loaded lists.') + '</div>';
+  }
+  function openMore(it){
+    const v = planView(it), isTid = it.ref.indexOf('tid:') === 0, ev = it.ev && !it.ev.gone ? it.ev : null;
+    const canMove = !isTid && ev && !ev.recurring;
+    detail.classList.remove('cp-evcard'); detail.innerHTML = '<div class="cp-dt">' + esc(v.title || '(untitled)') + '</div>' + (v.meta ? '<div class="cp-dm">' + esc(v.meta) + '</div>' : '') +
+      '<div class="cp-dm" style="margin-top:8px">Move to</div><div class="cp-seg">' + PLAN_G.map(([g, n]) => '<button type="button" data-plan-act="group" data-g="' + g + '"' + (g === it.group ? ' class="on" disabled' : '') + '>' + n + '</button>').join('') + '</div>' +
+      (isTid ? '<div class="cp-row2"><span>' + (ev ? 'Reschedule' : 'Schedule') + '</span><input type="date" data-plan-date value="' + esc(ev ? ev.date : planDay) + '"><button type="button" class="cp-primary" data-plan-act="sched">' + (ev ? 'Move' : 'Schedule') + '</button></div><div class="cp-note">All day on your main calendar, no reminder. One event per task.</div>' : '') +
+      (canMove ? '<div class="cp-row2"><span>Move to date</span><input type="date" data-plan-date value="' + esc(ev.date) + '"><button type="button" class="cp-primary" data-plan-act="move">Move</button></div>' : '') +
+      (!isTid && ev && ev.recurring ? '<div class="cp-note">Repeating event — move it in Google Calendar.</div>' : '') +
+      '<div class="cp-ferr" data-cal-ferr></div>' +
+      '<div class="cp-da"><button type="button" class="cp-danger" data-plan-act="remove">Remove from plan</button><span class="cp-sp"></span><button type="button" data-cal-detail-close>Close</button></div>';
+    detail.dataset.pid = it.id;
+    detail.hidden = false;
+  }
+  function sheetErr(msg){ const e = detail.querySelector('[data-cal-ferr]'); if(e) e.textContent = msg; }
+  function planServer(fn, arg, btn, okMsg){
+    if(planBusy) return;
+    planBusy = true; if(btn){ btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = '…'; }
+    google.script.run.withSuccessHandler(() => {
+      planBusy = false; detail.hidden = true; flash(okMsg); loadPlan(true); refetchFresh();
+    }).withFailureHandler(err => {
+      planBusy = false; if(btn){ btn.disabled = false; btn.textContent = btn.dataset.t || 'Retry'; }
+      sheetErr(errText(err) + '. Tap again to retry.');
+    })[fn](arg);
+  }
+  panel.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-plan-act]');
+    if(!t) return;
+    e.preventDefault();
+    const act = t.dataset.planAct, row = t.closest('[data-pid]'), it = row ? planById(row.dataset.pid) : (detail.dataset.pid ? planById(detail.dataset.pid) : null);
+    if(act === 'fold'){ lsSet('fw.calPlanFold', planFolded() ? '0' : '1'); renderPlan(); if(cal) setTimeout(() => cal.updateSize(), 0); return; }
+    if(act === 'bkfold'){ lsSet('fw.calPlanBk', bkOpen() ? '0' : '1'); renderPlan(); return; }
+    if(act === 'retry'){ loadPlan(true); return; }
+    if(act === 'add'){ if(planFolded()){ lsSet('fw.calPlanFold', '0'); renderPlan(); } detail.dataset.pid = ''; openAdd(); return; }
+    if(act === 'addgroup'){ addGroup = t.dataset.g; detail.querySelectorAll('[data-plan-act=addgroup]').forEach(b => b.classList.toggle('on', b === t)); return; }
+    if(act === 'pick'){
+      const c = candCache[Number(t.dataset.i)]; if(!c) return;
+      if(!c.ref && c.raw){ const tid = window.fwTasks.ensureTid(c.raw); if(!tid){ sheetErr('Couldn’t link that task.'); return; } c.ref = 'tid:' + tid; }
+      planAdd(c, addGroup, () => { const s = detail.querySelector('[data-plan-search]'); if(s) renderCands(s.value); });
+      return;
+    }
+    if(act === 'evplan'){
+      const ev = sheetEv, x = ev && ev.extendedProps; if(!x || !planData) return;
+      planAdd({ref: 'cal:' + x.eventId, text: ev.title, event: x.eventId + '@' + x.startMs}, t.dataset.g, () => { detail.hidden = true; });
+      return;
+    }
+    if(!it) return;
+    if(act === 'up' || act === 'down'){
+      const items = planItems(it.group), i = items.indexOf(it), j = act === 'up' ? i - 1 : i + 1;
+      if(j < 0 || j >= items.length) return;
+      [items[i], items[j]] = [items[j], items[i]];
+      items.forEach((x, k) => { x.rank = k + 1; }); renderPlan();
+      planOp({type: 'order', group: it.group, ids: items.map(x => x.id)});
+      return;
+    }
+    if(act === 'more'){ openMore(it); return; }
+    if(act === 'target'){
+      detail.dataset.pid = it.id;
+      detail.classList.remove('cp-evcard'); detail.innerHTML = '<div class="cp-dt">Target</div><div class="cp-dm">' + esc(planView(it).title) + '</div>' +
+        '<input type="text" class="cp-psearch" data-plan-target-in maxlength="200" placeholder="What counts as done or enough progress" value="' + esc(it.target || '') + '" enterkeyhint="done">' +
+        '<div class="cp-ferr" data-cal-ferr></div><div class="cp-da"><button type="button" class="cp-primary" data-plan-act="tsave">Save</button><span class="cp-sp"></span><button type="button" data-cal-detail-close>Cancel</button></div>';
+      detail.hidden = false;
+      const inp = detail.querySelector('[data-plan-target-in]'); setTimeout(() => { try { inp.focus(); inp.select(); } catch (er) {} }, 30);
+      return;
+    }
+    if(act === 'tsave'){ const v = (detail.querySelector('[data-plan-target-in]') || {}).value || ''; planOp({type: 'target', id: it.id, target: v}, () => { detail.hidden = true; }); return; }
+    if(act === 'group'){ const g = t.dataset.g; planAdd({ref: it.ref, text: it.title, event: it.event}, g, () => { detail.hidden = true; }); return; }
+    if(act === 'remove'){ planOp({type: 'remove', id: it.id}, () => { detail.hidden = true; flash('Removed from plan'); }); return; }
+    if(act === 'sched' || act === 'move'){
+      const d = (detail.querySelector('[data-plan-date]') || {}).value || '';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ sheetErr('Pick a date.'); return; }
+      if(act === 'sched') planServer('planSchedule', {ref: it.ref, title: planView(it).title, date: d}, t, 'Scheduled for ' + fmtDay(d) + ' ✓');
+      else planServer('planMoveEvent', {eventId: it.ev.eventId, startMs: it.ev.startMs, date: d}, t, 'Moved to ' + fmtDay(d) + ' ✓');
+    }
+  });
+  panel.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('[data-plan-target-in]')){ e.preventDefault(); const b = detail.querySelector('[data-plan-act=tsave]'); if(b) b.click(); } });
+  panel.addEventListener('input', e => { if(e.target.matches('[data-plan-search]')) renderCands(e.target.value); });
+  panel.addEventListener('change', e => {
+    if(!e.target.matches('[data-plan-done]')) return;
+    const row = e.target.closest('[data-pid]'), it = row && planById(row.dataset.pid), on = e.target.checked;
+    if(!it) return;
+    const ev = it.ev && !it.ev.gone ? it.ev : null;
+    let ok = true;
+    if(it.ref.indexOf('tid:') === 0) ok = window.fwTasks ? window.fwTasks.setDone(it.ref.slice(4), on) : false;
+    if(!ok && !ev){ e.target.checked = !on; planErr = 'Not loaded here — tick it in its list'; renderPlan(); return; }
+    row.classList.toggle('done', on);
+    // Graphite = done on the calendar (the existing rule): the event a row points at follows the tick.
+    if(ev && !!ev.done !== on && planData && planData.cal){
+      google.script.run.withSuccessHandler(() => { ev.done = on; refetchFresh(); renderPlan(); })
+        .withFailureHandler(err => { planErr = 'Calendar not updated: ' + errText(err); renderPlan(); })
+        .setCalendarEventDone(planData.cal, ev.eventId, ev.startMs, on);
+    } else setTimeout(renderPlan, 400);
+  });
+  // ---- Phase 3b: drag / resize. Moves go through calPanelMoveEvent (in place, same id); a failed save puts the event back.
+  let moveBusy = false, planDrag = null; const planDropping = new Set(); // plan rows saving a drop (dropPlan)
+  const wall = d => d.toFormat("yyyy-MM-dd'T'HH:mm");
+  function moveFail(msg){ const k = ++flashTok; flashUntil = Date.now() + 5000; setState('error', msg); setTimeout(() => { if(k !== flashTok) return; flashUntil = 0; refreshState(); }, 5100); }
+  // FullCalendar's own hit test on the all-day row is flaky while a timed event is dragged into it (the row resizes
+  // under the finger). So when a drag of a timed event ends over an all-day cell without a drop, it's done here.
+  let dropSeen = false;
+  const ptOf = e => { const t = e && (e.changedTouches && e.changedTouches[0] || e.touches && e.touches[0]) || e; return t && t.clientX != null ? {x: t.clientX, y: t.clientY} : null; };
+  function allDayCellAt(p){
+    if(!p) return null;
+    const hit = document.elementsFromPoint(p.x, p.y).map(el => el.closest && el.closest('.fc-daygrid-body .fc-daygrid-day[data-date]')).find(Boolean);
+    return hit && mount.contains(hit) ? hit : null;
+  }
+  // Move the real event behind a Scheduled copy / All day row: `req` = slotReq shape. Drawn at once, then re-read.
+  function schMove(orig, req, msg){
+    const x = (orig && orig.extendedProps) || {};
+    if(!orig || !x.editable || x.done){ moveFail('That one can’t be moved here.'); return; }
+    if(x.recurring){ moveFail('Repeating event — move it on the calendar itself.'); return; }
+    try { if(req.allDay) orig.setDates(req.start, null, {allDay: true}); else orig.setDates(L().fromISO(req.start, {zone: TZ}).toJSDate(), L().fromISO(req.end, {zone: TZ}).toJSDate(), {allDay: false});
+      orig.setExtendedProp('sched', !req.allDay); } catch (e) {}
+    if(typeof fadSoon === 'function') fadSoon();
+    flash(msg);
+    google.script.run.withSuccessHandler(() => { refetchFresh(); loadPlan(true); })
+      .withFailureHandler(err => { moveFail('Couldn’t save the move — put it back. ' + errText(err)); refetchFresh(); })
+      .calPanelMoveEvent(Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one'}, req));
+  }
+  const evMinutes = ev => ev && ev.start && ev.end && !ev.allDay ? Math.max(15, Math.round((ev.end - ev.start) / 60000)) : 15;
+  function unschedule(orig){ const x = (orig && orig.extendedProps) || {}; const d = String(x.start || '').slice(0, 10) || viewStart;
+    schMove(orig, slotReq(true, d, '', 0), 'Back to all day ✓'); }
+  function dropSchCopy(info){
+    const ev = info.event, allDay = ev.allDay, st = ev.startStr, orig = schOrig(ev); info.revert();
+    if(allDay) unschedule(orig); else schMove(orig, slotReq(false, st, '', evMinutes(orig)), 'Rescheduled ✓');
+  }
+  // Half calendar: an all-day event let go inside its own day's all-day cell = reorder (FullCalendar has no reorder).
+  function adDropHalf(ev, p){
+    const els = document.elementsFromPoint(p.x, p.y), cell = els.map(el => el.closest && el.closest('.fc-daygrid-day[data-date]')).find(Boolean);
+    if(!cell || !mount.contains(cell)) return;
+    const day = cell.dataset.date, list = adDayList(day); if(!list.some(e => e.id === ev.id)) return;
+    const mine = (ev.extendedProps || {});
+    const hEl = els.map(el => el.closest && el.closest('.fc-daygrid-event-harness')).find(h => { if(!h || !cell.contains(h) || h.classList.contains('fc-daygrid-event-harness-abs') || h.querySelector('.fc-event-mirror')) return false;
+      const v = h.querySelector('.cp-ev'); return v && !(v.dataset.ceId === mine.eventId && v.dataset.ceStart === String(mine.startMs)); });
+    const v = hEl && hEl.querySelector('.cp-ev'), target = v ? list.find(e => { const x = e.extendedProps || {}; return x.eventId === v.dataset.ceId && String(x.startMs) === v.dataset.ceStart; }) : null;
+    if(v && !target) return; // over a done / scheduled row: leave it
+    // Ordered row = place there. The top half of the first Unordered row = the line between the groups = end of
+    // Ordered (that's how the first one goes in). Anywhere else in the cell = Unordered.
+    const r = hEl && hEl.getBoundingClientRect(), low = r && p.y > r.top + r.height / 2, firstUn = list.find(e => e.id !== ev.id && !isOrd(e.extendedProps));
+    if(target && isOrd(target.extendedProps)) adPlace(ev, target, low, day, true);
+    else if(target && target.id === (firstUn && firstUn.id) && !low) adPlace(ev, null, false, day, true);
+    else adPlace(ev, null, false, day, false);
+  }
+  function dragStopped(info){
+    const ev = info.event, p = ptOf(info.jsEvent);
+    setTimeout(() => {
+      if(!dropSeen && ev.allDay && !full && p && !(ev.extendedProps || {}).schCopy && !(ev.extendedProps || {}).done){ adDropHalf(ev, p); return; }
+      if(dropSeen || ev.allDay) return;
+      if(full && p && typeof fadOver === 'function' && fadOver(p.x, p.y)){ unschedule(ev); return; } // full screen: onto the All day box
+      const cell = allDayCellAt(p), x = ev.extendedProps || {};
+      if(!cell || moveBusy || evSaving.has(x.eventId) || !x.editable || x.done) return;
+      const d = cell.dataset.date;
+      if(x.recurring && !info._scope){ askScope('Move', sc => { info._scope = sc; dropSeen = false; dragStopped(info); }, () => {}); return; }
+      const t0 = saveStart(x.eventId); detail.hidden = true; sheetEv = null;
+      google.script.run.withSuccessHandler(() => { saveEnd(x.eventId, t0); flash('Moved ✓'); refetchFresh(); loadPlan(true); })
+        .withFailureHandler(err => { saveEnd(x.eventId, 0); moveFail('Couldn’t save the move — put it back. ' + errText(err)); refetchFresh(); })
+        .calPanelMoveEvent({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: info._scope || 'one', allDay: true, start: d, end: L().fromISO(d, {zone: TZ}).plus({days: 1}).toISODate()});
+    }, 30);
+  }
+  // LA wall-time request for an event / slot: all-day 'yyyy-MM-dd' (end exclusive), timed 'yyyy-MM-ddTHH:mm'.
+  function slotReq(allDay, startStr, endStr, minutes){
+    if(allDay){ const s = startStr.slice(0, 10), e = endStr ? endStr.slice(0, 10) : L().fromISO(s, {zone: TZ}).plus({days: 1}).toISODate(); return {allDay: true, start: s, end: e > s ? e : L().fromISO(s, {zone: TZ}).plus({days: 1}).toISODate()}; }
+    const a = L().fromISO(startStr).setZone(TZ), b = endStr ? L().fromISO(endStr).setZone(TZ) : a.plus({minutes: minutes || 60});
+    return {allDay: false, start: wall(a), end: wall(b > a ? b : a.plus({minutes: minutes || 60}))};
+  }
+  function moveEvent(info, scope){
+    const ev = info.event, x = ev.extendedProps || {};
+    if(moveBusy || evSaving.has(x.eventId) || !x.editable || x.done){ if(evSaving.has(x.eventId)) flash('Still saving that one — a sec'); info.revert(); return; }
+    // Repeating event (2026-11-11, Julius): ask This day / All days first; Cancel puts it back.
+    if(x.recurring && !scope){ askScope('Move', sc => moveEvent(info, sc), () => info.revert()); return; }
+    const t0 = saveStart(x.eventId); detail.hidden = true; sheetEv = null;
+    // An all-day event dropped on a time slot gets 15 min (Julius 2026-11-08).
+    const req = Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: scope || 'one'}, slotReq(ev.allDay, ev.startStr, ev.endStr, 15));
+    google.script.run.withSuccessHandler(res => {
+      saveEnd(x.eventId, t0); flash('Moved ✓'); loadPlan(true);
+      // Google's answer updates this event in place (no full refetch), so a touch-selected event keeps its resize
+      // handle for the next step. Views / ↻ / reopening refetch as usual.
+      if(res && res.refetch) refetchFresh();
+      else if(res && res.eventId){
+        ['eventId','startMs','start','end','allDay','color','colorId','done','editable','recurring'].forEach(k => { if(res[k] !== undefined) ev.setExtendedProp(k, res[k]); });
+        const s2 = String(res.start || ''), same = res.allDay ? ev.allDay && ev.startStr.slice(0, 10) === s2 : !ev.allDay && L().fromISO(s2).toMillis() === ev.start.valueOf();
+        if(!same) refetchFresh(); else cacheReplace(ev.id, res);
+      } else refetchFresh();
+    }).withFailureHandler(err => {
+      saveEnd(x.eventId, 0); info.revert(); moveFail('Couldn’t save the move — put it back. ' + errText(err));
+    }).calPanelMoveEvent(req);
+  }
+  // A plan row can go on the timeline when it's a Gantt task (Schedule) or a movable event, and not done.
+  function planDraggable(it, v){
+    if(v.done) return false;
+    if(it.ref.indexOf('tid:') === 0) return true;
+    const e = it.ev && !it.ev.gone ? it.ev : null;
+    return !!(e && !e.recurring && !e.done);
+  }
+  function planMinutes(it){
+    if(it.ref.indexOf('tid:') === 0){ const inf = window.fwTasks ? window.fwTasks.info(it.ref.slice(4)) : null; return (inf && inf.dur) || 30; }
+    const fe = cal && it.ev ? cal.getEvents().find(e => (e.extendedProps || {}).eventId === it.ev.eventId) : null;
+    return fe && !fe.allDay && fe.end ? Math.max(15, Math.round((fe.end - fe.start) / 60000)) : 15;
+  }
+  // ── Calendar backlog (2026-11-11, Julius) ── sweep runs server side at most once a day (calBacklogSync).
+  const blEl = panel.querySelector('[data-cal-bl]'), blBody = panel.querySelector('[data-bl-body]'), blCount = panel.querySelector('[data-bl-count]');
+  let blData = null, blAt = 0, blBusy = false;
+  // Instant Backlog (2026-11-26, Julius: "Backlog tab is slow"): paint this device's last copy at once; blLoad still
+  // refreshes it (blAt = 0 → counts as old).
+  try { const c = JSON.parse(lsGet('fw.blCache') || 'null'); if(c && Array.isArray(c.items)) blData = {items: c.items, cached: true}; } catch (e) {}
+  let blSel = null, blGroups = []; // Select mode (2026-11-15, Julius): a Set of ticked backlog ids, null = off
+  const blById = id => ((blData && blData.items) || []).find(x => x.id === id);
+  const BL_G = [['1', 'Urgent'], ['2', 'Next'], ['3', 'Later']]; // blank urgency counts as Later (2026-11-12, Julius)
+  function blLoad(force){
+    if(blBusy || !canRun() || (!force && blData && Date.now() - blAt < 15 * 60000)) return;
+    blBusy = true;
+    google.script.run.withSuccessHandler(r => {
+      blBusy = false; blData = r || {items: []}; blAt = Date.now(); blRender();
+      try { lsSet('fw.blCache', JSON.stringify({items: blData.items || []})); } catch (e) {}
+      const n = r && r.sweep && r.sweep.swept;
+      if(n){ if(cal){ flash(n + ' past task' + (n > 1 ? 's' : '') + ' moved to Backlog'); refetchFresh(); } }
+    }).withFailureHandler(() => { blBusy = false; }).calBacklogSync();
+  }
+  // Folded groups (task log, 2026-12-01 23:34): Backlog 'u:1' / 'd:2026-11-30', Prev 'd:…' / 'g:…:open|done'.
+  const foldGet = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };
+  const foldFlip = (k, key) => { const f = foldGet(k); f.has(key) ? f.delete(key) : f.add(key); try { localStorage.setItem(k, JSON.stringify([...f].slice(-200))); } catch (e) {} };
+  const blFolded = key => foldGet('fw.blFold').has(key), blFoldToggle = key => foldFlip('fw.blFold', key);
+  function blRender(){
+    const items = (blData && blData.items) || [], btn = panel.querySelector('.fc-cpBacklog-button');
+    // Count via data-n + CSS, never textContent: FullCalendar re-renders its own text node, so writing text doubled it ("BacklogBacklog").
+    if(btn){ if(items.length) btn.dataset.n = items.length; else delete btn.dataset.n; btn.classList.toggle('fc-button-active', !blEl.hidden); }
+    if(blCount) blCount.textContent = items.length ? items.length : '';
+    if(typeof blSelBar === 'function') blSelBar();
+    const hb = document.querySelector('[data-ce-bl]'); if(hb){ hb.querySelector('[data-ce-bln]').textContent = items.length ? ' ' + items.length : ''; hb.classList.toggle('on', !blEl.hidden); }
+    const pb = panel.querySelector('[data-bl-toggle]'); if(pb){ pb.querySelector('[data-bl-n]').textContent = items.length || ''; pb.classList.toggle('on', !blEl.hidden); }
+    if(blEl.hidden) return;
+    if(!blData){ blBody.innerHTML = '<div class="cp-blmsg">Loading…</div>'; return; }
+    if(!items.length){ blBody.innerHTML = '<div class="cp-blmsg">Nothing in the backlog.</div>'; return; }
+    // 2026-11-15 (Julius): newest first. Date button on the Backlog row switches urgency groups ⇄ date groups ("11/06 Fri").
+    const byDate = lsGet('fw.blSort') === 'date', newest = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+    const sb = blEl.querySelector('[data-bl-sort]'); if(sb) sb.classList.toggle('on', byDate);
+    /* Full calendar look (2026-12-01 23:34, Julius: "all look just like the ones in Prev… not the colored borders, just
+       the simple fonts… urgent red / orange, next yellow, etc."): no fill, the font takes the urgency color (data-urg);
+       the cell border shows only when picked. The half calendar keeps its filled rows. Groups fold (fw.blFold). */
+    const row = (x, showDate) => { const c = softColor(x.color, false), on = blSel && blSel.has(x.id), u = BL_G.some(b => b[0] === x.urg) ? x.urg : '3';
+      return '<div class="cp-bli' + (on ? ' cp-blon' : '') + '" data-bl-drag data-blid="' + esc(x.id) + '" data-urg="' + u + '"' + (full ? '' : ' style="background:' + c.bg + ';color:' + c.fg + '"') + ' title="Hold and drag onto a day">' +
+        (blSel ? '<span class="cp-blck" aria-hidden="true">' + (on ? '☑' : '☐') + '</span>' : '') +
+        // ↑ (12/5, Julius: same send button as Prev / Focus, aligned at the right edge): full calendar only, not while selecting.
+        (full && !blSel ? '<button type="button" class="cp-prevgo cp-blgo" data-bl-up title="Send to the day on screen" aria-label="Send to the day on screen">↑</button>' : '') +
+        '<button type="button" class="cp-blx" data-bl-x="' + esc(x.id) + '" title="Remove from backlog" aria-label="Remove from backlog">✕</button>' +
+        (showDate ? '<span class="cp-bld">' + esc(x.date.slice(5).replace('-', '/').replace(/^0/, '')) + '</span>' : '') + '<span class="cp-blt">' + esc(x.title) + '</span></div>'; };
+    let h = ''; blGroups = [];
+    if(byDate){
+      const all = items.slice().sort(newest), days = [...new Set(all.map(x => x.date))];
+      days.forEach(d => { const g = all.filter(x => x.date === d), D = luxon.DateTime.fromISO(d);
+        // 2026-11-15 (Julius): "NOV 14 Sat · 8", the date in that weekday's color (his per-day convention).
+        const fk = 'd:' + d, fo = blFolded(fk);
+        h += '<div class="cp-blg' + (fo ? ' cp-fold' : '') + '" data-bl-fold="' + esc(fk) + '" data-blgi="' + (blGroups.push(g.map(x => x.id)) - 1) + '" title="Tap = fold · hold = select this whole day">' + (fo ? '▸ ' : '▾ ') + (D.isValid ? '<span class="cp-blgd" data-dow="' + (D.weekday % 7) + '">' + esc(D.toFormat('LLL d').toUpperCase() + ' ' + D.toFormat('ccc')) + '</span>' : esc(d)) + ' · ' + g.length + '</div>';
+        if(!fo) g.forEach(x => { h += row(x, false); }); });
+    } else BL_G.forEach(([u, name]) => {
+      const g = items.filter(x => (BL_G.some(b => b[0] === x.urg) ? x.urg : '3') === u).sort(newest);
+      if(!g.length) return;
+      const fk = 'u:' + u, fo = blFolded(fk);
+      h += '<div class="cp-blg' + (fo ? ' cp-fold' : '') + '" data-bl-fold="' + fk + '" data-urg="' + u + '" data-blgi="' + (blGroups.push(g.map(x => x.id)) - 1) + '" title="Tap = fold · hold = select this whole group">' + (fo ? '▸ ' : '▾ ') + name + ' · ' + g.length + '</div>';
+      if(!fo) g.forEach(x => { h += row(x, true); });
+    });
+    blBody.innerHTML = h;
+  }
+  function blToggle(){
+    blEl.hidden = !blEl.hidden; if(full) lsSet('fw.calFullBl', blEl.hidden ? '0' : '1'); else if(!docked) lsSet('fw.calBacklog', blEl.hidden ? '0' : '1');
+    panel.querySelector('.cp-body').classList.toggle('bl-open', !blEl.hidden);
+    if(typeof blPlace === 'function') blPlace();
+    blRender(); if(!blEl.hidden) blLoad(false);
+    setTimeout(() => cal && cal.updateSize(), 0);
+  }
+  let blHoldAt = 0, blgHoldAt = 0;
+  if(blBody) blBody.addEventListener('click', e => {
+    // Group header tap = fold / unfold it (2026-12-01 23:34); a hold still selects the whole group.
+    const gh0 = !blSel && e.target.closest('.cp-blg[data-bl-fold]');
+    if(gh0){ e.stopPropagation(); if(Date.now() - blgHoldAt > 600){ blFoldToggle(gh0.dataset.blFold); blRender(); } return; }
+    if(blSel && !e.target.closest('[data-bl-x]')){ const r = e.target.closest('[data-bl-drag]'); if(r){ e.stopPropagation(); const id = r.dataset.blid; blSel.has(id) ? blSel.delete(id) : blSel.add(id); blRender(); } return; }
+    const up = full && e.target.closest('[data-bl-up]');
+    if(up){ e.stopPropagation(); const r = up.closest('[data-bl-drag]'); if(r) blTapSend(r.dataset.blid); return; }
+    const b = e.target.closest('[data-bl-x]');
+    // Full calendar: a plain tap on a row = send it to the day on screen (2026-12-01); not right after a hold / drag.
+    // Full calendar (12/1 23:34, Julius picked): 1st tap = pick the cell (border), 2nd tap on it = send to the day on screen.
+    if(!b){ const r = e.target.closest('[data-bl-drag]'); if(r && full && Date.now() - blHoldAt > 600 && !document.querySelector('[data-bl-menu]')){ e.stopPropagation(); if(cellPick(r)) blTapSend(r.dataset.blid); } return; }
+    if(moveBusy) return;
+    const id = b.dataset.blX; e.stopPropagation();
+    blRemove(id);
+  });
+  // Full screen: an All day box row dropped on the timeline = scheduled (15 min; a Scheduled row keeps its length).
+  function dropFad(info){
+    const r = info.draggedEl.closest('[data-fa]'), ev = r && typeof fadList !== 'undefined' ? fadList[Number(r.dataset.fa)] : null; if(!ev) return;
+    const orig = schOrig(ev);
+    if(info.allDay){ unschedule(orig); return; }
+    schMove(orig, slotReq(false, info.dateStr, '', orig.allDay ? 15 : evMinutes(orig)), orig.allDay ? 'Scheduled ✓' : 'Rescheduled ✓');
+  }

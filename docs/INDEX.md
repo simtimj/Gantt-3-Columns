@@ -7,44 +7,44 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
-| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×3 · Index_LateCss.html:345 ×13 · Index_RefOptions.html:999 ×2 |
-|  | `eventContent` | Index_Calendar.html:2227 |
-| big / full calendar (pop-out, home) | `cp-full` | Index_Calendar.html:1903 ×6 · Index_LateCss.html:211 ×230 |
-|  | `fullStep` | Index_Calendar.html:1931 ×6 |
-| 3D view (full screen) | `cp-full3` | Index_Calendar.html:1903 ×5 · Index_LateCss.html:481 ×16 |
-|  | `fullWkSync` | Index_Calendar.html:2281 ×3 |
-| event card / bottom sheet | `cp-bsheet` | Index_Calendar.html:446 ×6 · Index_LateCss.html:1069 ×24 |
-|  | `cp-equick` | Index_Calendar.html:559 · Index_LateCss.html:1116 ×19 |
-| task log (full calendar bottom-left box) | `cp-fadgrip` | Index_Calendar.html:3055 ×2 · Index_LateCss.html:384 ×14 |
-|  | `cp-trk` | Index_Calendar.html:2531 ×4 · Index_LateCss.html:2007 ×2 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3286 · Index_Editors.html:1386 · Index_LateCss.html:1932 ×2 |
-|  | `cp-kimv` | Index_Calendar.html:2564 · Index_Cards.html:3089 · Index_LateCss.html:211 ×21 |
+| main calendar (docked right-side) | `calMount` | Index_CalFull.html:89 · Index_Calendar.html:26 ×2 · Index_LateCssBatch.html:246 ×4 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · +1 |
+|  | `eventContent` | Index_CalView.html:579 |
+| big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:255 ×3 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×68 · Index_LateCssCal.html:59 ×160 · +1 |
+|  | `fullStep` | Index_CalFull.html:60 ×5 · Index_CalView.html:283 |
+| 3D view (full screen) | `cp-full3` | Index_CalFull.html:16 ×2 · Index_CalView.html:255 ×3 · Index_LateCssBatch.html:321 · Index_LateCssCal.html:165 ×15 |
+|  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:633 |
+| event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · Index_LateCssBatch.html:349 ×19 · Index_LateCssGcal.html:298 ×5 |
+|  | `cp-equick` | Index_CalCard.html:135 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
+| task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
+|  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3286 · Index_Editors.html:1386 · Index_LateCssBatch.html:411 ×2 |
+|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3089 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×15 · Index_LateCssCal.html:212 ×5 |
 |  | `kimItemMenu` | Index_Cards.html:3075 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_Calendar.html:2805 · Index_Cards.html:357 ×11 · Index_Editors.html:857 · Index_Extras.html:10 · Index_LateCss.html:2060 ×5 · +4 |
-|  | `focusDock` | Index_Calendar.html:2281 · Index_Cards.html:2450 |
-| Prev tab | `prevRender` | Index_Calendar.html:1407 ×14 |
-|  | `prevAnchor` | Index_Calendar.html:2872 ×3 |
-| BL / Backlog | `blSendReqs` | Index_Calendar.html:1435 ×3 |
-|  | `calBacklogSend` | Code.gs:3881 ×3 · Index_Calendar.html:1479 ×2 · functions/cal-core.mjs:704 ×2 · tools/pwa/shim.js.txt:150 ×2 |
-| Buy tab | `buyRender` | Index_Calendar.html:2582 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_Calendar.html:2570 ×2 · Index_Extras.html:1242 · Index_LateCss.html:2192 ×5 |
-|  | `listPaint` | Index_Extras.html:1197 ×2 · Index_LateCss.html:2190 |
-|  | `Stopwatch` | Index_Calendar.html:2583 · Index_Extras.html:953 ×5 · Index_LateCss.html:2165 |
-| Ember line (timer lane) | `Ember` | Index_Extras.html:1002 · Index_LateCss.html:2165 ×2 |
-| All day box / reorder | `adPlace` | Index_Calendar.html:243 ×7 |
-|  | `cp-adqa` | Index_Calendar.html:3375 ×2 · Index_LateCss.html:445 ×2 |
-| Send to day + Undo | `sendDay` | Index_Calendar.html:1607 ×7 |
-|  | `undoStart` | Index_Calendar.html:937 ×10 |
-| Done group clear / archive | `calClearDone` | Code.gs:3303 · Index_Calendar.html:3312 ×3 · functions/cal-core.mjs:740 ×2 · tools/pwa/shim.js.txt:150 ×2 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:291 · Index_Cards.html:357 ×11 · Index_Editors.html:857 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×5 · +4 |
+|  | `focusDock` | Index_CalView.html:633 · Index_Cards.html:2450 |
+| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:377 ×11 |
+|  | `prevAnchor` | Index_CalTaskLog.html:358 ×3 |
+| BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
+|  | `calBacklogSend` | Code.gs:3881 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:704 ×2 · tools/pwa/shim.js.txt:150 ×2 |
+| Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1242 · Index_LateCssBatch.html:671 ×5 |
+|  | `listPaint` | Index_Extras.html:1197 ×2 · Index_LateCssBatch.html:669 |
+|  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_Extras.html:953 ×5 · Index_LateCssBatch.html:644 |
+| Ember line (timer lane) | `Ember` | Index_Extras.html:1002 · Index_LateCssBatch.html:644 ×2 |
+| All day box / reorder | `adPlace` | Index_CalFull.html:435 · Index_CalPlan.html:278 ×3 · Index_Calendar.html:243 ×3 |
+|  | `cp-adqa` | Index_CalFull.html:372 ×2 · Index_LateCssCal.html:129 ×2 |
+| Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:513 · Index_CalTaskLog.html:171 ×4 |
+| Done group clear / archive | `calClearDone` | Code.gs:3303 · Index_CalFull.html:309 ×3 · functions/cal-core.mjs:740 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 |  | `archiveIntoDay_` | Code.gs:3237 ×3 · functions/cal-core.mjs:740 |
-| event colors (softColor) | `softColor` | Index_Calendar.html:224 ×7 · Index_LateCss.html:1010 |
-| calendar zoom | `zoomFit` | Index_Calendar.html:1675 ×4 |
+| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:251 · Index_CalPlan.html:378 · Index_CalView.html:172 · Index_Calendar.html:224 ×2 · +1 |
+| calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:496 · Index.html:390 |
-|  | `data-urg` | Code.gs:316 ×8 · Index_CalEvents.html:176 · Index_Calendar.html:1338 ×4 · Index_Cards.html:488 · Index_Css.html:576 ×29 · +5 |
-| reference cell / Reference cards | `refCellAway` | Index_Calendar.html:2821 · Index_Reference.html:392 ×2 · Index_Sync.html:1031 ×2 |
+|  | `data-urg` | Code.gs:316 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:891 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +8 |
+| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:307 · Index_Reference.html:392 ×2 · Index_Sync.html:1031 ×2 |
 |  | `refArea` | tools/pwa/shim.js.txt:1114 ×2 |
-| Gaunt AI (✦ panel) | `fwAiDock` | Index_Calendar.html:2573 ×3 · tools/pwa/ai.js.txt:190 |
-|  | `aiTabEnsure` | Index_Calendar.html:2572 ×2 |
+| Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
+|  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:97 |
 |  | `pullSoon` | tools/pwa/shim.js.txt:186 ×3 |
 | Speed Log | `logSpeed` | Code.gs:282 · Index_Main.html:273 ×2 |
@@ -64,14 +64,24 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |---|---|---|
 | Code.gs | 213 | 3933 |
 | Drafts.html | 4 | 62 |
-| Index.html | 30 | 404 |
+| Index.html | 31 | 404 |
+| Index_CalBacklog.html | 21 | 256 |
+| Index_CalCard.html | 45 | 539 |
 | Index_CalEvents.html | 41 | 560 |
-| Index_Calendar.html | 333 | 3996 |
+| Index_CalFull.html | 81 | 993 |
+| Index_CalPlan.html | 35 | 432 |
+| Index_CalTaskLog.html | 42 | 490 |
+| Index_CalView.html | 75 | 867 |
+| Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 220 | 3310 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 70 | 1732 |
 | Index_Extras.html | 108 | 1612 |
-| Index_LateCss.html | 241 | 2292 |
+| Index_LateCss.html | 36 | 317 |
+| Index_LateCssBatch.html | 83 | 771 |
+| Index_LateCssCal.html | 48 | 456 |
+| Index_LateCssGcal.html | 52 | 534 |
+| Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
 | Index_Main.html | 54 | 993 |
 | Index_NextSteps.html | 54 | 982 |
@@ -654,6 +664,117 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - __FW_RELEASE__ Index.html:367
 - got Index.html:376
 
+### Index_CalBacklog.html
+
+- cellPick Index_CalBacklog.html:4
+- dropPrev Index_CalBacklog.html:7
+- prevMove Index_CalBacklog.html:11
+- extFadDrop Index_CalBacklog.html:21
+- start Index_CalBacklog.html:23
+- move Index_CalBacklog.html:24
+- end Index_CalBacklog.html:25
+- fwTaskLogDrop Index_CalBacklog.html:34
+- dropBacklog Index_CalBacklog.html:35
+- blSendReqs Index_CalBacklog.html:51
+- __fwBlPending Index_CalBacklog.html:64
+- done Index_CalBacklog.html:65
+- doneReal Index_CalBacklog.html:68
+- __fwBlFast Index_CalBacklog.html:72
+- putBack Index_CalBacklog.html:75
+- blSendToday Index_CalBacklog.html:83
+- canBacklog Index_CalBacklog.html:87
+- lineEvent Index_CalBacklog.html:88
+- sendToBacklog Index_CalBacklog.html:89
+- drop Index_CalBacklog.html:96
+- blSendMany Index_CalBacklog.html:101
+- blSelSet Index_CalBacklog.html:109
+- blSelBar Index_CalBacklog.html:110
+- gEnd Index_CalBacklog.html:131
+- blMenu Index_CalBacklog.html:136
+- item Index_CalBacklog.html:140
+- day Index_CalBacklog.html:147
+- undoToast Index_CalBacklog.html:159
+- undoHide Index_CalBacklog.html:167
+- undoCommit Index_CalBacklog.html:168
+- undoStart Index_CalBacklog.html:173
+- undoNow Index_CalBacklog.html:178
+- fwUndo Index_CalBacklog.html:186
+- blPutBack Index_CalBacklog.html:187
+- blOut Index_CalBacklog.html:188
+- blDone Index_CalBacklog.html:189
+- __fwBlPending Index_CalBacklog.html:197
+- blRemove Index_CalBacklog.html:204
+- sendDay Index_CalBacklog.html:214
+- dayLbl Index_CalBacklog.html:219
+- waitCard Index_CalBacklog.html:221
+- dropCard Index_CalBacklog.html:227
+- blTapSend Index_CalBacklog.html:228
+- fwSendToDay Index_CalBacklog.html:237
+- bhEnd Index_CalBacklog.html:240
+- mv Index_CalBacklog.html:247
+
+### Index_CalCard.html
+
+- focusSet Index_CalCard.html:7
+- bsheetOn Index_CalCard.html:17
+- cardOpenMark Index_CalCard.html:19
+- sheetSync Index_CalCard.html:20
+- sheetClose Index_CalCard.html:29
+- end Index_CalCard.html:45
+- popAt Index_CalCard.html:48
+- ico Index_CalCard.html:99
+- linkify Index_CalCard.html:104
+- showDetail Index_CalCard.html:105
+- iconBtn Index_CalCard.html:110
+- calsMainId Index_CalCard.html:163
+- cardErr Index_CalCard.html:164
+- evElFor Index_CalCard.html:165
+- reopenKept Index_CalCard.html:170
+- cardRun Index_CalCard.html:178
+- cardAllDay Index_CalCard.html:191
+- cardEvDay Index_CalCard.html:212
+- cardMoveDay Index_CalCard.html:213
+- lineToDay Index_CalCard.html:220
+- tomorrowLA Index_CalCard.html:229
+- moveDayReq Index_CalCard.html:230
+- cardColor Index_CalCard.html:245
+- cardDone Index_CalCard.html:254
+- L Index_CalCard.html:287
+- newOp Index_CalCard.html:288
+- flash Index_CalCard.html:291
+- newFormOpen Index_CalCard.html:296
+- outsideCloses Index_CalCard.html:297
+- openForm Index_CalCard.html:298
+- dtDay Index_CalCard.html:322
+- dtMin Index_CalCard.html:323
+- dtTime Index_CalCard.html:324
+- dtHm Index_CalCard.html:325
+- dtLen Index_CalCard.html:326
+- dtHtml Index_CalCard.html:327
+- row Index_CalCard.html:328
+- dtPaint Index_CalCard.html:335
+- tpClose Index_CalCard.html:341
+- tpShow Index_CalCard.html:342
+- g Index_CalCard.html:346
+- tpPick Index_CalCard.html:360
+- formFromRange Index_CalCard.html:381
+- newEvent Index_CalCard.html:388
+- etinFit Index_CalCard.html:397
+- finePointer Index_CalCard.html:399
+- editEvent Index_CalCard.html:400
+- readForm Index_CalCard.html:408
+- g Index_CalCard.html:409
+- errText Index_CalCard.html:421
+- save Index_CalCard.html:422
+- qsave Index_CalCard.html:458
+- qformOf Index_CalCard.html:475
+- g Index_CalCard.html:480
+- g Index_CalCard.html:489
+- fastDelete Index_CalCard.html:506
+- back Index_CalCard.html:512
+- askDelete Index_CalCard.html:520
+- doDelete Index_CalCard.html:528
+
 ### Index_CalEvents.html
 
 - ceDayOn Index_CalEvents.html:21
@@ -702,6 +823,304 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - migrateInboxToBacklog Index_CalEvents.html:540
 - setInbox Index_CalEvents.html:555
 - renderInbox Index_CalEvents.html:557
+
+### Index_CalFull.html
+
+- canFull Index_CalFull.html:5
+- fullWkSync Index_CalFull.html:8
+- openFull Index_CalFull.html:21
+- openNewest Index_CalFull.html:40
+- fswLeft Index_CalFull.html:52
+- fullVt Index_CalFull.html:59
+- fullStep Index_CalFull.html:60
+- goHalf Index_CalFull.html:70
+- go Index_CalFull.html:72
+- closeOrHome Index_CalFull.html:78
+- flApply Index_CalFull.html:108
+- move Index_CalFull.html:113
+- up Index_CalFull.html:116
+- fadApply Index_CalFull.html:133
+- fadSoon Index_CalFull.html:142
+- sunTimes Index_CalFull.html:148
+- sunStops Index_CalFull.html:157
+- sunAt Index_CalFull.html:163
+- sunHsl Index_CalFull.html:169
+- sunWarm Index_CalFull.html:178
+- skyStops Index_CalFull.html:184
+- sunHm Index_CalFull.html:188
+- sunPaint Index_CalFull.html:189
+- mOf Index_CalFull.html:200
+- rgba Index_CalFull.html:201
+- fadRender Index_CalFull.html:206
+- row Index_CalFull.html:229
+- isArc Index_CalFull.html:233
+- fadArcList Index_CalFull.html:273
+- fadArcMenu Index_CalFull.html:276
+- item Index_CalFull.html:281
+- fadRestore Index_CalFull.html:287
+- fadFoldToggle Index_CalFull.html:294
+- fadDoneMenu Index_CalFull.html:295
+- item Index_CalFull.html:300
+- fadClearDone Index_CalFull.html:311
+- fadAddOpen Index_CalFull.html:337
+- fadAddClose Index_CalFull.html:342
+- fadAddSend Index_CalFull.html:344
+- qaSend Index_CalFull.html:346
+- drop Index_CalFull.html:353
+- qaClose Index_CalFull.html:369
+- qaOpen Index_CalFull.html:370
+- qaTap Index_CalFull.html:383
+- qaCancel Index_CalFull.html:396
+- qaRefocus Index_CalFull.html:402
+- fadOver Index_CalFull.html:409
+- fadMove Index_CalFull.html:417
+- fadAdTarget Index_CalFull.html:425
+- fadEnd Index_CalFull.html:434
+- move Index_CalFull.html:453
+- up Index_CalFull.html:454
+- lkWhen Index_CalFull.html:472
+- lkIndex Index_CalFull.html:482
+- lkEnd Index_CalFull.html:491
+- lkNext Index_CalFull.html:493
+- lkPaint Index_CalFull.html:498
+- lkSync Index_CalFull.html:516
+- lkRun Index_CalFull.html:535
+- lkSoon Index_CalFull.html:536
+- fwLinkRefresh Index_CalFull.html:537
+- lkBadgeAt Index_CalFull.html:540
+- lkJump Index_CalFull.html:559
+- __fwLinkJumped Index_CalFull.html:579
+- fwLinkJump Index_CalFull.html:581
+- fwCalTaskTarget Index_CalFull.html:598
+- rect Index_CalFull.html:602
+- dayLab Index_CalFull.html:603
+- mins Index_CalFull.html:617
+- fwCalTaskDrop Index_CalFull.html:630
+- __fwLinkDrops Index_CalFull.html:658
+- fillMain Index_CalFull.html:673
+- fillBar Index_CalFull.html:674
+- fillBtn Index_CalFull.html:685
+- fillToggle Index_CalFull.html:686
+- fillStart Index_CalFull.html:687
+- fillCancel Index_CalFull.html:694
+- fillLanes Index_CalFull.html:696
+- fillCols Index_CalFull.html:699
+- fillAt Index_CalFull.html:700
+- fillY Index_CalFull.html:710
+- fillPaint Index_CalFull.html:715
+- fillTap Index_CalFull.html:731
+- fillPlan Index_CalFull.html:744
+- fillApply Index_CalFull.html:760
+- next Index_CalFull.html:765
+- inGrid Index_CalFull.html:783
+- block Index_CalFull.html:784
+- quickAdd Index_CalFull.html:796
+- fwCalendar Index_CalFull.html:803
+- reveal Index_CalFull.html:851
+- done Index_CalFull.html:856
+- poke Index_CalFull.html:858
+- go Index_CalFull.html:863
+- today Index_CalFull.html:879
+- esc Index_CalFull.html:880
+- say Index_CalFull.html:881
+- fwCardInfo Index_CalFull.html:884
+- liveLine Index_CalFull.html:897
+- view Index_CalFull.html:898
+- group Index_CalFull.html:909
+- render Index_CalFull.html:910
+- groupOf Index_CalFull.html:937
+- load Index_CalFull.html:938
+- op Index_CalFull.html:943
+- add Index_CalFull.html:951
+- remove Index_CalFull.html:957
+- fwBig Index_CalFull.html:961
+
+### Index_CalPlan.html
+
+- planFolded Index_CalPlan.html:11
+- bkOpen Index_CalPlan.html:12
+- fmtDay Index_CalPlan.html:13
+- pickPlanDay Index_CalPlan.html:14
+- loadPlan Index_CalPlan.html:18
+- planView Index_CalPlan.html:29
+- planItems Index_CalPlan.html:48
+- renderPlan Index_CalPlan.html:49
+- planOp Index_CalPlan.html:82
+- planById Index_CalPlan.html:95
+- planAdd Index_CalPlan.html:96
+- planCandidates Index_CalPlan.html:103
+- openAdd Index_CalPlan.html:114
+- renderCands Index_CalPlan.html:126
+- openMore Index_CalPlan.html:140
+- sheetErr Index_CalPlan.html:153
+- planServer Index_CalPlan.html:154
+- wall Index_CalPlan.html:234
+- moveFail Index_CalPlan.html:235
+- ptOf Index_CalPlan.html:239
+- allDayCellAt Index_CalPlan.html:240
+- schMove Index_CalPlan.html:246
+- evMinutes Index_CalPlan.html:258
+- unschedule Index_CalPlan.html:259
+- dropSchCopy Index_CalPlan.html:261
+- adDropHalf Index_CalPlan.html:266
+- dragStopped Index_CalPlan.html:282
+- slotReq Index_CalPlan.html:299
+- moveEvent Index_CalPlan.html:304
+- planDraggable Index_CalPlan.html:327
+- planMinutes Index_CalPlan.html:333
+- blById Index_CalPlan.html:345
+- blLoad Index_CalPlan.html:347
+- foldGet Index_CalPlan.html:358
+- foldFlip Index_CalPlan.html:359
+- blFolded Index_CalPlan.html:360
+- blRender Index_CalPlan.html:361
+- row Index_CalPlan.html:378
+- blToggle Index_CalPlan.html:402
+- dropFad Index_CalPlan.html:426
+
+### Index_CalTaskLog.html
+
+- kimTabOn Index_CalTaskLog.html:55
+- fullTab Index_CalTaskLog.html:56
+- fullTabSet Index_CalTaskLog.html:57
+- aiTabEnsure Index_CalTaskLog.html:79
+- aiDetach Index_CalTaskLog.html:86
+- kimTabSet Index_CalTaskLog.html:87
+- kimRender Index_CalTaskLog.html:88
+- kimDetach Index_CalTaskLog.html:97
+- kimOpenLine Index_CalTaskLog.html:107
+- kimLay Index_CalTaskLog.html:114
+- kimLaySoon Index_CalTaskLog.html:127
+- kimWatch Index_CalTaskLog.html:128
+- kimBtnLine Index_CalTaskLog.html:138
+- kimHours Index_CalTaskLog.html:146
+- kimHourMenu Index_CalTaskLog.html:151
+- item Index_CalTaskLog.html:156
+- kimSend Index_CalTaskLog.html:162
+- focTabOn Index_CalTaskLog.html:189
+- focBs Index_CalTaskLog.html:190
+- focFind Index_CalTaskLog.html:191
+- focSendHome Index_CalTaskLog.html:198
+- focGoalTitle Index_CalTaskLog.html:204
+- focRender Index_CalTaskLog.html:219
+- focDetach Index_CalTaskLog.html:237
+- focWatch Index_CalTaskLog.html:255
+- focLaySoon Index_CalTaskLog.html:262
+- focOpen Index_CalTaskLog.html:263
+- focLay Index_CalTaskLog.html:270
+- focSend Index_CalTaskLog.html:281
+- focBtnLine Index_CalTaskLog.html:295
+- buyTabOn Index_CalTaskLog.html:315
+- buyItem Index_CalTaskLog.html:316
+- key Index_CalTaskLog.html:318
+- buyMsg Index_CalTaskLog.html:321
+- buyRender Index_CalTaskLog.html:322
+- buyDetach Index_CalTaskLog.html:333
+- prevAnchor Index_CalTaskLog.html:358
+- prevDay Index_CalTaskLog.html:359
+- prevFrom Index_CalTaskLog.html:360
+- prevItems Index_CalTaskLog.html:364
+- prevTitle Index_CalTaskLog.html:372
+- prevLoad Index_CalTaskLog.html:375
+- prevSoon Index_CalTaskLog.html:383
+- prevRender Index_CalTaskLog.html:384
+- dowOf Index_CalTaskLog.html:394
+- row Index_CalTaskLog.html:395
+- set Index_CalTaskLog.html:430
+- prevSend Index_CalTaskLog.html:438
+- blWidth Index_CalTaskLog.html:450
+- blMode Index_CalTaskLog.html:451
+- blPlace Index_CalTaskLog.html:463
+
+### Index_CalView.html
+
+- zoomMode Index_CalView.html:4
+- zoomOpts Index_CalView.html:5
+- applyZoomMode Index_CalView.html:7
+- laneCls Index_CalView.html:19
+- remeasure Index_CalView.html:21
+- zoomSc Index_CalView.html:26
+- zoomFit Index_CalView.html:27
+- setZoom Index_CalView.html:32
+- pd Index_CalView.html:49
+- followScroller Index_CalView.html:68
+- followPaint Index_CalView.html:69
+- followNow Index_CalView.html:76
+- followSoon Index_CalView.html:88
+- dropPlan Index_CalView.html:110
+- done Index_CalView.html:121
+- fail Index_CalView.html:122
+- cpCat Index_CalView.html:127
+- cpCatColor Index_CalView.html:128
+- cpRangeHtml Index_CalView.html:135
+- apOf Index_CalView.html:139
+- one Index_CalView.html:140
+- cpEvAttrs Index_CalView.html:149
+- cpChk Index_CalView.html:154
+- toggleDone Index_CalView.html:161
+- keep Index_CalView.html:172
+- paint Index_CalView.html:173
+- mark Index_CalView.html:175
+- saveMeta Index_CalView.html:189
+- askDeleteLine Index_CalView.html:204
+- swOk Index_CalView.html:225
+- swDay Index_CalView.html:226
+- fwCalSwipeDay Index_CalView.html:227
+- swDays Index_CalView.html:232
+- swPaint Index_CalView.html:233
+- swReset Index_CalView.html:244
+- full3Back Index_CalView.html:254
+- swEnd Index_CalView.html:271
+- __fwScrollNotDrag Index_CalView.html:312
+- stuck Index_CalView.html:322
+- sweep Index_CalView.html:323
+- up Index_CalView.html:327
+- fwSweepDragCopies Index_CalView.html:331
+- edgeMove Index_CalView.html:337
+- edgeScroller Index_CalView.html:338
+- edgeTick Index_CalView.html:339
+- edgeScroll Index_CalView.html:354
+- cpGroupsSoon Index_CalView.html:384
+- cpEvOf Index_CalView.html:389
+- cpOvl Index_CalView.html:390
+- cpGroups Index_CalView.html:405
+- cpGapsSoon Index_CalView.html:421
+- gapFmt Index_CalView.html:422
+- cpGaps Index_CalView.html:423
+- gapFit Index_CalView.html:440
+- adScroller Index_CalView.html:450
+- adLayout Index_CalView.html:453
+- move Index_CalView.html:472
+- up Index_CalView.html:474
+- adReset Index_CalView.html:483
+- cpFitWatch Index_CalView.html:488
+- cpFit Index_CalView.html:489
+- over Index_CalView.html:495
+- build Index_CalView.html:506
+- __fwTapSwallowed Index_CalView.html:662
+- tb Index_CalView.html:669
+- start Index_CalView.html:697
+- open Index_CalView.html:704
+- close Index_CalView.html:714
+- emptyDbl Index_CalView.html:741
+- emptyOneSlot Index_CalView.html:745
+- unselEv Index_CalView.html:749
+- unselSoon Index_CalView.html:750
+- scopeHtml Index_CalView.html:752
+- askScope Index_CalView.html:754
+- calsWritable Index_CalView.html:769
+- renderCals Index_CalView.html:771
+- loadCals Index_CalView.html:779
+- mountCals Index_CalView.html:807
+- retry Index_CalView.html:812
+- saveDockTop Index_CalView.html:822
+- restoreDockTop Index_CalView.html:823
+- dockReady Index_CalView.html:824
+- prepareDock Index_CalView.html:825
+- dockTo Index_CalView.html:831
+- dkHead Index_CalView.html:850
+- park Index_CalView.html:857
+- undock Index_CalView.html:858
 
 ### Index_Calendar.html
 
@@ -771,397 +1190,6 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fetchRange Index_Calendar.html:374
 - warmUp Index_Calendar.html:407
 - fmtWhen Index_Calendar.html:414
-- focusSet Index_Calendar.html:431
-- bsheetOn Index_Calendar.html:441
-- cardOpenMark Index_Calendar.html:443
-- sheetSync Index_Calendar.html:444
-- sheetClose Index_Calendar.html:453
-- end Index_Calendar.html:469
-- popAt Index_Calendar.html:472
-- ico Index_Calendar.html:523
-- linkify Index_Calendar.html:528
-- showDetail Index_Calendar.html:529
-- iconBtn Index_Calendar.html:534
-- calsMainId Index_Calendar.html:587
-- cardErr Index_Calendar.html:588
-- evElFor Index_Calendar.html:589
-- reopenKept Index_Calendar.html:594
-- cardRun Index_Calendar.html:602
-- cardAllDay Index_Calendar.html:615
-- cardEvDay Index_Calendar.html:636
-- cardMoveDay Index_Calendar.html:637
-- lineToDay Index_Calendar.html:644
-- tomorrowLA Index_Calendar.html:653
-- moveDayReq Index_Calendar.html:654
-- cardColor Index_Calendar.html:669
-- cardDone Index_Calendar.html:678
-- L Index_Calendar.html:711
-- newOp Index_Calendar.html:712
-- flash Index_Calendar.html:715
-- newFormOpen Index_Calendar.html:720
-- outsideCloses Index_Calendar.html:721
-- openForm Index_Calendar.html:722
-- dtDay Index_Calendar.html:746
-- dtMin Index_Calendar.html:747
-- dtTime Index_Calendar.html:748
-- dtHm Index_Calendar.html:749
-- dtLen Index_Calendar.html:750
-- dtHtml Index_Calendar.html:751
-- row Index_Calendar.html:752
-- dtPaint Index_Calendar.html:759
-- tpClose Index_Calendar.html:765
-- tpShow Index_Calendar.html:766
-- g Index_Calendar.html:770
-- tpPick Index_Calendar.html:784
-- formFromRange Index_Calendar.html:805
-- newEvent Index_Calendar.html:812
-- etinFit Index_Calendar.html:821
-- finePointer Index_Calendar.html:823
-- editEvent Index_Calendar.html:824
-- readForm Index_Calendar.html:832
-- g Index_Calendar.html:833
-- errText Index_Calendar.html:845
-- save Index_Calendar.html:846
-- qsave Index_Calendar.html:882
-- qformOf Index_Calendar.html:899
-- g Index_Calendar.html:904
-- g Index_Calendar.html:913
-- fastDelete Index_Calendar.html:930
-- back Index_Calendar.html:936
-- askDelete Index_Calendar.html:944
-- doDelete Index_Calendar.html:952
-- planFolded Index_Calendar.html:973
-- bkOpen Index_Calendar.html:974
-- fmtDay Index_Calendar.html:975
-- pickPlanDay Index_Calendar.html:976
-- loadPlan Index_Calendar.html:980
-- planView Index_Calendar.html:991
-- planItems Index_Calendar.html:1010
-- renderPlan Index_Calendar.html:1011
-- planOp Index_Calendar.html:1044
-- planById Index_Calendar.html:1057
-- planAdd Index_Calendar.html:1058
-- planCandidates Index_Calendar.html:1065
-- openAdd Index_Calendar.html:1076
-- renderCands Index_Calendar.html:1088
-- openMore Index_Calendar.html:1102
-- sheetErr Index_Calendar.html:1115
-- planServer Index_Calendar.html:1116
-- wall Index_Calendar.html:1196
-- moveFail Index_Calendar.html:1197
-- ptOf Index_Calendar.html:1201
-- allDayCellAt Index_Calendar.html:1202
-- schMove Index_Calendar.html:1208
-- evMinutes Index_Calendar.html:1220
-- unschedule Index_Calendar.html:1221
-- dropSchCopy Index_Calendar.html:1223
-- adDropHalf Index_Calendar.html:1228
-- dragStopped Index_Calendar.html:1244
-- slotReq Index_Calendar.html:1261
-- moveEvent Index_Calendar.html:1266
-- planDraggable Index_Calendar.html:1289
-- planMinutes Index_Calendar.html:1295
-- blById Index_Calendar.html:1307
-- blLoad Index_Calendar.html:1309
-- foldGet Index_Calendar.html:1320
-- foldFlip Index_Calendar.html:1321
-- blFolded Index_Calendar.html:1322
-- blRender Index_Calendar.html:1323
-- row Index_Calendar.html:1340
-- blToggle Index_Calendar.html:1364
-- dropFad Index_Calendar.html:1388
-- cellPick Index_Calendar.html:1397
-- dropPrev Index_Calendar.html:1400
-- prevMove Index_Calendar.html:1404
-- extFadDrop Index_Calendar.html:1414
-- start Index_Calendar.html:1416
-- move Index_Calendar.html:1417
-- end Index_Calendar.html:1418
-- fwTaskLogDrop Index_Calendar.html:1427
-- dropBacklog Index_Calendar.html:1428
-- blSendReqs Index_Calendar.html:1444
-- __fwBlPending Index_Calendar.html:1457
-- done Index_Calendar.html:1458
-- doneReal Index_Calendar.html:1461
-- __fwBlFast Index_Calendar.html:1465
-- putBack Index_Calendar.html:1468
-- blSendToday Index_Calendar.html:1476
-- canBacklog Index_Calendar.html:1480
-- lineEvent Index_Calendar.html:1481
-- sendToBacklog Index_Calendar.html:1482
-- drop Index_Calendar.html:1489
-- blSendMany Index_Calendar.html:1494
-- blSelSet Index_Calendar.html:1502
-- blSelBar Index_Calendar.html:1503
-- gEnd Index_Calendar.html:1524
-- blMenu Index_Calendar.html:1529
-- item Index_Calendar.html:1533
-- day Index_Calendar.html:1540
-- undoToast Index_Calendar.html:1552
-- undoHide Index_Calendar.html:1560
-- undoCommit Index_Calendar.html:1561
-- undoStart Index_Calendar.html:1566
-- undoNow Index_Calendar.html:1571
-- fwUndo Index_Calendar.html:1579
-- blPutBack Index_Calendar.html:1580
-- blOut Index_Calendar.html:1581
-- blDone Index_Calendar.html:1582
-- __fwBlPending Index_Calendar.html:1590
-- blRemove Index_Calendar.html:1597
-- sendDay Index_Calendar.html:1607
-- dayLbl Index_Calendar.html:1612
-- waitCard Index_Calendar.html:1614
-- dropCard Index_Calendar.html:1620
-- blTapSend Index_Calendar.html:1621
-- fwSendToDay Index_Calendar.html:1630
-- bhEnd Index_Calendar.html:1633
-- mv Index_Calendar.html:1640
-- zoomMode Index_Calendar.html:1652
-- zoomOpts Index_Calendar.html:1653
-- applyZoomMode Index_Calendar.html:1655
-- laneCls Index_Calendar.html:1667
-- remeasure Index_Calendar.html:1669
-- zoomSc Index_Calendar.html:1674
-- zoomFit Index_Calendar.html:1675
-- setZoom Index_Calendar.html:1680
-- pd Index_Calendar.html:1697
-- followScroller Index_Calendar.html:1716
-- followPaint Index_Calendar.html:1717
-- followNow Index_Calendar.html:1724
-- followSoon Index_Calendar.html:1736
-- dropPlan Index_Calendar.html:1758
-- done Index_Calendar.html:1769
-- fail Index_Calendar.html:1770
-- cpCat Index_Calendar.html:1775
-- cpCatColor Index_Calendar.html:1776
-- cpRangeHtml Index_Calendar.html:1783
-- apOf Index_Calendar.html:1787
-- one Index_Calendar.html:1788
-- cpEvAttrs Index_Calendar.html:1797
-- cpChk Index_Calendar.html:1802
-- toggleDone Index_Calendar.html:1809
-- keep Index_Calendar.html:1820
-- paint Index_Calendar.html:1821
-- mark Index_Calendar.html:1823
-- saveMeta Index_Calendar.html:1837
-- askDeleteLine Index_Calendar.html:1852
-- swOk Index_Calendar.html:1873
-- swDay Index_Calendar.html:1874
-- fwCalSwipeDay Index_Calendar.html:1875
-- swDays Index_Calendar.html:1880
-- swPaint Index_Calendar.html:1881
-- swReset Index_Calendar.html:1892
-- full3Back Index_Calendar.html:1902
-- swEnd Index_Calendar.html:1919
-- __fwScrollNotDrag Index_Calendar.html:1960
-- stuck Index_Calendar.html:1970
-- sweep Index_Calendar.html:1971
-- up Index_Calendar.html:1975
-- fwSweepDragCopies Index_Calendar.html:1979
-- edgeMove Index_Calendar.html:1985
-- edgeScroller Index_Calendar.html:1986
-- edgeTick Index_Calendar.html:1987
-- edgeScroll Index_Calendar.html:2002
-- cpGroupsSoon Index_Calendar.html:2032
-- cpEvOf Index_Calendar.html:2037
-- cpOvl Index_Calendar.html:2038
-- cpGroups Index_Calendar.html:2053
-- cpGapsSoon Index_Calendar.html:2069
-- gapFmt Index_Calendar.html:2070
-- cpGaps Index_Calendar.html:2071
-- gapFit Index_Calendar.html:2088
-- adScroller Index_Calendar.html:2098
-- adLayout Index_Calendar.html:2101
-- move Index_Calendar.html:2120
-- up Index_Calendar.html:2122
-- adReset Index_Calendar.html:2131
-- cpFitWatch Index_Calendar.html:2136
-- cpFit Index_Calendar.html:2137
-- over Index_Calendar.html:2143
-- build Index_Calendar.html:2154
-- __fwTapSwallowed Index_Calendar.html:2310
-- tb Index_Calendar.html:2317
-- start Index_Calendar.html:2345
-- open Index_Calendar.html:2352
-- close Index_Calendar.html:2362
-- emptyDbl Index_Calendar.html:2389
-- emptyOneSlot Index_Calendar.html:2393
-- unselEv Index_Calendar.html:2397
-- unselSoon Index_Calendar.html:2398
-- scopeHtml Index_Calendar.html:2400
-- askScope Index_Calendar.html:2402
-- calsWritable Index_Calendar.html:2417
-- renderCals Index_Calendar.html:2419
-- loadCals Index_Calendar.html:2427
-- mountCals Index_Calendar.html:2455
-- retry Index_Calendar.html:2460
-- saveDockTop Index_Calendar.html:2470
-- restoreDockTop Index_Calendar.html:2471
-- dockReady Index_Calendar.html:2472
-- prepareDock Index_Calendar.html:2473
-- dockTo Index_Calendar.html:2479
-- dkHead Index_Calendar.html:2498
-- park Index_Calendar.html:2505
-- undock Index_Calendar.html:2506
-- kimTabOn Index_Calendar.html:2569
-- fullTab Index_Calendar.html:2570
-- fullTabSet Index_Calendar.html:2571
-- aiTabEnsure Index_Calendar.html:2593
-- aiDetach Index_Calendar.html:2600
-- kimTabSet Index_Calendar.html:2601
-- kimRender Index_Calendar.html:2602
-- kimDetach Index_Calendar.html:2611
-- kimOpenLine Index_Calendar.html:2621
-- kimLay Index_Calendar.html:2628
-- kimLaySoon Index_Calendar.html:2641
-- kimWatch Index_Calendar.html:2642
-- kimBtnLine Index_Calendar.html:2652
-- kimHours Index_Calendar.html:2660
-- kimHourMenu Index_Calendar.html:2665
-- item Index_Calendar.html:2670
-- kimSend Index_Calendar.html:2676
-- focTabOn Index_Calendar.html:2703
-- focBs Index_Calendar.html:2704
-- focFind Index_Calendar.html:2705
-- focSendHome Index_Calendar.html:2712
-- focGoalTitle Index_Calendar.html:2718
-- focRender Index_Calendar.html:2733
-- focDetach Index_Calendar.html:2751
-- focWatch Index_Calendar.html:2769
-- focLaySoon Index_Calendar.html:2776
-- focOpen Index_Calendar.html:2777
-- focLay Index_Calendar.html:2784
-- focSend Index_Calendar.html:2795
-- focBtnLine Index_Calendar.html:2809
-- buyTabOn Index_Calendar.html:2829
-- buyItem Index_Calendar.html:2830
-- key Index_Calendar.html:2832
-- buyMsg Index_Calendar.html:2835
-- buyRender Index_Calendar.html:2836
-- buyDetach Index_Calendar.html:2847
-- prevAnchor Index_Calendar.html:2872
-- prevDay Index_Calendar.html:2873
-- prevFrom Index_Calendar.html:2874
-- prevItems Index_Calendar.html:2878
-- prevTitle Index_Calendar.html:2886
-- prevLoad Index_Calendar.html:2889
-- prevSoon Index_Calendar.html:2897
-- prevRender Index_Calendar.html:2898
-- dowOf Index_Calendar.html:2908
-- row Index_Calendar.html:2909
-- set Index_Calendar.html:2944
-- prevSend Index_Calendar.html:2952
-- blWidth Index_Calendar.html:2964
-- blMode Index_Calendar.html:2965
-- blPlace Index_Calendar.html:2977
-- canFull Index_Calendar.html:3008
-- fullWkSync Index_Calendar.html:3011
-- openFull Index_Calendar.html:3024
-- openNewest Index_Calendar.html:3043
-- fswLeft Index_Calendar.html:3055
-- fullVt Index_Calendar.html:3062
-- fullStep Index_Calendar.html:3063
-- goHalf Index_Calendar.html:3073
-- go Index_Calendar.html:3075
-- closeOrHome Index_Calendar.html:3081
-- flApply Index_Calendar.html:3111
-- move Index_Calendar.html:3116
-- up Index_Calendar.html:3119
-- fadApply Index_Calendar.html:3136
-- fadSoon Index_Calendar.html:3145
-- sunTimes Index_Calendar.html:3151
-- sunStops Index_Calendar.html:3160
-- sunAt Index_Calendar.html:3166
-- sunHsl Index_Calendar.html:3172
-- sunWarm Index_Calendar.html:3181
-- skyStops Index_Calendar.html:3187
-- sunHm Index_Calendar.html:3191
-- sunPaint Index_Calendar.html:3192
-- mOf Index_Calendar.html:3203
-- rgba Index_Calendar.html:3204
-- fadRender Index_Calendar.html:3209
-- row Index_Calendar.html:3232
-- isArc Index_Calendar.html:3236
-- fadArcList Index_Calendar.html:3276
-- fadArcMenu Index_Calendar.html:3279
-- item Index_Calendar.html:3284
-- fadRestore Index_Calendar.html:3290
-- fadFoldToggle Index_Calendar.html:3297
-- fadDoneMenu Index_Calendar.html:3298
-- item Index_Calendar.html:3303
-- fadClearDone Index_Calendar.html:3314
-- fadAddOpen Index_Calendar.html:3340
-- fadAddClose Index_Calendar.html:3345
-- fadAddSend Index_Calendar.html:3347
-- qaSend Index_Calendar.html:3349
-- drop Index_Calendar.html:3356
-- qaClose Index_Calendar.html:3372
-- qaOpen Index_Calendar.html:3373
-- qaTap Index_Calendar.html:3386
-- qaCancel Index_Calendar.html:3399
-- qaRefocus Index_Calendar.html:3405
-- fadOver Index_Calendar.html:3412
-- fadMove Index_Calendar.html:3420
-- fadAdTarget Index_Calendar.html:3428
-- fadEnd Index_Calendar.html:3437
-- move Index_Calendar.html:3456
-- up Index_Calendar.html:3457
-- lkWhen Index_Calendar.html:3475
-- lkIndex Index_Calendar.html:3485
-- lkEnd Index_Calendar.html:3494
-- lkNext Index_Calendar.html:3496
-- lkPaint Index_Calendar.html:3501
-- lkSync Index_Calendar.html:3519
-- lkRun Index_Calendar.html:3538
-- lkSoon Index_Calendar.html:3539
-- fwLinkRefresh Index_Calendar.html:3540
-- lkBadgeAt Index_Calendar.html:3543
-- lkJump Index_Calendar.html:3562
-- __fwLinkJumped Index_Calendar.html:3582
-- fwLinkJump Index_Calendar.html:3584
-- fwCalTaskTarget Index_Calendar.html:3601
-- rect Index_Calendar.html:3605
-- dayLab Index_Calendar.html:3606
-- mins Index_Calendar.html:3620
-- fwCalTaskDrop Index_Calendar.html:3633
-- __fwLinkDrops Index_Calendar.html:3661
-- fillMain Index_Calendar.html:3676
-- fillBar Index_Calendar.html:3677
-- fillBtn Index_Calendar.html:3688
-- fillToggle Index_Calendar.html:3689
-- fillStart Index_Calendar.html:3690
-- fillCancel Index_Calendar.html:3697
-- fillLanes Index_Calendar.html:3699
-- fillCols Index_Calendar.html:3702
-- fillAt Index_Calendar.html:3703
-- fillY Index_Calendar.html:3713
-- fillPaint Index_Calendar.html:3718
-- fillTap Index_Calendar.html:3734
-- fillPlan Index_Calendar.html:3747
-- fillApply Index_Calendar.html:3763
-- next Index_Calendar.html:3768
-- inGrid Index_Calendar.html:3786
-- block Index_Calendar.html:3787
-- quickAdd Index_Calendar.html:3799
-- fwCalendar Index_Calendar.html:3806
-- reveal Index_Calendar.html:3854
-- done Index_Calendar.html:3859
-- poke Index_Calendar.html:3861
-- go Index_Calendar.html:3866
-- today Index_Calendar.html:3882
-- esc Index_Calendar.html:3883
-- say Index_Calendar.html:3884
-- fwCardInfo Index_Calendar.html:3887
-- liveLine Index_Calendar.html:3900
-- view Index_Calendar.html:3901
-- group Index_Calendar.html:3912
-- render Index_Calendar.html:3913
-- groupOf Index_Calendar.html:3940
-- load Index_Calendar.html:3941
-- op Index_Calendar.html:3946
-- add Index_Calendar.html:3954
-- remove Index_Calendar.html:3960
-- fwBig Index_Calendar.html:3964
 
 ### Index_Cards.html
 
@@ -2959,223 +2987,235 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 301 Tighter titles (2026-11-07, Julius): less empty space in the Morn / Aft / Eve title rows.
 - 308 Space between Morn / Aft / Eve boxes (2026-11-07, Julius: ~50px → a small, comfortable gap). The bla
 - 312 Group names (Gantt, Userscripts…): underlined, not bold.
-- 328 Phone peek (2026-11-10, Julius): leave a ~28px strip of the page showing on the left (tap it to clos
-- 330 Resizable width (2026-11-08, Julius): drag the left edge; saved per device (fw.calWidth), phone too 
-- 346 Calendar backlog (2026-11-11, Julius): phone = bottom half under the calendar; wider = list on the l
-- 359 No wasted columns (2026-11-14, Julius): the full name wraps across the whole row; the date and ✕ sit
-- 364 2026-11-21 (Julius: "pressing X in the backlog doesn't get rid of them"): the ✕ was ~10 px wide, so 
-- 373 Full-screen calendar (2026-11-14, Julius): one more slide left from the half-screen calendar. Same p
-- 382 Full screen left column (2026-11-14, Julius): all-day tasks on top (Week = grouped by day), backlog 
-- 392 Full screen ↻ ✕ top right (2026-11-14, Julius): pinned to the corner instead of wrapping onto a 3rd 
-- 395 Full screen, one toolbar line (2026-11-15, Julius): no ‹ › (swipe changes days), ◉ − + float subtly 
-- 423 Plan folded: the toolbar's first row makes room for ↻ ✕ (phone: only the first chunk, so row 2 keeps
-- 427 Full screen (2026-11-14 evening, Julius): no BL button — the backlog always sits in the left column 
-- 430 Minimize the backlog (2026-11-14, Julius): ▾ on its header folds it to a bar at the bottom, all-day 
-- 453 Ordered group (2026-11-22): number badge on each Ordered task, hint on an empty Ordered header.
-- 469 Quadrant separators (2026-11-14 night, Julius: "make them white so it's very visible"): solid white 
-- 476 Full screen columns always half / half (2026-11-15, Julius): the left / right line can't be dragged,
-- 478 Slider back (2026-12-02, Julius: "a slider between the left half and right half so I can experiment"
-- 483 Full-screen 3D (2026-11-30 night, Julius: drag between the 3 days, all in view, slider for calendar 
-- 493 3D = only the 3 days (2026-12-01 22:21, Julius: "3-day view should completely cover the list on the 
-- 497 3D focus (2026-11-30 night): tapped event outlined, the rest dimmed; dark mode first (light ring on 
-- 502 2026-11-21 11:42 (Julius): no line between the all-day box and the backlog, just the two boxes; the 
-- 507 Sun colors (2026-11-14 night, Julius): full screen + half-screen docked calendar (asked again 2026-1
-- 509 2026-11-21 (Julius: "too much going on"): the timeline itself has no tint any more; the day's sky (n
-- 512 2026-11-21 later (Julius: "a bit much, more subtle"): the sky is a thin 3 px stripe on the strip's r
-- 513 2026-11-21 7:43 am (Julius: "too bright, more subtle, cuts into the 4am text"): 3 px stripe at 55% s
-- 517 Gap labels (2026-11-21, Julius; docs/NOTES.md → Gap labels): muted duration centered in the empty sp
-- 524 Tight cells (2026-11-14 night, Julius: "squeeze more room out, get rid of empty space and margin, te
-- 527 Keep In Mind tab beside Backlog (2026-11-25): full screen only
-- 535 Prev tab + tab shading (2026-11-26, Julius: "the tab you're in is shaded darker"). Backlog's tab = t
-- 547 ✦ AI tab (2026-11-30): 4th tab after BL, PWA only; the real AI panel fills the box.
-- 560 BL label (2026-11-26): the box says "BL n" in full screen, "Backlog n" elsewhere.
-- 565 Tighter bottom-left box (2026-11-26, Julius: "reduce the margins"): less inset from the edges, thinn
-- 572 Task-log cells + folds (2026-12-01 23:34, Julius): Prev and (full calendar) Backlog rows read as pla
-- 581 Prev ↑ send button at the line's end (12/4), same look as the Tracks ↑ but inline + smaller; wider t
-- 594 Google-style resize circles (2026-12-01 23:35, Julius: "when I select a calendar event in the timeli
-- 609 Prev day header count split (12/2 23:09): small ○ open / ✓ done chips after the date, muted.
-- 617 Left boxes, same width + tighter (2026-12-02 21:47, Julius: "shrink the margins a little bit more an
-- 636 Full screen top-left list (2026-11-30, Julius: "match the size of the text… the box is getting cut o
-- 663 Half-screen all-day strip: the Done group starts with a line across, so to-do and done read as two l
-- 671 Phone: narrower backlog and a compact toolbar (wrapping onto 2 rows) so the calendar keeps its room.
-- 690 FullCalendar look: follows the app's light / dark theme.
-- 704 Phase 2: event form + delete confirm (same bottom sheet as the detail card).
-- 724 Phase 3a: daily plan above the timeline.
-- 745 Phase 3b: a plan row you can hold and drag onto the timeline (the whole row, since phones snap a tou
-- 772 Google Calendar look (2026-11-08, Julius: "as close as Google Calendar, style and feel"). Overrides 
-- 774 Font (2026-11-10, Julius): Google Sans like Google Calendar; Roboto / system font until it loads or 
-- 784 Header: title + flat round icon buttons; "+ New" is a Create-style pill.
-- 791 Status: a soft rounded strip instead of a full-width banner.
-- 796 Toolbar: [Today] ‹ › Month … [Day/Week].
-- 813 Grid: no box, faint hour lines only, small grey "1 PM" labels sitting on the line.
-- 820 Hour cells like Google Calendar (2026-11-29, Julius): solid hour lines only, at every zoom — no half
-- 832 Clearer line between the hour numbers and the day (2026-11-14, Julius: "they look way too close"): a
-- 834 Dividing lines stand out (2026-11-14, Julius: "make all those lines white"): white in dark mode, nea
-- 840 All-day cap (2026-11-10, Julius): a long all-day list stops at half the calendar height (saved ratio
-- 843 2026-11-21 7:45 am (Julius: "make the dividing line draggable so I can resize at will"): once dragge
-- 852 2026-11-21 11:09 (Julius: "don't show the drag handle, just keep the functionality"): the pill is hi
-- 858 Day header: small weekday over a big number; today's number in a blue circle.
-- 867 Events: rounded, title first (500), time under it, thin page-colored gap between overlaps.
-- 870 3-day view tight (2026-11-24, Julius: "make full use of the space"): one-line "Mon 23" header, slim 
-- 878 Week view (2026-11-21 11:40, Julius: "less margins on the side of the events").
-- 882 Back-to-back (2026-11-21, Julius, job N): touching events (Meditate → 1 am → Sleep) stack with a sma
-- 890 Right after (2026-11-30, Julius): an event beside the one before it only because that one is short (
-- 893 Square bracket (2026-11-30 night, Julius picked it over the rounded hook): a straight 2 px rail with
-- 899 Zoomed out (2026-11-21 12:48, Julius: "small events too close merge into one"): a short event drawn 
-- 905 Event text like the Google Calendar app (2026-11-10, Julius, from his screenshot): regular weight, b
-- 916 Text fit (2026-11-11, Julius): timed cards shrink text with their width (never below 10px), the titl
-- 923 Nothing spills out of a card (2026-11-14, Julius: "some text is spilling out"): the card clips its o
-- 928 See-through long events (2026-11-15, Julius): faint tint + colored outline, grid lines visible; the 
-- 930 2026-11-21 (Julius): every timed event is see-through in its own color (cp-glass), not only the long
-- 931 2026-11-21 11:30 (Julius: "transparent isn't doing it for me"): solid block color like Google Calend
-- 935 2026-11-15 08:21 (Julius): no chip behind the title, a stronger tint instead (12 % → 32 %); the text
-- 938 Time always shows (2026-11-14 night, Julius: "even if the font is small, include the time with the t
-- 952 Title first on short cards (2026-11-30 night, Julius: "some events only show the time"): in narrow c
-- 974 Day headers stay inside their column on narrow screens.
-- 977 Event checkboxes (2026-11-11, Julius): subject-colored box at the card's left; ✓ when done; smaller 
-- 991 Text under the checkbox (2026-12-02 night, Julius: "a lot of wasted space"): timed cards carry the b
-- 995 Half calendar cards (2026-11-26, Julius: "don't cut off the start and end times… use the space under
-- 1007 Urgency groups in the all-day row (2026-11-11, Julius).
-- 1013 Now: red line with a dot on the left.
-- 1017 Follow now ◎ (2026-11-30): red like the now line while following, faint while paused by a hand scrol
-- 1020 Selection while dragging out a new event.
-- 1022 Event card / form: a Google-style floating sheet (no border, soft shadow, pill buttons).
-- 1030 Event card (2026-11-11, Julius): smaller, Edit · Delete · GCal · Close on one line.
-- 1032 Popup card (2026-11-11): beside the event, with a clear border so it stands out from the grid.
-- 1035 Event card border = the event's color (2026-11-21, Julius: "meditate is light blue → blue border").
-- 1043 Google Calendar-style event pop-up (2026-11-14, Julius).
-- 1057 Edit in the card (2026-11-15 13:08): fields look like the card's text until tapped.
-- 1068 Bottom sheet (2026-12-02, Julius: like Toggl Track): phone = event card / forms slide up from the bo
-- 1078 Date / time rows like Google Calendar's edit view (2026-12-02).
-- 1141 Plan box: flatter, quieter, same features.
-- 1152 Plan hidden until the toolbar's Plan button opens it; Day view puts the date in the top-left corner.
-- 1154 Calendars fold (2026-11-11, Julius): pick which Google calendars show; 🔒 = view-only.
-- 1160 2026-11-13: the old "▸ Calendars" row + − + / BL are in the toolbar now (⚙ opens the list); the list
-- 1194 phone: the toolbar BL is used everywhere now (2026-11-13).
-- 1195 Calendar zoom (2026-11-11, Julius): slot height 14–120px, pinch / ctrl+wheel / − +, saved per device
-- 1197 Zoomed-out fix (2026-11-14, Julius): the time labels take no row height, so every slot is exactly --
-- 1200 inline-block (not block) so the label's own width sets the hour column, no wider (2026-11-14, Julius
-- 1226 Weekday colors (2026-11-15, Julius: "match my per-day color convention"): the same title colors the 
-- 1239 Week header: smaller date circles to save height.
-- 1262 Compact New / Edit event form (Julius 2026-11-28: "smaller and concise, a lot of empty space in the 
-- 1307 2026-11-12: Blocks moved to the bottom of the middle column (#blocksScroll); the split bar
-- 1335 2026-11-11 (Julius): the blue "Ref" tag was too much — back to the quiet edge tab, just a little wid
-- 1338 Hidden top row (2026-11-21): the toolbar is gone; a thin strip at the top brings it back.
-- 1344 Keep In Mind border color picker (2026-11-21)
-- 1352 Keep In Mind pin (2026-11-21).
-- 1353 (the 📌 is painted by paintGroups in Index_Cards since 2026-11-22: tap it to unpin)
-- 1354 Reference → Keep In Mind drag (2026-11-21)
-- 1359 Keep In Mind "Completed · n" (2026-11-24, Julius): render-only header under each category, tap = fol
-- 1365 Reference = right half (2026-11-21, Julius; NOTES "C. Reference = right half"): exactly half the scr
-- 1375 2026-11-11 (Julius): no pull tab on the edge — the Ref button (next to Cols) and the edge swipe open
-- 1378 Cal Events, Google Calendar layout (2026-11-11, Julius): bar (▾ Events · hidden · ⚙ − +), the list (
-- 1383 Separator = drag bar (2026-11-11, Julius): the 2px line between the list and the timeline can be dra
-- 1386 Docked big calendar (2026-11-13, Julius): the 📅 panel itself fills the timeline spot, Day view, sam
-- 1398 Compact calendar (2026-11-13, Julius: buttons cut off): tighter toolbar, ◉ Today, BL n, close − +, s
-- 1403 12 AM sits at the very top edge, so its label (centered on the line) was cut off (2026-11-15, Julius
-- 1405 Docked: narrower time column, no FRI 13 badge (the date is on the header line) (2026-11-13 evening, 
-- 1412 All-day row (2026-11-15 13:21, Julius: "the line under the all-day tasks is basically invisible, mak
-- 1416 2026-11-21 10:57 (Julius: "brighter, wider, more obvious, it's hard to see"): full-strength color + 
-- 1445 the calendar keeps sideways finger swipes for itself (day change), so the app doesn't slide from the
-- 1448 Backlog column left of Cal Events: the app slides left by its width (2026-11-13, Julius).
-- 1454 Half view snap points (2026-11-13): History + middle at the left, middle + calendar at the right.
-- 1458 Phone swipe (2026-11-13, Julius: "sliding right doesn't work"): inner scrollers had overscroll-behav
-- 1461 History's day editor was pan-y only (vertical), so a sideways swipe there did nothing.
-- 1488 Only the center handle drags (2026-11-11, Julius): the line itself ignores touches so scrolling past
-- 1503 − / + live on the timeline itself (2026-11-11, Julius): stuck to its top-right corner, always next t
-- 1519 Narrow Cal Events column (phone, 3 columns): tighter header so 🔍 still fits.
-- 1524 UI batch (2026-11-21 maintenance session, Julius; NOTES "UI batch"). Last style block on purpose so 
-- 1528 1. No column sliding: the column lines stay, the drag grips and drag areas are gone (desktop and pho
-- 1536 2 + 4. One height for the tabs row and the calendar header so their bottom lines meet; a slimmer top
-- 1539 (Header strips themselves: section 8, one style for every cell.)
-- 1543 3. Calendar: no white line between the hour labels and the events; the colored sky bar is the timeli
-- 1548 2026-11-24 09:56 (Julius: "reduce empty margin in left side of timeline"): hour labels hug the left 
-- 1551 2026-11-26 (Julius: "align the 7:15, 7:30, 8 AM better"): full calendar labels all end at the timeli
-- 1555 4 + 5. Cards: one corner rounding and one set of card margins everywhere (Today, Notes, Keep In Mind
-- 1565 6. Sync / save message: a small floating pill bottom-right, above the calendar zoom buttons and the 
-- 1572 Subtler (2026-11-22, Julius): smaller, see-through, no shadow; fades out (setStatus timer).
-- 1580 8. Workspace shell (2026-11-21, Julius: "cells in one workspace"; redo of the unpushed first attempt
-- 1587 History (2026-11-29, Julius): no day color in dark mode, the same dark gray as the rest of the cells
-- 1590 Dividers: one 1px line between cells, never doubled.
-- 1601 One header strip for every cell.
-- 1622 History / Log: title left, controls right.
-- 1624 Middle cell: the open tab's name left, tab symbols right (narrow column: symbols only).
-- 1640 Cal Events: the strip spans the cell; the calendar keeps a slim gutter (its time axis is the margin)
-- 1645 Narrow calendar column (phone): tighter strip so ⚙ BL ↻ stay inside the frame.
-- 1653 Timer (bottom-left) and Focus / Thinking (bottom-middle) get real strips; the Timer strip is still t
-- 1663 Reference: its toolbar is the cell strip (stays pinned while the cards scroll).
-- 1670 Cell padding for the other content.
-- 1671 2026-11-23 (Julius): less side room, slightly smaller text, and room on top so a title box at the ve
-- 1678 Next Steps + Reference drawer = right half of the same frame (whole frame on the phone); square inne
-- 1692 9. Maintenance batch (2026-11-22, Julius).
-- 1693 Half calendar: Today (◉) is a rounded square, not a pill.
-- 1695 Half calendar: the all-day / timeline line is one line (no 2 px bar + shadow); the grab spot stays o
-- 1700 Keep In Mind tabs: the "on" mark is the button's own square (no spill-over ring), even spacing.
-- 1703 Keep In Mind pin: a small tap-to-unpin 📌 painted beside the item (render-only, never saved); the li
-- 1707 🎯 Focus (2026-12-01 23:44): label above the pinned block, divider under it (render-only attributes,
-- 1712 ↻ recurring title (12/1 23:42): the ↻ is the reset button.
-- 1715 Keep In Mind boxes (2026-11-22, Julius): thinner line, squarer corners to match the checkboxes.
-- 1717 Dark mode (2026-11-22, Julius: "a little too dark, brighten it up"; "Focus / Thinking should be the 
-- 1730 Keep In Mind (⭐) tighter (2026-11-28, Julius: "a lot of unnecessary empty space; checkbox and font a
-- 1739 Roomier calendar header + smaller calendar text (2026-11-24, Julius: "save more room… reduce the fon
-- 1750 Fill gaps (2026-11-24): header ⇕ on while picking; the picked range on the timeline
-- 1755 Fun rows (2026-11-24, Julius: "date column and the x take up too much space"): both hug their conten
-- 1758 Full screen tidy (2026-11-24 night, Julius): no white column line left of the hour labels; a slimmer
-- 1770 Checkboxes like Google Calendar (2026-11-25, Julius: "make the outline white like in the Google Cale
-- 1787 App name (2026-11-25; name back to Gaunt 2026-11-29): small muted wordmark at the start of the toolb
-- 1790 Phone calendar text size (2026-11-25, New Tasks batch item): phones ≤480px only, desktop unchanged. 
-- 1802 Full calendar (2026-11-29, Julius): the timeline's date line takes too much room, so the date sits s
-- 1808 Squarer buttons (2026-11-29, Julius: "everything is a little too round"): the pill / circle buttons 
-- 1819 Rounded hour tiles (2026-11-30, Julius: "the look for a second at start", i.e. the Cal Events day vi
-- 1831 Main calendar (2026-11-30, Julius: "a thin line on the left of the timeline markers, fits the rounde
-- 1835 KIM ➜ send button (2026-12-01): right end of the caret's task line, full calendar task log only
-- 1841 3D focus outline (2026-12-01; the dark outline-event look was undone the same day)
-- 1843 Task log + All day box restyle (2026-12-02 23:18–23:19, Julius: "style Keep In Mind like Prev… remov
-- 1859 Fun: on break (12/2 23:14)
-- 1864 Event card, tighter (2026-12-03 00:23, Julius: "save space… shrink the empty space so it shows what'
-- 1872 Task log tabs (12/3 00:25, Julius: "make them all the same size… BL is hard to click, it's pressing 
-- 1877 Tracks (renamed from Keep In Mind, 2026-12-03 08:46, Julius: "the simplistic style of Prev, we'll ad
-- 1881 Desktop event text (2026-12-03, Julius on his Mac: "events are really small, the font is hard to rea
-- 1908 Tracks tab icon (2026-12-03, Julius: "the icon is small and hard to tell apart; don't grow the butto
-- 1911 The box always takes the tap (2026-12-03): a picked-up card's dimming overlay (.fc-event-selected::a
-- 1914 Tighter edges (2026-12-03 21:52, Julius: "shrink the left margin of the half calendar left of the ti
-- 1923 12/4 08:20 (Julius: still empty margin left and a bit right of 9 am, 10 am…): label column 22 → ~18 
-- 1929 Tracks titles (2026-12-03 22:38, Julius on the phone: "the − next to the headers takes a lot of room
-- 1938 Tracks indent (2026-12-03 23:40, Julius: lines under a title sit too far in). The editors indent 24 
-- 1941 12/4 08:20 (Julius: first-level subtasks under a title, e.g. Stretch, still a big indent): level 1 =
-- 1947 Tracks titles underlined (12/4 08:20, Julius: "Weekend, Keep In Mind, every category"). Both calenda
-- 1950 Tracks title row (12/5, Julius: "task count closer to the left, right of the title, the plus right o
-- 1958 Event card title shows in full (12/5, Julius): growing textarea in place of the one-line input.
-- 1960 Bottom sheet = bubble (12/5, Julius: "round the bottom corners as well, so it's a bubble… keep the c
-- 1966 Timeline in a cell (12/5, Julius: "encase the timeline area in a cell fitting the same style as the 
-- 1971 Title counts = small diagonal fraction ³⁄₇, no box (12/5 13:14, Julius: "that styling is terrible… d
-- 1981 Event card = side tab (12/5 12:43, Julius: "pop up from the left side instead of the bottom… like a 
-- 1995 Colors folded into one dot → small grid on tap (12/5).
-- 2004 Task log tabs, plain labels (12/5, Julius: "Prev 9 can be Prev, BL 61 can just be BL"); Tracks = a d
-- 2008 Task log header, one aligned row (12/5 13:15, Julius: "buttons on the top… all over the place… when 
-- 2019 Tracks sizes (12/5 13:32, Julius: "same size and consistent… checkbox a little bigger… text column s
-- 2026 Event card, half-screen tab (12/5 13:43, Julius: "reduce the margins… Repeats on a single line… TMRW
-- 2043 Focus / Thinking tab (12/5, Julius): Focus · Tracks · Prev · BL; the docked pad moves into the box; 
-- 2058 Focus tab tidy (12/5 15:07, Julius: "titleize… underline… shrink the margins between tasks… make sur
-- 2070 Buy tab (12/5, Julius): Focus · Tracks · Prev · BL · Buy; the real Buy Reference card's editor moves
-- 2086 Tracks lists as chips (12/5, Julius): closed lists hide (this device), their titles show as chips ab
-- 2094 Tracks ↑ column (12/5 night, Julius: "narrow right column like the Focus tab"): one ↑ per open task 
-- 2100 Tracks (12/5 21:24, Julius): chips at the bottom (open lists above them); open lists numbered 1, 2… 
-- 2103 Chips grid (12/6, Julius: "don't make them go too horizontally… maxed out at 3 columns… then it'll e
-- 2108 Chip titles always fully readable (12/6 09:37, Julius: "don't cut off the title… always fully readab
-- 2114 Chip color (hold a chip → picker, saved as the title's data-tbc): colored edge + soft fill.
-- 2134 Tracks tidy (12/5 21:38, Julius: "the margins are still gigantic… career, then a task, then a subtas
-- 2151 Counts never underlined (12/5 21:55, Julius). Plain titles: the pill / number pseudo keeps its space
-- 2165 Stopwatch on the main calendar (2026-12-06): ⏱ control bottom left of the timeline + Ember line lane
-- 2189 Timer tab (2026-12-06, Julius): Focus · Tracks · Prev · BL · Buy · Timer; stopwatch entries as a ver
-- 2218 Timer tab: edit / delete an entry (2026-12-06)
-- 2234 ▶ Start now in the event card quick row (2026-12-06).
-- 2236 Task log tabs a bit smaller with side margin (2026-12-06, Julius: "make those tabs a little bit smal
-- 2242 Tracks indent + thread lines (2026-12-06 11:17, Julius: "make the indenting of these subtasks a litt
-- 2258 Tracks chips: count at the end of the title text, one flow (2026-12-06 13:08, Julius: the count colu
-- 2262 Timer (12/6 13:16, Julius): finished entries stay on the calendar lane (bar + name · time), lane tog
-- 2279 Timer: hold a lane line / row = delete (12/6 13:25)
-- 2284 Tracks thread lines on a subtask that has its own subtasks (12/6 13:40, Julius: lines not centered):
+
+### Index_LateCssBatch.html
+
+- 3 UI batch (2026-11-21 maintenance session, Julius; NOTES "UI batch"). Last style block on purpose so 
+- 7 1. No column sliding: the column lines stay, the drag grips and drag areas are gone (desktop and pho
+- 15 2 + 4. One height for the tabs row and the calendar header so their bottom lines meet; a slimmer top
+- 18 (Header strips themselves: section 8, one style for every cell.)
+- 22 3. Calendar: no white line between the hour labels and the events; the colored sky bar is the timeli
+- 27 2026-11-24 09:56 (Julius: "reduce empty margin in left side of timeline"): hour labels hug the left 
+- 30 2026-11-26 (Julius: "align the 7:15, 7:30, 8 AM better"): full calendar labels all end at the timeli
+- 34 4 + 5. Cards: one corner rounding and one set of card margins everywhere (Today, Notes, Keep In Mind
+- 44 6. Sync / save message: a small floating pill bottom-right, above the calendar zoom buttons and the 
+- 51 Subtler (2026-11-22, Julius): smaller, see-through, no shadow; fades out (setStatus timer).
+- 59 8. Workspace shell (2026-11-21, Julius: "cells in one workspace"; redo of the unpushed first attempt
+- 66 History (2026-11-29, Julius): no day color in dark mode, the same dark gray as the rest of the cells
+- 69 Dividers: one 1px line between cells, never doubled.
+- 80 One header strip for every cell.
+- 101 History / Log: title left, controls right.
+- 103 Middle cell: the open tab's name left, tab symbols right (narrow column: symbols only).
+- 119 Cal Events: the strip spans the cell; the calendar keeps a slim gutter (its time axis is the margin)
+- 124 Narrow calendar column (phone): tighter strip so ⚙ BL ↻ stay inside the frame.
+- 132 Timer (bottom-left) and Focus / Thinking (bottom-middle) get real strips; the Timer strip is still t
+- 142 Reference: its toolbar is the cell strip (stays pinned while the cards scroll).
+- 149 Cell padding for the other content.
+- 150 2026-11-23 (Julius): less side room, slightly smaller text, and room on top so a title box at the ve
+- 157 Next Steps + Reference drawer = right half of the same frame (whole frame on the phone); square inne
+- 171 9. Maintenance batch (2026-11-22, Julius).
+- 172 Half calendar: Today (◉) is a rounded square, not a pill.
+- 174 Half calendar: the all-day / timeline line is one line (no 2 px bar + shadow); the grab spot stays o
+- 179 Keep In Mind tabs: the "on" mark is the button's own square (no spill-over ring), even spacing.
+- 182 Keep In Mind pin: a small tap-to-unpin 📌 painted beside the item (render-only, never saved); the li
+- 186 🎯 Focus (2026-12-01 23:44): label above the pinned block, divider under it (render-only attributes,
+- 191 ↻ recurring title (12/1 23:42): the ↻ is the reset button.
+- 194 Keep In Mind boxes (2026-11-22, Julius): thinner line, squarer corners to match the checkboxes.
+- 196 Dark mode (2026-11-22, Julius: "a little too dark, brighten it up"; "Focus / Thinking should be the 
+- 209 Keep In Mind (⭐) tighter (2026-11-28, Julius: "a lot of unnecessary empty space; checkbox and font a
+- 218 Roomier calendar header + smaller calendar text (2026-11-24, Julius: "save more room… reduce the fon
+- 229 Fill gaps (2026-11-24): header ⇕ on while picking; the picked range on the timeline
+- 234 Fun rows (2026-11-24, Julius: "date column and the x take up too much space"): both hug their conten
+- 237 Full screen tidy (2026-11-24 night, Julius): no white column line left of the hour labels; a slimmer
+- 249 Checkboxes like Google Calendar (2026-11-25, Julius: "make the outline white like in the Google Cale
+- 266 App name (2026-11-25; name back to Gaunt 2026-11-29): small muted wordmark at the start of the toolb
+- 269 Phone calendar text size (2026-11-25, New Tasks batch item): phones ≤480px only, desktop unchanged. 
+- 281 Full calendar (2026-11-29, Julius): the timeline's date line takes too much room, so the date sits s
+- 287 Squarer buttons (2026-11-29, Julius: "everything is a little too round"): the pill / circle buttons 
+- 298 Rounded hour tiles (2026-11-30, Julius: "the look for a second at start", i.e. the Cal Events day vi
+- 310 Main calendar (2026-11-30, Julius: "a thin line on the left of the timeline markers, fits the rounde
+- 314 KIM ➜ send button (2026-12-01): right end of the caret's task line, full calendar task log only
+- 320 3D focus outline (2026-12-01; the dark outline-event look was undone the same day)
+- 322 Task log + All day box restyle (2026-12-02 23:18–23:19, Julius: "style Keep In Mind like Prev… remov
+- 338 Fun: on break (12/2 23:14)
+- 343 Event card, tighter (2026-12-03 00:23, Julius: "save space… shrink the empty space so it shows what'
+- 351 Task log tabs (12/3 00:25, Julius: "make them all the same size… BL is hard to click, it's pressing 
+- 356 Tracks (renamed from Keep In Mind, 2026-12-03 08:46, Julius: "the simplistic style of Prev, we'll ad
+- 360 Desktop event text (2026-12-03, Julius on his Mac: "events are really small, the font is hard to rea
+- 387 Tracks tab icon (2026-12-03, Julius: "the icon is small and hard to tell apart; don't grow the butto
+- 390 The box always takes the tap (2026-12-03): a picked-up card's dimming overlay (.fc-event-selected::a
+- 393 Tighter edges (2026-12-03 21:52, Julius: "shrink the left margin of the half calendar left of the ti
+- 402 12/4 08:20 (Julius: still empty margin left and a bit right of 9 am, 10 am…): label column 22 → ~18 
+- 408 Tracks titles (2026-12-03 22:38, Julius on the phone: "the − next to the headers takes a lot of room
+- 417 Tracks indent (2026-12-03 23:40, Julius: lines under a title sit too far in). The editors indent 24 
+- 420 12/4 08:20 (Julius: first-level subtasks under a title, e.g. Stretch, still a big indent): level 1 =
+- 426 Tracks titles underlined (12/4 08:20, Julius: "Weekend, Keep In Mind, every category"). Both calenda
+- 429 Tracks title row (12/5, Julius: "task count closer to the left, right of the title, the plus right o
+- 437 Event card title shows in full (12/5, Julius): growing textarea in place of the one-line input.
+- 439 Bottom sheet = bubble (12/5, Julius: "round the bottom corners as well, so it's a bubble… keep the c
+- 445 Timeline in a cell (12/5, Julius: "encase the timeline area in a cell fitting the same style as the 
+- 450 Title counts = small diagonal fraction ³⁄₇, no box (12/5 13:14, Julius: "that styling is terrible… d
+- 460 Event card = side tab (12/5 12:43, Julius: "pop up from the left side instead of the bottom… like a 
+- 474 Colors folded into one dot → small grid on tap (12/5).
+- 483 Task log tabs, plain labels (12/5, Julius: "Prev 9 can be Prev, BL 61 can just be BL"); Tracks = a d
+- 487 Task log header, one aligned row (12/5 13:15, Julius: "buttons on the top… all over the place… when 
+- 498 Tracks sizes (12/5 13:32, Julius: "same size and consistent… checkbox a little bigger… text column s
+- 505 Event card, half-screen tab (12/5 13:43, Julius: "reduce the margins… Repeats on a single line… TMRW
+- 522 Focus / Thinking tab (12/5, Julius): Focus · Tracks · Prev · BL; the docked pad moves into the box; 
+- 537 Focus tab tidy (12/5 15:07, Julius: "titleize… underline… shrink the margins between tasks… make sur
+- 549 Buy tab (12/5, Julius): Focus · Tracks · Prev · BL · Buy; the real Buy Reference card's editor moves
+- 565 Tracks lists as chips (12/5, Julius): closed lists hide (this device), their titles show as chips ab
+- 573 Tracks ↑ column (12/5 night, Julius: "narrow right column like the Focus tab"): one ↑ per open task 
+- 579 Tracks (12/5 21:24, Julius): chips at the bottom (open lists above them); open lists numbered 1, 2… 
+- 582 Chips grid (12/6, Julius: "don't make them go too horizontally… maxed out at 3 columns… then it'll e
+- 587 Chip titles always fully readable (12/6 09:37, Julius: "don't cut off the title… always fully readab
+- 593 Chip color (hold a chip → picker, saved as the title's data-tbc): colored edge + soft fill.
+- 613 Tracks tidy (12/5 21:38, Julius: "the margins are still gigantic… career, then a task, then a subtas
+- 630 Counts never underlined (12/5 21:55, Julius). Plain titles: the pill / number pseudo keeps its space
+- 644 Stopwatch on the main calendar (2026-12-06): ⏱ control bottom left of the timeline + Ember line lane
+- 668 Timer tab (2026-12-06, Julius): Focus · Tracks · Prev · BL · Buy · Timer; stopwatch entries as a ver
+- 697 Timer tab: edit / delete an entry (2026-12-06)
+- 713 ▶ Start now in the event card quick row (2026-12-06).
+- 715 Task log tabs a bit smaller with side margin (2026-12-06, Julius: "make those tabs a little bit smal
+- 721 Tracks indent + thread lines (2026-12-06 11:17, Julius: "make the indenting of these subtasks a litt
+- 737 Tracks chips: count at the end of the title text, one flow (2026-12-06 13:08, Julius: the count colu
+- 741 Timer (12/6 13:16, Julius): finished entries stay on the calendar lane (bar + name · time), lane tog
+- 758 Timer: hold a lane line / row = delete (12/6 13:25)
+- 763 Tracks thread lines on a subtask that has its own subtasks (12/6 13:40, Julius: lines not centered):
+
+### Index_LateCssCal.html
+
+- 12 Phone peek (2026-11-10, Julius): leave a ~28px strip of the page showing on the left (tap it to clos
+- 14 Resizable width (2026-11-08, Julius): drag the left edge; saved per device (fw.calWidth), phone too 
+- 30 Calendar backlog (2026-11-11, Julius): phone = bottom half under the calendar; wider = list on the l
+- 43 No wasted columns (2026-11-14, Julius): the full name wraps across the whole row; the date and ✕ sit
+- 48 2026-11-21 (Julius: "pressing X in the backlog doesn't get rid of them"): the ✕ was ~10 px wide, so 
+- 57 Full-screen calendar (2026-11-14, Julius): one more slide left from the half-screen calendar. Same p
+- 66 Full screen left column (2026-11-14, Julius): all-day tasks on top (Week = grouped by day), backlog 
+- 76 Full screen ↻ ✕ top right (2026-11-14, Julius): pinned to the corner instead of wrapping onto a 3rd 
+- 79 Full screen, one toolbar line (2026-11-15, Julius): no ‹ › (swipe changes days), ◉ − + float subtly 
+- 107 Plan folded: the toolbar's first row makes room for ↻ ✕ (phone: only the first chunk, so row 2 keeps
+- 111 Full screen (2026-11-14 evening, Julius): no BL button — the backlog always sits in the left column 
+- 114 Minimize the backlog (2026-11-14, Julius): ▾ on its header folds it to a bar at the bottom, all-day 
+- 137 Ordered group (2026-11-22): number badge on each Ordered task, hint on an empty Ordered header.
+- 153 Quadrant separators (2026-11-14 night, Julius: "make them white so it's very visible"): solid white 
+- 160 Full screen columns always half / half (2026-11-15, Julius): the left / right line can't be dragged,
+- 162 Slider back (2026-12-02, Julius: "a slider between the left half and right half so I can experiment"
+- 167 Full-screen 3D (2026-11-30 night, Julius: drag between the 3 days, all in view, slider for calendar 
+- 177 3D = only the 3 days (2026-12-01 22:21, Julius: "3-day view should completely cover the list on the 
+- 181 3D focus (2026-11-30 night): tapped event outlined, the rest dimmed; dark mode first (light ring on 
+- 186 2026-11-21 11:42 (Julius): no line between the all-day box and the backlog, just the two boxes; the 
+- 191 Sun colors (2026-11-14 night, Julius): full screen + half-screen docked calendar (asked again 2026-1
+- 193 2026-11-21 (Julius: "too much going on"): the timeline itself has no tint any more; the day's sky (n
+- 196 2026-11-21 later (Julius: "a bit much, more subtle"): the sky is a thin 3 px stripe on the strip's r
+- 197 2026-11-21 7:43 am (Julius: "too bright, more subtle, cuts into the 4am text"): 3 px stripe at 55% s
+- 201 Gap labels (2026-11-21, Julius; docs/NOTES.md → Gap labels): muted duration centered in the empty sp
+- 208 Tight cells (2026-11-14 night, Julius: "squeeze more room out, get rid of empty space and margin, te
+- 211 Keep In Mind tab beside Backlog (2026-11-25): full screen only
+- 219 Prev tab + tab shading (2026-11-26, Julius: "the tab you're in is shaded darker"). Backlog's tab = t
+- 231 ✦ AI tab (2026-11-30): 4th tab after BL, PWA only; the real AI panel fills the box.
+- 244 BL label (2026-11-26): the box says "BL n" in full screen, "Backlog n" elsewhere.
+- 249 Tighter bottom-left box (2026-11-26, Julius: "reduce the margins"): less inset from the edges, thinn
+- 256 Task-log cells + folds (2026-12-01 23:34, Julius): Prev and (full calendar) Backlog rows read as pla
+- 265 Prev ↑ send button at the line's end (12/4), same look as the Tracks ↑ but inline + smaller; wider t
+- 278 Google-style resize circles (2026-12-01 23:35, Julius: "when I select a calendar event in the timeli
+- 293 Prev day header count split (12/2 23:09): small ○ open / ✓ done chips after the date, muted.
+- 301 Left boxes, same width + tighter (2026-12-02 21:47, Julius: "shrink the margins a little bit more an
+- 320 Full screen top-left list (2026-11-30, Julius: "match the size of the text… the box is getting cut o
+- 347 Half-screen all-day strip: the Done group starts with a line across, so to-do and done read as two l
+- 355 Phone: narrower backlog and a compact toolbar (wrapping onto 2 rows) so the calendar keeps its room.
+- 374 FullCalendar look: follows the app's light / dark theme.
+- 388 Phase 2: event form + delete confirm (same bottom sheet as the detail card).
+- 408 Phase 3a: daily plan above the timeline.
+- 429 Phase 3b: a plan row you can hold and drag onto the timeline (the whole row, since phones snap a tou
+
+### Index_LateCssGcal.html
+
+- 1 Google Calendar look (2026-11-08, Julius: "as close as Google Calendar, style and feel"). Overrides 
+- 3 Font (2026-11-10, Julius): Google Sans like Google Calendar; Roboto / system font until it loads or 
+- 13 Header: title + flat round icon buttons; "+ New" is a Create-style pill.
+- 20 Status: a soft rounded strip instead of a full-width banner.
+- 25 Toolbar: [Today] ‹ › Month … [Day/Week].
+- 42 Grid: no box, faint hour lines only, small grey "1 PM" labels sitting on the line.
+- 49 Hour cells like Google Calendar (2026-11-29, Julius): solid hour lines only, at every zoom — no half
+- 61 Clearer line between the hour numbers and the day (2026-11-14, Julius: "they look way too close"): a
+- 63 Dividing lines stand out (2026-11-14, Julius: "make all those lines white"): white in dark mode, nea
+- 69 All-day cap (2026-11-10, Julius): a long all-day list stops at half the calendar height (saved ratio
+- 72 2026-11-21 7:45 am (Julius: "make the dividing line draggable so I can resize at will"): once dragge
+- 81 2026-11-21 11:09 (Julius: "don't show the drag handle, just keep the functionality"): the pill is hi
+- 87 Day header: small weekday over a big number; today's number in a blue circle.
+- 96 Events: rounded, title first (500), time under it, thin page-colored gap between overlaps.
+- 99 3-day view tight (2026-11-24, Julius: "make full use of the space"): one-line "Mon 23" header, slim 
+- 107 Week view (2026-11-21 11:40, Julius: "less margins on the side of the events").
+- 111 Back-to-back (2026-11-21, Julius, job N): touching events (Meditate → 1 am → Sleep) stack with a sma
+- 119 Right after (2026-11-30, Julius): an event beside the one before it only because that one is short (
+- 122 Square bracket (2026-11-30 night, Julius picked it over the rounded hook): a straight 2 px rail with
+- 128 Zoomed out (2026-11-21 12:48, Julius: "small events too close merge into one"): a short event drawn 
+- 134 Event text like the Google Calendar app (2026-11-10, Julius, from his screenshot): regular weight, b
+- 145 Text fit (2026-11-11, Julius): timed cards shrink text with their width (never below 10px), the titl
+- 152 Nothing spills out of a card (2026-11-14, Julius: "some text is spilling out"): the card clips its o
+- 157 See-through long events (2026-11-15, Julius): faint tint + colored outline, grid lines visible; the 
+- 159 2026-11-21 (Julius): every timed event is see-through in its own color (cp-glass), not only the long
+- 160 2026-11-21 11:30 (Julius: "transparent isn't doing it for me"): solid block color like Google Calend
+- 164 2026-11-15 08:21 (Julius): no chip behind the title, a stronger tint instead (12 % → 32 %); the text
+- 167 Time always shows (2026-11-14 night, Julius: "even if the font is small, include the time with the t
+- 181 Title first on short cards (2026-11-30 night, Julius: "some events only show the time"): in narrow c
+- 203 Day headers stay inside their column on narrow screens.
+- 206 Event checkboxes (2026-11-11, Julius): subject-colored box at the card's left; ✓ when done; smaller 
+- 220 Text under the checkbox (2026-12-02 night, Julius: "a lot of wasted space"): timed cards carry the b
+- 224 Half calendar cards (2026-11-26, Julius: "don't cut off the start and end times… use the space under
+- 236 Urgency groups in the all-day row (2026-11-11, Julius).
+- 242 Now: red line with a dot on the left.
+- 246 Follow now ◎ (2026-11-30): red like the now line while following, faint while paused by a hand scrol
+- 249 Selection while dragging out a new event.
+- 251 Event card / form: a Google-style floating sheet (no border, soft shadow, pill buttons).
+- 259 Event card (2026-11-11, Julius): smaller, Edit · Delete · GCal · Close on one line.
+- 261 Popup card (2026-11-11): beside the event, with a clear border so it stands out from the grid.
+- 264 Event card border = the event's color (2026-11-21, Julius: "meditate is light blue → blue border").
+- 272 Google Calendar-style event pop-up (2026-11-14, Julius).
+- 286 Edit in the card (2026-11-15 13:08): fields look like the card's text until tapped.
+- 297 Bottom sheet (2026-12-02, Julius: like Toggl Track): phone = event card / forms slide up from the bo
+- 307 Date / time rows like Google Calendar's edit view (2026-12-02).
+- 370 Plan box: flatter, quieter, same features.
+- 381 Plan hidden until the toolbar's Plan button opens it; Day view puts the date in the top-left corner.
+- 383 Calendars fold (2026-11-11, Julius): pick which Google calendars show; 🔒 = view-only.
+- 389 2026-11-13: the old "▸ Calendars" row + − + / BL are in the toolbar now (⚙ opens the list); the list
+- 423 phone: the toolbar BL is used everywhere now (2026-11-13).
+- 424 Calendar zoom (2026-11-11, Julius): slot height 14–120px, pinch / ctrl+wheel / − +, saved per device
+- 426 Zoomed-out fix (2026-11-14, Julius): the time labels take no row height, so every slot is exactly --
+- 429 inline-block (not block) so the label's own width sets the hour column, no wider (2026-11-14, Julius
+- 455 Weekday colors (2026-11-15, Julius: "match my per-day color convention"): the same title colors the 
+- 468 Week header: smaller date circles to save height.
+- 491 Compact New / Edit event form (Julius 2026-11-28: "smaller and concise, a lot of empty space in the 
+
+### Index_LateCssLayout.html
+
+- 3 2026-11-12: Blocks moved to the bottom of the middle column (#blocksScroll); the split bar
+- 31 2026-11-11 (Julius): the blue "Ref" tag was too much — back to the quiet edge tab, just a little wid
+- 34 Hidden top row (2026-11-21): the toolbar is gone; a thin strip at the top brings it back.
+- 40 Keep In Mind border color picker (2026-11-21)
+- 48 Keep In Mind pin (2026-11-21).
+- 49 (the 📌 is painted by paintGroups in Index_Cards since 2026-11-22: tap it to unpin)
+- 50 Reference → Keep In Mind drag (2026-11-21)
+- 55 Keep In Mind "Completed · n" (2026-11-24, Julius): render-only header under each category, tap = fol
+- 61 Reference = right half (2026-11-21, Julius; NOTES "C. Reference = right half"): exactly half the scr
+- 71 2026-11-11 (Julius): no pull tab on the edge — the Ref button (next to Cols) and the edge swipe open
+- 74 Cal Events, Google Calendar layout (2026-11-11, Julius): bar (▾ Events · hidden · ⚙ − +), the list (
+- 79 Separator = drag bar (2026-11-11, Julius): the 2px line between the list and the timeline can be dra
+- 82 Docked big calendar (2026-11-13, Julius): the 📅 panel itself fills the timeline spot, Day view, sam
+- 94 Compact calendar (2026-11-13, Julius: buttons cut off): tighter toolbar, ◉ Today, BL n, close − +, s
+- 99 12 AM sits at the very top edge, so its label (centered on the line) was cut off (2026-11-15, Julius
+- 101 Docked: narrower time column, no FRI 13 badge (the date is on the header line) (2026-11-13 evening, 
+- 108 All-day row (2026-11-15 13:21, Julius: "the line under the all-day tasks is basically invisible, mak
+- 112 2026-11-21 10:57 (Julius: "brighter, wider, more obvious, it's hard to see"): full-strength color + 
+- 141 the calendar keeps sideways finger swipes for itself (day change), so the app doesn't slide from the
+- 144 Backlog column left of Cal Events: the app slides left by its width (2026-11-13, Julius).
+- 150 Half view snap points (2026-11-13): History + middle at the left, middle + calendar at the right.
+- 154 Phone swipe (2026-11-13, Julius: "sliding right doesn't work"): inner scrollers had overscroll-behav
+- 157 History's day editor was pan-y only (vertical), so a sideways swipe there did nothing.
+- 184 Only the center handle drags (2026-11-11, Julius): the line itself ignores touches so scrolling past
+- 199 − / + live on the timeline itself (2026-11-11, Julius): stuck to its top-right corner, always next t
+- 215 Narrow Cal Events column (phone, 3 columns): tighter header so 🔍 still fits.
 
 ### tracker/App.html
 

@@ -1,0 +1,770 @@
+<!-- from Index_Layout -->
+<style id="uiBatchCss">
+  /* UI batch (2026-11-21 maintenance session, Julius; NOTES "UI batch"). Last style block on purpose so it wins over the
+     older layers. Same file feeds the old /dev page and the PWA, so both get it. */
+  :root{--card-r:6px;--hdr-h:var(--ws-head-h,30px);}
+
+  /* 1. No column sliding: the column lines stay, the drag grips and drag areas are gone (desktop and phone split). */
+  .column-resizer,#mobileSplitResizer[data-dir="col"],#mobileSplitResizerThird[data-dir="col"]{pointer-events:none!important;cursor:default!important;}
+  .column-resizer::before,.column-resizer::after,
+  #mobileSplitResizer[data-dir="col"]::before,#mobileSplitResizer[data-dir="col"]::after,
+  #mobileSplitResizerThird[data-dir="col"]::before,#mobileSplitResizerThird[data-dir="col"]::after{display:none!important;}
+  .column-resizer:hover{background:var(--divider-on,var(--divider))!important;}
+  #referenceEdgeResize{display:none!important;}
+
+  /* 2 + 4. One height for the tabs row and the calendar header so their bottom lines meet; a slimmer top button row. */
+  #toolbar{min-height:34px!important;padding:3px 6px!important;gap:4px!important;}
+  #toolbar :is(.btn,.top-select){min-height:26px!important;height:26px;padding-top:0!important;padding-bottom:0!important;padding-left:7px!important;padding-right:7px!important;box-sizing:border-box;}
+  /* (Header strips themselves: section 8, one style for every cell.) */
+  #centerDownScroll .ce-head :is(button,.btn){min-height:22px!important;height:22px!important;max-height:22px!important;}
+  #centerDownScroll .ce-head .ce-search{height:22px!important;}
+
+  /* 3. Calendar: no white line between the hour labels and the events; the colored sky bar is the timeline line, with a
+     little room before it (labels) and after it (events). The all-day line stays (asked for 2026-11-21 10:57). */
+  #calPanel .fc .fc-timegrid-slot-label,#calPanel .fc .fc-timegrid-axis{border-right:0!important;}
+  #calPanel:is(.cp-full,.cp-docked) .fc .fc-timegrid-slot-label{background-position:calc(100% - 3px) top!important;}
+  #calPanel:is(.cp-full,.cp-docked) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-right:8px!important;padding-left:0!important;}
+  /* 2026-11-24 09:56 (Julius: "reduce empty margin in left side of timeline"): hour labels hug the left edge, less room before the sky bar. */
+  #calPanel:is(.cp-full,.cp-docked) .fc .fc-timegrid-slot-label{padding:0!important;}
+  #calPanel:is(.cp-full,.cp-docked) .fc .fc-timegrid-slot-label .cp-sl{align-items:flex-start;}
+  /* 2026-11-26 (Julius: "align the 7:15, 7:30, 8 AM better"): full calendar labels all end at the timeline, like Google. */
+  #calPanel.cp-full .fc .fc-timegrid-slot-label{text-align:right!important;}
+  #calPanel.cp-full .fc .fc-timegrid-slot-label .cp-sl{align-items:flex-end;}
+
+  /* 4 + 5. Cards: one corner rounding and one set of card margins everywhere (Today, Notes, Keep In Mind, Next Steps,
+     Cal Events, calendar events, title boxes). */
+  .check-line[data-tc^="f"]{border-top-left-radius:var(--card-r)!important;border-top-right-radius:var(--card-r)!important;margin-top:3px!important;padding-top:3px!important;}
+  .check-line[data-tc$="l"]{border-bottom-left-radius:var(--card-r)!important;border-bottom-right-radius:var(--card-r)!important;margin-bottom:3px!important;padding-bottom:3px!important;}
+  .check-line[data-tc][data-tcfocus]:not([data-tcrel]),body.tc-borderonly .check-line[data-tccat],
+  .check-line.tc-holdready,.urg-row.tc-holdready,.di-line.tc-holdready{border-radius:var(--card-r)!important;}
+  #urgentPanel > .urg-group,.urg-group,#kimScroll .kg-box,#calPanel .fc .fc-event,
+  #centerCalendarList .ce-urg,#centerCalendarList .ce-day,.dr-cat,.fx-cat{border-radius:var(--card-r)!important;}
+  .urg-group{margin-top:5px!important;}
+
+  /* 6. Sync / save message: a small floating pill bottom-right, above the calendar zoom buttons and the PWA update
+     button. Click-through unless it offers a tap (undo after a delete). The PWA "Offline" tag sits just above it. */
+  #status.status{position:fixed!important;top:auto!important;left:auto!important;right:calc(8px + env(safe-area-inset-right))!important;
+    bottom:calc(58px + env(safe-area-inset-bottom))!important;z-index:2147482000;flex:none!important;min-width:0!important;
+    max-width:min(62vw,340px);margin:0!important;padding:3px 9px!important;border-radius:999px;font-size:11px!important;line-height:1.35;
+    background:rgba(40,42,48,.85)!important;color:#fff!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;pointer-events:none;}
+  /* Subtler (2026-11-22, Julius): smaller, see-through, no shadow; fades out (setStatus timer). */
+  #status.status{font-size:10px!important;padding:2px 7px!important;background:rgba(40,42,48,.55)!important;color:rgba(255,255,255,.78)!important;
+    box-shadow:none!important;transition:opacity .35s ease;opacity:1;}
+  #status.status.st-gone{opacity:0;}
+  #status.status.st-tap{pointer-events:auto;cursor:pointer;}
+  #status.status:empty{display:none;}
+  #pwaOffline{top:auto!important;left:auto!important;transform:none!important;right:calc(8px + env(safe-area-inset-right))!important;
+    bottom:calc(86px + env(safe-area-inset-bottom))!important;font-size:11px!important;padding:4px 9px!important;}
+  /* 8. Workspace shell (2026-11-21, Julius: "cells in one workspace"; redo of the unpushed first attempt). The frame and
+     the --ws-* tokens are in the head (Index_Css #wsFrame). Here: 1px dividers, one header strip for every cell
+     (title left, existing actions right), cell padding 16 / 12 / 8 px, drawer = right half of the frame. */
+  #workspace{--ws-cell-x:calc(var(--ws-cell-pad) * var(--pad-x,1) * var(--side,.7) / .7);}
+  #workspace .pane.pane-narrow{--ws-cell-pad:8px;}
+  #toolbar{background:transparent!important;border-bottom:0!important;padding-left:max(var(--ws-gap),env(safe-area-inset-left))!important;padding-right:max(var(--ws-gap),env(safe-area-inset-right))!important;}
+  html body #workspace > .pane{background:var(--ws-surface)!important;}
+  /* History (2026-11-29, Julius): no day color in dark mode, the same dark gray as the rest of the cells. */
+  html:not([data-theme=light]) body #workspace #todayScroll .day-row[class*="dow-"]{background:var(--ws-surface)!important;}
+
+  /* Dividers: one 1px line between cells, never doubled. */
+  html body #workspace > .pane{border-right:0!important;border-left:0!important;box-shadow:none!important;}
+  html body #workspace .column-resizer{background:var(--ws-line)!important;box-shadow:none!important;}
+  html body #workspace .pane.peek-pane{border-left:1px solid var(--ws-line)!important;}
+  html body #workspace .pane.peek-pane.peek-left{border-left:0!important;border-right:1px solid var(--ws-line)!important;}
+  html body.mobile-mode #workspace :is(#todayPane,#journalPane){box-shadow:inset -1px 0 0 var(--ws-line)!important;}
+  html body.mobile-split #workspace :is(#todayPane,#journalPane){box-shadow:none!important;}
+  html body #workspace :is(#mobileSplitResizer,#mobileSplitResizerThird){background:var(--ws-line)!important;}
+  html body #workspace :is(#notesSplitBar,#refSplitBar){flex-basis:1px!important;height:1px!important;min-height:1px!important;background:var(--ws-line)!important;}
+  html body #workspace #blCol{border-left:0!important;box-shadow:inset 1px 0 0 var(--ws-line)!important;}
+
+  /* One header strip for every cell. */
+  html body #workspace :is(.pane > .pane-header,#centerDownScroll > .ce-head,#blocksScroll > .blocks-head,#referenceScroll > .ref-toolbar),
+  html body.one-day #workspace #todayScroll .od-on > .od-pad-head{
+    box-sizing:border-box!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:6px!important;
+    flex:0 0 var(--ws-head-h)!important;height:var(--ws-head-h)!important;min-height:var(--ws-head-h)!important;
+    padding:0 var(--ws-cell-x)!important;background:var(--ws-head-bg)!important;color:var(--ws-head-fg);
+    border-top:0!important;border-bottom:1px solid var(--ws-line)!important;border-radius:0!important;box-shadow:none!important;
+    font-size:var(--ws-head-fs);
+  }
+  html body #workspace :is(.today-jump,.od-pad-lab,.next-steps-label){
+    font-size:var(--ws-head-fs)!important;font-weight:700!important;letter-spacing:.05em!important;
+    text-transform:uppercase!important;line-height:1!important;white-space:nowrap;color:var(--ws-head-fg);
+  }
+  html body #workspace :is(.pane > .pane-header,#referenceScroll > .ref-toolbar) :is(.btn,button:not(.hist-mode):not([data-ctab]):not([data-rtab]),input){
+    height:calc(var(--ws-head-h) - 8px)!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;
+    font-size:12px!important;line-height:1!important;box-sizing:border-box;
+  }
+  html body #workspace .pane > .pane-header .center-tabs button{width:calc(var(--ws-head-h) - 10px)!important;height:calc(var(--ws-head-h) - 10px)!important;}
+  #centerDownScroll .ce-head :is(button,.btn){min-height:22px!important;height:22px!important;max-height:22px!important;}
+  #centerDownScroll .ce-head .ce-search{height:22px!important;}
+
+  /* History / Log: title left, controls right. */
+  html body #workspace #todayPane > .pane-header :is(.hist-modes,#focusStatus){margin-left:auto;}
+  /* Middle cell: the open tab's name left, tab symbols right (narrow column: symbols only). */
+  html body #workspace #journalPane > .pane-header::before{
+    font-size:var(--ws-head-fs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1;white-space:nowrap;
+    color:var(--ws-head-fg);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  }
+  #journalPane[data-ctab="notes"] > .pane-header::before{content:"Dailies";}
+  #journalPane:is([data-ctab="weather"],[data-ctab="wxdaily"]) > .pane-header::before{content:"Weather";}
+  #journalPane[data-ctab="focus"] > .pane-header::before{content:"Tracks";} /* renamed from Keep In Mind (2026-12-03, Julius) */
+  #journalPane[data-ctab="urgent"] > .pane-header::before{content:"Urgent";}
+  #journalPane[data-ctab="review"] > .pane-header::before{content:"Day Review";}
+  #journalPane[data-ctab="fun"] > .pane-header::before{content:"Fun";}
+  html body #workspace #journalPane > .pane-header .center-tabs{margin-left:auto!important;margin-right:-4px;flex:0 0 auto;}
+  html body #workspace #journalPane.pane-narrow > .pane-header::before{display:none;}
+  html body #workspace #journalPane.pane-narrow > .pane-header .center-tabs{margin-left:-4px!important;}
+  html body #workspace #referencePane > .ref-pane-header .urg-head-row{margin:0!important;}
+
+  /* Cal Events: the strip spans the cell; the calendar keeps a slim gutter (its time axis is the margin). */
+  html body #workspace #calPane{--ws-cal-x:calc(var(--ws-cell-x) / 2);}
+  html body #workspace #calPane #centerDownScroll,html body #workspace #calPane #centerDownScroll.ce-dkon{padding-inline:var(--ws-cal-x)!important;}
+  html body #workspace #calPane #centerDownScroll > .ce-head{margin:0 calc(-1 * var(--ws-cal-x)) 2px!important;}
+  html body #workspace #calPane #centerDownScroll > .ce-head .ce-tools{margin-left:auto;}
+  /* Narrow calendar column (phone): tighter strip so ⚙ BL ↻ stay inside the frame. */
+  @media (max-width:720px){
+    html body #workspace #calPane #centerDownScroll > .ce-head{padding:0 3px!important;gap:2px!important;}
+    html body #workspace #calPane #centerDownScroll > .ce-head :is(.ce-tools){gap:2px!important;}
+    html body #workspace #calPane #centerDownScroll > .ce-head .ce-search{min-width:34px!important;flex:0 1 34px!important;}
+    html body #workspace #calPane #centerDownScroll > .ce-head .ce-ttl{font-size:12px!important;min-width:0!important;flex:0 1 auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  }
+
+  /* Timer (bottom-left) and Focus / Thinking (bottom-middle) get real strips; the Timer strip is still the drag handle. */
+  body.one-day #workspace #todayScroll .day-row.od-on.od-on{
+    --ws-hist-pad:max(2px,calc(var(--ws-cell-x) - 7px));--rowpx:var(--ws-hist-pad);
+    padding-left:var(--ws-hist-pad)!important;padding-right:var(--ws-hist-pad)!important;
+  }
+  body.one-day #workspace #todayScroll .od-on .day-editor{margin-left:0!important;margin-right:0!important;padding-left:7px!important;padding-right:7px!important;}
+  html body.one-day #workspace #todayScroll .od-on > .od-pad-head{margin:6px calc(-1 * var(--ws-hist-pad)) 0!important;border-top:1px solid var(--ws-line)!important;}
+  html body #workspace #blocksScroll > .blocks-head{margin:0!important;}
+  html body #workspace #blocksScroll > .thought-pad{padding-left:var(--ws-cell-x)!important;padding-right:var(--ws-cell-x)!important;padding-top:6px!important;}
+
+  /* Reference: its toolbar is the cell strip (stays pinned while the cards scroll). */
+  html body #workspace #referencePane{--ws-ref-x:calc(var(--ws-cell-x) * var(--ref-pad-x,1));}
+  html body #workspace #referencePane #referenceScroll{padding-left:var(--ws-ref-x)!important;padding-right:var(--ws-ref-x)!important;padding-top:0!important;}
+  html body #workspace #referenceScroll > .ref-toolbar{margin:0 calc(-1 * var(--ws-ref-x)) 8px!important;padding-bottom:0!important;}
+  html body #workspace #referenceScroll > .ref-toolbar .ref-search{flex:1 1 60px;min-width:40px;}
+  html body #workspace #referencePane #refTopScroll{padding-left:calc(var(--ws-cell-x) - 1px)!important;padding-right:calc(var(--ws-cell-x) - 1px)!important;padding-top:6px!important;}
+
+  /* Cell padding for the other content. */
+  /* 2026-11-23 (Julius): less side room, slightly smaller text, and room on top so a title box at the very top isn't cut off. */
+  html body #workspace #kimScroll{padding-left:max(0px,calc(var(--ws-cell-x) - 6px))!important;padding-right:max(0px,calc(var(--ws-cell-x) - 6px))!important;padding-top:4px!important;}
+  html body #workspace #kimScroll > .kim-editor{padding:5px 2px 0!important;font-size:calc(var(--paragraph-size) * .92)!important;}
+  html body #workspace #journalPane[data-ctab="urgent"] #urgTabScroll,
+  html body #workspace :is(#dayReviewScroll,#funScroll,#newScroll){padding-left:var(--ws-cell-x)!important;padding-right:var(--ws-cell-x)!important;}
+  body.one-day #workspace #journalScroll .day-row.od-on{--rowpx:var(--ws-cell-x);padding-left:var(--ws-cell-x)!important;padding-right:var(--ws-cell-x)!important;}
+
+  /* Next Steps + Reference drawer = right half of the same frame (whole frame on the phone); square inner edge, no shadow.
+     --ws-t / --ws-r / --ws-b / --ws-l / --ws-w come from the frame's own box (initWsFrame below). */
+  html body #workspace #referencePane.rd-drawer{
+    top:var(--ws-t,0px)!important;bottom:var(--ws-b,0px)!important;right:var(--ws-r,0px)!important;
+    width:calc(var(--ws-w,100vw) / 2)!important;background:var(--ws-surface)!important;
+    border:1px solid var(--ws-line)!important;border-radius:0 var(--ws-radius) var(--ws-radius) 0!important;
+    box-shadow:none!important;overflow:hidden;
+  }
+  body.rd-open #rdTab{right:calc(var(--ws-w,100vw) / 2 + var(--ws-r,0px))!important;}
+  @media (max-width:720px){
+    html body #workspace #referencePane.rd-drawer{width:var(--ws-w,100vw)!important;border-radius:var(--ws-radius)!important;}
+    body.rd-open #rdTab{right:auto!important;left:var(--ws-l,0px)!important;}
+  }
+
+  /* 9. Maintenance batch (2026-11-22, Julius). */
+  /* Half calendar: Today (◉) is a rounded square, not a pill. */
+  #centerDownScroll.ce-dkon .ce-head button.ce-dk.ce-today{border-radius:5px!important;}
+  /* Half calendar: the all-day / timeline line is one line (no 2 px bar + shadow); the grab spot stays on it.
+     2026-11-29 (Julius: thicker so it's easier to drag, not too thick): 1 → 3 px, same as full screen; the grab spot is
+     wider (160 px, was 64) and sits mostly below the line, so taps on the all-day strip still quick-add. */
+  #calPanel.cp-docked .fc .fc-timegrid-divider{height:0!important;background:none!important;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) > td{border-bottom:3px solid var(--cp-axis-line,var(--cp-line))!important;box-shadow:none!important;}
+  /* Keep In Mind tabs: the "on" mark is the button's own square (no spill-over ring), even spacing. */
+  #journalPane .center-tabs{gap:5px!important;}
+  #journalPane .center-tabs button.on{box-shadow:none!important;outline:0!important;background:color-mix(in srgb,var(--text,#fff) 22%,transparent)!important;}
+  /* Keep In Mind pin: a small tap-to-unpin 📌 painted beside the item (render-only, never saved); the line keeps its own
+     − / count button. */
+  #kimScroll .kim-editor > [data-kpin].check-line > .check-text{text-indent:17px;}
+  #kimScroll .kim-editor > [data-kpin]:not(.check-line){padding-right:20px!important;}
+  /* 🎯 Focus (2026-12-01 23:44): label above the pinned block, divider under it (render-only attributes, Index_Cards kfLayout). */
+  #kimScroll .kim-editor > [data-kfocus]::before{content:attr(data-kfocus);display:block;font-size:11px;font-weight:700;letter-spacing:.3px;color:#8ab4f8;margin:0 0 4px;text-indent:0;pointer-events:none;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-kfocus]::before{color:#1a73e8;}
+  #kimScroll .kim-editor > [data-kfocusend]{box-shadow:0 8px 0 -6px transparent;}
+  #kimScroll .kim-editor > [data-kfocusend]::after{content:'';display:block;height:0;border-bottom:2px solid rgba(138,180,248,.45);margin:7px 0 2px;pointer-events:none;}
+  /* ↻ recurring title (12/1 23:42): the ↻ is the reset button. */
+  #kimScroll .kim-editor > :not(.check-line)[data-tl],#kimScroll .kim-editor > div:not(.check-line){-webkit-tap-highlight-color:transparent;}
+  .kd-menu{min-width:190px;}
+  /* Keep In Mind boxes (2026-11-22, Julius): thinner line, squarer corners to match the checkboxes. */
+  #kimScroll .kg-box{border-radius:4px!important;}
+  /* Dark mode (2026-11-22, Julius: "a little too dark, brighten it up"; "Focus / Thinking should be the same gray, not
+     the day color"): Keep In Mind and the Focus / Thinking box share one lighter dark gray. The inline day tint that
+     blocksDock puts on #blocksScroll is overridden here (light mode keeps the day color). */
+  html[data-theme="dark"]{--kim-bg:#232427;} /* a touch brighter (2026-11-23, Julius) */
+  html[data-theme="dark"] #journalPane[data-ctab="focus"] #kimScroll,
+  html[data-theme="dark"] body.one-day #journalPane #blocksScroll{background:var(--kim-bg)!important;color:var(--text)!important;}
+  #kimScroll .kg-pin{position:absolute;z-index:2;width:16px;height:16px;padding:0;margin:0;border:0;background:none;font-size:11px;line-height:16px;
+    text-align:center;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent;}
+  #kimScroll .kg-pin:hover{opacity:1;}
+  #kimScroll .kg-add{position:absolute;z-index:2;padding:0;margin:0;border:0;background:none;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;width:18px;height:18px;line-height:16px;font-size:15px;font-weight:600;border-radius:5px;color:#8ab4f8;opacity:.75;} /* ＋ per title (12/2) */
+  html[data-theme=light] #kimScroll .kg-add{color:#1a73e8;}
+  #kimScroll .kg-add::before{content:'';position:absolute;inset:-8px;} /* bigger tap spot */
+  .kim-item-menu .urg-goto{min-width:150px;text-align:left;}
+  /* Keep In Mind (⭐) tighter (2026-11-28, Julius: "a lot of unnecessary empty space; checkbox and font a little smaller"):
+     smaller text + checkboxes, less padding, empty lines between groups only a sliver tall. */
+  html body #workspace #kimScroll > .kim-editor,#calPanel .cp-kimv > #kimScroll > .kim-editor{font-size:calc(var(--paragraph-size) * .84)!important;line-height:1.3!important;padding-top:3px!important;}
+  html body #workspace #kimScroll{padding-top:2px!important;padding-bottom:4px!important;}
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{--cb-sz:calc(13px * var(--workspace-scale,1));border-width:1.5px;}
+  #kimScroll .kim-editor > .check-line[data-tc],#kimScroll .kim-editor > .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;}
+  #kimScroll .kim-editor > div:not(.check-line):not([data-kpin]):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #kimScroll .kim-editor > .kim-done-head{padding:1px 2px 0 6px;margin-top:1px;}
+  #kimScroll .kim-editor > .check-line{min-height:calc(18px * var(--workspace-scale,1))!important;} /* titles too (phone lines were 28px tall) */
+  /* Roomier calendar header + smaller calendar text (2026-11-24, Julius: "save more room… reduce the fonts a little").
+     Docked line: no search box, BL without the count; pop-out BL without the count; calendar text ~1px smaller. */
+  #centerDownScroll.ce-dkon .ce-head .ce-search{display:none!important;}
+  #centerCalendarList .ce-opt-sf{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0;cursor:pointer;font:inherit;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
+  #centerDownScroll.ce-dkon [data-ce-bln],#calPanel [data-bl-n]{display:none!important;}
+  #calPanel .fc{font-size:11px;}
+  #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(8.5px, 6px + 5.5cqi, 11px);} /* 2026-11-28: smaller (was 9–12.5px) */
+  #calPanel .fc .fc-timegrid-slot-label-cushion{font-size:9px;}
+  #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:10px;}
+  #calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:9px;}
+  #calPanel .fc-daygrid-event-harness[data-cpgl]::before{font-size:9.5px;}
+  /* Fill gaps (2026-11-24): header ⇕ on while picking; the picked range on the timeline */
+  #calPanel .fc .fc-cpFill-button.cp-on{background:var(--cp-blue,#1a73e8)!important;border-color:var(--cp-blue,#1a73e8)!important;color:#fff!important;}
+  #calPanel .cp-fillband{position:absolute;left:0;right:0;z-index:6;pointer-events:none;background:rgba(138,180,248,.18);border-top:2px solid #8ab4f8;border-bottom:2px solid #8ab4f8;box-sizing:border-box;}
+  #calPanel .cp-fillband.cp-fillmark{background:none;border-bottom:0;}
+  .cp-fillbar{z-index:9600;}
+  /* Fun rows (2026-11-24, Julius: "date column and the x take up too much space"): both hug their content */
+  html body .fun-item .fun-date{margin-left:2px;font-size:.72em;letter-spacing:-.01em;}
+  html body .fun-item .fun-x{flex:0 0 auto;width:auto!important;min-width:0!important;min-height:0!important;height:auto!important;padding:0 1px!important;margin:0 -2px 0 -3px;line-height:1.2;font-size:.8em;}
+  /* Full screen tidy (2026-11-24 night, Julius): no white column line left of the hour labels; a slimmer date header
+     row; smaller header buttons (toolbar + ↻ ✕); a little room on both sides of the hour labels. */
+  #calPanel.cp-full .cp-flgrip::after,#calPanel.cp-full .cp-flgrip::before{display:none!important;}
+  #calPanel.cp-full .fc .fc-toolbar.fc-header-toolbar{margin:1px 2px 0 3px!important;padding-bottom:2px!important;gap:2px!important;row-gap:1px!important;}
+  #calPanel.cp-full .fc .fc-toolbar-title{font-size:12.5px!important;line-height:1.1;}
+  #calPanel.cp-full .fc .fc-button{padding:0 5px!important;min-height:20px!important;height:20px!important;font-size:11px!important;line-height:1!important;margin:0!important;}
+  #calPanel.cp-full .fc .fc-cpView-button{padding:0 6px!important;}
+  #calPanel.cp-full .cp-fbtns{top:1px!important;right:2px!important;gap:0!important;}
+  #calPanel.cp-full .cp-fbtns button{width:22px!important;height:22px!important;border-radius:11px!important;font-size:13px!important;}
+  #calPanel.cp-full .cp-plan.folded ~ #calMount .fc-header-toolbar{padding-right:46px!important;}
+  #calPanel.cp-full .cp-plan.folded ~ #calMount .fc-header-toolbar > .fc-toolbar-chunk:first-child{margin-right:0!important;}
+  #calPanel.cp-full .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:4px!important;padding-right:11px!important;}
+  /* Checkboxes like Google Calendar (2026-11-25, Julius: "make the outline white like in the Google Calendar"; "the
+     color-tagged boxes are smaller than the untagged ones"): every task box (Today, Notes, Reference, Keep In Mind…)
+     is drawn the same way at the same size — white outline in dark mode (dark gray in light), subject boxes keep their
+     fill with a white edge, done = check mark. The old "urgency border" look (urg-mark-box) is left as it was. */
+  .check-line > input[type=checkbox]{--cb-sz:calc(17px * var(--workspace-scale,1));-webkit-appearance:none!important;appearance:none!important;box-sizing:border-box!important;
+    width:var(--cb-sz)!important;height:var(--cb-sz)!important;min-width:var(--cb-sz)!important;min-height:var(--cb-sz)!important;
+    border:2px solid rgba(32,33,36,.75);border-radius:3px;background:transparent;display:inline-grid;place-content:center;cursor:pointer;}
+  html[data-theme=dark] .check-line > input[type=checkbox]{border-color:#fff;}
+  body:not(.urg-mark-box) .check-line > input[type=checkbox],
+  body:not(.urg-mark-box) .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]{border-color:rgba(32,33,36,.75)!important;background:transparent!important;}
+  html[data-theme=dark] body:not(.urg-mark-box) .check-line > input[type=checkbox],
+  html[data-theme=dark] body:not(.urg-mark-box) .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]{border-color:#fff!important;}
+  body.tc-boxfill:not(.urg-mark-box) .check-line[data-tccat] > input[type=checkbox]{background:var(--tc-cat)!important;border-color:#fff!important;box-shadow:0 0 0 .5px rgba(0,0,0,.35)!important;}
+  .check-line > input[type=checkbox]:checked::after{content:"";width:.28em;height:.55em;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-8%,-12%);}
+  .check-line > input[type=checkbox]{color:rgba(32,33,36,.9);}
+  html[data-theme=dark] .check-line > input[type=checkbox]{color:#fff;}
+  body.tc-boxfill .check-line[data-tccat] > input[type=checkbox]{color:#fff;}
+  /* App name (2026-11-25; name back to Gaunt 2026-11-29): small muted wordmark at the start of the toolbar. */
+  #toolbar .app-brand{flex:0 0 auto;font-weight:700;font-size:12px;letter-spacing:.3px;color:var(--muted);user-select:none;padding:0 2px;}
+  @media (max-width:340px){ #toolbar .app-brand{display:none;} }
+  /* Phone calendar text size (2026-11-25, New Tasks batch item): phones ≤480px only, desktop unchanged. One size scale
+     as CSS vars (reusable by the PWA): event titles ≈ task-line size, meta one step smaller, hour axis smallest.
+     Line counts are left to "Event titles fill the card" (2026-11-25 08:45, newer than this spec's 1 / 2-line caps). */
+  @media (max-width:480px){
+    #calPanel{--cal-title:11.5px;--cal-meta:10px;--cal-axis:9px;} /* 2026-11-28 (Julius: smaller event text): was 13 / 11 */
+    #calPanel .cp-ev{font-size:var(--cal-title);}
+    #calPanel .cp-ev-m{font-size:var(--cal-meta);}
+    #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(8.5px, 6px + 5.5cqi, var(--cal-title));}
+    #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:min(.88em, var(--cal-meta));}
+    #calPanel .fc .fc-timegrid-slot-label-cushion,#calPanel .fc .fc-timegrid-axis-cushion,
+    #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b,#calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:var(--cal-axis);}
+  }
+  /* Full calendar (2026-11-29, Julius): the timeline's date line takes too much room, so the date sits small in the
+     All day header, right of the count (same text + day color); the toolbar keeps only its buttons. */
+  #calPanel.cp-full .fc .fc-toolbar-title{display:none!important;}
+  #calPanel .cp-faddate{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-faddate:empty{display:none;}
+  #calPanel .cp-faddate[data-dow]{color:var(--dowc)!important;}
+  /* Squarer buttons (2026-11-29, Julius: "everything is a little too round"): the pill / circle buttons get the
+     Google-style 6px corners most buttons already have; dots, color swatches and the day-number circle stay round. */
+  html body :is(
+    #calPanel .cp-fadadd,#calPanel .fc .fc-button,#calPanel .fc .fc-toolbar-chunk:last-child .fc-button-group,
+    #calPanel .cp-fnav button,#calPanel .cp-fbtns button,#calPanel .cp-zfloat button,#calPanel .cp-zb,#calPanel .cp-head button,
+    #calPanel .cp-state button,#calPanel .cp-ib,#calPanel .cp-pbtn button,#calPanel .cp-ph .cp-padd,
+    #calPanel .cp-detail .cp-seg button,#calPanel .cp-detail .cp-plan-ev button,#calPanel .cp-detail .cp-da a,#calPanel .cp-detail .cp-da button,
+    #calPanel .cp-equick button,.cp-blbtn,.cp-blsort,.cp-blbar button,
+    #centerDownScroll .ce-head button.ce-dk,#centerCalendarList .ce-zoom button,#centerCalendarList .ce-hidn,#centerCalendarList .ce-chip,
+    #b3Strip .b3-up button,.urg-cat
+  ){border-radius:6px!important;}
+  /* Rounded hour tiles (2026-11-30, Julius: "the look for a second at start", i.e. the Cal Events day view): main + big
+     calendar. Each hour = a soft rounded tile with a small gap, no horizontal lines anywhere (they cut through the
+     sunrise / sunset color stripe); hour numbers right-aligned against the timeline. Tile = ::before on the hour's lane,
+     one hour tall (--cp-hour = 2 × zoomPx, set in applyZoomMode); day columns get a bg-colored gap so tiles split per day. */
+  #calPanel .fc .fc-timegrid-slot,#calPanel .fc .fc-timegrid-slot-minor,#calPanel .fc .fc-timegrid-slot-lane,#calPanel .fc .fc-timegrid-slot-label{border-top:0!important;border-bottom:0!important;}
+  #calPanel .fc .fc-timegrid-slot-label::after{content:none!important;display:none!important;}
+  #calPanel .fc .fc-timegrid-slot-lane{position:relative;}
+  #calPanel .fc .fc-timegrid-slot-lane:not(.cp-half)::before{content:'';position:absolute;left:2px;right:2px;top:1px;height:calc(var(--cp-hour,48px) - 2px);border-radius:6px;background:color-mix(in srgb,var(--cp-muted) 9%,transparent);pointer-events:none;}
+  html[data-theme=dark] #calPanel .fc .fc-timegrid-slot-lane:not(.cp-half)::before{background:color-mix(in srgb,var(--cp-muted) 12%,transparent);}
+  #calPanel .fc .fc-timegrid-col{border-left:3px solid var(--cp-bg)!important;}
+  #calPanel .fc .fc-timegrid-slot-label{text-align:right!important;}
+  #calPanel .fc .fc-timegrid-slot-label .cp-sl{align-items:flex-end!important;}
+  /* Main calendar (2026-11-30, Julius: "a thin line on the left of the timeline markers, fits the rounded sections"):
+     a thin rounded rail just left of the hour numbers, the full height of the day, same grey as the tiles' edges. */
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:'';position:absolute;left:2px;top:3px;bottom:3px;width:3px;border:1px solid var(--cp-line);border-right:0;border-radius:6px 0 0 6px;pointer-events:none;z-index:3;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
+  /* KIM ➜ send button (2026-12-01): right end of the caret's task line, full calendar task log only */
+  #calPanel .cp-kimv{position:relative;}
+  #calPanel .cp-kimgo{position:absolute;right:1px;z-index:6;width:19px;height:22px;padding:0;border:0;border-radius:6px;background:#3c4043;color:#8ab4f8;font-size:14px;line-height:22px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+  #calPanel .cp-kimgo[hidden]{display:none;}
+  #calPanel .cp-kimv #kimScroll > .kim-editor{padding-right:20px!important;} /* room for ↑ (was 30, 12/3 23:55: tighter) */
+  html[data-theme=light] #calPanel .cp-kimgo{background:#e8f0fe;color:#1a73e8;box-shadow:0 1px 2px rgba(0,0,0,.2);}
+  /* 3D focus outline (2026-12-01; the dark outline-event look was undone the same day) */
+  html[data-theme=dark] #calPanel.cp-full3 .fc .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;} /* 3D focus outline stays on top */
+  /* Task log + All day box restyle (2026-12-02 23:18–23:19, Julius: "style Keep In Mind like Prev… remove the border stuff;
+     Backlog with the underlines and the default gray text, not urgency colors; the event section [All day box] the same
+     way, Ordered / Unordered"). Full calendar only. Headers = Prev's underlined group label; groups split by a thin line. */
+  #calPanel .cp-kimv #kimScroll .kg-box{display:none!important;}
+  #journalPane[data-ctab="focus"] #kimScroll .kg-box{opacity:0!important;} /* half view (12/3): group boxes invisible, kept for layout + the saved color */
+  #calPanel .cp-kimv #kimScroll > .kim-editor{background-image:none!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl]:not(.check-line){font-size:11.5px!important;font-weight:600!important;color:var(--cp-muted,var(--muted))!important;border:0!important;background:none!important;box-shadow:none!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > :is(:empty,:has(> br:only-child)) + [data-tl]:not(.check-line){border-top:1px solid var(--cp-line)!important;margin-top:3px!important;padding-top:5px!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > .kim-done-head{font-size:10.5px!important;font-weight:600!important;letter-spacing:.02em;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;border:0!important;background:none!important;text-transform:none!important;}
+  #calPanel.cp-full .cp-blg{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;margin:5px 2px 2px;}
+  #calPanel.cp-full .cp-blg + .cp-bli{margin-top:0;}
+  #calPanel.cp-full .cp-bli .cp-blt{color:var(--cp-text,inherit)!important;}
+  #calPanel.cp-full .cp-fad .cp-fads{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--cp-muted,var(--muted));opacity:.85;text-decoration:underline;text-underline-offset:2px;margin:5px 2px 2px;padding:0;}
+  #calPanel.cp-full .cp-fad .cp-fads::after{display:none;}
+  #calPanel.cp-full .cp-fad .cp-fads .cp-fagh{text-decoration:none;font-weight:400;}
+  #calPanel .cp-prevnone .cp-prevh{opacity:.6;padding:1px 0;} /* Prev: day with no tasks = one dim line (12/2 23:21) */
+  /* Fun: on break (12/2 23:14) */
+  .fun-cat-h .fun-brk-on{font-size:.78em;font-weight:500;color:var(--muted,#888);border:1px solid var(--divider,#444)!important;border-radius:9px;padding:0 6px!important;white-space:nowrap;}
+  .fun-cat-h .fun-cat-brk{font-size:.85em;opacity:.7;}
+  .fun-onbreak > .fun-item{opacity:.45;}
+  .fun-onbreak > .fun-cat-h .fun-cat-n{opacity:.7;}
+  /* Event card, tighter (2026-12-03 00:23, Julius: "save space… shrink the empty space so it shows what's behind on the
+     left and right of the slide-up window"): quick buttons on one row; the bottom sheet sits 8 px in from each side with
+     less padding, so the calendar shows around it. */
+  #calPanel .cp-equick{flex-wrap:nowrap;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;}
+  #calPanel .cp-equick button{flex:0 0 auto;padding:4px 10px 4px 7px;font-size:12.5px;gap:4px;white-space:nowrap;}
+  #calPanel .cp-equick button svg{width:15px;height:15px;}
+  #calPanel .cp-detail.cp-bsheet{left:8px!important;right:8px!important;padding:14px 10px calc(8px + env(safe-area-inset-bottom,0px)) 10px!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-ecolors{margin-top:8px;}
+  /* Task log tabs (12/3 00:25, Julius: "make them all the same size… BL is hard to click, it's pressing below it"):
+     ★ · Prev · BL · ✦ = one fixed size, and they sit above the All day / task log drag grip (which overlapped their top). */
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;height:24px;min-width:34px;padding:0 7px!important;font-size:12px!important;line-height:1;border-radius:7px;position:relative;z-index:4;cursor:pointer;}
+  #calPanel.cp-full .cp-blh .cp-blmin-btn{position:relative;z-index:4;min-height:24px;}
+  #calPanel .cp-prevc .cp-pcs{font-size:1.35em;line-height:0;vertical-align:-.08em;margin-right:1px;} /* Prev: bigger ○ (12/3 00:25) */
+  /* Tracks (renamed from Keep In Mind, 2026-12-03 08:46, Julius: "the simplistic style of Prev, we'll adjust from there"):
+     the half calendar's Tracks pane shares the task log's flat header rules (above); group boxes invisible. Titled
+     checkbox sections still draw their box (removing it breaks title-row layout; next pass). */
+  #journalPane[data-ctab="focus"] .kim-editor > [data-tl]:not(.check-line){font-size:12.5px!important;color:var(--text,inherit)!important;}
+  /* Desktop event text (2026-12-03, Julius on his Mac: "events are really small, the font is hard to read"; 20:40
+     "still too small" + "align to the top left, some are centered"). Desktop only (mouse/trackpad + window 900px+):
+     titles 13.5px / 500 (no shrinking with card width), time 12.5px, short cards no smaller than 11.5–12px; every
+     card's text sits top-left (the short-card centering below is phone-only now). Padding unchanged to save room. */
+  @media (hover:hover) and (pointer:fine) and (min-width:900px){
+    /* 21:22 (Julius): "a little bigger" again, timeline + full-screen All day box (Prev / Tracks / BL unchanged). */
+    #calPanel .cp-ev,#calPanel .fc .fc-timegrid-event .cp-ev,#calPanel .cp-fai{font-size:14.5px;line-height:1.25;}
+    #calPanel .cp-ev-m,#calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:13px;}
+    #calPanel .fc .cp-tiny .cp-ev{font-size:12.5px;line-height:1.1;}
+    #calPanel .fc .cp-tiny .cp-ev-m{font-size:12px;}
+    #calPanel .fc .fc-timegrid-event .fc-event-main{display:block!important;align-items:flex-start!important;padding-top:2px!important;}
+    #calPanel .fc .fc-timegrid-event .cp-evc,#calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1){align-items:flex-start!important;justify-content:flex-start!important;text-align:left;}
+    @container cpev (max-height:34px){
+      #calPanel .fc .fc-timegrid-event .fc-event-main{padding-top:1px!important;}
+    }
+    @container cpev (max-height:21px){
+      #calPanel .fc .fc-timegrid-event .fc-event-main{padding-top:0!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12.5px!important;line-height:1.1;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:12px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-chk{width:11px!important;height:11px!important;}
+    }
+    @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-ev{font-size:11px!important;line-height:1;} #calPanel .fc .fc-timegrid-event .cp-chk{width:9px!important;height:9px!important;} }
+    @container cpev (max-width:44px){
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:11.5px!important;}
+    }
+  }
+  /* Tracks tab icon (2026-12-03, Julius: "the icon is small and hard to tell apart; don't grow the button"): bigger glyph,
+     same 24 px button. */
+  #calPanel.cp-full .cp-blh .cp-bltab[data-bl-tab="kim"]{font-size:17px!important;line-height:1;}
+  /* The box always takes the tap (2026-12-03): a picked-up card's dimming overlay (.fc-event-selected::after) sat over it. */
+  #calPanel .fc .fc-event .cp-chk{position:relative;z-index:3;}
+  #calPanel .fc .fc-event-selected::after,#calPanel .fc .fc-event::before{pointer-events:none;}
+  /* Tighter edges (2026-12-03 21:52, Julius: "shrink the left margin of the half calendar left of the times; the left
+     line should frame that section properly, one clean line, all the way up; less room on the left of everything in
+     full screen (All day box, Tracks) and on the right of the timeline"). The old rail (rounded ::before on the
+     scrolling body) scrolled away and broke at the top; now one 1 px line on the fixed cell, half calendar only (in
+     full screen the left | right divider already frames it). */
+  #calPanel.cp-full{padding-left:1px!important;padding-right:1px!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:none!important;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td{position:relative;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;border-left:1px solid var(--cp-line);pointer-events:none;z-index:3;}
+  /* 12/4 08:20 (Julius: still empty margin left and a bit right of 9 am, 10 am…): label column 22 → ~18 px.
+     Left 3 → 2 px (1 px clear of the rail); sky stripe 3 → 1 px from the lane, text room 8 → 6 px (text right up to the stripe). */
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:2px!important;padding-right:6px!important;}
+  #calPanel:is(.cp-full,.cp-docked) .fc .fc-timegrid-slot-label{background-position:calc(100% - 1px) top!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-lane{border-left:0!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timeGridDay-view .fc-timegrid-col-events{margin-right:3px!important;}
+  /* Tracks titles (2026-12-03 22:38, Julius on the phone: "the − next to the headers takes a lot of room and squishes the
+     title into a narrow area; the + overlaps the 9/10 ✓ count"). The fold pill (− 9/10, a ::before) is smaller and sits at
+     the row's right end; the title text gets the rest of the width; a fixed 24 px space before the pill holds the ＋
+     (placed by kimRepaintGroups). Tap detection for the moved pill: Index_Cards "Tap the − / +". */
+  #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:24px;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:24px;}
+  #kimScroll .kim-editor > [data-tlon="o"]{flex-wrap:nowrap!important;}
+  #kimScroll .kim-editor > [data-tlon] > .check-text{min-width:0;flex:1 1 0%;overflow-wrap:anywhere;} /* 0 basis (12/3 23:55): a folded (+) title used to wrap its text under the checkbox */
+  #kimScroll .kim-editor > [data-tlon]::before{margin-left:auto!important;font-size:9px!important;padding:0 3px!important;line-height:14px!important;min-width:0!important;}
+  /* Tracks indent (2026-12-03 23:40, Julius: lines under a title sit too far in). The editors indent 24 px per level
+     (inline margin-left); with Tracks' 13 px boxes that's a big step. Tracks only: 14 px per level, display-only
+     (the saved inline style + data-level are untouched). */
+  /* 12/4 08:20 (Julius: first-level subtasks under a title, e.g. Stretch, still a big indent): level 1 = 6 px, then +12 per level. */
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:4px!important;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:10px!important;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:16px!important;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:22px!important;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:28px!important;}
+  /* Tracks titles underlined (12/4 08:20, Julius: "Weekend, Keep In Mind, every category"). Both calendars + Focus pane. */
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"]:not(.check-line),
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"].check-line > .check-text{text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;}
+  /* Tracks title row (12/5, Julius: "task count closer to the left, right of the title, the plus right of that with a
+     little space; same with all the other categories"): title · count pill · ＋. The pill is no longer pushed right;
+     20 px right padding keeps room for the ＋ (phone half view is ~190 px wide) (placed by kimRepaintGroups). nowrap: long titles wrap inside their text. */
+  #kimScroll .kim-editor > [data-tlon]{flex-wrap:nowrap!important;padding-right:18px!important;}
+  #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:4px;}
+  #kimScroll .kim-editor > [data-tlon] > .check-text{flex:0 1 auto!important;min-width:0;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:4px;}
+  #kimScroll .kim-editor > [data-tlon]::before{margin-left:0!important;}
+  /* Event card title shows in full (12/5, Julius): growing textarea in place of the one-line input. */
+  #calPanel textarea.cp-etin{display:block;resize:none;overflow:hidden;field-sizing:content;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:inherit;}
+  /* Bottom sheet = bubble (12/5, Julius: "round the bottom corners as well, so it's a bubble… keep the corners rounded as
+     they are from the top"): all four corners 16 px, floats 8 px above the bottom edge, small pop on the way in. */
+  #calPanel .cp-detail.cp-bsheet{border-radius:16px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:10px!important;max-height:calc(78dvh - 8px)!important;box-shadow:0 8px 28px rgba(0,0,0,.45)!important;}
+  #calPanel .cp-detail.cp-bsheet.cp-bsin{animation:cpBsPop .26s cubic-bezier(.2,.9,.3,1.15);}
+  @keyframes cpBsPop{from{transform:translateY(105%) scale(.97);}70%{transform:translateY(-3px) scale(1.005);}to{transform:none;}}
+  /* Timeline in a cell (12/5, Julius: "encase the timeline area in a cell fitting the same style as the ones to the left,
+     and make sure they're aligned"): full calendar Day / 3D, same border + 10 px radius as the left boxes, 2 px from the
+     top / right / bottom like them (the 2 px gap after the boxes = the left | right line). Week view (no left boxes) too. */
+  #calPanel.cp-full #calMount{border:1px solid var(--cp-line);border-radius:10px;overflow:hidden;background:var(--cp-bg);margin:2px 2px 2px 0;box-sizing:border-box;}
+  #calPanel.cp-full.cp-fullwk #calMount{margin-left:2px;}
+  /* Title counts = small diagonal fraction ³⁄₇, no box (12/5 13:14, Julius: "that styling is terrible… don't make a circle
+     around it… make sure everything is aligned… smaller and compact… diagonal"). Every section; folded = "+ ³⁄₇";
+     all done = green. Tap still folds. Replaces the 12:36 stacked look. */
+  [data-tlon][data-tlv]::before{content:attr(data-tlv)!important;border:0!important;background:none!important;box-shadow:none!important;padding:0 1px!important;margin-left:3px!important;
+    min-width:0!important;font-size:inherit!important;line-height:1!important;font-weight:500!important;letter-spacing:0!important;white-space:nowrap!important;align-self:center;
+    color:var(--cp-muted,var(--muted))!important;font-variant-numeric:normal;}
+  [data-tlon="c"][data-tlv]::before{content:"+ " attr(data-tlv)!important;}
+  [data-tlon][data-tlok="1"]::before{color:#81c995!important;}
+  html[data-theme=light] [data-tlon][data-tlok="1"]::before{color:#188038!important;}
+  #kimScroll .kim-editor > [data-tlon][data-tlv]::before{margin-left:0!important;font-size:12px!important;line-height:14px!important;padding:0 1px!important;}
+  /* Event card = side tab (12/5 12:43, Julius: "pop up from the left side instead of the bottom… like a tab from the side
+     expanding… save room, no wasted space"): phone / touch, half + full calendar. Slides in from the left edge, ~72 %
+     wide (event stays visible on the right), only as tall as its content, rounded right corners, event color on the
+     right edge. Swipe left to close. Replaces the bottom bubble. */
+  #calPanel .cp-detail.cp-bsheet{left:0!important;right:auto!important;width:min(50vw,340px)!important;min-width:200px;top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important;
+    max-height:calc(100dvh - 16px)!important;border:0!important;border-right:3px solid var(--evc,#9aa0a6)!important;border-radius:0 14px 14px 0!important;
+    padding:10px 10px 10px 10px!important;box-shadow:6px 0 24px rgba(0,0,0,.45)!important;touch-action:pan-y;}
+  #calPanel .cp-detail.cp-bsheet:not(.cp-evcard){border-right-color:var(--cp-line)!important;}
+  #calPanel .cp-detail.cp-bsheet::before{top:50%!important;left:auto!important;right:4px;width:3px!important;height:32px!important;margin:-16px 0 0!important;}
+  #calPanel .cp-detail.cp-bsheet.cp-bsin{animation:cpTabIn .24s cubic-bezier(.2,.9,.3,1.1)!important;}
+  @keyframes cpTabIn{from{transform:translateX(-102%);}75%{transform:translateX(3px);}to{transform:none;}}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle{font-size:17px;gap:10px;}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle .cp-dot{flex-basis:12px;width:12px;height:12px;margin:4px 0 0 1px;}
+  #calPanel .cp-detail.cp-bsheet .cp-equick{flex-wrap:wrap;}
+  /* Colors folded into one dot → small grid on tap (12/5). */
+  #calPanel .cp-ecfold{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+  #calPanel .cp-ecfold:not(.open) > button:not(.cp-ectog){display:none!important;}
+  #calPanel .cp-ecfold.open{display:grid;grid-template-columns:repeat(6,22px);gap:6px;padding:6px;border:1px solid var(--cp-line);border-radius:10px;width:max-content;}
+  #calPanel .cp-ecfold > .cp-ectog{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid var(--cp-line);background:var(--sw,#9aa0a6);cursor:pointer;position:relative;}
+  #calPanel .cp-ecfold > .cp-ectog::after{content:"▾";position:absolute;right:-12px;top:2px;font-size:10px;color:var(--cp-muted);}
+  #calPanel .cp-ecfold.open > .cp-ectog::after{content:"▴";}
+  html.cal-card-open #aiFab{display:none!important;}
+  html.cal-card-open #calPanel .cp-fnav{visibility:hidden!important;}
+  /* Task log tabs, plain labels (12/5, Julius: "Prev 9 can be Prev, BL 61 can just be BL"); Tracks = a drawn vertical
+     train-track icon (two rails + sleepers), current text color. */
+  #calPanel.cp-full .cp-blh [data-prev-n],#calPanel.cp-full .cp-blh [data-bl-count]{display:none!important;}
+  #calPanel .cp-bltab .cp-trk{width:17px;height:17px;display:block;margin:auto;}
+  /* Task log header, one aligned row (12/5 13:15, Julius: "buttons on the top… all over the place… when a tab is activated
+     make it more obvious"): every tab + the ▾ centered, same 24 px height; the open tab = solid accent fill. */
+  #calPanel.cp-full .cp-blh{align-items:center!important;flex-wrap:nowrap!important;}
+  #calPanel.cp-full .cp-blh > .cp-blhint{display:none!important;}
+  #calPanel.cp-full .cp-blh > .cp-blmin-btn{display:inline-flex!important;align-items:center;justify-content:center;height:24px;width:20px;padding:0!important;margin:0!important;line-height:1;align-self:center;}
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){height:24px!important;margin:0!important;vertical-align:middle;align-self:center;}
+  #calPanel.cp-full .cp-blh .cp-bltab[data-bl-tab="kim"]{font-size:12px!important;}
+  #calPanel.cp-full:is(.cp-bltabon) .cp-blh > b,#calPanel.cp-full.cp-kimtab .cp-blh [data-bl-tab="kim"],#calPanel.cp-full.cp-prevtab .cp-blh [data-bl-tab="prev"]{
+    background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full:is(.cp-bltabon) .cp-blh > b,html[data-theme=light] #calPanel.cp-full.cp-kimtab .cp-blh [data-bl-tab="kim"],html[data-theme=light] #calPanel.cp-full.cp-prevtab .cp-blh [data-bl-tab="prev"]{
+    background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  /* Tracks sizes (12/5 13:32, Julius: "same size and consistent… checkbox a little bigger… text column still really small…
+     subtask counters taking up too much room"): count = plain 3/7 at the text size; checkbox 15 px; in the task log the
+     editor's 20 px right room already holds ＋ / ↑, so title rows add none; subtask folds = a bare ▾ / ▸, no count. */
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-kimv #kimScroll .kim-editor > [data-tlon]{padding-right:0!important;}
+  #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{content:"▾"!important;border:0!important;background:none!important;padding:0!important;margin-left:2px!important;min-width:0!important;font-size:10px!important;line-height:1!important;opacity:.55;align-self:center;}
+  #kimScroll .kim-editor > [data-tlsub][data-tlon="c"]::before{content:"▸"!important;opacity:.75;}
+  /* Event card, half-screen tab (12/5 13:43, Julius: "reduce the margins… Repeats on a single line… TMRW… check mark only…
+     color indicator to the right of that… fit into the half screen limit"). */
+  #calPanel .cp-detail.cp-bsheet{padding:6px 6px 8px 7px!important;font-size:13px;}
+  #calPanel .cp-detail.cp-bsheet .cp-etop{margin:0 0 2px!important;gap:0!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-etop button{width:30px!important;height:30px!important;padding:0!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle{font-size:16px;gap:6px;padding-right:0;}
+  #calPanel .cp-detail.cp-bsheet :is(.cp-dtbox,.cp-ewhen) *{font-size:13px!important;}
+  #calPanel .cp-detail.cp-bsheet :is(.cp-er,.cp-dtr){margin:0!important;padding-top:2px!important;padding-bottom:2px!important;gap:6px!important;}
+  #calPanel .cp-erep{flex:0 0 auto;font-size:.8em;color:var(--cp-muted);margin-top:3px;}
+  #calPanel .cp-equick{display:flex;align-items:center;gap:4px!important;flex-wrap:wrap!important;overflow:visible!important;}
+  #calPanel .cp-equick button[data-cal-act]{padding:3px 7px 3px 5px!important;gap:3px!important;font-size:12px!important;}
+  #calPanel .cp-equick .cp-eqdone{padding:3px 6px!important;}
+  #calPanel .cp-equick > .cp-ecfold{margin:0 0 0 2px!important;}
+  #calPanel .cp-equick > .cp-ecfold.open{flex-basis:100%;margin:4px 0 0!important;}
+  #calPanel .cp-equick .cp-ecfold > .cp-ectog{width:20px;height:20px;}
+  #calPanel .cp-detail.cp-bsheet .cp-er{gap:8px!important;font-size:13px;}
+  #calPanel .cp-detail.cp-bsheet .cp-er svg{width:16px;height:16px;}
+  /* Focus / Thinking tab (12/5, Julius): Focus · Tracks · Prev · BL; the docked pad moves into the box; ↑ per open task in a
+     narrow right column (16 px) so the text keeps its width. Dark first. */
+  #calPanel .cp-focv{display:none;position:relative;}
+  #calPanel.cp-full.cp-focustab:not(.cp-blmin) .cp-focv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 1px 3px 2px;font-size:13px;}
+  #calPanel.cp-full.cp-focustab .cp-blb,#calPanel.cp-full.cp-focustab .cp-blbar,#calPanel.cp-full.cp-focustab .cp-blhint,#calPanel.cp-full.cp-focustab [data-bl-selmode],#calPanel.cp-full.cp-focustab [data-bl-sort],#calPanel.cp-full.cp-focustab .cp-kimv,#calPanel.cp-full.cp-focustab .cp-prevv{display:none!important;}
+  #calPanel.cp-full.cp-focustab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-focustab .cp-blh [data-bl-tab="focus"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-focustab .cp-blh [data-bl-tab="focus"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-foci{width:15px;height:15px;}
+  #calPanel .cp-focv > .thought-pad{display:block!important;outline:none;overflow:visible;min-height:calc(100% - 4px);font-size:calc(var(--paragraph-size) * .84);font-family:var(--paragraph-font);line-height:1.3;padding:3px 18px 24px 2px!important;word-break:break-word;}
+  #calPanel .cp-focgo-col{position:absolute;top:0;right:0;width:17px;height:0;z-index:6;}
+  #calPanel .cp-focgo{position:absolute;right:1px;width:16px;height:18px;padding:0;border:0;border-radius:5px;background:#3c4043;color:#8ab4f8;font-size:12px;line-height:18px;cursor:pointer;}
+  #calPanel .cp-focgo::after{content:'';position:absolute;inset:-3px -1px -3px -4px;}
+  html[data-theme=light] #calPanel .cp-focgo{background:#e8f0fe;color:#1a73e8;}
+  #calPanel.cp-full .cp-blh > .cp-blmin-btn{display:none!important;} /* task log ▾ removed (12/5, Julius: "don't need it"); the box is always open */
+  /* Focus tab tidy (12/5 15:07, Julius: "titleize… underline… shrink the margins between tasks… make sure [the ↑] aligns,
+     Prev and Backlog too"): Tracks line spacing, underlined titles, every ↑ 18 × 18 with its right edge 3 px from the box. */
+  #calPanel .cp-focv > .thought-editor > .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;min-height:18px!important;}
+  #calPanel .cp-focv > .thought-editor .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-focv > .thought-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #calPanel .cp-focv > .thought-editor > [data-tl="1"]:not(.check-line),#calPanel .cp-focv > .thought-editor > [data-tl="1"].check-line > .check-text{font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;border:0!important;background:none!important;box-shadow:none!important;}
+  #calPanel .cp-focv > .thought-editor > [data-tl="1"]{margin:2px 0 1px!important;}
+  #calPanel .cp-focv > .thought-pad{padding-right:22px!important;}
+  #calPanel .cp-focgo{right:3px;width:18px;height:18px;line-height:18px;font-size:12px;}
+  #calPanel.cp-full.cp-prevtab:not(.cp-blmin) .cp-prevv{padding-right:1px!important;}
+  #calPanel.cp-full .cp-prevr{padding-right:1px!important;}
+  #calPanel.cp-full .cp-bli .cp-blgo{float:right;margin:0 -2px 0 4px;width:18px;height:18px;line-height:18px;font-size:12px;}
+  /* Buy tab (12/5, Julius): Focus · Tracks · Prev · BL · Buy; the real Buy Reference card's editor moves into the box.
+     Tracks-like lines, title line underlined, dark first. */
+  #calPanel .cp-buyv{display:none;position:relative;}
+  #calPanel.cp-full.cp-buytab:not(.cp-blmin) .cp-buyv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 1px 3px 2px;font-size:13px;}
+  #calPanel.cp-full.cp-buytab .cp-blb,#calPanel.cp-full.cp-buytab .cp-blbar,#calPanel.cp-full.cp-buytab .cp-blhint,#calPanel.cp-full.cp-buytab [data-bl-selmode],#calPanel.cp-full.cp-buytab [data-bl-sort],#calPanel.cp-full.cp-buytab .cp-kimv,#calPanel.cp-full.cp-buytab .cp-prevv,#calPanel.cp-full.cp-buytab .cp-focv{display:none!important;}
+  #calPanel.cp-full.cp-buytab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-buytab .cp-blh [data-bl-tab="buy"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-buytab .cp-blh [data-bl-tab="buy"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-buyi{width:15px;height:15px;}
+  #calPanel .cp-buyhost{min-height:calc(100% - 4px);}
+  #calPanel .cp-buyhost > .ref-cell{display:block!important;outline:none;min-height:calc(100% - 4px);margin:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:calc(var(--paragraph-size) * .84);font-family:var(--paragraph-font);line-height:1.3;padding:3px 6px 24px 2px!important;word-break:break-word;}
+  #calPanel .cp-buyhost > .ref-cell > :first-child{padding-right:0!important;font-size:inherit!important;font-weight:600!important;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;margin:2px 0 1px!important;}
+  #calPanel .cp-buyhost > .ref-cell .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;min-height:18px!important;}
+  #calPanel .cp-buyhost > .ref-cell .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-buyhost > .ref-cell > div:not(.check-line):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #calPanel .cp-buyhost > .ref-cell [data-tl="1"]:not(.check-line),#calPanel .cp-buyhost > .ref-cell [data-tl="1"].check-line > .check-text{font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;border:0!important;background:none!important;box-shadow:none!important;}
+  /* Tracks lists as chips (12/5, Julius): closed lists hide (this device), their titles show as chips above the list,
+     newest first; wrap several per row. Dark first. */
+  #kimScroll .kim-editor > [data-kchiphid]{display:none!important;}
+  #kimScroll .kim-chips{display:flex;flex-wrap:wrap;gap:4px;padding:3px 2px 5px;}
+  #kimScroll .kim-chips[hidden]{display:none;}
+  #kimScroll .kim-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px;border:1px solid #3c4043;border-radius:12px;background:#202124;color:#e8eaed;font:inherit;font-size:12.5px;line-height:18px;cursor:pointer;}
+  #kimScroll .kim-chip:active{background:#303134;}
+  html[data-theme=light] #kimScroll .kim-chip{background:#f1f3f4;border-color:#dadce0;color:#202124;}
+  /* Tracks ↑ column (12/5 night, Julius: "narrow right column like the Focus tab"): one ↑ per open task line, render-only
+     layer at the box's right edge; same 18 × 18, 3 px in, as Focus / Prev / BL. Replaces the single caret-line ↑. */
+  #calPanel .cp-kimgo-col{position:absolute;top:0;right:0;width:21px;height:0;z-index:6;}
+  #calPanel .cp-kimgo-col > .cp-kimgo{right:3px;width:18px;height:18px;line-height:18px;font-size:12px;border-radius:5px;box-shadow:none;}
+  #calPanel .cp-kimgo-col > .cp-kimgo::after{content:'';position:absolute;inset:-3px -1px -3px -4px;}
+  #calPanel .cp-kimv #kimScroll > .kim-editor{padding-right:22px!important;}
+  /* Tracks (12/5 21:24, Julius): chips at the bottom (open lists above them); open lists numbered 1, 2… in order ("my
+     focuses", CSS counter, render-only); the count pill and ＋ look like buttons; subtask indents small (4 px, +6 per level). */
+  #kimScroll .kim-chips{padding:6px 2px 4px;}
+  /* Chips grid (12/6, Julius: "don't make them go too horizontally… maxed out at 3 columns… then it'll expand downward",
+     phone or tablet): always 3 equal columns, more chips = more rows. Each chip = title (cut with …) + done/total count. */
+  #kimScroll .kim-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+  #kimScroll .kim-chips[hidden]{display:none;}
+  #kimScroll .kim-chip{display:flex;align-items:center;gap:5px;min-width:0;max-width:none;padding:2px 7px 2px 9px;text-align:left;}
+  /* Chip titles always fully readable (12/6 09:37, Julius: "don't cut off the title… always fully readable"): wrap to more
+     lines instead of …; the count stays on the first line. */
+  #kimScroll .kim-chip{white-space:normal;overflow:visible;text-overflow:clip;align-items:flex-start;}
+  #kimScroll .kim-chip-t{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;hyphens:auto;}
+  #kimScroll .kim-chip-c{flex:0 0 auto;font-size:10.5px;font-weight:500;color:#9aa0a6;font-variant-numeric:tabular-nums;text-decoration:none;}
+  #kimScroll .kim-chip-c[data-ok]{color:#81c995;}
+  /* Chip color (hold a chip → picker, saved as the title's data-tbc): colored edge + soft fill. */
+  #kimScroll .kim-chip[data-col]{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 22%,#202124);box-shadow:inset 3px 0 0 var(--kc);}
+  html[data-theme=light] #kimScroll .kim-chip[data-col]{background:color-mix(in srgb,var(--kc) 18%,#ffffff);}
+  #kimScroll .kim-chip{-webkit-touch-callout:none;user-select:none;}
+  html[data-theme=light] #kimScroll .kim-chip-c{color:#5f6368;}
+  html[data-theme=light] #kimScroll .kim-chip-c[data-ok]{color:#188038;}
+  #kimScroll .kim-editor{counter-reset:kcn;}
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd]){counter-increment:kcn;}
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{content:counter(kcn)!important;display:inline-block;order:-1;flex:0 0 auto;align-self:center;
+    min-width:14px;height:14px;line-height:14px;padding:0 2px;margin:0 4px 0 0;box-sizing:border-box;border:0;border-radius:4px;background:#8ab4f8;color:#0b1a33;
+    font-size:10px;font-weight:700;text-align:center;text-decoration:none!important;vertical-align:1px;font-style:normal;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  html[data-theme=light] #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  html[data-theme=light] #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{background:#1a73e8;color:#fff;}
+  #kimScroll .kim-editor > [data-tlon][data-tlv]::before{border:1px solid #5f6368!important;border-radius:5px!important;background:#303134!important;padding:0 3px!important;line-height:14px!important;cursor:pointer;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-tlon][data-tlv]::before{border-color:#dadce0!important;background:#f1f3f4!important;}
+  #kimScroll .kg-add{opacity:1;border:1px solid #5f6368;background:#303134;line-height:15px;font-size:14px;box-sizing:border-box;}
+  html[data-theme=light] #kimScroll .kg-add{border-color:#dadce0;background:#f1f3f4;}
+  /* Tracks tidy (12/5 21:38, Julius: "the margins are still gigantic… career, then a task, then a subtask… the margin
+     between the checkbox and the task text is also too much… remove that top line… a line that separates the buttons
+     from the contents… always there… arrows… a little bigger… [All day box] remove 'All day 7'… just the date, bigger…
+     remove the plus"). Numbers = top-level categories only (above). */
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:6px!important;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:13px!important;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:20px!important;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:27px!important;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:34px!important;}
+  #kimScroll .kim-editor > .check-line{column-gap:4px!important;gap:4px!important;padding-left:0!important;}
+  #kimScroll .kim-editor > .check-line > input[type=checkbox]{margin:0!important;}
+  #kimScroll .kim-editor > .check-line > .check-text{margin-left:0!important;padding-left:0!important;}
+  #kimScroll .kim-editor > [data-kcfirst]{border-top:0!important;margin-top:0!important;padding-top:0!important;}
+  #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{font-size:14px!important;opacity:.8;padding:0 2px!important;}
+  #calPanel.cp-full .cp-blh{border-bottom:1px solid var(--cp-line,var(--border))!important;}
+  #calPanel .cp-fadh .cp-fadlbl,#calPanel .cp-fadh .cp-fadn,#calPanel .cp-fadh [data-fad-add]{display:none!important;}
+  #calPanel .cp-fadh .cp-faddate{font-size:16px!important;font-weight:700!important;opacity:1!important;color:inherit;}
+  /* Counts never underlined (12/5 21:55, Julius). Plain titles: the pill / number pseudo keeps its space, hidden; .kg-cnt /
+     .kg-num overlays (Index_Cards paintGroups) draw them without the line's underline. Check-line titles underline only
+     their .check-text, so their pill was never underlined. */
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlv]::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon]:not([data-tlsum])::after,
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line):not([data-tlon])::before{visibility:hidden!important;}
+  #kimScroll .kg-cnt,#kimScroll .kg-num{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;white-space:nowrap;box-sizing:border-box;text-decoration:none;}
+  #kimScroll .kg-cnt{font-size:12px;line-height:14px;font-weight:500;padding:0 3px;border:1px solid #5f6368;border-radius:5px;background:#303134;color:var(--cp-muted,var(--muted));}
+  #kimScroll .kg-cnt[data-ok]{color:#81c995;}
+  #kimScroll .kg-num{transform:translate(-100%,-50%);min-width:14px;height:14px;line-height:14px;padding:0 2px;border-radius:4px;background:#8ab4f8;color:#0b1a33;font-size:10px;font-weight:700;text-align:center;}
+  html[data-theme=light] #kimScroll .kg-cnt{border-color:#dadce0;background:#f1f3f4;}
+  html[data-theme=light] #kimScroll .kg-cnt[data-ok]{color:#188038;}
+  html[data-theme=light] #kimScroll .kg-num{background:#1a73e8;color:#fff;}
+
+  /* Stopwatch on the main calendar (2026-12-06): ⏱ control bottom left of the timeline + Ember line lane (Index_Extras "Stopwatch on the main calendar"). Dark mode first. */
+  #calPanel .fc-view-harness > .cp-sw{position:absolute;left:4px;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:6px;max-width:calc(100% - 70px);height:34px;padding:0 4px;border-radius:12px;background:rgba(32,33,36,.94);border:1px solid #3c4043;box-shadow:0 2px 8px rgba(0,0,0,.45);color:#e8eaed;font-size:13px;}
+  #calPanel .cp-sw[data-mode="idle"]{padding:0;width:34px;justify-content:center;}
+  #calPanel .cp-sw button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;font-size:15px;line-height:1;flex:0 0 auto;}
+  #calPanel .cp-sw .cp-sw-open{width:34px;height:34px;}
+  #calPanel .cp-sw .cp-sw-go{background:#ff8a3d;color:#1b1b1b;font-size:13px;}
+  #calPanel .cp-sw .cp-sw-stop{background:#ea4335;color:#fff;font-size:12px;}
+  #calPanel .cp-sw[data-mode="edit"]{width:min(320px,calc(100% - 70px));}
+  #calPanel .cp-sw .cp-sw-in{flex:1 1 auto;min-width:0;height:28px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:16px;padding:0 4px;}
+  #calPanel .cp-sw .cp-sw-name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-sw .cp-sw-t{flex:0 0 auto;font-variant-numeric:tabular-nums;color:#ffb27a;padding-right:6px;}
+  #calPanel .fc-timegrid-col-frame > .cp-swl{position:absolute;left:0;top:0;bottom:0;width:11px;z-index:4;pointer-events:none;}
+  #calPanel .cp-swl-bar{position:absolute;left:4px;width:3px;border-radius:2px;background:rgba(255,138,61,.38);}
+  #calPanel .cp-swl-bar.on{background:linear-gradient(to bottom,rgba(255,138,61,.35),#ff8a3d);}
+  #calPanel .cp-swl-tip{position:absolute;left:50%;bottom:-3px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#ffc08a;box-shadow:0 0 6px 2px rgba(255,138,61,.75);animation:cpSwPulse 1s ease-in-out infinite;}
+  #calPanel .cp-swl-lab{position:absolute;left:9px;bottom:-9px;white-space:nowrap;font-size:11px;line-height:16px;padding:0 5px;border-radius:6px;background:rgba(24,24,24,.86);color:#ffd2ad;font-variant-numeric:tabular-nums;}
+  #calPanel .cp-swl-lab b{font-weight:600;color:#f1f3f4;}
+  @keyframes cpSwPulse{0%,100%{opacity:.55;transform:scale(.85);}50%{opacity:1;transform:scale(1.15);}}
+  html.cal-card-open #calPanel .cp-sw{display:none!important;}
+  html[data-theme=light] #calPanel .fc-view-harness > .cp-sw{background:rgba(255,255,255,.96);border-color:#dadce0;color:#202124;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+  html[data-theme=light] #calPanel .cp-sw .cp-sw-t{color:#c5541a;}
+  html[data-theme=light] #calPanel .cp-swl-lab{background:rgba(255,255,255,.92);color:#c5541a;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+  html[data-theme=light] #calPanel .cp-swl-lab b{color:#202124;}
+
+  /* Timer tab (2026-12-06, Julius): Focus · Tracks · Prev · BL · Buy · Timer; stopwatch entries as a vertical list
+     (Index_Extras listPaint). Ember orange like the Ember line, dark first. */
+  #calPanel .cp-tmrv{display:none;position:relative;}
+  #calPanel.cp-full.cp-tmrtab:not(.cp-blmin) .cp-tmrv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:2px 3px 6px;font-size:13px;}
+  #calPanel.cp-full.cp-tmrtab .cp-blb,#calPanel.cp-full.cp-tmrtab .cp-blbar,#calPanel.cp-full.cp-tmrtab .cp-blhint,#calPanel.cp-full.cp-tmrtab [data-bl-selmode],#calPanel.cp-full.cp-tmrtab [data-bl-sort],#calPanel.cp-full.cp-tmrtab .cp-kimv,#calPanel.cp-full.cp-tmrtab .cp-prevv,#calPanel.cp-full.cp-tmrtab .cp-focv,#calPanel.cp-full.cp-tmrtab .cp-buyv{display:none!important;}
+  #calPanel.cp-full.cp-tmrtab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-tmrtab .cp-blh [data-bl-tab="tmr"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-tmrtab .cp-blh [data-bl-tab="tmr"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-tmri{width:15px;height:15px;}
+  #calPanel .cp-tm-top{display:flex;align-items:center;gap:6px;height:32px;padding:0 3px 0 6px;margin:2px 0 6px;border-radius:10px;border:1px solid var(--cp-line,var(--border));background:rgba(255,255,255,.04);}
+  #calPanel .cp-tm-top.run{border-color:rgba(255,138,61,.55);}
+  #calPanel .cp-tm-in{flex:1 1 auto;min-width:0;height:28px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:16px;padding:0;}
+  #calPanel .cp-tm-btn{all:unset;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:12px;line-height:1;}
+  #calPanel .cp-tm-btn.go{background:#ff8a3d;color:#1b1b1b;}
+  #calPanel .cp-tm-btn.stop{background:#ea4335;color:#fff;font-size:11px;}
+  #calPanel .cp-tm-btn.again{color:var(--cp-muted,var(--muted));width:24px;height:24px;}
+  #calPanel .cp-tm-btn.again:hover{color:#ff8a3d;}
+  #calPanel .cp-tm-top .cp-tm-nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-tm-day{display:flex;justify-content:space-between;padding:6px 32px 2px 2px;font-size:11.5px;font-weight:600;color:var(--cp-muted,var(--muted));border-bottom:1px solid var(--cp-line,var(--border));font-variant-numeric:tabular-nums;}
+  #calPanel .cp-tm-row{display:flex;align-items:center;gap:6px;min-height:34px;padding:2px 0 2px 2px;border-bottom:1px solid rgba(255,255,255,.05);}
+  #calPanel .cp-tm-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+  #calPanel .cp-tm-row .cp-tm-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-tm-when{font-size:11px;color:var(--cp-muted,var(--muted));font-variant-numeric:tabular-nums;}
+  #calPanel .cp-tm-d{flex:0 0 auto;font-variant-numeric:tabular-nums;font-size:12.5px;}
+  #calPanel .cp-tm-row.run .cp-tm-d,#calPanel .cp-tm-top.run .cp-tm-d{color:#ffb27a;}
+  #calPanel .cp-tm-dot{flex:0 0 auto;width:24px;height:24px;display:flex;align-items:center;justify-content:center;}
+  #calPanel .cp-tm-dot::after{content:"";width:7px;height:7px;border-radius:50%;background:#ffc08a;box-shadow:0 0 6px 2px rgba(255,138,61,.75);animation:cpSwPulse 1s ease-in-out infinite;}
+  html[data-theme=light] #calPanel .cp-tm-row{border-bottom-color:rgba(0,0,0,.06);}
+  html[data-theme=light] #calPanel :is(.cp-tm-row.run,.cp-tm-top.run) .cp-tm-d{color:#c5541a;}
+  /* Timer tab: edit / delete an entry (2026-12-06) */
+  #calPanel .cp-tm-main[data-tm="edit"]{cursor:pointer;}
+  #calPanel .cp-tm-row.ed{border-bottom-color:transparent;background:rgba(255,138,61,.07);border-radius:8px 8px 0 0;}
+  #calPanel .cp-tm-ed{display:flex;flex-direction:column;gap:6px;padding:6px 6px 8px;margin-bottom:4px;border-radius:0 0 8px 8px;background:rgba(255,138,61,.07);border-bottom:1px solid var(--cp-line,var(--border));}
+  #calPanel .cp-tm-ed input{box-sizing:border-box;min-width:0;height:30px;border:1px solid var(--cp-line,var(--border));border-radius:8px;background:rgba(0,0,0,.18);color:inherit;font:inherit;font-size:16px;padding:0 8px;color-scheme:dark;}
+  #calPanel .cp-tm-ed input:disabled{opacity:.6;}
+  #calPanel .cp-tm-er{display:flex;gap:8px;}
+  #calPanel .cp-tm-er label{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-tm-emsg{font-size:12px;color:#f28b82;}
+  #calPanel .cp-tm-eac{display:flex;align-items:center;gap:6px;}
+  #calPanel .cp-tm-eac > span{flex:1 1 auto;}
+  #calPanel .cp-tm-eb2{all:unset;cursor:pointer;height:28px;padding:0 10px;border-radius:8px;font-size:13px;display:flex;align-items:center;color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-tm-eb2.save{background:#ff8a3d;color:#1b1b1b;font-weight:600;}
+  #calPanel .cp-tm-eb2.del{color:#f28b82;padding-left:4px;}
+  html[data-theme=light] #calPanel .cp-tm-ed input{background:#fff;color-scheme:light;}
+  html[data-theme=light] #calPanel .cp-tm-eb2.del,html[data-theme=light] #calPanel .cp-tm-emsg{color:#c5221f;}
+  /* ▶ Start now in the event card quick row (2026-12-06). */
+  #calPanel .cp-equick .cp-eqsw{color:#ff8a3d!important;font-size:12px;padding:3px 8px!important;}
+  /* Task log tabs a bit smaller with side margin (2026-12-06, Julius: "make those tabs a little bit smaller… a little
+     bit of left and right margin"): 24 → 21 px, icons 15 → 13, 3 px gap, 4 px header side padding. */
+  #calPanel.cp-full .cp-blh{padding-left:4px!important;padding-right:4px!important;gap:3px!important;}
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){height:21px!important;min-width:26px;padding:0 5px!important;font-size:11.5px!important;}
+  #calPanel.cp-full .cp-blh .cp-bltab .cp-trk{width:13px!important;height:13px!important;}
+
+  /* Tracks indent + thread lines (2026-12-06 11:17, Julius: "make the indenting of these subtasks a little further…
+     lines… like in a Reddit thread… to indicate how nested something is"). Indent 6 / +7 → 9 / +9 px. Each indented
+     line draws one thin vertical line per parent level in its indent (::before, render-only, no taps), lined up under
+     the parents' checkboxes; the nearest parent's line is brighter. Lines of consecutive subtasks join into threads. */
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:9px!important;--thw:9px;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:18px!important;--thw:18px;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:27px!important;--thw:27px;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:36px!important;--thw:36px;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:45px!important;--thw:45px;}
+  #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]){position:relative;}
+  #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"])::before{
+    content:"";position:absolute;top:-1px;bottom:-1px;right:100%;width:var(--thw);pointer-events:none;
+    background:linear-gradient(to right,transparent calc(100% - 1px),var(--thn) calc(100% - 1px)),
+      repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px);} /* 12/6 13:40: +1 px, centered under the parent checkbox (it sits 1 px in) */
+  #kimScroll{--thl:rgba(255,255,255,.13);--thn:rgba(138,180,248,.55);}
+  html[data-theme=light] #kimScroll{--thl:rgba(0,0,0,.12);--thn:rgba(26,115,232,.5);}
+  /* Tracks chips: count at the end of the title text, one flow (2026-12-06 13:08, Julius: the count column took too much height) */
+  #kimScroll .kim-chip{display:block;}
+  #kimScroll .kim-chip-t{display:inline;}
+  #kimScroll .kim-chip-c{display:inline;margin-left:4px;white-space:nowrap;}
+  /* Timer (12/6 13:16, Julius): finished entries stay on the calendar lane (bar + name · time), lane toggle, rename while
+     running, history rows on one line. */
+  #calPanel .cp-swl-bar.done{background:rgba(255,138,61,.62);}
+  #calPanel .cp-swl-lab.done{bottom:-8px;font-size:10.5px;line-height:15px;color:#e0b08c;background:rgba(24,24,24,.78);}
+  #calPanel .cp-swl-lab.done b{font-weight:500;color:#dadce0;}
+  html[data-theme=light] #calPanel .cp-swl-lab.done{color:#a0461a;}
+  #calPanel .cp-sw input.cp-sw-name{flex:1 1 auto;min-width:0;width:auto;height:28px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:16px;padding:0 4px;}
+  #calPanel .cp-sw[data-mode="run"]{width:min(300px,calc(100% - 70px));}
+  #calPanel .cp-tm-rn{font-weight:500;}
+  #calPanel .cp-tm-lane{display:flex;justify-content:flex-end;margin:-3px 0 2px;}
+  #calPanel .cp-tm-lane button{all:unset;cursor:pointer;font-size:11px;padding:1px 4px;border-radius:6px;color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-tm-lane button[aria-pressed="true"]{color:#ffb27a;}
+  html[data-theme=light] #calPanel .cp-tm-lane button[aria-pressed="true"]{color:#c5541a;}
+  #calPanel .cp-tm-main{flex-direction:row;align-items:baseline;gap:6px;}
+  #calPanel .cp-tm-row .cp-tm-nm{flex:1 1 auto;min-width:0;}
+  #calPanel .cp-tm-when{flex:0 0 auto;white-space:nowrap;}
+  #calPanel .cp-tm-row{min-height:28px;}
+  /* Timer: hold a lane line / row = delete (12/6 13:25) */
+  #calPanel .cp-swl-bar{pointer-events:auto;-webkit-touch-callout:none;user-select:none;}
+  #calPanel .cp-swl-bar::before{content:"";position:absolute;left:-4px;right:-4px;top:0;bottom:0;}
+  #calPanel .cp-swl-lab{pointer-events:none;} /* labels sit over events: taps go through (checkbox taps) */
+  #calPanel .cp-tm-row{-webkit-touch-callout:none;user-select:none;}
+  /* Tracks thread lines on a subtask that has its own subtasks (12/6 13:40, Julius: lines not centered): the line's ::before
+     is its fold ▾, which took the thread's absolute box (▾ drawn out in the gutter, no lines). Threads for check lines now
+     come from .check-text::before (positioned on the line); the line's ::before stays the inline ▾ only. */
+  #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"])::before{position:static!important;width:auto!important;background:none!important;}
+  #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]):not([data-tlsub][data-tlon])::before{content:none;}
+  #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{content:"";position:absolute;top:-1px;bottom:-1px;right:100%;width:var(--thw);pointer-events:none;
+    background:linear-gradient(to right,transparent calc(100% - 1px),var(--thn) calc(100% - 1px)),repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px);}
+</style>

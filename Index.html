@@ -72,7 +72,7 @@
 <script>fwTheme.collect();</script>
 </head>
 <body>
-<?!= HtmlService.createHtmlOutputFromFile('Index_LateCss').getContent() ?>
+<?!= HtmlService.createHtmlOutputFromFile('Index_LateCss').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_LateCssCal').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_LateCssGcal').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_LateCssLayout').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_LateCssBatch').getContent() ?>
 <script>fwTheme.collect();</script>
 <div id="app">
   <div id="focusControls">
@@ -392,7 +392,7 @@
 <?!= HtmlService.createHtmlOutputFromFile('Index_RefOptions').getContent() ?>
 <?!= HtmlService.createHtmlOutputFromFile('Index_Cards').getContent() ?>
 <?!= HtmlService.createHtmlOutputFromFile('Index_Extras').getContent() ?>
-<?!= HtmlService.createHtmlOutputFromFile('Index_Calendar').getContent() ?>
+<?!= HtmlService.createHtmlOutputFromFile('Index_Calendar').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalCard').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalPlan').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalBacklog').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalView').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalTaskLog').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalFull').getContent() ?>
 <?!= HtmlService.createHtmlOutputFromFile('Index_Layout').getContent() ?>
 </body>
 </html>

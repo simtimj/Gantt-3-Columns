@@ -1,0 +1,489 @@
+  /* ── Backlog beside the docked calendar (2026-11-13, Julius) ──
+     Columns view: the backlog becomes its own column just left of Cal Events and the whole app slides left by its
+     width (History goes partly off the left edge; swipe / scroll back if needed). Phone (one column): it opens on the
+     left half of the calendar column, or — the ⇣ / ⇤ button in its header — under the calendar like before. */
+  const cpBodyEl = panel.querySelector('.cp-body');
+  const ws = document.getElementById('workspace'), calPaneEl = document.getElementById('calPane');
+  let blCol = document.getElementById('blCol'), blLeft = document.getElementById('calBlLeft');
+  if(!blCol && ws && calPaneEl){ blCol = document.createElement('section'); blCol.id = 'blCol'; blCol.setAttribute('aria-label', 'Calendar backlog'); ws.insertBefore(blCol, calPaneEl); }
+  if(!blLeft && calPaneEl){ blLeft = document.createElement('div'); blLeft.id = 'calBlLeft'; calPaneEl.insertBefore(blLeft, calPaneEl.firstChild); }
+  [blCol, blLeft].forEach(h => h && ['touchstart','pointerdown','keydown','keyup','input'].forEach(n => h.addEventListener(n, e => e.stopPropagation(), {passive: true})));
+  if(blEl){
+    const bh = blEl.querySelector('.cp-blh');
+    if(bh && !bh.querySelector('[data-bl-side]')) bh.insertAdjacentHTML('afterbegin', '<button type="button" class="cp-blmin-btn" data-bl-min title="Minimize / open the backlog" aria-label="Minimize the backlog">▾</button>');
+    if(bh && !bh.querySelector('[data-bl-selmode]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-selmode title="Tick several rows, then send them together">Select</button>');
+    if(bh && !bh.querySelector('[data-bl-sort]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blsort" data-bl-sort title="Group by date (newest first) / by urgency">Date</button>');
+    if(bh && !bh.querySelector('[data-bl-side]')) bh.insertAdjacentHTML('beforeend', '<button type="button" class="cp-blside" data-bl-side title="Phone: show the backlog on the left or under the calendar"></button><button type="button" class="cp-blclose" data-bl-close title="Close the backlog" aria-label="Close the backlog">✕</button>');
+    if(bh && !bh.querySelector('[data-bl-tab]')){ const b0 = bh.querySelector(':scope > b'); if(b0) b0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="kim" title="Tracks" aria-label="Tracks"><svg class="cp-trk" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5v13M11 1.5v13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 3.5h9M3.5 6.5h9M3.5 9.5h9M3.5 12.5h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".55"/></svg></button>'); }
+    // Focus / Thinking tab (2026-12-05, Julius: "another button to the left of the Tracks tab"): order Focus · Tracks · Prev · BL.
+    // Icon = ring + center dot (a target), drawn like the Tracks icon.
+    if(bh && !bh.querySelector('[data-bl-tab="focus"]')){ const k0 = bh.querySelector('[data-bl-tab="kim"]'); if(k0) k0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="focus" title="Focus / Thinking" aria-label="Focus / Thinking"><svg class="cp-trk cp-foci" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg></button>'); }
+    // Buy tab (2026-12-05, Julius: "add that as a tab on the very right side"): Focus · Tracks · Prev · BL · Buy. Drawn cart icon.
+    if(bh && !bh.querySelector('[data-bl-tab="buy"]')){ const bb = bh.querySelector(':scope > b'); if(bb) bb.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab" data-bl-tab="buy" title="Buy list" aria-label="Buy list"><svg class="cp-trk cp-buyi" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h2l1.6 7.2h7.4l1.5-5.2H4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.3" cy="12.9" r="1.2" fill="currentColor"/><circle cx="11.6" cy="12.9" r="1.2" fill="currentColor"/></svg></button>'); }
+    // Timer tab (2026-12-06, Julius: "a vertical list… as another tab" in the bottom left): stopwatch entries, Toggl-style. Far right, after Buy.
+    if(bh && !bh.querySelector('[data-bl-tab="tmr"]')){ const by = bh.querySelector('[data-bl-tab="buy"]'); if(by) by.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab" data-bl-tab="tmr" title="Timer entries" aria-label="Timer entries"><svg class="cp-trk cp-tmri" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 9V6.2M6.3 1.5h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>'); }
+    // Prev tab (2026-11-26, Julius): order KIM · Prev · BL.
+    if(bh && !bh.querySelector('[data-bl-tab="prev"]')){ const c0 = bh.querySelector(':scope > b'); if(c0) c0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="prev" title="Unfinished all-day tasks from the last 7 days">Prev <span data-prev-n></span></button>'); }
+    blEl.addEventListener('click', e => {
+      // Tabs KIM · Prev · BL (2026-11-25, Prev 2026-11-26): a tab switches and opens the box if minimized. BL's tab is the
+      // <b> title; when it's already the open tab the handler below only opens a minimized box.
+      const tbtn = full && e.target.closest('[data-bl-tab]'), tk = tbtn && tbtn.dataset.blTab, tb = full && fullTab() !== 'bl' && e.target.closest('.cp-blh > b');
+      if(tk || tb){
+        e.stopPropagation();
+        // 2026-11-26 (Julius): tapping a tab never minimizes; only the ▾ on the left does.
+        fullTabSet(tk || 'bl'); panel.classList.remove('cp-blmin'); lsSet('fw.calFullBlMin', '0'); return;
+      }
+      if(e.target.closest('[data-bl-selmode]')){ e.stopPropagation(); blSelSet(!blSel); }
+      else if(e.target.closest('[data-bl-sort]')){ e.stopPropagation(); lsSet('fw.blSort', lsGet('fw.blSort') === 'date' ? 'urg' : 'date'); blRender(); }
+      else if(e.target.closest('[data-bl-side]')){ e.stopPropagation(); lsSet('fw.blPhone', lsGet('fw.blPhone') === 'below' ? 'left' : 'below'); blPlace(); setTimeout(() => cal && cal.updateSize(), 0); }
+      else if(full && e.target.closest('[data-bl-min]')){ e.stopPropagation(); const m = panel.classList.toggle('cp-blmin'); lsSet('fw.calFullBlMin', m ? '1' : '0'); } // ▾ = the only minimize
+      else if(full && e.target.closest('.cp-blh > b')){ e.stopPropagation(); if(panel.classList.contains('cp-blmin')){ panel.classList.remove('cp-blmin'); lsSet('fw.calFullBlMin', '0'); } }
+      else if(full && panel.classList.contains('cp-blmin') && e.target.closest('.cp-blh') && !e.target.closest('button')){ // minimized: the whole bar opens it (option B)
+        e.stopPropagation(); panel.classList.remove('cp-blmin'); lsSet('fw.calFullBlMin', '0'); }
+      else if(e.target.closest('[data-bl-close]')){ e.stopPropagation(); if(!blEl.hidden) blToggle(); }
+    });
+  }
+  /* KIM tab in the task log (2026-11-25; 2026-11-26 Julius: "edit everything in there, operate the same way as the
+     regular Keep In Mind"). Full screen only. The REAL Keep In Mind (#kimScroll with its editor, listeners, saving,
+     pins, folds) moves into the box while the KIM tab is open, and goes back to its own pane when the tab changes or
+     the full calendar closes. A comment node marks its home. */
+  const kimView = document.createElement('div'); kimView.className = 'cp-kimv'; kimView.setAttribute('data-bl-kim', '');
+  if(blEl && blBody) blBody.after(kimView);
+  const kimCol = document.createElement('div'); kimCol.className = 'cp-kimgo-col'; // Tracks ↑ column (below)
+  let kimLines = [], kimLayT = 0, kimObs = null;
+  let kimHome = null;
+  function kimTabOn(){ return panel.classList.contains('cp-kimtab'); }
+  function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-focustab') ? 'focus' : panel.classList.contains('cp-buytab') ? 'buy' : panel.classList.contains('cp-tmrtab') ? 'tmr' : panel.classList.contains('cp-prevtab') ? 'prev' : panel.classList.contains('cp-aitab') ? 'ai' : 'bl'; }
+  function fullTabSet(t){
+    aiTabEnsure();
+    t = t === 'kim' || t === 'focus' || t === 'buy' || t === 'tmr' || t === 'prev' || (t === 'ai' && typeof window.fwAiDock === 'function') ? t : 'bl';
+    panel.classList.toggle('cp-focustab', t === 'focus');
+    panel.classList.toggle('cp-buytab', t === 'buy');
+    panel.classList.toggle('cp-tmrtab', t === 'tmr');
+    panel.classList.toggle('cp-kimtab', t === 'kim'); panel.classList.toggle('cp-prevtab', t === 'prev'); panel.classList.toggle('cp-aitab', t === 'ai'); panel.classList.toggle('cp-bltabon', t === 'bl');
+    if(blEl) blEl.querySelectorAll('[data-bl-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.blTab === t ? 'true' : 'false'));
+    lsSet('fw.calFullTab', t);
+    if(t === 'kim') kimRender(); else kimDetach();
+    if(t === 'focus') focRender(); else focDetach();
+    if(t === 'buy') buyRender(); else buyDetach();
+    if(t === 'tmr' && window.fwSwPaint) window.fwSwPaint(); // list drawn by the Stopwatch script (Index_Extras) into .cp-tmrv
+    if(t === 'prev') prevLoad();
+    if(t === 'bl') blRender(); // 12/2 23:18 (Julius: tapping BL after Prev sometimes looked minimized): redraw the list on switch
+    if(t === 'ai') window.fwAiDock(aiView); else aiDetach();
+  }
+  /* ✦ AI tab (2026-11-30, Julius: "the new AI feature fits into the bottom-left box, after Backlog, as the
+     4-pointed star"). Full screen only, PWA only (shown once the Gaunt AI panel script is on the page). The real AI
+     panel (same chat, history, mic) moves into the box while the tab is open and goes back when it changes. */
+  const aiView = document.createElement('div'); aiView.className = 'cp-aiv'; aiView.setAttribute('data-bl-ai', '');
+  if(blEl && blBody) blBody.after(aiView);
+  function aiTabEnsure(){
+    return; // ✦ tab removed from the task log (12/5, Julius: "get rid of the star in the bottom left section"); the ✦ button still opens the AI panel.
+    const bh = blEl && blEl.querySelector('.cp-blh');
+    if(!bh || typeof window.fwAiDock !== 'function' || bh.querySelector('[data-bl-tab="ai"]')) return;
+    const b0 = bh.querySelector(':scope > b');
+    if(b0) b0.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab cp-aitabb" data-bl-tab="ai" title="Gaunt AI" aria-label="Gaunt AI">' + (window.fwAiSpark || '✦') + '</button>');
+  }
+  function aiDetach(){ if(typeof window.fwAiUndock === 'function' && aiView.firstChild) window.fwAiUndock(); }
+  function kimTabSet(on){ fullTabSet(on ? 'kim' : 'bl'); }
+  function kimRender(){
+    if(!full || !kimTabOn()) return;
+    const sc = document.getElementById('kimScroll');
+    if(!sc){ kimView.innerHTML = '<div class="cp-blmsg">Tracks aren’t loaded yet.</div>'; return; }
+    if(sc.parentNode === kimView) return;
+    kimHome = document.createComment('kim-home'); sc.before(kimHome);
+    kimView.replaceChildren(sc, kimCol); kimWatch(); kimLaySoon(60);
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 0); // repaint the group borders at the new width
+  }
+  function kimDetach(){
+    if(kimObs){ kimObs.disconnect(); kimObs = null; } kimCol.replaceChildren(); kimLines = [];
+    const sc = document.getElementById('kimScroll');
+    if(kimHome && sc && sc.parentNode === kimView){ const a = document.activeElement; if(a && sc.contains(a)) a.blur(); kimHome.replaceWith(sc); setTimeout(() => window.dispatchEvent(new Event('resize')), 0); }
+    kimHome = null;
+  }
+  /* Tracks ↑ column (2026-12-05 night, Julius: "↑ send column for Tracks lines, narrow right column like the Focus tab";
+     replaces the one ↑ on the caret line, 2026-12-01). Full calendar only: every open task line (unticked, has text,
+     shown, not a title) gets an ↑ in a narrow render-only right column, never saved. Tap = all-day on the day on screen,
+     linked like a drag, 10 s Undo; hold = hour menu. Same look / alignment as the Focus tab's ↑ (18 × 18, 3 px in). */
+  function kimOpenLine(l){
+    if(!l || l.closest('[data-render-kd]') || l.matches('[data-tl]')) return false;
+    const box = l.querySelector(':scope > input[type=checkbox]'); if(!box || box.checked) return false;
+    const tx = l.querySelector(':scope > .check-text') || l;
+    if(!(tx.textContent || '').trim()) return false;
+    return l.getClientRects().length > 0;
+  }
+  function kimLay(){
+    const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
+    if(!full || !kimTabOn() || !sc || sc.parentNode !== kimView || !ed){ kimCol.replaceChildren(); kimLines = []; return; }
+    if(kimCol.parentNode !== kimView) kimView.appendChild(kimCol); // kimRender replaces the box's children
+    const v = kimView.getBoundingClientRect(), lines = [...ed.querySelectorAll('.check-line')].filter(kimOpenLine);
+    kimLines = lines;
+    while(kimCol.children.length > lines.length) kimCol.lastChild.remove();
+    while(kimCol.children.length < lines.length){ const b = document.createElement('button'); b.type = 'button'; b.className = 'cp-kimgo'; b.textContent = '↑';
+      b.title = 'Send to the day on screen (hold = pick an hour)'; b.setAttribute('aria-label', 'Send to the day on screen'); b.setAttribute('data-kim-go', ''); kimCol.appendChild(b); }
+    lines.forEach((l, i) => { const r = l.getBoundingClientRect(), b = kimCol.children[i]; b.dataset.i = i;
+      b.hidden = r.bottom < v.top || r.top > v.bottom; // #kimScroll can scroll inside the box
+      b.style.top = Math.round(r.top - v.top + kimView.scrollTop + Math.min(r.height, 20) / 2 - 9) + 'px'; });
+  }
+  function kimLaySoon(ms){ clearTimeout(kimLayT); kimLayT = setTimeout(() => requestAnimationFrame(kimLay), ms || 0); }
+  function kimWatch(){
+    if(kimObs){ kimObs.disconnect(); kimObs = null; }
+    const sc = document.getElementById('kimScroll');
+    if(sc && typeof MutationObserver === 'function'){ kimObs = new MutationObserver(ms => { if(ms.every(m => kimCol.contains(m.target))) return; kimLaySoon(120); });
+      kimObs.observe(sc, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-fold', 'data-tlon', 'data-kchiphid', 'hidden', 'style']}); }
+  }
+  kimView.addEventListener('change', () => kimLaySoon(60), true);
+  kimView.addEventListener('scroll', () => kimLaySoon(0), true);
+  window.addEventListener('resize', () => { if(full && kimTabOn()) kimLaySoon(60); });
+  let kimGoHold = 0, kimGoHeld = false;
+  const kimBtnLine = b => b && kimLines[Number(b.dataset.i)];
+  kimCol.addEventListener('pointerdown', e => { const b = e.target.closest('[data-kim-go]'); if(!b) return; e.preventDefault(); // keep the caret where it is
+    kimGoHeld = false; clearTimeout(kimGoHold); const x = e.clientX, y = e.clientY, line = kimBtnLine(b);
+    kimGoHold = setTimeout(() => { kimGoHeld = true; kimHourMenu(line, x, y); }, (window.fwHoldMs && window.fwHoldMs()) || 450); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kimCol.addEventListener(t, () => clearTimeout(kimGoHold)));
+  kimCol.addEventListener('contextmenu', e => e.preventDefault());
+  kimCol.addEventListener('click', e => { const b = e.target.closest('[data-kim-go]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+    if(kimGoHeld){ kimGoHeld = false; return; } kimSend(kimBtnLine(b)); });
+  function kimHours(day){
+    const now = L().now().setZone(TZ), today = now.toISODate() === day, from = today ? now.hour + 1 : 8, out = [];
+    for(let h = from; h <= 21; h++) out.push(h);
+    return out;
+  }
+  function kimHourMenu(line, x, y, send){
+    send = send || kimSend;
+    if(!line || typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function') return;
+    hideUrgencyPicker();
+    const day = sendDay(), m = document.createElement('div'); m.className = 'urg-picker fx-menu cp-kimhours'; m.setAttribute('data-kim-hours', '');
+    const item = (label, time) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(time) b.dataset.time = time;
+      b.addEventListener('pointerdown', e2 => e2.preventDefault()); b.addEventListener('click', e2 => { e2.stopPropagation(); hideUrgencyPicker(); send(line, time); }); m.appendChild(b); };
+    item('All day · ' + dayLbl(day), '');
+    kimHours(day).forEach(h => item((h % 12 || 12) + (h < 12 ? ' am' : ' pm'), String(h).padStart(2, '0') + ':00'));
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
+  }
+  function kimSend(line, time, dayIn){
+    const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
+    if(!line || !ed || !ed.contains(line) || typeof window.fwCalTaskDrop !== 'function') return;
+    if(!canRun()){ moveFail('Not connected — try again in a moment.'); return; }
+    if(undoJob) undoCommit(undoJob);
+    const day = dayIn || sendDay(), tx = line.querySelector(':scope > .check-text') || line;
+    const tmp = time ? null : waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
+    line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
+    const at = time ? ' ' + (Number(time.slice(0, 2)) % 12 || 12) + (Number(time.slice(0, 2)) < 12 ? ' am' : ' pm') : '';
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day) + at, revert: () => { if(tmp) dropCard(tmp); },
+      commit: () => { if(tmp) dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, ed, time ? {calDrop: true, allDay: false, date: day, time, life: false} : {calDrop: true, allDay: true, date: day, life: false}); }});
+  }
+  window.fwSendToDay.kim = kimSend;
+  /* Hold a Tracks checkbox = send to TODAY (2026-12-05, Julius: "hold-click the checkbox to send it / make it an event
+     for today"; picks: straight send, all-day, line stays linked, everywhere Tracks shows). Called from the checkbox
+     hold in Index_RefOptions; right-click keeps the urgency / subject menu (also in the Tracks text-hold menu). */
+  window.fwSendToDay.kimToday = line => kimSend(line, '', todayLA());
+  /* Focus / Thinking tab (2026-12-05, Julius: "another button… to the left of the Tracks tab… the focus/thinking section…
+     the up arrow next to each task… a narrow column for those buttons on the right side"). Full screen only. Same idea as
+     Tracks: the REAL docked pad (#blocksScroll > .thought-pad, the day on the one-day view, with its own saving / merge)
+     moves into the box while the tab is open and goes back when the tab changes or the full calendar closes. Each open
+     task line gets an ↑ in a narrow right column (render-only layer, never saved): tap = all-day on the day on screen,
+     linked like a drag, 10 s Undo; hold = hour menu (like Tracks ↑). */
+  const focView = document.createElement('div'); focView.className = 'cp-focv'; focView.setAttribute('data-bl-focus', '');
+  if(blEl && blBody) blBody.after(focView);
+  const focCol = document.createElement('div'); focCol.className = 'cp-focgo-col';
+  let focHome = null, focPadEl = null, focLines = [], focLayT = 0, focObs = null;
+  const focTabOn = () => panel.classList.contains('cp-focustab');
+  const focBs = () => document.getElementById('blocksScroll');
+  function focFind(){
+    const bs = focBs(), d = bs && bs.querySelector(':scope > .thought-pad');
+    if(d) return d;
+    if(focPadEl && focPadEl.parentNode === focView) return focPadEl;
+    const day = window.odDate || (typeof state !== 'undefined' && state && state.today) || todayLA();
+    return document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(day) + '"] > .thought-pad');
+  }
+  function focSendHome(p){ // like blocksDock: an older day's pad goes back to its row (or is dropped as a stale copy)
+    const home = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(p.dataset.date || '') + '"]');
+    if(home && !home.querySelector(':scope > .thought-pad')) home.appendChild(p); else p.remove();
+  }
+  /* "What do I want to do today" (12/5 15:07, Julius: "titleize that and underline it"): that line becomes a saved title
+     line (data-tl="1") in Title Case; title lines in the Focus tab are underlined (LateCss). Runs when the pad moves in. */
+  function focGoalTitle(p){
+    let ch = false;
+    [...p.children].forEach(n => {
+      const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+      if(!/^what do i want to do today\s*\??$/i.test(t)) return;
+      const want = 'What Do I Want to Do Today' + (/\?$/.test(t) ? '?' : '');
+      if(n.dataset.tl !== '1'){ n.dataset.tl = '1'; ch = true; }
+      if(t !== want){
+        const tx = n.querySelector(':scope > .check-text') || n, w = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT), xs = [];
+        while(w.nextNode()) xs.push(w.currentNode);
+        if(xs.length){ xs[0].nodeValue = want; xs.slice(1).forEach(x => { x.nodeValue = ''; }); ch = true; }
+      }
+    });
+    if(ch && typeof window.odThoughtSave === 'function') window.odThoughtSave(p.dataset.date);
+  }
+  function focRender(){
+    if(!full || !focTabOn()) return;
+    const p = focFind();
+    if(!p){ focView.replaceChildren(); focView.insertAdjacentHTML('afterbegin', '<div class="cp-blmsg">Focus / Thinking isn’t loaded yet.</div>'); return; }
+    if(p.parentNode !== focView){
+      if(focPadEl && focPadEl !== p && focPadEl.parentNode === focView){ // the dock moved to another day while the tab was open
+        const a = document.activeElement; if(a && focPadEl.contains(a)) a.blur();
+        if(focHome && focHome.isConnected) focHome.remove(); focHome = null; focSendHome(focPadEl);
+      }
+      if(focHome && focHome.isConnected) focHome.remove();
+      focHome = document.createComment('focus-home'); p.before(focHome);
+      focView.replaceChildren(p, focCol); focPadEl = p;
+      focWatch(p);
+    }
+    if(focCol.parentNode !== focView) focView.appendChild(focCol);
+    try { focGoalTitle(p); } catch (e) {}
+    focLaySoon(0);
+  }
+  function focDetach(){
+    if(focObs){ focObs.disconnect(); focObs = null; }
+    const p = focPadEl; focPadEl = null; focLines = []; focCol.replaceChildren();
+    if(p && p.parentNode === focView){
+      const a = document.activeElement; if(a && p.contains(a)) a.blur();
+      const bs = focBs(), other = bs && bs.querySelector(':scope > .thought-pad');
+      if(other && other !== p) focSendHome(p);
+      else if(focHome && focHome.isConnected) focHome.replaceWith(p);
+      else if(bs) bs.appendChild(p); else focSendHome(p);
+    }
+    if(focHome && focHome.isConnected) focHome.remove();
+    focHome = null;
+  }
+  // The one-day view docks a new day's pad into #blocksScroll → follow it while the tab is open.
+  (function(){ const bs = focBs(); if(!bs || typeof MutationObserver !== 'function') return;
+    new MutationObserver(ms => { if(!full || !focTabOn()) return;
+      if(ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && n.matches && n.matches('.thought-pad')))) focRender(); })
+      .observe(bs, {childList: true}); })();
+  function focWatch(p){
+    if(focObs) focObs.disconnect();
+    if(typeof MutationObserver === 'function'){ focObs = new MutationObserver(() => focLaySoon(120)); focObs.observe(p, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-fold', 'data-tlon', 'hidden', 'style']}); }
+  }
+  focView.addEventListener('change', () => focLaySoon(60), true);
+  focView.addEventListener('scroll', () => focLaySoon(0), true);
+  window.addEventListener('resize', () => { if(full && focTabOn()) focLaySoon(60); });
+  function focLaySoon(ms){ clearTimeout(focLayT); focLayT = setTimeout(() => requestAnimationFrame(focLay), ms || 0); }
+  function focOpen(l){ // an open task line: not ticked, has text, shown, not a render-only row
+    if(!l || l.closest('[data-render-kd]')) return false;
+    const box = l.querySelector(':scope > input[type=checkbox]'); if(!box || box.checked) return false;
+    const tx = l.querySelector(':scope > .check-text') || l;
+    if(!(tx.textContent || '').trim()) return false;
+    return l.getClientRects().length > 0;
+  }
+  function focLay(){
+    const p = focPadEl;
+    if(!full || !focTabOn() || !p || p.parentNode !== focView){ focCol.replaceChildren(); focLines = []; return; }
+    const v = focView.getBoundingClientRect(), lines = [...p.querySelectorAll('.check-line')].filter(focOpen);
+    focLines = lines;
+    while(focCol.children.length > lines.length) focCol.lastChild.remove();
+    while(focCol.children.length < lines.length){ const b = document.createElement('button'); b.type = 'button'; b.className = 'cp-focgo'; b.textContent = '↑';
+      b.title = 'Send to the day on screen (hold = pick an hour)'; b.setAttribute('aria-label', 'Send to the day on screen'); b.setAttribute('data-foc-go', ''); focCol.appendChild(b); }
+    lines.forEach((l, i) => { const r = l.getBoundingClientRect(), b = focCol.children[i]; b.dataset.i = i;
+      b.style.top = Math.round(r.top - v.top + focView.scrollTop + Math.min(r.height, 20) / 2 - 9) + 'px'; });
+  }
+  function focSend(line, time){
+    const p = focPadEl;
+    if(!line || !p || !p.contains(line) || typeof window.fwCalTaskDrop !== 'function') return;
+    if(!canRun()){ moveFail('Not connected — try again in a moment.'); return; }
+    if(undoJob) undoCommit(undoJob);
+    const day = sendDay(), tx = line.querySelector(':scope > .check-text') || line;
+    const tmp = time ? null : waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
+    line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
+    const at = time ? ' ' + (Number(time.slice(0, 2)) % 12 || 12) + (Number(time.slice(0, 2)) < 12 ? ' am' : ' pm') : '';
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day) + at, revert: () => { if(tmp) dropCard(tmp); },
+      commit: () => { if(tmp) dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, line.closest('.thought-editor') || p, time ? {calDrop: true, allDay: false, date: day, time, life: false} : {calDrop: true, allDay: true, date: day, life: false}); }});
+  }
+  window.fwSendToDay.focus = focSend;
+  let focHold = 0, focHeld = false;
+  const focBtnLine = b => b && focLines[Number(b.dataset.i)];
+  focCol.addEventListener('pointerdown', e => { const b = e.target.closest('[data-foc-go]'); if(!b) return; e.preventDefault(); // keep the caret where it is
+    focHeld = false; clearTimeout(focHold); const x = e.clientX, y = e.clientY, line = focBtnLine(b);
+    focHold = setTimeout(() => { focHeld = true; kimHourMenu(line, x, y, focSend); }, (window.fwHoldMs && window.fwHoldMs()) || 450); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => focCol.addEventListener(t, () => clearTimeout(focHold)));
+  focCol.addEventListener('contextmenu', e => e.preventDefault());
+  focCol.addEventListener('click', e => { const b = e.target.closest('[data-foc-go]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+    if(focHeld){ focHeld = false; return; } focSend(focBtnLine(b)); });
+  /* Buy tab (2026-12-05, Julius: "the Buy reference tag, I use that for all my stuff I need to buy… change, view,
+     everything from there"). Full screen only. The REAL Buy Reference card's editor (.ref-cell, with its listeners, undo
+     and saving) moves into the box while the tab is open; its wrapper stays in #referenceTree (so Sync reuses it and never
+     makes a copy), a comment marks its spot. The host div carries data-ref-away + data-id so saveRefFromDom /
+     fwReconcileRef / the generic editor save find it (refCellAway in Index_Reference). Card = the one titled "Buy" (same
+     card the Ref Inbox import writes to). No ↑ send per line (buy items aren't events). Collapsed card: shown anyway. */
+  const buyView = document.createElement('div'); buyView.className = 'cp-buyv'; buyView.setAttribute('data-bl-buy', '');
+  if(blEl && blBody) blBody.after(buyView);
+  const tmrView = document.createElement('div'); tmrView.className = 'cp-tmrv'; tmrView.setAttribute('data-bl-tmr', ''); // Timer tab body
+  if(blEl && blBody) blBody.after(tmrView);
+  const buyHost = document.createElement('div'); buyHost.className = 'cp-buyhost'; buyHost.setAttribute('data-ref-away', '');
+  let buyHome = null, buyEd = null;
+  const buyTabOn = () => panel.classList.contains('cp-buytab');
+  function buyItem(){
+    const list = (typeof state !== 'undefined' && state && state.reference) || [];
+    const key = it => { try { return referenceTitle(it).replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim().toLowerCase(); } catch (e) { return ''; } };
+    return list.find(it => key(it) === 'buy') || list.find(it => /^buy\b/.test(key(it))) || null;
+  }
+  function buyMsg(t){ buyView.replaceChildren(); buyView.insertAdjacentHTML('afterbegin', '<div class="cp-blmsg">' + t + '</div>'); }
+  function buyRender(){
+    if(!full || !buyTabOn()) return;
+    if(buyEd && buyEd.parentNode === buyHost && buyHost.parentNode === buyView) return;
+    const it = buyItem();
+    if(!it){ buyMsg('No Reference card titled “Buy” yet.'); return; }
+    const id = String(it.id), w = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="' + CSS.escape(id) + '"]');
+    const ed = w && w.querySelector(':scope > .ref-cell');
+    if(!ed){ buyMsg('The Buy card isn’t loaded yet.'); return; }
+    buyHome = document.createComment('buy-home'); ed.before(buyHome);
+    buyHost.dataset.id = id; buyHost.replaceChildren(ed); buyView.replaceChildren(buyHost); buyEd = ed;
+  }
+  function buyDetach(){
+    const ed = buyEd; buyEd = null;
+    if(ed && ed.parentNode === buyHost){
+      const a = document.activeElement; if(a && ed.contains(a)) a.blur();
+      const id = buyHost.dataset.id || '';
+      if(buyHome && buyHome.isConnected) buyHome.replaceWith(ed);
+      else { // Reference was redrawn while the tab was open: the away editor (newest text) replaces the fresh copy
+        const w = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="' + CSS.escape(id) + '"]');
+        const fresh = w && w.querySelector(':scope > .ref-cell');
+        if(fresh) fresh.replaceWith(ed); else if(w) w.insertBefore(ed, w.querySelector(':scope > .ref-actions'));
+      }
+    }
+    if(buyHome && buyHome.isConnected) buyHome.remove();
+    buyHome = null; buyHost.replaceChildren(); delete buyHost.dataset.id;
+  }
+  /* Prev tab (2026-11-26, Julius: "another tab like the backlog: the previous day's all-day events that are
+     incomplete"). Full screen only. Yesterday (LA date) from the calendar copy; same filter as the backlog sweep (open,
+     not recurring, not the red Events calendar). The box ticks it done on the calendar. The count shows on the tab. */
+  const prevView = document.createElement('div'); prevView.className = 'cp-prevv'; prevView.setAttribute('data-bl-prev', '');
+  if(blEl && blBody) kimView.after(prevView);
+  /* Last 7 days (2026-11-30 night, Julius: "show many more previous to-dos" → picked 7 days, grouped by day, newest
+     first). PREV_DAYS = how far back; each item sits under the day it starts on. */
+  const PREV_DAYS = 7;
+  /* Anchor (12/2 23:21, Julius: "it's Wednesday, I go to Thursday to plan tomorrow — I want Wednesday in Prev too"): the
+     list ends the day before the later of today and the full calendar's day on screen, so a future day shows the days up to it. */
+  const prevAnchor = () => { const t = todayLA(); return full && viewStart && viewStart > t ? viewStart : t; };
+  const prevDay = () => addDays(prevAnchor(), -1);
+  const prevFrom = () => addDays(prevAnchor(), -PREV_DAYS);
+  /* Done rows stay (2026-12-01 19:06, Julius: "under each day a category of completed and not completed, so it doesn't
+     have to be deleted from the list every time"): prevItems = open + done all-day tasks; each day lists Not done, then
+     ✓ Done. The tab count stays open-only. */
+  function prevItems(){
+    const d0 = prevFrom(), d = prevDay(), seen = new Set();
+    return cacheGet(d0, addDays(d, 1)).filter(x => { const s0 = String((x && x.start) || '').slice(0, 10);
+      if(!x || !x.allDay || x.schCopy || x.recurring || isLife(x) || s0 > d || s0 < d0 || seen.has(x.id) || prevHide.has(x.id)) return false;
+      if(x.done && /^✅ Completed Tasks — /.test(String(x.title || ''))) return false; // the day's archive list, not a task
+      seen.add(x.id); return true; })
+      .sort((a, b) => String(b.start || '').slice(0, 10).localeCompare(String(a.start || '').slice(0, 10)) || (urgRank(a) - urgRank(b)) || String(a.title || '').localeCompare(String(b.title || '')));
+  }
+  const prevTitle = x => String(x.title || '(no title)').replace(/^↪\s*/, '').replace(/^\[x\]\s*/i, '');
+  let prevBusy = false, prevSoonT = 0;
+  const prevHide = new Set(); // rows waiting on a 10 s Undo (sent to the day / ticked), 2026-12-01
+  function prevLoad(){
+    const d = prevFrom(), d1 = addDays(prevDay(), 1);
+    prevRender();
+    if(prevBusy || (covered(d, d1) && fresh(d, d1)) || !canRun()) return;
+    prevBusy = true; const [ws0, we0] = windowFor(d, d1), at = Date.now();
+    google.script.run.withSuccessHandler(r => { prevBusy = false; cacheApply(r, ws0, we0, at); prevRender(); })
+      .withFailureHandler(() => { prevBusy = false; prevRender(); }).getCalendarRange(ws0, we0);
+  }
+  function prevSoon(){ clearTimeout(prevSoonT); prevSoonT = setTimeout(prevRender, 150); }
+  function prevRender(){
+    const all = prevItems(), open = all.filter(x => !x.done), n = blEl && blEl.querySelector('[data-prev-n]'), d0 = prevFrom(), d1 = addDays(prevDay(), 1);
+    if(n) n.textContent = open.length || '';
+    if(fullTab() !== 'prev') return;
+    if(!all.length && !covered(d0, d1)){ prevView.innerHTML = '<div class="cp-blmsg">Loading…</div>'; return; }
+    // Every day in the window, newest first; a day with nothing says so on its header line (12/2 23:21, Julius).
+    const days = []; for(let d = prevDay(); d >= d0; d = addDays(d, -1)) days.push(d);
+    // div, not label (2026-12-01): a tap on an open task's text sends it to the day on screen; only the box ticks it.
+    // Weekday colors (2026-12-01 21:55, Julius: "color code the font of the tasks for that day… Sunday yellow, the colors
+    // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
+    const dowOf = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
+    const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"' + (x.done ? '' : ' data-prev-drag') + '><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
+      + (x.done ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag"') + '>' + esc(prevTitle(x)) + '</span>'
+      // ↑ at the line's end (12/4, Julius: "a small button… an arrow pointing up… sends it to the current day"): one tap = prevSend.
+      + (x.done ? '' : '<button type="button" class="cp-prevgo" data-prev-go title="Send to the day on screen" aria-label="Send to the day on screen">↑</button>') + '</div>';
+    // Fold / unfold (2026-12-01 23:34): tap a day header or a Not done / ✓ Done label (fw.prevFold).
+    const pf = foldGet('fw.prevFold');
+    prevView.innerHTML = days.map(day => {
+      const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
+      if(!xs.length) return '<div class="cp-prevday cp-prevnone"><div class="cp-prevh" data-dow="' + dowOf(day) + '">' + esc(fmtDay(day)) + '<span class="cp-prevc"><i>no tasks</i></span></div></div>';
+      // Split count (12/2 23:09, Julius: "mark what is done and not done… minimal"): ○ open · ✓ done, zeros left out.
+      const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco"><span class="cp-pcs">○</span>' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
+      const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
+        return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + list.map(row).join('') + '</div>'; };
+      return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + esc(fmtDay(day)) + cnt + '</div>'
+        + grp('open', 'Not done', o) + grp('done', '✓ Done', dn) + '</div>';
+    }).join('');
+  }
+  let prevDownAt = 0;
+  prevView.addEventListener('pointerdown', () => { prevDownAt = Date.now(); }, true);
+  prevView.addEventListener('click', e => {
+    const fold = e.target.closest('[data-prev-fold]');
+    if(fold){ foldFlip('fw.prevFold', fold.dataset.prevFold); prevRender(); return; }
+    const go = e.target.closest('[data-prev-go]');
+    if(go){ e.stopPropagation(); prevDownAt = 0; const r = go.closest('[data-prev-id]'), x = r && evById.get(r.dataset.prevId); if(x && !x.done) prevSend(x); return; }
+    // Cell (2026-12-01 23:34): 1st tap picks it (border), 2nd tap on it sends it to the day on screen; a hold is a drag.
+    const pr = !e.target.closest('input[type=checkbox]') && e.target.closest('[data-prev-id]');
+    if(pr){ const held = prevDownAt && Date.now() - prevDownAt > 550 && Date.now() - prevDownAt < 10000; prevDownAt = 0; if(held) return; const x = evById.get(pr.dataset.prevId);
+      if(cellPick(pr) && x && !x.done) prevSend(x); return; }
+    const box = e.target.closest('input[type=checkbox]'); if(!box) return;
+    const row = box.closest('[data-prev-id]'), x = row && evById.get(row.dataset.prevId);
+    if(!x || !x.eventId){ flash('This one can’t be ticked here'); box.checked = false; return; }
+    if(!canRun()){ box.checked = false; return; }
+    // Tick / untick with a 10 s Undo (2026-12-01); the row moves between Not done and ✓ Done instead of leaving.
+    if(undoJob) undoCommit(undoJob);
+    const on = box.checked, was = !!x.done, fe = cal && cal.getEventById(x.id);
+    const set = v => { x.done = v; if(fe){ fe.setExtendedProp('done', v); fe.setProp('classNames', v ? ['cp-done'] : []); } prevSoon(); };
+    set(on);
+    undoStart({kind: 'prev', label: on ? '✓ Done' : '↺ Not done', revert: () => set(was), commit: () => {
+      google.script.run.withSuccessHandler(() => { prevRender(); refetchFresh(); })
+        .withFailureHandler(err => { set(was); setState('error', 'Couldn’t save it: ' + errText(err)); })
+        .setCalendarEventDone(x.calId, x.eventId, x.startMs, on); }});
+  });
+  // Prev → the day on screen (2026-12-01): the event moves there (all-day), stand-in card during the 10 s Undo.
+  function prevSend(x){
+    if(!x || !x.eventId || !x.editable || x.recurring){ flash('This one can’t be moved here'); return; }
+    if(!canRun()) return;
+    if(undoJob) undoCommit(undoJob);
+    const day = sendDay(); prevHide.add(x.id); prevRender();
+    const tmp = waitCard(String(x.title || '').replace(/^↪\s*/, ''), day, x.color);
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day), revert: () => { dropCard(tmp); prevHide.delete(x.id); prevRender(); },
+      commit: () => google.script.run.withSuccessHandler(() => { refetchFresh(); setTimeout(() => { dropCard(tmp); prevHide.delete(x.id); prevRender(); }, 900); })
+        .withFailureHandler(err => { dropCard(tmp); prevHide.delete(x.id); prevRender(); moveFail('Couldn’t move it — ' + errText(err)); })
+        .calPanelMoveEvent({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one', allDay: true, start: day, end: addDays(day, 1), ord: Date.now()})});
+  }
+  window.fwSendToDay.prev = id => { const x = evById.get(id); if(x) prevSend(x); };
+  const blWidth = () => blCol ? (blCol.getBoundingClientRect().width || 260) : 260;
+  function blMode(){
+    if(!docked) return 'home';
+    // Phone / narrow or split layouts: the backlog shares the calendar column (left half, or below if chosen).
+    const phone = window.innerWidth <= 720 || document.body.classList.contains('mobile-split') || !!(ws && ws.classList.contains('view-single'));
+    // Half view (computer or phone, 2026-11-13, Julius): the backlog opens as its own half-screen column left of the
+    // calendar, so the screen shows Backlog | Calendar.
+    const halves = !!(ws && ws.classList.contains('ws-halves'));
+    document.body.classList.toggle('bl-phone', phone && !halves);
+    if(!phone || halves) return 'push';
+    return lsGet('fw.blPhone') === 'below' ? 'home' : 'left';
+  }
+  let blPushed = false, blScrollWas = 0;
+  function blPlace(){
+    if(!blEl) return;
+    const m = blMode(), target = m === 'push' ? blCol : m === 'left' ? blLeft : null;
+    if(target){ if(blEl.parentNode !== target) target.appendChild(blEl); }
+    else if(blEl.parentNode !== cpBodyEl) cpBodyEl.insertBefore(blEl, detail);
+    panel.classList.toggle('cp-blout', !!target);
+    cpBodyEl.classList.toggle('bl-open', !blEl.hidden && !target);
+    const side = blEl.querySelector('[data-bl-side]'); if(side) side.textContent = lsGet('fw.blPhone') === 'below' ? '⇤ Left' : '⇣ Below';
+    const push = m === 'push' && !blEl.hidden;
+    document.body.classList.toggle('bl-left', m === 'left' && !blEl.hidden);
+    if(push !== blPushed){
+      blPushed = push;
+      document.body.classList.toggle('bl-push', push);
+      // Slide the app left by the backlog's width (open) / back (closed).
+      // Open: scroll so the calendar column sits at the right edge again (History slides off by the backlog's width).
+      // Close: back to where it was.
+      if(push && ws) blScrollWas = ws.scrollLeft;
+      requestAnimationFrame(() => {
+        if(!ws) return;
+        if(push){ const cp = calPaneEl.getBoundingClientRect(), wr = ws.getBoundingClientRect(); ws.scrollLeft += Math.max(0, cp.right - wr.right); }
+        else ws.scrollLeft = blScrollWas;
+        if(cal) cal.updateSize();
+      });
+    }
+  }
+  if(ws) new MutationObserver(() => { if(docked) blPlace(); }).observe(ws, {attributes: true, attributeFilter: ['class']});
+  window.addEventListener('resize', () => { if(docked) blPlace(); });

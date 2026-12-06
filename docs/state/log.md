@@ -6,3 +6,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-06 14:05 · D1 generated docs/INDEX.md (tools/gen-index.mjs) + stale check in check.mjs (deploy exempt) · ✅ tooling · notes/2026-12 "Dev-speed batch D1–D6"
 2026-12-06 14:20 · Timer: hold a Timer tab row / calendar lane line = delete (Undo); lane labels click-through; Tracks thread lines centered + kept on subtasks with subtasks; Tracks chip count inline (13:10) · 🧪 · notes/2026-12 "Timer tab + event ▶ + thread lines"
 2026-12-06 14:30 · D3 smoke.mjs split into tools/smoke/<suite>.mjs + _harness (suites verbatim; runner loads only the asked suites) · ✅ tooling · notes/2026-12 "Dev-speed batch D1–D6"
+2026-12-06 14:50 · D2 Index_Calendar → 7 parts, Index_LateCss → 5 parts (byte-identical page + PWA build) · 🧪 check /dev opens · notes/2026-12 "Dev-speed batch D1–D6"

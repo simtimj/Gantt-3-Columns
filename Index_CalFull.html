@@ -1,0 +1,993 @@
+  /* Full-screen calendar (2026-11-14, Julius): from the half-screen calendar, slide left once more (finger, trackpad,
+     Shift + wheel, or dragging a column header) → the big calendar fills the screen. Starts in Day view, then
+     remembers Day / Week (fw.calFullView); backlog beside it unless closed there (fw.calFullBl). ✕, Esc, or a swipe
+     in from the left edge → back to the half-screen calendar. The 📅 button keeps the old pop-out. */
+  const canFull = () => !!cal && docked && !isOpen() && !!(ws && ws.classList.contains('ws-halves'));
+  /* Full-screen Week (2026-11-15, Julius: "too narrow"): the calendar takes the whole width, the left column (all-day
+     + backlog) hides, and the all-day strip goes back on top of the grid. Day view keeps the left column. */
+  function fullWkSync(){
+    if(!cal) return;
+    const vt = cal.view && cal.view.type;
+    /* 3D keeps the left column (2026-11-30 night, Julius: drag events between the 3 days, all of them in view, and a
+       slider for calendar vs left width): the all-day strip sits on the grid (so all-day events drag between days),
+       the left column shows only the task log, and the grip line sets its width (own share, fw.calFull3Lw). Week
+       stays full width. */
+    const three = full && vt === 'timeGrid3', wk = full && !!vt && vt !== 'timeGridDay' && !three;
+    panel.classList.toggle('cp-fullwk', wk); panel.classList.toggle('cp-full3', three);
+    const want = !full || wk || three;
+    try { if(cal.getOption('allDaySlot') !== want) setTimeout(() => { try { cal.setOption('allDaySlot', want); cal.updateSize(); } catch (e) {} }, 0); else cal.updateSize(); } catch (e) {}
+  }
+  // force (📅 button / badge tap, 2026-11-24 Julius: "do the most recent one"): from anywhere, phone too, not only the slide.
+  function openFull(force){
+    if(force ? (!cal || full) : !canFull()) return false;
+    let d = null; try { d = cal.getDate(); } catch (e) {}
+    fullBlWas = blEl.hidden;
+    panel.classList.add('cp-full'); document.body.classList.add('cal-full');
+    open(); full = true; fullAt = Date.now();
+    try { const s = cpvFix(lsGet('fw.calFullView')), v = CP_VIEWS.includes(s) ? s : 'timeGridDay'; cal.changeView(v, d || undefined); } catch (e) {}
+    fullWkSync(); // Day: all-day tasks in the left column; Week: full width with the all-day strip on top
+    fadRender();
+    blEl.hidden = false; // always in the left column in full screen (no BL button there); ▾ minimizes it
+    panel.classList.remove('cp-blmin'); // always open (12/5, Julius: ▾ removed, "don't need it"; was minimized by default since 11-14)
+    panel.querySelector('.cp-body').classList.toggle('bl-open', !blEl.hidden);
+    blPlace(); blRender(); if(!blEl.hidden) blLoad(false);
+    if(typeof fullTabSet === 'function') fullTabSet(lsGet('fw.calFullTab'));
+    if(typeof prevSoon === 'function') prevSoon(); // Prev count from the device's calendar copy right away
+    setTimeout(() => { try { cal.updateSize(); zoomFit(); } catch (e) {} }, 0);
+    return true;
+  }
+  // 📅 button + linked-badge tap → this full screen (not the old pop-out). First open builds the calendar, then goes full.
+  function openNewest(){
+    if(full) return true;
+    if(cal) return openFull(true);
+    open();
+    let n = 0;
+    (function t(){ if(cal && isOpen()){ if(!full) openFull(true); return; } if(++n < 40) setTimeout(t, 100); })();
+    return true;
+  }
+  // Leave full screen: a swipe that starts at the left edge and goes right, or a sideways wheel (not over the grid).
+  let fsw = null, fwAcc = 0, fwAt = 0, fullAt = 0;
+  // 2026-11-14 night (Julius): a sideways swipe right anywhere on the left column (all-day / backlog) goes back too;
+  // up / down still scrolls the lists (needs dx > 60 and 1.5× more sideways than vertical).
+  const fswLeft = t => t && t.closest && t.closest('.cp-fad, .cp-bl') && !t.closest('.cp-fadgrip, .cp-flgrip');
+  panel.addEventListener('touchstart', e => { fsw = full && e.touches.length === 1 && (e.touches[0].clientX < 30 || fswLeft(e.target)) ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), drag: false} : null; }, {passive: true, capture: true});
+  // Held before moving = a drag (backlog / All day row onto the timeline, 2026-11-15), not the slide-back swipe.
+  panel.addEventListener('touchmove', e => { const p = fsw, t = e.touches[0]; if(p && t && !p.moved && Math.hypot(t.clientX - p.x, t.clientY - p.y) > 10){ p.moved = true; p.drag = Date.now() - p.t >= window.fwHoldMs(); } }, {passive: true, capture: true});
+  /* Day ⇄ 3D slide (2026-11-30 night, Julius; NOTES "Idea: full calendar as home"): on the left boxes (All day / task
+     log) slide left = Day → 3D; slide right steps back: 3D → Day → leaves full screen (Home). Swipes on the hours keep
+     changing the day. Week: slide right leaves as before. */
+  const fullVt = () => { try { return cal.view.type; } catch (e) { return ''; } };
+  function fullStep(dir){ // dir 1 = slide left (deeper), -1 = slide right (back)
+    const vt = fullVt();
+    if(dir > 0){ if(vt === 'timeGridDay'){ try { cal.changeView('timeGrid3'); } catch (e) {} return true; } return false; }
+    if(vt === 'timeGrid3'){ try { cal.changeView('timeGridDay'); } catch (e) {} return true; }
+    close(); goHalf(); return true;
+  }
+  /* Half view (2026-12-01 20:54, Julius: "when I scroll to the left [from the full calendar] I want to go back to the half
+     calendar, half Keep In Mind / Focus section… currently it goes all the way to the left, which is the log and the
+     timer"): leaving full screen lands on the column left of the calendar + the docked calendar, i.e. the app scrolled
+     so the calendar column sits at the right edge. Re-run after close's own re-dock (≤ 260 ms). (goHome, the old far-left target, removed.) */
+  function goHalf(){
+    const w = document.getElementById('workspace'), cp = document.getElementById('calPane'); if(!w || !cp) return;
+    const go = () => { const want = Math.max(0, w.scrollLeft + cp.getBoundingClientRect().right - w.getBoundingClientRect().right);
+      try { w.scrollTo({left: want, behavior: 'smooth'}); } catch (e) { w.scrollLeft = want; } };
+    go(); setTimeout(go, 320);
+  }
+  /* ✕ / Esc from the full calendar = same place as the Day slide right (half view since 12/1 20:54); from the half
+     calendar they just close as before. */
+  function closeOrHome(){ const wasFull = full; close(); if(wasFull) goHalf(); } // 12/1 20:54: ✕ / Esc match the slide (half view)
+  panel.addEventListener('touchend', e => { const p = fsw; fsw = null; if(!p || !full || p.drag) return; const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+    if(Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+    if(dx > 0) fullStep(-1); else if(p.x >= 30) fullStep(1); }, {passive: true, capture: true});
+  panel.addEventListener('wheel', e => {
+    if(!full || e.ctrlKey || e.metaKey) return;
+    if(Date.now() - fullAt < 700){ e.preventDefault(); return; } // the slide that opened it is still coasting
+    const sp = e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX), a = sp ? e.deltaY : e.deltaX;
+    if(Math.abs(a) < Math.abs(sp ? 0 : e.deltaY) || Math.abs(a) < .01) return;
+    e.preventDefault();
+    const now = Date.now(); if(now - fwAt > 250) fwAcc = 0; fwAt = now; fwAcc += a;
+    if(e.target.closest && e.target.closest('#calMount .fc-view-harness')){
+      // Trackpad = phone (2026-12-03, Julius on his Mac): in 3D, scrolling left on day 1 (or the hour labels) steps back
+      // exactly like the phone's slide right there (full3Back); anywhere else it changes days.
+      if(fwAcc < -60 && full3Back(e.clientX)){ fwAcc = 0; fullStep(-1); fullAt = Date.now(); return; }
+      if(Math.abs(fwAcc) > 60){ swDay(fwAcc > 0 ? 1 : -1); fwAcc = 0; } return; }
+    if(fwAcc < -150){ fwAcc = 0; fullStep(-1); fullAt = Date.now(); }
+    else if(fwAcc > 150){ fwAcc = 0; if(fullStep(1)) fullAt = Date.now(); }
+  }, {passive: false});
+  // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
+  const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
+  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
+  const fadGrip = document.createElement('div'); fadGrip.className = 'cp-fadgrip'; fadGrip.title = 'Drag to share the column between all-day tasks and the backlog (double-tap = default)';
+  cpBodyEl.insertBefore(fadEl, cpBodyEl.firstChild); cpBodyEl.insertBefore(fadGrip, fadEl.nextSibling);
+  // Left column ⇆ calendar line (2026-11-14, Julius: "half left, half right — let's resize it"): drag it; remembered
+  // per device (fw.calFullLw, a share of the width), double-tap = back to half.
+  const flGrip = document.createElement('div'); flGrip.className = 'cp-flgrip'; flGrip.title = 'Drag to resize the left column and the calendar (double-tap = half)';
+  cpBodyEl.insertBefore(flGrip, cpBodyEl.firstChild);
+  const FL_KEY = 'fw.calFullLw', FL3_KEY = 'fw.calFull3Lw', FL3_DEF = .3; // 3D has its own share (2026-11-30 night)
+  let flW = Number(lsGet(FL_KEY)) || .5, flW3 = Number(lsGet(FL3_KEY)) || FL3_DEF, flTap = 0;
+  const flApply = () => { panel.style.setProperty('--fl-w', (flW * 100).toFixed(2) + '%'); panel.style.setProperty('--fl3-w', (flW3 * 100).toFixed(2) + '%'); };
+  flApply();
+  flGrip.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); flGrip.setPointerCapture(e.pointerId); panel.classList.add('cp-flresizing');
+    const r = cpBodyEl.getBoundingClientRect(), x0 = e.clientX, is3 = panel.classList.contains('cp-full3'); let moved = false;
+    const move = ev => { if(Math.abs(ev.clientX - x0) > 4) moved = true; if(!moved) return;
+      const v = Math.max(is3 ? .12 : .15, Math.min(is3 ? .7 : .8, (ev.clientX - r.left) / Math.max(1, r.width)));
+      if(is3) flW3 = v; else flW = v; flApply(); };
+    const up = () => {
+      flGrip.removeEventListener('pointermove', move); flGrip.removeEventListener('pointerup', up); flGrip.removeEventListener('pointercancel', up);
+      panel.classList.remove('cp-flresizing');
+      if(!moved){ const t = Date.now(); if(t - flTap < 350){ flTap = 0; if(is3) flW3 = FL3_DEF; else flW = .5; try { localStorage.removeItem(is3 ? FL3_KEY : FL_KEY); } catch (err) {} flApply(); } else { flTap = t; return; } }
+      else lsSet(is3 ? FL3_KEY : FL_KEY, (is3 ? flW3 : flW).toFixed(3));
+      try { if(cal) cal.updateSize(); } catch (err) {}
+    };
+    flGrip.addEventListener('pointermove', move); flGrip.addEventListener('pointerup', up); flGrip.addEventListener('pointercancel', up);
+  });
+  // The calendar re-measures while the line moves (its width changes).
+  let zoomFitRaf = 0;
+  if(window.ResizeObserver) new ResizeObserver(() => {
+    if(full && cal) try { cal.updateSize(); } catch (e) {}
+    cancelAnimationFrame(zoomFitRaf); zoomFitRaf = requestAnimationFrame(() => { try { zoomFit(); followNow(false); } catch (e) {} });
+  }).observe(mount);
+  const FAD_KEY = 'fw.calFullAdR';
+  let fadR = Number(lsGet(FAD_KEY)) || .45, fadList = [], fadT = 0, fadTap = 0;
+  const fadApply = () => panel.style.setProperty('--fad-r', String(fadR));
+  fadApply();
+  // Full screen ◉ − + at the bottom right of the timeline (2026-11-15).
+  const fnav = panel.querySelector('.cp-fnav');
+  if(fnav) fnav.addEventListener('click', e => {
+    const b = e.target.closest('[data-fnav]'); if(!b || !cal) return;
+    const k = b.getAttribute('data-fnav');
+    if(k === 'today') cal.today(); else setZoom(k === 'in' ? zoomPx * 1.35 : zoomPx / 1.35);
+  });
+  function fadSoon(){ if(full && !fadT) fadT = requestAnimationFrame(() => { fadT = 0; fadRender(); }); else if(docked && !full) requestAnimationFrame(sunPaint); }
+  /* Sun colors (2026-11-14 night, Julius): full screen only — the time grid + hour numbers follow the day's light
+     around Vallejo / Benicia: night purple → yellow at sunrise → yellow (morning) → yellow-orange (afternoon) → orange at
+     sunset → fades to purple. Sunrise / sunset worked out per day (NOAA formula, no network). Event cards keep their colors. */
+  const SUN_LAT = 38.08, SUN_LON = -122.2;
+  const SUN_P = [123,92,214], SUN_Y = [250,214,60], SUN_YO = [245,166,35], SUN_O = [242,113,28];
+  function sunTimes(iso){ // minutes after local midnight
+    const day = luxon.DateTime.fromISO(iso, {zone: 'America/Los_Angeles'}).set({hour: 12});
+    const g = 2 * Math.PI / 365 * (day.ordinal - 1), r = Math.PI / 180;
+    const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    const ha = Math.acos(Math.max(-1, Math.min(1, Math.cos(90.833 * r) / (Math.cos(SUN_LAT * r) * Math.cos(dec)) - Math.tan(SUN_LAT * r) * Math.tan(dec)))) / r;
+    const off = day.offset;
+    return {rise: 720 - 4 * (SUN_LON + ha) - eq + off, set: 720 - 4 * (SUN_LON - ha) - eq + off};
+  }
+  function sunStops(iso){
+    // 2026-11-15 (Julius): short transitions — purple → full yellow in ~40 min around sunrise, yellow holds until
+    // ~80 min before sunset, then yellow-orange → orange at sunset → purple 40 min after.
+    const t = sunTimes(iso);
+    return {t, stops: [[0, SUN_P], [t.rise - 30, SUN_P], [t.rise + 10, SUN_Y], [t.set - 80, SUN_Y], [t.set - 30, SUN_YO], [t.set, SUN_O], [t.set + 40, SUN_P], [1440, SUN_P]]};
+  }
+  function sunAt(stops, m){
+    for(let i = 1; i < stops.length; i++) if(m <= stops[i][0]){ const [a, ca] = stops[i - 1], [b, cb] = stops[i], f = b > a ? (m - a) / (b - a) : 0; return ca.map((v, k) => Math.round(v + (cb[k] - v) * f)); }
+    return stops[stops.length - 1][1];
+  }
+  // Dark yellow turns brown (Julius 11-15): recolor in HSL — keep the hue, push saturation up, and set lightness —
+  // instead of darkening RGB. sunHsl(c, sMin, l) → rgb array.
+  function sunHsl(c, sMin, lSet){
+    const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0; if(d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    const l0 = (mx + mn) / 2, s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0, s1 = Math.max(s0, sMin), l = lSet;
+    const C = (1 - Math.abs(2 * l - 1)) * s1, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2;
+    const [a, bb, cc] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+    return [a, bb, cc].map(v => Math.round((v + m) * 255));
+  }
+  const sunWarm = c => c[0] > c[2] + 60; // yellow / orange stops (not purple)
+  // Sky colors for the hour-label strip (2026-11-21, Julius: "a variety of colors").
+  // 2026-11-21 later (Julius: "what is blue? make it more obvious, more color"): night indigo → dawn purple → pink →
+  // sunrise orange → golden hour (short) → clear daytime sky blue (holds all day) → golden hour → sunset orange → red
+  // → dusk purple → night.
+  const SKY_N = [30,40,105], SKY_P = [120,80,215], SKY_K = [240,110,170], SKY_O = [250,140,40], SKY_Y = [255,205,40], SKY_B = [40,150,250], SKY_R = [230,60,80];
+  function skyStops(t){
+    return [[0, SKY_N], [t.rise - 80, SKY_N], [t.rise - 40, SKY_P], [t.rise - 15, SKY_K], [t.rise + 10, SKY_O], [t.rise + 45, SKY_Y], [t.rise + 110, SKY_B],
+      [t.set - 110, SKY_B], [t.set - 45, SKY_Y], [t.set - 10, SKY_O], [t.set + 15, SKY_R], [t.set + 45, SKY_P], [t.set + 95, SKY_N], [1440, SKY_N]];
+  }
+  const sunHm = m => { const h = Math.floor(m / 60), mi = Math.round(m % 60); return ((h + 11) % 12 + 1) + ':' + String(mi).padStart(2, '0'); };
+  function sunPaint(){
+    if(!full && !docked) return; // full screen + half-screen docked calendar (2026-11-15 12:21, Julius)
+    let first = null;
+    mount.querySelectorAll('.fc-timegrid-col[data-date]').forEach(col => {
+      const iso = col.getAttribute('data-date'), s = sunStops(iso); if(!first) first = s;
+      const fr = col.querySelector('.fc-timegrid-col-frame'); if(!fr) return;
+      fr.querySelectorAll(':scope > .cp-sunmk').forEach(x => x.remove());
+      [['sunrise', s.t.rise], ['sunset', s.t.set]].forEach(([k, m]) => { const d = document.createElement('div'); d.className = 'cp-sunmk'; d.style.top = (m / 14.4) + '%'; d.innerHTML = '<span>' + k + ' ' + sunHm(m) + '</span>'; fr.appendChild(d); });
+    });
+    if(!first) return;
+    const sky = skyStops(first.t), tds = [...mount.querySelectorAll('.fc-timegrid-slot-label[data-time]')];
+    const mOf = td => { const [h, mi] = td.getAttribute('data-time').split(':').map(Number); return h * 60 + mi; };
+    const rgba = m => 'rgb(' + sunAt(sky, m).join(' ') + ' / .62)'; // .95 was too bright (2026-11-21 7:43 am, Julius); 5 px wide + a touch brighter (12:55)
+    tds.forEach((td, i) => { const a = mOf(td), b = i + 1 < tds.length ? mOf(tds[i + 1]) : 1440;
+      td.style.setProperty('--sky', 'linear-gradient(to bottom,' + rgba(a) + ',' + rgba(b > a ? b : 1440) + ')'); });
+  }
+  let fadHeld = false, fadDoneBy = {};
+  function fadRender(){
+    if(!full || !cal) return;
+    // A finger / mouse is down on a row of the box: redraw after it lets go. Replacing the row mid-drag loses the
+    // touchend (it goes to the removed node), so the drop would never finish (2026-11-15).
+    if(fadDrag && fadDrag.fad){ fadHeld = true; return; }
+    requestAnimationFrame(sunPaint);
+    // Date in the All day header (2026-11-29, Julius): the timeline's date line moved here, small; same text + day color.
+    { const ft = document.querySelector('#calPanel .fc-toolbar-title'), fd = fadEl.querySelector('[data-fad-date]');
+      if(ft && fd){ fd.textContent = ft.textContent; if(ft.dataset.dow) fd.dataset.dow = ft.dataset.dow; else delete fd.dataset.dow; } }
+    const body = fadEl.querySelector('[data-fad-body]'), n = fadEl.querySelector('[data-fad-n]');
+    const days = []; let d = luxon.DateTime.fromISO(viewStart, {zone: 'UTC'}); const end = luxon.DateTime.fromISO(viewEnd, {zone: 'UTC'});
+    for(let i = 0; d < end && i < 14; i++, d = d.plus({days: 1})) days.push(d.toISODate());
+    const today = luxon.DateTime.now().setZone(TZ).toISODate();
+    const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
+    const ord = adCmp;
+    fadList = []; fadDoneBy = {}; let h = '', total = 0; const doneFold = lsGet('fw.calFadDoneFold') === '1';
+    days.forEach(day => {
+      const list = evs.filter(e => { const s0 = (e.startStr || '').slice(0, 10), e0 = (e.endStr || '').slice(0, 10) || s0; return s0 <= day && (e0 > day || (e0 === s0 && s0 === day)); }).sort(ord);
+      if(days.length > 1) h += '<div class="cp-fadd' + (day === today ? ' cp-today' : '') + '">' + esc(luxon.DateTime.fromISO(day).toFormat('ccc M/d')) + (list.length ? ' · ' + list.length : '') + '</div>';
+      const sl = schs.filter(e => (e.startStr || '').slice(0, 10) === day).sort((a, b) => String((a.extendedProps || {}).start).localeCompare(String((b.extendedProps || {}).start)));
+      if(!list.length && !sl.length && days.length > 1) return;
+      // Ordered (numbered, arranged by hand) → Unordered → Scheduled → Done (2026-11-22, Julius). Both group headers show
+      // whenever the day has open tasks: they are the drop targets for moving a task between the groups.
+      const row = (e, num) => { const x = e.extendedProps || {}, i = fadList.push(e) - 1; total++;
+        h += '<div class="cp-ev cp-fai' + (x.done ? ' cp-done' : '') + '" data-fa="' + i + '"' + (num ? ' data-fao' : '') + (!x.done && x.editable && !x.recurring ? ' data-fa-drag' : '') + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + '">' +
+          cpChk(e) + (num ? '<span class="cp-ordn">' + num + '</span>' : '') + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + '</span></div>'; };
+      const lf = list.filter(e => isLife(e.extendedProps)), tk = list.filter(e => !isLife(e.extendedProps));
+      const isArc = e => String(e.title || '').indexOf('✅ Completed Tasks — ') === 0, arc = tk.filter(isArc);
+      const dn = tk.filter(e => (e.extendedProps || {}).done && !isArc(e)), od = tk.filter(e => isOrd(e.extendedProps)), un = tk.filter(e => !(e.extendedProps || {}).done && !isOrd(e.extendedProps));
+      // Events (birthdays etc., 2026-11-23) first, on their own: no checkbox, no drag.
+      if(lf.length){ h += '<div class="cp-fads cp-falg" data-fa-life>Events · ' + lf.length + '</div>';
+        lf.forEach(e => { const i = fadList.push(e) - 1; total++;
+          h += '<div class="cp-ev cp-fai cp-falife" data-fa="' + i + '"' + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + '"><span class="cp-ev-t">' + esc(e.title || '(no title)') + '</span></div>'; }); }
+      if(od.length || un.length){
+        h += '<div class="cp-fads cp-fag" data-fa-og>Ordered' + (od.length ? ' · ' + od.length : '<span class="cp-fagh">hold &amp; drag a task here</span>') + '</div>';
+        od.forEach((e, k) => row(e, k + 1));
+        h += '<div class="cp-fads cp-fag" data-fa-ug>Unordered' + (un.length ? ' · ' + un.length : '') + '</div>';
+        un.forEach(e => row(e, 0));
+      }
+      // Then a "Done" divider (2026-11-14, Julius: split incomplete / done).
+      // Tap "Done · n" = menu: hide / show, 🗄 Archive all, 🗑 Delete all (2026-11-29, Julius: "click the completed section
+      // to empty it out; I can choose to archive it or delete it").
+      fadDoneBy[day] = dn;
+      if(dn.length){ h += '<div class="cp-fads" data-fad-done="' + day + '" role="button" title="Hide / show, archive or delete finished tasks">' + (doneFold ? '▸' : '▾') + ' Done · ' + dn.length + '</div>';
+        if(!doneFold) dn.forEach(e => row(e, 0)); else { fadList.push(...dn); total += dn.length; } } // folded (2026-11-14, Julius): only the "Done · n" line stays
+      // The day's archive ("✅ Completed Tasks — date", holds what was archived): one small row, tap = its details.
+      arc.forEach(e => { const i = fadList.push(e) - 1; total++;
+        h += '<div class="cp-ev cp-fai cp-done cp-faarc" data-fa="' + i + '"' + cpEvAttrs(e) + ' title="Archived tasks (tap to see them)"><span class="cp-ev-t">🗄 Archived</span></div>'; });
+      if(sl.length){ h += '<div class="cp-fads cp-fasg" data-fa-sch>Scheduled · ' + sl.length + '</div>';
+        sl.forEach(e => { const x = e.extendedProps || {}, i = fadList.push(e) - 1, t = L().fromISO(String(x.start || '')).setZone(TZ); total++;
+          h += '<div class="cp-ev cp-fai cp-fasch' + (x.done ? ' cp-done' : '') + '" data-fa="' + i + '" data-fa-sch' + (x.editable && !x.recurring ? ' data-fa-drag' : '') + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + '">' +
+            cpChk(e) + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + (t.isValid ? '<span class="cp-scht"> · ' + esc(t.toFormat('h:mm a').replace(':00', '')) + '</span>' : '') + '</span></div>'; }); }
+    });
+    if(!total && days.length === 1) h = '<div class="cp-fadmsg">No all-day tasks.</div>';
+    body.innerHTML = h; n.textContent = total ? total : '';
+  }
+  fadEl.addEventListener('click', e => {
+    const dh = e.target.closest('[data-fad-done]');
+    if(dh){ e.stopPropagation(); fadDoneMenu(dh.dataset.fadDone, e.clientX, e.clientY); return; }
+    const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;
+    e.stopPropagation();
+    if(e.target.closest('.cp-chk')){ const dn = fadDown; fadDown = null; if(!document.querySelector('.urg-picker') && !(dn && dn.held)) { toggleDone(ev); fadSoon(); } return; }
+    if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
+    if(!pending) showDetail(ev, it);
+  });
+  /* 🗄 Archived row (2026-12-01, Done group clear follow-up): tap = menu with each archived task (↩ = restore it to
+     its old day and time as a finished task, Code.gs calRestoreArchived) and 📄 Details (the full list as before). */
+  function fadArcList(ev){ const d = String(((ev && ev.extendedProps) || {}).desc || '').split('\n'), out = [];
+    d.forEach((l, i) => { const m = /^\[x\] (.*)$/.exec(l), k = m && /⟦id [^⟧]+@\d+⟧/.exec(d[i + 1] || ''); if(m && k) out.push({name: m[1].trim() || '(no title)', marker: k[0]}); });
+    return out; }
+  function fadArcMenu(ev, it, x, y){
+    const list = fadArcList(ev); if(!list.length || typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function') return false;
+    const day = String(((ev.extendedProps || {}).start || ev.startStr || '')).slice(0, 10) || (ev.start ? L().fromJSDate(ev.start).setZone(TZ).toISODate() : '');
+    hideUrgencyPicker();
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-arcmenu', '');
+    const item = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(attr) b.setAttribute(attr, '');
+      b.addEventListener('pointerdown', e2 => e2.preventDefault()); b.addEventListener('click', e2 => { e2.stopPropagation(); hideUrgencyPicker(); fn(); }); m.appendChild(b); };
+    list.forEach(a => item('↩ ' + a.name, () => fadRestore(day, a), 'data-arc-restore'));
+    item('📄 Details', () => { if(!pending) showDetail(ev, it); });
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m; return true;
+  }
+  function fadRestore(day, a){
+    if(!day || !canRun()) return;
+    flash('↩ Restoring ' + a.name + '…');
+    google.script.run.withSuccessHandler(r => { refetchFresh(); flash('↩ Restored ' + a.name); if(r && r.warn) console.warn('calRestoreArchived', r.warn); })
+      .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t restore — ' + errText(err)); })
+      .calRestoreArchived({date: day, marker: a.marker});
+  }
+  const fadFoldToggle = () => { lsSet('fw.calFadDoneFold', lsGet('fw.calFadDoneFold') === '1' ? '0' : '1'); fadRender(); };
+  function fadDoneMenu(day, x, y){
+    const dn = (fadDoneBy[day] || []).map(schOrig).filter(Boolean);
+    if(typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function'){ fadFoldToggle(); return; }
+    hideUrgencyPicker();
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-menu', '');
+    const item = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label;
+      b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', ev => { ev.stopPropagation(); hideUrgencyPicker(); fn(); }); m.appendChild(b); };
+    item(lsGet('fw.calFadDoneFold') === '1' ? '▾ Show finished' : '▸ Hide finished', fadFoldToggle);
+    if(dn.length){
+      item('🗄 Archive all ' + dn.length, () => fadClearDone(day, dn, 'archive'));
+      item('🗑 Delete all ' + dn.length, () => { if(confirm('Delete ' + dn.length + ' finished task' + (dn.length === 1 ? '' : 's') + ' from the calendar? This can’t be undone.')) fadClearDone(day, dn, 'delete'); });
+    }
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
+  }
+  /* Done ▸ Archive / Delete (2026-11-29): the rows leave at once; Code.gs calClearDone archives them into the day's
+     "✅ Completed Tasks — " event (then deletes them) or deletes them. Failure → calendar re-read, so they come back. */
+  function fadClearDone(day, evs, mode){
+    if(!evs.length || !canRun()) return;
+    const items = evs.map(e => { const x = e.extendedProps || {}; return {eventId: x.eventId, startMs: x.startMs, calId: x.calId}; }).filter(x => x.eventId);
+    evs.forEach(e => { try { const c = cal && cal.getEvents().find(c => (c.extendedProps || {}).schCopy && schOrig(c) === e); if(c) c.remove(); e.remove(); } catch (err) {} });
+    fadRender(); flash(mode === 'delete' ? '🗑 Deleting…' : '🗄 Archiving…');
+    google.script.run.withSuccessHandler(res => { refetchFresh();
+        const r = res || {}, n = mode === 'delete' ? r.deleted : r.archived, sk = (r.skipped || 0) + ((r.errors || []).length);
+        flash((mode === 'delete' ? '🗑 Deleted ' : '🗄 Archived ') + (n || 0) + (sk ? ' · ' + sk + ' kept' : ''));
+        if(r.errors && r.errors.length) console.warn('calClearDone', r.errors); })
+      .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t ' + mode + ' — ' + errText(err)); })
+      .calClearDone({date: day, mode: mode, items: items});
+  }
+  /* Tap vs hold on a row's box (2026-11-24 fix, Julius: "marking a task done in the full calendar's all-day column does
+     nothing"): it used to time press → click with Date.now(), so on a slow phone a normal tap (finger down ~0.4 s, plus
+     the click arriving late) counted as a hold and nothing happened. Now held = finger down ≥ 450 ms by the events' own
+     input times (press → release), like the half calendar's boxes. */
+  let fadDown = null;
+  fadEl.addEventListener('pointerdown', e => { fadDown = {t: e.timeStamp, held: false}; }, true);
+  document.addEventListener('pointerup', e => { if(fadDown && e.timeStamp - fadDown.t >= 450) fadDown.held = true; }, true);
+  /* Quick add (2026-11-15, Julius: "a button on the all-day section to make a task quickly — an empty cell with a
+     checkbox, I fill it and send, it saves"): + in the All day header → a blank row (box + text + ➤) above the list.
+     Enter / ➤ = all-day event on the day shown (main calendar, reminders off), drawn at once; a fresh blank row
+     stays open for the next one. Esc or ✕ closes it. Lives outside the re-rendered list so typing survives redraws. */
+  /* Always shown (2026-11-30, Julius: "always show the input area when I'm adding events, in the full screen
+     calendar"): the row is open from the start; + / tapping it focuses it, ✕ / Esc only clear it and drop the keyboard. */
+  const fadNew = fadEl.querySelector('[data-fad-new]');
+  function fadAddOpen(focus){
+    fadNew.hidden = false;
+    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
+    if(focus !== false) fadNew.querySelector('[data-fad-in]').focus();
+  }
+  const fadAddClose = () => { const i = fadNew.querySelector('[data-fad-in]'); if(i){ i.value = ''; i.blur(); } };
+  fadAddOpen(false);
+  function fadAddSend(){ qaSend(fadNew.querySelector('[data-fad-in]'), viewStart); }
+  // Quick add send (full box + and the half calendar's hold, 2026-11-22): input's text → all-day task on `day`.
+  function qaSend(i, day){
+    const title = (i && i.value || '').replace(/\s+/g, ' ').trim();
+    if(!title || !day || !canRun()) { if(i) i.focus(); return; }
+    const ordNow = Date.now(), opId = 'fq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    let tmp = null;
+    if(cal) try { tmp = cal.addEvent({id: 'fqtmp-' + opId, title: title, start: day, allDay: true, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: ordNow}}); } catch (e) {}
+    i.value = ''; i.focus(); flash('Saved ✓');
+    const drop = () => { if(tmp) try { tmp.remove(); } catch (e) {} };
+    google.script.run.withSuccessHandler(out => { placeReal(tmp, out, title, day); })
+      .withFailureHandler(err => { drop(); if(!i.value) i.value = title; moveFail('Couldn’t save — ' + errText(err)); })
+      .calPanelCreateEvent({opId: opId, ord: ordNow, title: title, allDay: true, start: day, end: L().fromISO(day, {zone: TZ}).plus({days: 1}).toISODate()});
+  }
+  fadEl.addEventListener('click', e => {
+    if(e.target.closest('[data-fad-add]')){ e.stopPropagation(); fadAddOpen(); }
+    else if(e.target.closest('[data-fad-go]')){ e.stopPropagation(); fadAddSend(); }
+    else if(e.target.closest('[data-fad-x]')){ e.stopPropagation(); fadAddClose(); }
+  }, true);
+  fadNew.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); fadAddSend(); } else if(e.key === 'Escape'){ e.preventDefault(); fadAddClose(); } });
+  /* Hold to quick add (2026-11-22, Julius: "hold on the empty all-day area of the half calendar → create an event"):
+     hold (fwHoldMs, finger still) on empty space in a day's all-day cell → the same blank row as the full box's +,
+     inside that cell: type, Enter / ➤ = all-day task on that day, a fresh row stays open; Esc / ✕ / another day closes.
+     All-day only (the timed grid stays tap-only so scrolling isn't affected). A quick tap still opens New event. */
+  let qaHold = null, qaRow = null, qaDay = '', qaSkipSel = 0;
+  function qaClose(){ if(qaRow){ const i = qaRow.querySelector('input'); if(i) i.blur(); qaRow.remove(); } qaRow = null; qaDay = ''; }
+  function qaOpen(cell){
+    qaClose(); const fr = cell.querySelector('.fc-daygrid-day-frame') || cell; qaDay = cell.dataset.date;
+    qaRow = document.createElement('div'); qaRow.className = 'cp-fadnew cp-adqa'; qaRow.dataset.adqa = qaDay;
+    qaRow.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadgo" data-qa-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-qa-x title="Close" aria-label="Close">✕</button>';
+    fr.appendChild(qaRow); const i = qaRow.querySelector('input'); i.focus();
+    qaRow.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); qaSend(i, qaDay); } else if(e.key === 'Escape'){ e.preventDefault(); qaClose(); } });
+    qaRow.addEventListener('pointerdown', e => e.stopPropagation()); // typing / buttons never start a hold, select or tap-to-create
+    qaRow.addEventListener('click', e => { e.stopPropagation(); if(e.target.closest('[data-qa-go]')) qaSend(i, qaDay); else if(e.target.closest('[data-qa-x]')) qaClose(); });
+    if(navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+  }
+  /* 2026-11-23 (Julius: "tapping an empty spot in the all-day section opens a quick add right there"): on the docked /
+     big calendar (not full screen) a tap (touch) or single-day click (mouse) on an all-day cell opens the same row as
+     the hold, instead of the New event form. Returns true when it handled it. Timed slots still open New event. */
+  function qaTap(allDay, dateStr){
+    if(!allDay || full || pending) return false;
+    const cell = mount.querySelector('.fc-timegrid .fc-daygrid-day[data-date="' + String(dateStr).slice(0, 10) + '"]');
+    if(!cell) return false;
+    qaSkipSel = qaLift = Date.now() + 700; qaOpen(cell); return true;
+  }
+  mount.addEventListener('pointerdown', e => {
+    clearTimeout(qaHold && qaHold.t); qaHold = null;
+    if(full || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const cell = e.target.closest && e.target.closest('.fc-timegrid .fc-daygrid-day[data-date]');
+    if(!cell || e.target.closest('.fc-event,.cp-adqa,.fc-daygrid-more-link')) return;
+    const h = qaHold = {x: e.clientX, y: e.clientY, cell}; h.t = setTimeout(() => { if(qaHold !== h) return; qaHold = null; qaSkipSel = qaLift = Date.now() + 1500; try { cal.unselect(); } catch (err) {} qaOpen(cell); }, window.fwHoldMs ? window.fwHoldMs() : 500);
+  }, true);
+  const qaCancel = e => { if(qaHold && (!e || e.type !== 'pointermove' || Math.hypot(e.clientX - qaHold.x, e.clientY - qaHold.y) > 10)){ clearTimeout(qaHold.t); qaHold = null; } };
+  mount.addEventListener('pointermove', qaCancel, true); mount.addEventListener('pointerup', () => qaCancel(), true); mount.addEventListener('pointercancel', () => qaCancel(), true);
+  mount.addEventListener('scroll', () => qaCancel(), true);
+  // The finger lifting after the hold would blur the new box (the tap's compatibility mousedown / click lands on the
+  // cell): cancel those and focus the box again once it's up.
+  let qaLift = 0;
+  const qaRefocus = e => { if(Date.now() > qaLift || !qaRow || (qaRow.contains(e.target))) return; if(e.type === 'touchend'){ qaLift = 0; if(e.cancelable) e.preventDefault(); } const i = qaRow.querySelector('input'); if(i) setTimeout(() => i.focus(), 0); };
+  mount.addEventListener('touchend', qaRefocus, {capture: true, passive: false}); mount.addEventListener('pointerup', qaRefocus, true);
+  /* Backlog → All day box (2026-11-15, Julius: "in the full calendar view I should be able to drag things from the
+     backlog box to the all day box"). The all-day list isn't part of FullCalendar's grid, so the drop is caught here:
+     a backlog drag (mouse: moved; touch: held first, then moved — same rule FullCalendar uses) let go over `.cp-fad`
+     = all-day task on the day shown (Day view; the left column is hidden in Week). `.cp-fad-over` highlights it. */
+  let fadDrag = null;
+  const fadOver = (x, y) => { if(!full || !fadEl.getClientRects().length) return false; const r = fadEl.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  document.addEventListener('pointerdown', e => {
+    const sr = e.target.closest && e.target.closest('#calPanel .cp-fasch[data-fa-drag]');
+    const ar = !sr && e.target.closest && e.target.closest('#calPanel .cp-fai[data-fa-drag]'); // open all-day row → reorder (2026-11-15)
+    const r = sr || ar || (e.target.closest && e.target.closest('#calPanel [data-bl-drag]'));
+    fadDrag = (!full || !r || e.target.closest('[data-bl-x]') || (e.pointerType === 'mouse' && e.button !== 0)) ? null
+      : {id: r.dataset.blid, fad: !!(sr || ar), sch: sr ? Number(sr.dataset.fa) : -1, ad: ar ? Number(ar.dataset.fa) : -1, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: Date.now(), mouse: e.pointerType === 'mouse', live: false};
+  }, true);
+  const fadMove = (x, y) => { const d = fadDrag; if(!d) return; d.x = x; d.y = y;
+    if(!d.live && Math.hypot(x - d.x0, y - d.y0) > 10){ if(d.mouse || Date.now() - d.t0 >= window.fwHoldMs()) d.live = true; else { fadDrag = null; return; } }
+    if(d.live && d.ad >= 0){ const t = fadAdTarget(d); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
+      if(t && t.el){ t.el.classList.add('cp-fa-ins'); if(t.after) t.el.classList.add('cp-fa-ins-b'); } return; }
+    if(d.live) fadEl.classList.toggle('cp-fad-over', fadOver(x, y)); };
+  // Where an open all-day row would land in the full-screen box: {el, ev, after, ord} (el = the row / header that gets
+  // the blue line, ev = the row to go before / after, null = end of the group; ord = into Ordered), or null = not over it.
+  // Ordered header or rows → Ordered; top half of the Unordered header → end of Ordered; below that → Unordered.
+  function fadAdTarget(d){
+    if(!fadOver(d.x, d.y)) return null;
+    const og = fadEl.querySelector('[data-fa-og]'), ug = fadEl.querySelector('[data-fa-ug]'); if(!og || !ug) return null;
+    const ords = [...fadEl.querySelectorAll('.cp-fai[data-fao]')].filter(r => Number(r.dataset.fa) !== d.ad);
+    const ordEnd = {el: ords.length ? ords[ords.length - 1] : og, ev: null, after: true, ord: true}, un = {el: ug, ev: null, after: true, ord: false};
+    const ob = og.getBoundingClientRect(); if(d.y < ob.bottom) return ords.length ? {el: ords[0], ev: fadList[Number(ords[0].dataset.fa)], after: false, ord: true} : ordEnd;
+    for(const r of ords){ const b = r.getBoundingClientRect(); if(d.y < b.bottom) return {el: r, ev: fadList[Number(r.dataset.fa)], after: d.y > b.top + b.height / 2, ord: true}; }
+    const ub = ug.getBoundingClientRect(); return d.y < ub.top + ub.height / 2 ? ordEnd : un;
+  }
+  const fadEnd = () => { const d = fadDrag; fadDrag = null; if(fadHeld){ fadHeld = false; setTimeout(fadRender, 0); } fadEl.classList.remove('cp-fad-over'); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
+    if(d && d.live && d.ad >= 0){ const t = fadAdTarget(d), ev = fadList[d.ad]; if(t && ev) adPlace(ev, t.ev, t.after, viewStart, t.ord); return; }
+    if(d && d.live && d.sch >= 0){ // a Scheduled row let go over the all-day part of the box = unscheduled
+      const hit = document.elementsFromPoint(d.x, d.y).some(el => { const r = el.closest && el.closest('.cp-fasch'); return r && fadEl.contains(r) && Number(r.dataset.fa) !== d.sch; }); // over another Scheduled row = stays (never the dragged row itself)
+      if(fadOver(d.x, d.y) && !hit){ const ev = fadList[d.sch]; if(ev) unschedule(schOrig(ev)); }
+      return; }
+    if(d && d.live && fadOver(d.x, d.y) && viewStart){ window.__fwFadDrop = (window.__fwFadDrop || 0) + 1; blSendMany(blSel && blSel.has(d.id) ? [d.id, ...[...blSel].filter(x => x !== d.id && blById(x))] : [d.id], viewStart); } };
+  document.addEventListener('pointermove', e => fadMove(e.clientX, e.clientY), true);
+  /* 2026-11-21 (phone smoke "dragging back to all day"): on a slow phone FullCalendar's own hold timer can fire late, so the
+     first finger moves scrolled the All day box and the Scheduled row slid along under the finger — let go and it
+     counted as "over a Scheduled row", nothing happened. A row held for the hold time is a drag: the box never scrolls. */
+  document.addEventListener('touchmove', e => { if(e.touches[0]) fadMove(e.touches[0].clientX, e.touches[0].clientY);
+    const d = fadDrag; if(d && !d.mouse && (d.live || Date.now() - d.t0 >= window.fwHoldMs()) && e.cancelable) e.preventDefault(); }, {capture: true, passive: false});
+  document.addEventListener('pointerup', fadEnd, true);
+  document.addEventListener('touchend', fadEnd, true);
+  document.addEventListener('pointercancel', () => { if(fadDrag && !fadDrag.live) fadDrag = null; }, true);
+  fadGrip.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); fadGrip.setPointerCapture(e.pointerId); panel.classList.add('cp-fadresizing');
+    const r = cpBodyEl.getBoundingClientRect(), y0 = e.clientY; let moved = false;
+    const move = ev => { if(Math.abs(ev.clientY - y0) > 4) moved = true; if(!moved) return; fadR = Math.max(.1, Math.min(.9, (ev.clientY - r.top - 6) / Math.max(1, r.height - 26))); fadApply(); };
+    const up = () => {
+      fadGrip.removeEventListener('pointermove', move); fadGrip.removeEventListener('pointerup', up); fadGrip.removeEventListener('pointercancel', up);
+      panel.classList.remove('cp-fadresizing');
+      if(!moved){ const t = Date.now(); if(t - fadTap < 350){ fadTap = 0; fadR = .45; try { localStorage.removeItem(FAD_KEY); } catch (err) {} fadApply(); } else fadTap = t; return; }
+      lsSet(FAD_KEY, fadR.toFixed(3));
+    };
+    fadGrip.addEventListener('pointermove', move); fadGrip.addEventListener('pointerup', up); fadGrip.addEventListener('pointercancel', up);
+  });
+  /* Task → calendar, linked (2026-11-23, Julius: "drag things from Keep In Mind onto the all-day area and the timeline,
+     same for everything else — mirrored"). Any task line (Keep In Mind, Today, Notes, Reference, pads) held and dragged
+     onto the calendar becomes an event linked to the line by its data-tid (server tags fwTid / fwTt). Answers: one task,
+     many placements (drag again = another occurrence) · the line stays where it is · ticking an event = done for that
+     occurrence only (badge shows 2/5) · any sub-item can be dragged on its own · renaming either side renames the other
+     (fwTt = last synced title tells which side changed) · removing the event only unschedules it.
+     Drop spots: an all-day cell (or the full-screen All day box) = all-day on that day; the "Events" group = the Events
+     calendar; a timeline slot = timed at that spot (15-min snap), length = the line's data-dur, else 30 min.
+     Badge = generated CSS (`#fwLinkCss`, ::after on the line's text), so nothing is ever written into the saved cells. */
+  var lkT = 0, lkBusy = false, lkSig = '';
+  const lkWhen = x => {
+    if(!window.luxon) return x.allDay ? String(x.start).slice(5, 10) : String(x.start).slice(5, 16).replace('T', ' ');
+    try {
+      const d = L().fromISO(x.start, {zone: TZ}), today = todayLA(), day = d.toISODate();
+      const lab = day === today ? 'Today' : day === addDays(today, 1) ? 'Tmrw' : d.toFormat(day < addDays(today, 6) && day > today ? 'ccc' : 'ccc M/d');
+      return x.allDay ? lab : lab + ' ' + d.toFormat(d.minute ? 'h:mma' : 'ha').toLowerCase();
+    } catch (e) { return ''; }
+  };
+  // withCopy: also the database copy of the calendar (PWA, ~2 weeks back … ~2.5 months ahead), for days not loaded here.
+  // Badges / jump only; title sync stays on the loaded (fresh) events.
+  function lkIndex(withCopy){
+    const m = new Map(), add = x => { if(!x || !x.tid || !/^[\w-]+$/.test(x.tid)) return; if(!m.has(x.tid)) m.set(x.tid, []); m.get(x.tid).push(x); };
+    for(const x of evById.values()) add(x);
+    if(withCopy && typeof window.fwCalCopyLinked === 'function'){
+      let cp = null; try { cp = window.fwCalCopyLinked(); } catch (e) {}
+      (cp || []).forEach(x => { if(x && x.id && !evById.has(x.id) && !dayAt.has(String(x.start || '').slice(0, 10))) add(x); });
+    }
+    return m;
+  }
+  const lkEnd = x => { const t = Date.parse(x.allDay ? x.end + 'T00:00:00' : x.end); return isNaN(t) ? x.startMs : t; };
+  // The occurrence a badge points at: next open one not over yet, else the last open, else the last one.
+  function lkNext(list){
+    const now = Date.now(), by = (a, b) => a.startMs - b.startMs, open = list.filter(x => !x.done).sort(by);
+    return open.find(x => lkEnd(x) >= now) || open[open.length - 1] || list.slice().sort(by).pop() || null;
+  }
+  let lkMap = null;
+  function lkPaint(m){
+    m = m || lkIndex(true);
+    lkMap = m;
+    const rules = [];
+    m.forEach((list, tid) => {
+      const done = list.filter(x => x.done).length, open = list.filter(x => !x.done), next = open.length ? lkNext(list) : null;
+      let t = '📅' + (next ? ' ' + lkWhen(next) : '');
+      if(list.length > 1) t += ' · ' + done + '/' + list.length + ' ✓'; else if(done) t += ' ✓';
+      rules.push('.check-line[data-tid="' + tid + '"]:not([data-rep]) > .check-text::after{content:' + JSON.stringify(t) + ';}');
+    });
+    const css = rules.length ? '.check-line[data-tid]:not([data-rep]) > .check-text::after{margin-left:6px;font-size:.74em;font-weight:600;color:var(--muted,#8a8f98);white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none;}\n.lk-hit{outline:2px solid #d99a00!important;outline-offset:1px;}\n' + rules.join('\n') : '';
+    if(css === lkSig) return;
+    lkSig = css;
+    let st = document.getElementById('fwLinkCss');
+    if(!st){ st = document.createElement('style'); st.id = 'fwLinkCss'; document.head.appendChild(st); }
+    st.textContent = css;
+  }
+  // Titles: whichever side changed since the last sync (fwTt) wins; open, one-off events only.
+  function lkSync(m){
+    if(lkBusy || !canRun() || !window.fwTasks || typeof fwTasks.info !== 'function') return;
+    const fix = [];
+    m.forEach((list, tid) => {
+      const info = fwTasks.info(tid), src = info && info.text;
+      if(!src) return; // the line isn't loaded here: leave it alone
+      const open = list.filter(x => !x.done && x.editable && !x.recurring);
+      const ren = open.find(x => x.tt && x.title !== x.tt && x.title !== src);
+      const want = ren ? ren.title : src;
+      if(ren && want !== src && window.tidRetitle) try { tidRetitle(tid, esc(want)); } catch (e) { console.error(e); }
+      open.forEach(x => { if(x.title !== want || x.tt !== want) fix.push({x, want}); });
+    });
+    if(!fix.length) return;
+    lkBusy = true;
+    fix.forEach(f => { f.x.title = f.want; f.x.tt = f.want; const fe = cal && cal.getEventById(f.x.id); if(fe) try { fe.setProp('title', f.want); } catch (e) {} });
+    google.script.run.withSuccessHandler(() => { lkBusy = false; window.__fwLinkRetitled = (window.__fwLinkRetitled || 0) + fix.length; })
+      .withFailureHandler(err => { lkBusy = false; console.error('calRetitleLinked', err); refetchFresh(); })
+      .calRetitleLinked(fix.map(f => ({calId: f.x.calId, eventId: f.x.eventId, startMs: f.x.startMs, title: f.want})));
+  }
+  function lkRun(){ try { lkPaint(lkIndex(true)); lkSync(lkIndex()); } catch (e) { console.error('fwLink', e); } }
+  function lkSoon(ms){ clearTimeout(lkT); lkT = setTimeout(lkRun, ms || 600); }
+  window.fwLinkRefresh = () => lkSoon(50);
+  // Tap the badge → the calendar at that occurrence (docked: go to its day; else the big calendar opens), event outlined.
+  let lkCv = null;
+  function lkBadgeAt(e){
+    const tx = e.target && e.target.closest && e.target.closest('.check-line[data-tid]:not([data-rep]) > .check-text');
+    if(!tx || !lkMap || !lkMap.has(tx.parentElement.dataset.tid)) return null;
+    try {
+      const cs = getComputedStyle(tx, '::after'), txt = String(cs.content || '').replace(/^"|"$/g, '');
+      if(!txt || txt === 'none') return null;
+      lkCv = lkCv || document.createElement('canvas');
+      const g = lkCv.getContext('2d'); g.font = cs.font || (cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily);
+      const w = g.measureText(txt).width + (parseFloat(cs.marginLeft) || 0) + 6;
+      const r = document.createRange(); r.selectNodeContents(tx);
+      const rs = [...r.getClientRects()].filter(q => q.width > 0 || q.height > 0), last = rs[rs.length - 1];
+      const box = tx.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      if(y < box.top - 2 || y > box.bottom + 2) return null;
+      if(!last) return x <= box.left + w ? tx : null;
+      if(y >= last.top - 2 && y <= last.bottom + 2 && x > last.right - 1 && x <= last.right + w) return tx; // same line, after the text
+      if(y > last.bottom - 1 && x <= box.left + w) return tx; // badge wrapped onto its own line
+    } catch (err) {}
+    return null;
+  }
+  function lkJump(tid){
+    const x = lkNext((lkMap && lkMap.get(tid)) || []);
+    if(!x) return;
+    let d = null; try { d = L().fromISO(String(x.start), {zone: TZ}); } catch (e) {}
+    const day = d && d.isValid ? d.toISODate() : String(x.start).slice(0, 10);
+    openNewest();
+    let n = 0;
+    (function go(){
+      if(!cal || !full){ if(++n < 25) setTimeout(go, 200); return; }
+      try {
+        cal.gotoDate(day);
+        if(!x.allDay && d && d.isValid && cal.scrollToTime) cal.scrollToTime({hours: Math.max(0, d.hour - 1)});
+      } catch (e) {}
+      let k = 0;
+      (function hi(){
+        let el = null; try { el = panel.querySelector('[data-lk-ev="' + CSS.escape(String(x.id)) + '"]'); } catch (e) {}
+        if(el){ el.classList.add('lk-hit'); try { el.scrollIntoView({block: 'nearest'}); } catch (e) {} setTimeout(() => el.classList.remove('lk-hit'), 1600); return; }
+        if(++k < 15) setTimeout(hi, 200);
+      })();
+    })();
+    window.__fwLinkJumped = {tid, id: x.id, day};
+  }
+  window.fwLinkJump = lkJump;
+  // mousedown: no caret / keyboard for a badge tap; click: jump. Capture, so the cell's own handlers never see it.
+  document.addEventListener('mousedown', e => { if(lkBadgeAt(e)) e.preventDefault(); }, true);
+  document.addEventListener('click', e => {
+    const tx = lkBadgeAt(e);
+    if(!tx) return;
+    e.preventDefault(); e.stopPropagation();
+    lkJump(tx.parentElement.dataset.tid);
+  }, true);
+  // Typing in a linked line → rename its events once the typing stops.
+  document.addEventListener('input', () => {
+    if(!lkSig) return;
+    let l = null;
+    try { const n = getSelection().focusNode, el = n && (n.nodeType === 1 ? n : n.parentElement); l = el && el.closest && el.closest('.check-line[data-tid]'); } catch (e) {}
+    if(l && lkSig.indexOf('"' + l.dataset.tid + '"') >= 0) lkSoon(3000);
+  }, true);
+  // Where on the calendar a dragged task would land: {calDrop, allDay, date, time, life, box, lbl} or null.
+  window.fwCalTaskTarget = function(x, y){
+    if(!cal) return null;
+    const el = document.elementFromPoint(x, y);
+    if(!el || !el.closest || !panel.contains(el) || el.closest('[data-cal-detail]')) return null;
+    const rect = r => ({left: r.left, top: r.top, width: r.width, height: r.height});
+    const dayLab = d => { try { return L().fromISO(d, {zone: TZ}).toFormat('ccc M/d'); } catch (e) { return d; } };
+    if(full && fadEl.contains(el) && viewStart){
+      const life = !!el.closest('[data-fa-life],.cp-falife');
+      return {calDrop: true, allDay: true, date: viewStart, life, box: rect(fadEl.getBoundingClientRect()), lbl: (life ? 'Events · ' : 'All day · ') + dayLab(viewStart)};
+    }
+    const ad = el.closest('.fc-daygrid-day[data-date]');
+    if(ad && mount.contains(ad)){
+      const life = !!el.closest('[data-cpg="life"]');
+      return {calDrop: true, allDay: true, date: ad.dataset.date, life, box: rect(ad.getBoundingClientRect()), lbl: (life ? 'Events · ' : 'All day · ') + dayLab(ad.dataset.date)};
+    }
+    if(!el.closest('.fc-timegrid-body') || !mount.contains(el)) return null;
+    const col = [...mount.querySelectorAll('.fc-timegrid-col[data-date]')].find(c => { const r = c.getBoundingClientRect(); return r.width && x >= r.left && x < r.right; });
+    const lanes = [...mount.querySelectorAll('.fc-timegrid-slot-lane[data-time]')];
+    if(!col || !lanes.length) return null;
+    const mins = t => { const p = String(t).split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); };
+    let i = lanes.findIndex(n => { const r = n.getBoundingClientRect(); return y >= r.top && y < r.bottom; });
+    if(i < 0) i = y < lanes[0].getBoundingClientRect().top ? 0 : lanes.length - 1;
+    const lane = lanes[i], lr = lane.getBoundingClientRect(), m0 = mins(lane.dataset.time);
+    const slot = lanes[i + 1] ? Math.max(5, mins(lanes[i + 1].dataset.time) - m0) : 30;
+    const frac = Math.max(0, Math.min(.999, (y - lr.top) / Math.max(1, lr.height)));
+    const m = Math.min(24 * 60 - 15, m0 + Math.floor(frac * slot / 15) * 15);
+    const time = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const cr = col.getBoundingClientRect(), top = lr.top + ((m - m0) / slot) * lr.height;
+    let lbl = '';
+    try { lbl = L().fromISO(col.dataset.date + 'T' + time, {zone: TZ}).toFormat('ccc h:mm a'); } catch (e) { lbl = time; }
+    return {calDrop: true, allDay: false, date: col.dataset.date, time, life: false, box: {left: cr.left, top, width: cr.width, height: 0}, lbl};
+  };
+  window.fwCalTaskDrop = function(line, src, t){
+    if(!line || !t || !t.calDrop) return false;
+    const tx = line.querySelector(':scope > .check-text') || line.querySelector('.check-text');
+    const title = ((tx ? tx.textContent : line.textContent) || '').replace(/\s+/g, ' ').trim();
+    if(!title){ moveFail('That line is empty — type something first.'); return false; }
+    if(!canRun()){ moveFail('Not connected — try again in a moment.'); return false; }
+    let tid = line.dataset.tid || '';
+    const dup = tid && src && src.querySelectorAll('.check-line[data-tid="' + CSS.escape(tid) + '"]').length > 1;
+    if(!tid || dup || !/^[\w-]+$/.test(tid)){
+      if(dup) delete line.dataset.tid;
+      tid = window.fwTasks && fwTasks.ensureTid ? fwTasks.ensureTid({line, tid: ''}) : '';
+    }
+    if(!tid){ moveFail('Couldn’t link that line — nothing changed.'); return false; }
+    const opId = 'lk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ordNow = Date.now();
+    const dur = Math.max(15, Math.min(12 * 60, Math.round(Number(line.dataset.dur)) || 30));
+    let req, tmpStart, tmpEnd;
+    if(t.allDay){
+      const end = addDays(t.date, 1);
+      req = {allDay: true, start: t.date, end, ord: ordNow}; tmpStart = t.date; tmpEnd = end;
+    } else {
+      const a = L().fromISO(t.date + 'T' + t.time, {zone: TZ}), b = a.plus({minutes: dur});
+      req = {allDay: false, start: wall(a), end: wall(b)}; tmpStart = a.toISO(); tmpEnd = b.toISO();
+    }
+    Object.assign(req, {opId, title, tid, life: !!t.life});
+    let tmp = null;
+    try { tmp = cal.addEvent({id: 'fqtmp-' + opId, title, start: tmpStart, end: tmpEnd, allDay: !!t.allDay, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: ordNow, tid}}); } catch (e) {}
+    flash('Scheduled · linked ✓');
+    line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
+    window.__fwLinkDrops = (window.__fwLinkDrops || 0) + 1;
+    google.script.run.withSuccessHandler(out => {
+      if(out && out.id && !out.repeat) lkSoon(50);
+      placeReal(tmp, out, title, t.date);
+    }).withFailureHandler(err => { if(tmp) try { tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); })
+      .calPanelCreateEvent(req);
+    return true;
+  };
+  setTimeout(() => lkSoon(50), 2500); // badges from the device's cached copy, once the cells are drawn
+  /* Fill gaps (2026-11-24, Julius): ⇕ in the calendar header → tap a start and an end on the timeline. Inside that range,
+     main-calendar timed events keep their starts and each one's end stretches to the next main event's start (never
+     shrinks). Left alone: other calendars, all-day, done (Graphite), repeating events, and the last event in the range;
+     done / repeating ones still count as the "next" event. Saved one by one through calPanelMoveEvent; a toast offers
+     Undo (puts the old ends back). NOTES "Fill gaps". */
+  let fill = null, fillJob = null; // fill = {a: DateTime|null}; fillJob = last applied change list (for Undo)
+  const fillMain = hint => calsMainId() || String((cals && cals.main) || '') || String(hint || window.__fwFillMain || ''); // __fwFillMain: smoke stub (no calendar list)
+  function fillBar(msg, btn, fn){
+    let t = document.querySelector('[data-fill-bar]');
+    if(!t){ t = document.createElement('div'); t.className = 'cp-bltoast cp-fillbar'; t.setAttribute('data-fill-bar', '');
+      t.innerHTML = '<span data-fill-t></span><button type="button" data-fill-b></button>'; document.body.appendChild(t);
+      t.querySelector('[data-fill-b]').addEventListener('click', e => { e.stopPropagation(); const f = t._fn; if(f) f(); }); }
+    clearTimeout(t._hide);
+    if(!msg){ t.hidden = true; t._fn = null; return t; }
+    t.querySelector('[data-fill-t]').textContent = msg;
+    const b = t.querySelector('[data-fill-b]'); b.textContent = btn || ''; b.hidden = !btn; t._fn = fn || null; t.hidden = false;
+    return t;
+  }
+  function fillBtn(on){ const b = panel.querySelector('.fc-cpFill-button'); if(b){ b.classList.toggle('cp-on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
+  function fillToggle(){ if(fill) fillCancel(); else fillStart(); }
+  function fillStart(){
+    if(!cal) return;
+    if(moveBusy){ flash('Wait for the last save to finish.'); return; }
+    detail.hidden = true; sheetEv = null; if(typeof qaClose === 'function') qaClose();
+    fill = {a: null}; fillBtn(true); fillPaint();
+    fillBar('Fill gaps: tap where it starts', 'Cancel', fillCancel);
+  }
+  function fillCancel(){ fill = null; fillBtn(false); fillPaint(); fillBar(''); }
+  // Timeline geometry: the slot rows (minutes from midnight) and the day columns, read from what's drawn.
+  function fillLanes(){
+    return [...mount.querySelectorAll('td.fc-timegrid-slot-lane[data-time]')].map(el => { const m = String(el.dataset.time).match(/^(\d+):(\d+)/); return m ? {el, m: +m[1] * 60 + +m[2]} : null; }).filter(Boolean);
+  }
+  const fillCols = () => [...mount.querySelectorAll('td.fc-timegrid-col[data-date]')];
+  function fillAt(x, y){
+    const col = fillCols().find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; });
+    const lanes = fillLanes(); if(!col || lanes.length < 2) return null;
+    const step = lanes[1].m - lanes[0].m || 15;
+    let mins = null;
+    for(const ln of lanes){ const r = ln.el.getBoundingClientRect(); if(y >= r.top && y < r.bottom){ mins = ln.m + (y - r.top) / (r.height || 1) * step; break; } }
+    if(mins == null) return null;
+    mins = Math.max(0, Math.min(24 * 60, Math.round(mins / 15) * 15));
+    return L().fromISO(col.dataset.date, {zone: TZ}).startOf('day').plus({minutes: mins});
+  }
+  function fillY(lanes, mins){ // page y of a time (minutes from midnight) on the drawn timeline
+    const step = lanes.length > 1 ? lanes[1].m - lanes[0].m || 15 : 15;
+    let ln = lanes[0]; for(const x of lanes) if(x.m <= mins) ln = x;
+    const r = ln.el.getBoundingClientRect(); return r.top + (mins - ln.m) / step * r.height;
+  }
+  function fillPaint(){
+    mount.querySelectorAll('.cp-fillband').forEach(b => b.remove());
+    if(!fill || !fill.a || !cal) return;
+    const lanes = fillLanes(); if(!lanes.length) return;
+    const a = fill.a, b = fill.b || a;
+    fillCols().forEach(col => {
+      const d0 = L().fromISO(col.dataset.date, {zone: TZ}).startOf('day'), d1 = d0.plus({days: 1});
+      const s = a > d0 ? a : d0, e = b < d1 ? b : d1; if(s > e || (s.equals(e) && !a.equals(b))) return;
+      const fr = col.querySelector('.fc-timegrid-col-frame') || col; const fy = fr.getBoundingClientRect().top;
+      const y1 = fillY(lanes, s.diff(d0, 'minutes').minutes), y2 = fillY(lanes, e.diff(d0, 'minutes').minutes);
+      const band = document.createElement('div'); band.className = 'cp-fillband' + (a.equals(b) ? ' cp-fillmark' : '');
+      band.style.top = (y1 - fy) + 'px'; band.style.height = Math.max(2, y2 - y1) + 'px';
+      if(getComputedStyle(fr).position === 'static') fr.style.position = 'relative';
+      fr.appendChild(band);
+    });
+  }
+  function fillTap(x, y){
+    const t = fillAt(x, y); if(!t || !fill) return;
+    if(!fill.a){ fill.a = t; fillPaint(); fillBar('Fill gaps from ' + t.toFormat('h:mm a').replace(':00', '') + ' — now tap where it ends', 'Cancel', fillCancel); return; }
+    let a = fill.a, b = t; if(b < a){ const c = a; a = b; b = c; }
+    if(a.equals(b)){ fillBar('Tap a different time for the end', 'Cancel', fillCancel); return; }
+    fill.a = a; fill.b = b; fillPaint();
+    const plan = fillPlan(a, b);
+    fill = null; fillBtn(false); fillPaint();
+    if(plan.err){ const t2 = fillBar(plan.err); t2._hide = setTimeout(() => { t2.hidden = true; }, 3500); return; }
+    if(!plan.list.length){ const t3 = fillBar('No gaps to fill there'); t3._hide = setTimeout(() => { t3.hidden = true; }, 3000); return; }
+    fillApply(plan.list, false);
+  }
+  // Pure part (also used by the smoke test): which main events in [a, b) get which new end.
+  function fillPlan(a, b, mainHint){
+    const main = fillMain(mainHint);
+    if(!main) return {err: 'Calendars not loaded yet — open ⚙ once, then try again', list: []};
+    const A = a.toMillis(), B = b.toMillis();
+    const evs = cal.getEvents().filter(e => { const x = e.extendedProps || {};
+      return !e.allDay && e.start && e.end && !x.schCopy && !x.blTmp && !x.fqTmp && x.calId === main && e.start.valueOf() >= A && e.start.valueOf() < B; })
+      .sort((p, q) => p.start - q.start || p.end - q.end);
+    const list = [];
+    evs.forEach((e, i) => { const x = e.extendedProps || {};
+      if(x.done || x.recurring || x.editable === false) return;
+      const nx = evs.slice(i + 1).find(n => n.start.valueOf() > e.start.valueOf()); if(!nx) return; // the last one stays
+      if(nx.start.valueOf() <= e.end.valueOf()) return; // touching or overlapping: nothing to fill
+      list.push({id: e.id, eventId: x.eventId, startMs: x.startMs, calId: x.calId, start: L().fromJSDate(e.start).setZone(TZ), oldEnd: L().fromJSDate(e.end).setZone(TZ), newEnd: L().fromJSDate(nx.start).setZone(TZ)});
+    });
+    return {list};
+  }
+  function fillApply(list, undo){
+    moveBusy = true; gen++;
+    list.forEach(c => { const e = cal.getEventById(c.id); if(e) try { e.setEnd((undo ? c.oldEnd : c.newEnd).toJSDate()); } catch (err) {} });
+    fillBar((undo ? 'Undoing…' : 'Filling ' + list.length + ' gap' + (list.length === 1 ? '' : 's') + '…'));
+    let i = 0, failed = 0;
+    const next = () => {
+      if(i >= list.length){ moveBusy = false; refetchFresh(); loadPlan(true); window.__fwFill = (window.__fwFill || 0) + 1;
+        if(failed) moveFail('Couldn’t save ' + failed + ' of ' + list.length + ' — reloaded from Google.');
+        if(undo){ fillJob = null; const t = fillBar('Gaps put back'); t._hide = setTimeout(() => { t.hidden = true; }, 2500); return; }
+        fillJob = list;
+        const t = fillBar('Filled ' + (list.length - failed) + ' gap' + (list.length - failed === 1 ? '' : 's'), 'Undo', () => { const j = fillJob; if(j && !moveBusy) fillApply(j, true); });
+        t._hide = setTimeout(() => { t.hidden = true; fillJob = null; }, 8000);
+        return; }
+      const c = list[i++];
+      google.script.run.withSuccessHandler(() => next()).withFailureHandler(() => { failed++; next(); })
+        .calPanelMoveEvent({eventId: c.eventId, startMs: c.startMs, calId: c.calId, scope: 'one', allDay: false, start: wall(c.start), end: wall(undo ? c.oldEnd : c.newEnd)});
+    };
+    next();
+  }
+  // While picking, taps on the timeline set the range and nothing else (no new-event form, no card, no drag);
+  // scrolling still works (nothing is prevented until a tap is certain).
+  (() => {
+    let down = null;
+    const inGrid = e => fill && e.target && e.target.closest && e.target.closest('.fc-timegrid-body') && mount.contains(e.target);
+    const block = e => { if(inGrid(e)) e.stopPropagation(); };
+    ['mousedown', 'touchstart', 'mouseup', 'touchend'].forEach(n => mount.addEventListener(n, block, {capture: true, passive: true}));
+    mount.addEventListener('pointerdown', e => { if(!inGrid(e)) return; e.stopPropagation(); down = {x: e.clientX, y: e.clientY, t: Date.now()}; }, true);
+    mount.addEventListener('pointerup', e => { if(!inGrid(e)) return; e.stopPropagation(); const d = down; down = null;
+      if(!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || Date.now() - d.t > 800) return;
+      fillTap(e.clientX, e.clientY); }, true);
+    mount.addEventListener('click', e => { if(fill && mount.contains(e.target) && e.target.closest && e.target.closest('.fc-timegrid-body')){ e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('keydown', e => { if(fill && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fillCancel(); } }, true);
+  })();
+  /* Quick add from the floating button (2026-12-01 22:11, Julius: "replace the AI button's functionality with a quick task
+     add: press it → the full calendar's input box in the event area"): full calendar on (if it isn't), All day "New task…"
+     row focused; Enter = all-day task on the day on screen (qaSend). The AI chat stays in the task log's ✦ tab. */
+  function quickAdd(){
+    if(!cal) { const n0 = Date.now(); if(window.fwCalendar && !isOpen()) open(); (function t(){ if(cal){ quickAdd(); return; } if(Date.now() - n0 < 8000) setTimeout(t, 100); })(); return true; }
+    if(!full) openFull(true);
+    fadAddOpen(true);
+    setTimeout(() => { const i = fadNew.querySelector('[data-fad-in]'); if(i && document.activeElement !== i) try { i.focus(); } catch (e) {} }, 120);
+    return true;
+  }
+  window.fwCalendar = { quickAdd, canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, lineToTomorrow: line => lineToDay(line, tomorrowLA(), 'Moved to tomorrow ✓'), canTomorrow: line => { const ev = lineEvent(line), x = ev && ev.extendedProps || {}; return !!(ev && x.editable && !x.done && !x.recurring && !x.schCopy && cardEvDay(x) && cardEvDay(x) !== tomorrowLA()); }, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
+  // One delegated listener each (never re-bound), so opening / closing repeatedly can't stack handlers.
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-cal-open],[data-cal-close],[data-cal-retry],[data-cal-refresh],[data-cal-detail-close],[data-cal-new],[data-cal-edit],[data-cal-del],[data-cal-del-yes]');
+    if(!t) return;
+    e.preventDefault();
+    if(t.hasAttribute('data-cal-open')) window.fwCalendar.toggle();
+    else if(t.hasAttribute('data-cal-close')) closeOrHome();
+    else if(t.hasAttribute('data-cal-detail-close')){ if(!pending){ detail.hidden = true; sheetEv = null; } }
+    else if(t.hasAttribute('data-cal-new')){ if(cal && !pending) newEvent(); }
+    else if(t.hasAttribute('data-cal-edit')){ if(sheetEv) editEvent(sheetEv); }
+    else if(t.hasAttribute('data-cal-del')){ if(sheetEv && !pending){ const wasPop = detail.classList.contains('cp-pop'); askDelete(sheetEv); if(wasPop) popAt(cardAnchor && cardAnchor.isConnected ? cardAnchor : null); } }
+    else if(t.hasAttribute('data-cal-del-yes')) doDelete(t);
+    else retry();
+  });
+  detail.addEventListener('submit', e => { e.preventDefault(); if(e.target.matches('[data-cal-form]')) save(e.target); else if(e.target.matches('[data-cal-qform]')) qsave(e.target); });
+  detail.addEventListener('change', e => {
+    const f = e.target.form;
+    if(!f || !f.matches('[data-cal-form]')) return;
+    if(e.target.name === 'allDay') f.classList.toggle('allday', e.target.checked);
+    if(e.target.name === 'sd' && f.elements.ed.value < e.target.value) f.elements.ed.value = e.target.value;
+  });
+  backdrop.addEventListener('click', close);
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Escape' || !isOpen()) return;
+    e.preventDefault(); e.stopPropagation();
+    if(pending) return;
+    if(typeof fadNew !== 'undefined' && !fadNew.hidden && fadNew.contains(e.target)){ fadAddClose(); return; } // quick-add row: Esc closes just the row
+    if(qaRow && qaRow.contains(e.target)){ qaClose(); return; } // hold-to-add row in the half calendar: same
+    if(!detail.hidden){ detail.hidden = true; sheetEv = null; } else closeOrHome();
+  }, true);
+  // Swipes / holds inside the panel never reach the workspace's own swipe and hold-to-zoom handlers.
+  // touchmove is let through (like pointermove): FullCalendar cancels page scrolling during a touch drag from a
+  // window listener (phase 3b). The workspace never saw the touchstart, so its swipe handlers stay idle.
+  ['touchstart','pointerdown','keydown','keyup','input'].forEach(n => panel.addEventListener(n, e => e.stopPropagation(), {passive: true}));
+  window.addEventListener('resize', () => { if(cal && (isOpen() || docked)) cal.updateSize(); });
+  /* Full calendar = home on the PWA (2026-11-30 night, Julius): every open lands on the full calendar; slide right on
+     the left boxes (from Day) = Home. /dev unchanged. Test pages (webdriver / not https) skip it unless fw.homeCalTest = 1. */
+  (function homeCal(){
+    if(!window.__PWA__) return;
+    let test = false; try { test = localStorage.getItem('fw.homeCalTest') === '1'; } catch (e) {}
+    if((navigator.webdriver || location.protocol !== 'https:') && !test) return; // local test pages stay on Home
+    let n = 0;
+    // Reveal the page once the full calendar has laid out (shim cover, 2026-12-01 21:36); also on give-up.
+    /* Reveal once it has settled (2026-12-01 22:10, Julius: "still jumping around when I turn it on… just show up when
+       it needs to"): after openFull, wait until the panel and the app's scroll have been quiet for 300 ms (events from
+       the device copy, scroll to now, zoom fit, dock / box placement), 3 s at most; then show it. */
+    let revealing = false;
+    const reveal = () => {
+      if(revealing || typeof window.fwBootDone !== 'function' || !document.documentElement.classList.contains('fw-bootcal')) return;
+      revealing = true;
+      const t0 = Date.now(), ws0 = document.getElementById('workspace');
+      let quietT = 0, capT = 0, mo = null;
+      const done = () => { clearTimeout(quietT); clearTimeout(capT); try { mo && mo.disconnect(); } catch (e) {}
+        document.removeEventListener('scroll', poke, true); window.fwBootDone(); };
+      const poke = () => { clearTimeout(quietT); quietT = setTimeout(done, Date.now() - t0 < 150 ? 450 : 300); };
+      try { mo = new MutationObserver(poke); mo.observe(panel, {subtree: true, childList: true, attributes: true, characterData: true}); if(ws0) mo.observe(ws0, {attributes: true, attributeFilter: ['class', 'style']}); } catch (e) {}
+      document.addEventListener('scroll', poke, true);
+      capT = setTimeout(done, 3000); poke();
+    };
+    const go = () => { if(full){ reveal(); return; } if(cal) { openFull(true); reveal(); return; } open(); (function t(){ if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 150) setTimeout(t, 100); else reveal(); })(); };
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0)); else setTimeout(go, 0);
+  })();
+})();
+</script>
+<!-- Big Three strip (2026-11-08, Julius: "Big Three / Biggest Return"). A thin standing list at the top of Today:
+     up to 3 links (a Gantt task by tid, or a project = Reference card) from the Plan tab group 'big' (no date, same
+     every day), plus the Waiting list ('next', ranked). Nothing is copied. When a Big Three task is ticked done the strip
+     suggests the top waiting item; Julius confirms (✓) or dismisses (✕). Bubbling is silent otherwise.
+     Adding: hold a task's checkbox → ★ Big Three / ⏳ Waiting list; ★ on a Reference card adds the card as a project.
+     Server: getPlan / planSave (types upsert / remove / moveup) in Code.gs. Design: docs/NOTES.md → "Planning model". -->
+<!-- style moved to Index_LateCss.html (2026-11-24: first paint = final look) -->
+<script>
+(function(){
+  const strip = document.getElementById('b3Strip');
+  if(!strip) return;
+  const today = () => { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date()); } catch(e){ return new Date().toISOString().slice(0,10); } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const say = m => { if(typeof setStatus === 'function') setStatus(m); };
+  let data = null, busy = false, dismissed = new Set(), loadedAt = 0;
+  // A Reference card as a project: its title + urgency ceiling (most urgent open line; stored 1 = red).
+  window.fwCardInfo = function(id){
+    const w = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="' + CSS.escape(id) + '"]');
+    if(!w) return {title:'', urg:0, el:null};
+    const cell = w.querySelector(':scope > .ref-cell');
+    const h = cell && cell.querySelector('h1,h2,h3,[data-title]');
+    const title = ((h ? h.textContent : (cell ? cell.textContent : '')) || '').replace(/\s+/g,' ').trim().slice(0,120);
+    let urg = 0;
+    if(cell) cell.querySelectorAll('.check-line[data-urg]').forEach(l => {
+      const u = Number(l.dataset.urg), on = l.classList.contains('done') || (l.querySelector(':scope > input[type=checkbox]') || {}).checked;
+      if(!on && u >= 1 && u <= 3 && (!urg || u < urg)) urg = u;
+    });
+    return {title, urg, el:w};
+  };
+  const liveLine = tid => document.querySelector('#todayScroll .check-line[data-tid="' + CSS.escape(tid) + '"], #journalScroll .check-line[data-tid="' + CSS.escape(tid) + '"], #referenceTree .check-line[data-tid="' + CSS.escape(tid) + '"]');
+  function view(it){
+    if(it.ref.indexOf('card:') === 0){
+      const c = window.fwCardInfo(it.ref.slice(5));
+      return {title: c.title || it.title || 'Project', urg: c.urg, kind: 'project', done: false, tick: false};
+    }
+    if(it.ref.indexOf('tid:') === 0){
+      const tid = it.ref.slice(4), inf = window.fwTasks ? window.fwTasks.info(tid) : null, l = liveLine(tid);
+      return {title: (inf && inf.text) || it.title || '(task)', urg: l ? Number(l.dataset.urg) || 0 : 0, kind: 'task', done: !!(inf && inf.done), tick: !!inf};
+    }
+    return {title: it.title || '(event)', urg: 0, kind: 'event', done: !!(it.ev && it.ev.done), tick: false};
+  }
+  const group = g => ((data && data.items) || []).filter(x => x.group === g).sort((a,b) => (!!view(a).done - !!view(b).done) || a.rank - b.rank); // done last (2026-11-10)
+  function render(){
+    const big = group('big'), wait = group('next');
+    if(!data){ strip.hidden = true; return; }
+    strip.hidden = false;
+    let h = '';
+    if(!big.length) h = '<div class="b3-e" title="Hold a task’s checkbox → ★ Big Three, or tap ★ on a Reference card">★ Big Three — hold a task’s checkbox → ★ Big Three</div>';
+    big.forEach((it, i) => {
+      const v = view(it);
+      h += '<div class="b3-r' + (v.done ? ' done' : '') + '" data-b3-ref="' + esc(it.ref) + '" data-b3-id="' + esc(it.id) + '" title="Tap to jump to it">' +
+        (v.tick ? '<input type="checkbox" data-b3-done' + (v.done ? ' checked' : '') + ' aria-label="Done">' : '') +
+        '<span class="b3-n">★' + (i + 1) + '</span><span class="b3-t">' + esc(v.title) + '</span>' +
+        '<span class="b3-dot' + (v.urg ? ' u' + v.urg : '') + '"></span>' + (v.kind === 'project' ? '<span class="b3-k" title="Project (Reference card)">📁</span>' : '') + '</div>';
+    });
+    // Bubble up: a finished Big Three item → suggest the top of the Waiting list (confirm ✓ / dismiss ✕).
+    const fin = big.find(it => view(it).done && !dismissed.has(it.id));
+    if(fin && wait.length){
+      const up = wait[0];
+      h += '<div class="b3-up" data-b3-fin="' + esc(fin.id) + '" data-b3-upid="' + esc(up.id) + '"><span>Move up: ' + esc(view(up).title) + '?</span>' +
+        '<button type="button" data-b3-act="up" aria-label="Move it up">✓</button><button type="button" data-b3-act="dismiss" aria-label="Not now">✕</button></div>';
+    }
+    if(wait.length) h += '<div class="b3-wait">⏳ Waiting: ' + wait.length + ' · next: ' + esc(view(wait[0]).title) + '</div>';
+    if(strip.innerHTML !== h) strip.innerHTML = h;
+    document.querySelectorAll('#referenceTree .ref-cell-wrapper > .ref-b3').forEach(b => {
+      const id = b.parentElement.dataset.id, g = groupOf('card:' + id);
+      b.classList.toggle('on', !!g); b.title = g ? 'In the ' + (g === 'big' ? 'Big Three' : 'Waiting list') + ' — tap to take it out' : 'Add this project to the Big Three (or the Waiting list when full)';
+    });
+  }
+  function groupOf(ref){ const x = ((data && data.items) || []).find(it => it.ref === ref && (it.group === 'big' || it.group === 'next')); return x ? x.group : ''; }
+  function load(){
+    if(!(window.google && google.script && google.script.run)) return;
+    google.script.run.withSuccessHandler(r => { if(r && Array.isArray(r.items)){ data = r; loadedAt = Date.now(); render(); } })
+      .withFailureHandler(() => {}).getPlan(today());
+  }
+  function op(o, okMsg){
+    if(busy || !(window.google && google.script && google.script.run)) return;
+    busy = true;
+    google.script.run.withSuccessHandler(r => {
+      busy = false; if(r && Array.isArray(r.items)) data = r; render(); if(okMsg) say(okMsg);
+      if(window.fwCalendar && window.fwCalendar.isOpen() && window.fwCalendar.plan) window.fwCalendar.plan();
+    }).withFailureHandler(err => { busy = false; say('Not saved: ' + ((err && err.message) || err)); }).planSave(Object.assign({date: today()}, o));
+  }
+  function add(ref, title, g){
+    if(!data){ say('Big Three is still loading — try again in a moment'); load(); return; }
+    let target = g || 'big';
+    if(target === 'big' && group('big').filter(x => x.ref !== ref).length >= 3){ target = 'next'; say('Big Three is full — added to the Waiting list'); }
+    op({type: 'upsert', item: {group: target, ref, title}}, target === 'big' ? 'Added to the Big Three ★' : (g === 'next' ? 'Added to the Waiting list ⏳' : ''));
+  }
+  function remove(ref){
+    const x = ((data && data.items) || []).find(it => it.ref === ref && (it.group === 'big' || it.group === 'next'));
+    if(x) op({type: 'remove', id: x.id}, 'Taken out of the ' + (x.group === 'big' ? 'Big Three' : 'Waiting list'));
+  }
+  window.fwBig = {
+    load, render, add, remove, groupOf,
+    toggle(ref, title){ if(groupOf(ref)) remove(ref); else add(ref, title, 'big'); },
+    data: () => data
+  };
+  strip.addEventListener('click', e => {
+    const act = e.target.closest('[data-b3-act]');
+    if(act){
+      const box = act.closest('.b3-up');
+      if(act.dataset.b3Act === 'up') op({type: 'moveup', doneId: box.dataset.b3Fin, upId: box.dataset.b3Upid}, 'Moved up ★');
+      else { dismissed.add(box.dataset.b3Fin); render(); }
+      return;
+    }
+    const cb = e.target.closest('[data-b3-done]'), row = e.target.closest('[data-b3-ref]');
+    if(!row) return;
+    const ref = row.dataset.b3Ref;
+    if(cb){ if(ref.indexOf('tid:') === 0 && window.fwTasks){ window.fwTasks.setDone(ref.slice(4), cb.checked); setTimeout(render, 150); } return; }
+    // Tap → jump to the task / project card.
+    let el = null;
+    if(ref.indexOf('tid:') === 0) el = liveLine(ref.slice(4));
+    else if(ref.indexOf('card:') === 0) el = window.fwCardInfo(ref.slice(5)).el;
+    if(!el){ say('Not loaded on this screen'); return; }
+    el.scrollIntoView({block: 'center', behavior: 'smooth'});
+    el.classList.add('b3-flash'); setTimeout(() => el.classList.remove('b3-flash'), 1400);
+  });
+  // Keep ticks in step: any checkbox change re-reads done states (cheap; no server call).
+  let t = 0;
+  document.addEventListener('change', e => { if(e.target && e.target.type === 'checkbox' && !strip.contains(e.target)){ clearTimeout(t); t = setTimeout(render, 200); } }, true);
+  // Back in view: calm-return queue; keeps its own 5-min wait (the strip is a slow-changing suggestion list).
+  window.fwResume && fwResume.add('blocks', () => { if(Date.now() - loadedAt > 5 * 60000) load(); }, () => loadedAt);
+  setTimeout(load, 1800);
+})();
+</script>

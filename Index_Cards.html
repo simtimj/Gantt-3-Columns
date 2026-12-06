@@ -1308,7 +1308,7 @@
   function kimBackspaceCard(e){
     const sel = window.getSelection(); if(!sel || !sel.rangeCount || !sel.isCollapsed) return false;
     const r = sel.getRangeAt(0), sc = r.startContainer, el0 = sc.nodeType === 1 ? sc : sc.parentElement;
-    const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor'); if(!ed) return false;
+    const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor, .thought-editor'); if(!ed) return false; // + Focus / Thinking pad (12/5 16:40, Julius: same in the Focus area)
     let line = sc; while(line && line.parentElement !== ed) line = line.parentElement;
     if(!line || line === ed || !line.classList || !line.classList.contains('check-line')) return false;
     if((line.textContent || '').replace(/[\s\u200b\u00a0]/g, '')) return false; // only an emptied card

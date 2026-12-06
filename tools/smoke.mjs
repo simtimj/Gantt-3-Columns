@@ -3359,6 +3359,16 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                     pad.insertAdjacentHTML('afterbegin', '<div data-smoke-foc>what do i want to do today?</div>'); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
                     const gl = pad.querySelector('[data-smoke-foc]'); if (!gl || gl.dataset.tl !== '1' || gl.textContent.trim() !== 'What Do I Want to Do Today?') out.push('Focus goal line not a Title Case title: ' + (gl && gl.outerHTML));
                     else if (!/underline/.test(getComputedStyle(gl).textDecorationLine)) out.push('Focus goal title not underlined'); }
+                  { // Backspace on an emptied Focus task deletes the line (12/5 16:40, Julius), keydown + Android beforeinput
+                    for (const kind of ['keydown', 'beforeinput']) {
+                      pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-bs-keep><input type="checkbox"><span class="check-text">BS keep</span></div><div class="check-line" data-level="0" data-smoke-foc data-bs-empty><input type="checkbox"><span class="check-text"></span></div>');
+                      await w(40); const tx = pad.querySelector('[data-bs-empty] .check-text'); pad.focus();
+                      const rg = document.createRange(); rg.selectNodeContents(tx); rg.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(rg);
+                      tx.dispatchEvent(kind === 'keydown' ? new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }) : new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }));
+                      await w(40);
+                      if (pad.querySelector('[data-bs-empty]')) out.push('Focus backspace (' + kind + ') did not delete the empty task');
+                      const keep = pad.querySelector('[data-bs-keep]'); if (!keep) out.push('Focus backspace (' + kind + ') deleted the line above');
+                      else { const a = getSelection().anchorNode; if (!a || !keep.contains(a)) out.push('Focus backspace (' + kind + '): caret not on the line above'); keep.remove(); } } }
                   pad.querySelectorAll('[data-smoke-foc]').forEach(x => x.remove()); if (pad.innerHTML !== was) pad.innerHTML = was; }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
                 if (pad0 && pad0.closest('#calPanel')) out.push('Focus pad did not go back to its dock'); } }

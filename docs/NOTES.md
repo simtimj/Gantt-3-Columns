@@ -1699,3 +1699,6 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - All day box (`fadEl` header): "All day" wrapped in `.cp-fadlbl`; label, count and `[data-fad-add]` hidden by CSS (elements kept); date 16 px bold. Smoke calendar quick add now taps the input row and checks the + / label are hidden.
 - Smoke follow-now: pause / return checks only when the day is taller than the view.
 
+## Counts never underlined (2026-12-05 21:55, Julius: "don't underline any of those counts")
+- Plain titles (no checkbox) underline the whole line, and a flex item's ::before / ::after gets that underline (tested in Chrome; inline-table / inline-flex don't stop it, `visibility:hidden` does). So the pill (::before) and number (::before / ::after) on plain titles keep their space but are hidden; `paintGroups` (Index_Cards) draws `.kg-cnt` / `.kg-num` overlays at their spot, `pointer-events:none` so the fold hit-test still gets the tap. `kcNumOf` = same rule as the CSS counter. Check-line titles underline only `.check-text`, unchanged.
+

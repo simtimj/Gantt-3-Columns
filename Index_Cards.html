@@ -2794,7 +2794,7 @@
     function paintGroups(){
       kgRaf = 0;
       if(!scroller || scroller.offsetParent === null) return;
-      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add)').forEach(b => b.remove());
+      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add,.kg-cnt,.kg-num)').forEach(b => b.remove());
       const blank = n => !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
       const groups = []; let cur = null;
       [...ed.children].forEach(n => {
@@ -2821,6 +2821,9 @@
       /* ＋ per title (2026-12-02, Julius: "a plus button next to each Keep In Mind title, to quickly add a task to that
          group"): render-only, just after the title text; tap = a new empty task at the end of the open tasks (above
          Completed), caret in it. */
+      // Category numbers (12/5): same rule as the CSS counter kcn in Index_LateCss (top-level titles, not pinned / chip-hidden / subtask heads).
+      const kcTops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0') && getComputedStyle(n).display !== 'none');
+      const kcNumOf = n => kcTops.indexOf(n) + 1;
       const kgMeas = document.body.appendChild(Object.assign(document.createElement('span'), {className: 'kg-meas'})); kgMeas.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-999px;top:0;';
       groups.forEach(([a]) => {
         if(a.hasAttribute('data-karch') || a.hasAttribute('data-render-kd') || (a.classList.contains('check-line') && !a.hasAttribute('data-tl'))) return;
@@ -2839,6 +2842,22 @@
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
         scroller.appendChild(add);
+        /* Plain (no checkbox) titles carry the text underline on the whole line, so the count pill and number (its
+           ::before / ::after) were underlined too (12/5 21:55, Julius: "don't underline any of those counts"). CSS keeps
+           their space but hides them; these overlays draw them, pointer-events none, so taps still hit the title. */
+        if(!a.classList.contains('check-line') && a.getAttribute('data-tl') === '1'){
+          const midY = tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop;
+          if(pillW && a.dataset.tlv){
+            const c = document.createElement('span'); c.className = 'kg-cnt'; c.textContent = (a.dataset.tlon === 'c' ? '+ ' : '') + a.dataset.tlv;
+            if(a.dataset.tlok === '1') c.dataset.ok = '1';
+            const cx = wrapped ? r.right - padR - pillW + 2 : tr.right + 4;
+            c.style.left = (cx - sr.left + scroller.scrollLeft) + 'px'; c.style.top = midY + 'px';
+            scroller.appendChild(c);
+          }
+          const num = kcNumOf(a);
+          if(num){ const nb = document.createElement('span'); nb.className = 'kg-num'; nb.textContent = String(num);
+            nb.style.left = (tr.left - 4 - sr.left + scroller.scrollLeft) + 'px'; nb.style.top = midY + 'px'; scroller.appendChild(nb); }
+        }
       });
       kgMeas.remove();
       groups.forEach(([a,b]) => {

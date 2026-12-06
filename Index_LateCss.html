@@ -2131,4 +2131,17 @@
   #calPanel.cp-full .cp-blh{border-bottom:1px solid var(--cp-line,var(--border))!important;}
   #calPanel .cp-fadh .cp-fadlbl,#calPanel .cp-fadh .cp-fadn,#calPanel .cp-fadh [data-fad-add]{display:none!important;}
   #calPanel .cp-fadh .cp-faddate{font-size:16px!important;font-weight:700!important;opacity:1!important;color:inherit;}
+  /* Counts never underlined (12/5 21:55, Julius). Plain titles: the pill / number pseudo keeps its space, hidden; .kg-cnt /
+     .kg-num overlays (Index_Cards paintGroups) draw them without the line's underline. Check-line titles underline only
+     their .check-text, so their pill was never underlined. */
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlv]::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon]:not([data-tlsum])::after,
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line):not([data-tlon])::before{visibility:hidden!important;}
+  #kimScroll .kg-cnt,#kimScroll .kg-num{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;white-space:nowrap;box-sizing:border-box;text-decoration:none;}
+  #kimScroll .kg-cnt{font-size:12px;line-height:14px;font-weight:500;padding:0 3px;border:1px solid #5f6368;border-radius:5px;background:#303134;color:var(--cp-muted,var(--muted));}
+  #kimScroll .kg-cnt[data-ok]{color:#81c995;}
+  #kimScroll .kg-num{transform:translate(-100%,-50%);min-width:14px;height:14px;line-height:14px;padding:0 2px;border-radius:4px;background:#8ab4f8;color:#0b1a33;font-size:10px;font-weight:700;text-align:center;}
+  html[data-theme=light] #kimScroll .kg-cnt{border-color:#dadce0;background:#f1f3f4;}
+  html[data-theme=light] #kimScroll .kg-cnt[data-ok]{color:#188038;}
+  html[data-theme=light] #kimScroll .kg-num{background:#1a73e8;color:#fff;}
 </style>

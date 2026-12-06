@@ -1678,3 +1678,10 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - CSS (LateCss last block): 18 × 18, right 3 px (same as Focus / Prev / BL), editor padding-right 22.
 - Smoke calendar: button count = open lines, right edge 3 px, tap / hold on the line's own ↑.
 
+## Tracks chips at the bottom + numbers (2026-12-05 21:24, Julius: "cells on the bottom… if I open anything, it'll open above… a number, position 1 → 1… my focuses… the 0 out of 1 … a button… same with the plus… indents… pretty small")
+- Chip row `.kim-chips` now `ed.after` (below the editor), Index_Cards chip module.
+- Numbers = CSS counter `kcn` (LateCss last block), render-only: counts `[data-tl="1"]` titles not pinned / chip-hidden / render-only, in editor order. Shown on `.check-text::before` (check-line titles), `::before` (plain title, no pill), `::after` with order -1 (plain title with pill; skipped when a folded title shows `data-tlsum`). Reading: numbers on open lists only, not 🎯 Focus (pinned).
+- Count pill (`[data-tlv]::before`) and ＋ (`.kg-add`): bordered gray button look, dark first. Tap behaviour unchanged (pill = fold / minimize to chip, ＋ = add task).
+- Tracks indents: level 1 = 4 px, then +6 per level (was 6 / +12).
+- Smoke main: chips row below the lists, open list has a number.
+

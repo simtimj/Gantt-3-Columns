@@ -1939,11 +1939,11 @@
      (inline margin-left); with Tracks' 13 px boxes that's a big step. Tracks only: 14 px per level, display-only
      (the saved inline style + data-level are untouched). */
   /* 12/4 08:20 (Julius: first-level subtasks under a title, e.g. Stretch, still a big indent): level 1 = 6 px, then +12 per level. */
-  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:6px!important;}
-  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:18px!important;}
-  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:30px!important;}
-  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:42px!important;}
-  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:54px!important;}
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:4px!important;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:10px!important;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:16px!important;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:22px!important;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:28px!important;}
   /* Tracks titles underlined (12/4 08:20, Julius: "Weekend, Keep In Mind, every category"). Both calendars + Focus pane. */
   :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"]:not(.check-line),
   :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"].check-line > .check-text{text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;}
@@ -2097,4 +2097,21 @@
   #calPanel .cp-kimgo-col > .cp-kimgo{right:3px;width:18px;height:18px;line-height:18px;font-size:12px;border-radius:5px;box-shadow:none;}
   #calPanel .cp-kimgo-col > .cp-kimgo::after{content:'';position:absolute;inset:-3px -1px -3px -4px;}
   #calPanel .cp-kimv #kimScroll > .kim-editor{padding-right:22px!important;}
+  /* Tracks (12/5 21:24, Julius): chips at the bottom (open lists above them); open lists numbered 1, 2… in order ("my
+     focuses", CSS counter, render-only); the count pill and ＋ look like buttons; subtask indents small (4 px, +6 per level). */
+  #kimScroll .kim-chips{padding:6px 2px 4px;}
+  #kimScroll .kim-editor{counter-reset:kcn;}
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]){counter-increment:kcn;}
+  #kimScroll .kim-editor > [data-tl="1"].check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{content:counter(kcn)!important;display:inline-block;order:-1;flex:0 0 auto;align-self:center;
+    min-width:14px;height:14px;line-height:14px;padding:0 2px;margin:0 4px 0 0;box-sizing:border-box;border:0;border-radius:4px;background:#8ab4f8;color:#0b1a33;
+    font-size:10px;font-weight:700;text-align:center;text-decoration:none!important;vertical-align:1px;font-style:normal;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-tl="1"].check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  html[data-theme=light] #kimScroll .kim-editor > [data-tl="1"]:not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  html[data-theme=light] #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{background:#1a73e8;color:#fff;}
+  #kimScroll .kim-editor > [data-tlon][data-tlv]::before{border:1px solid #5f6368!important;border-radius:5px!important;background:#303134!important;padding:0 3px!important;line-height:14px!important;cursor:pointer;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-tlon][data-tlv]::before{border-color:#dadce0!important;background:#f1f3f4!important;}
+  #kimScroll .kg-add{opacity:1;border:1px solid #5f6368;background:#303134;line-height:15px;font-size:14px;box-sizing:border-box;}
+  html[data-theme=light] #kimScroll .kg-add{border-color:#dadce0;background:#f1f3f4;}
 </style>

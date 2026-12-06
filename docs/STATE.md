@@ -1,4 +1,4 @@
-# Current state (read this first; updated 2026-12-05 20:40)
+# Current state (read this first; updated 2026-12-05 21:40)
 
 App name: **Gaunt** (Julius 2026-11-29: back from "Cairn", which voice heard as "Karen"; no further rename planned). Name shows in title, manifest, toolbar wordmark, setup page. Repo + Sheet names stay.
 
@@ -34,6 +34,7 @@ Short and current. History and build details live in `docs/NOTES.md` (1,300 line
 **12/5 ~16:10 (🧪)**: Buy tab in the task log (Focus · Tracks · Prev · BL · Buy, cart icon): the real Buy Reference card's editor moves in, edits save through the card (`buyRender` / `refCellAway`; NOTES "Buy tab in the task log"). Needs: phone test.
 **12/5 16:40 (🧪)**: Backspace on an emptied Focus / Thinking task line deletes it (`kimBackspaceCard` now also matches `.thought-editor`; smoke calendar Focus block).
 **12/5 ~18:30 (🧪)**: Tracks lists as chips (closed lists → chips above, newest first; tap opens; − on an open title = back to a chip; 🎯 Focus stays open; per device; NOTES "Tracks lists as chips"). Needs: phone test.
+**12/5 ~21:40 (🧪)**: Tracks chips at the bottom, open lists numbered 1, 2…, count pill + ＋ as buttons, indents 4 / +6 (NOTES "Tracks chips at the bottom + numbers").
 **12/5 ~20:30 (🧪)**: Tracks ↑ column: one ↑ per open Tracks task line in a narrow right column, like Focus (NOTES "Tracks ↑ column"). Needs: phone test.
 **12/5 (🧪, Julius batch)**: Tracks checkbox hold → today (`fwSendToDay.kimToday`, `kimTodayHold` in Index_RefOptions; 🎨 Urgency / subject + → Indent / ← Outdent in `kimItemMenu`); Tracks title row title · pill · ＋ (LateCss last rules, ＋ placed after the pill in kimRepaintGroups); cleared title no longer hit by the 6 px blank-line rule (`:not([data-tl])`); full calendar `#calMount` = a cell like the left boxes; event card title = growing textarea (`etinFit`); bottom sheet = bubble. Needs: phone look.
 **12/4 08:20–08:55 (🧪, Julius styling pass)**: Tracks titles underlined (both calendars + Focus pane, `[data-tl="1"]`); Tracks indent level 1 = 6 px, +12 per level (was 14/level); hour-label column ~22 → 19 px (label padding 2 / 6, sky stripe 1 px from lane). All Index_LateCss last rules. Needs: phone look.

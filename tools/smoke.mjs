@@ -159,10 +159,10 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
       refreshCards(ed); await wait(200);
       const t = [...ed.querySelectorAll('.check-line')].find(l => /Empty title Q/.test(l.textContent));
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
-      // Count = plain 0/0, no box (12/5 13:32), ≤ 24 px wide.
-      { if (t.dataset.tlv !== '0/0') out.push('count: ' + JSON.stringify(t.dataset.tlv)); if (parseFloat(getComputedStyle(t, '::before').borderTopWidth) > 0) out.push('count still boxed');
+      // Count = 0/0 as a small button (12/5 21:24, Julius: "I want that to be a button"; was plain 13:32), ≤ 28 px wide.
+      { if (t.dataset.tlv !== '0/0') out.push('count: ' + JSON.stringify(t.dataset.tlv)); if (!(parseFloat(getComputedStyle(t, '::before').borderTopWidth) > 0)) out.push('count not shown as a button');
         const ps = getComputedStyle(t, '::before'), m = document.createElement('span'); m.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:' + ps.font + ';padding:' + ps.padding; m.textContent = t.dataset.tlv || ''; document.body.appendChild(m);
-        const pw = m.getBoundingClientRect().width; m.remove(); if (pw > 24) out.push('count pill too wide: ' + Math.round(pw) + ' px'); }
+        const pw = m.getBoundingClientRect().width; m.remove(); if (pw > 28) out.push('count pill too wide: ' + Math.round(pw) + ' px'); }
       // Titleized checkbox line: the count sits on the title row, not under it (2026-11-16, Julius).
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
       // Folded title keeps its text beside the checkbox (2026-12-03 23:55, Julius: "+ / − moves the text below the checkbox").
@@ -199,6 +199,9 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
         if (typeof cardCleanHtml === 'function' && /data-kchiphid/.test(cardCleanHtml(ed))) out.push('chips: hidden mark saved');
         row.querySelector('[data-kc-key="7"]').click(); await wait(60);
         if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0 || chipTxt().includes('Chip old')) out.push('chips: tap did not open the list');
+        // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).
+        if (row.previousElementSibling !== ed) out.push('chips: row not below the lists');
+        { const nb = getComputedStyle(ha.querySelector('.check-text'), '::before').content; if (!/counter/.test(nb)) out.push('chips: open list has no number (' + nb + ')'); }
         refreshCards(ed); await wait(150);
         if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
         [...ed.querySelectorAll('[data-kc-q="a"],[data-kc-q="b"]')].forEach(h => { const nx = h.nextElementSibling; if (nx) nx.remove(); }); ed.querySelectorAll('[data-kc-q]').forEach(x => x.remove());

@@ -3139,7 +3139,7 @@
        them in recency order… click one and it opens it up; when I minimize it, it goes back"). A list = a title line
        (data-tl="1") + its lines down to the empty line. Open = the 🎯 Focus block (📌 pinned) + lists he tapped (this
        device, fw.kimChipOpen); every other list hides (data-kchiphid, render-only, stripped on save) and shows as a chip in
-       a row above the editor (.kim-chips, outside the editor, travels with #kimScroll into the task log). Chip order =
+       a row below the editor (.kim-chips, outside the editor, travels with #kimScroll into the task log). Chip order =
        newest first by data-tcr (saved creation stamp; titles there at load without one get small numbers in their current order).
        The − on an open list's title = minimize back to a chip (fwKimMinimize, called by the fold tap). The list holding
        the caret never hides. */
@@ -3147,7 +3147,7 @@
     const kcOpen = () => { try { return new Set(JSON.parse(localStorage.getItem(KC_LS) || '[]')); } catch (e) { return new Set(); } };
     const kcSave = st => { try { localStorage.setItem(KC_LS, JSON.stringify([...st].slice(-80))); } catch (e) {} };
     const kcRow = document.createElement('div'); kcRow.className = 'kim-chips'; kcRow.setAttribute('data-kim-chips', '');
-    ed.before(kcRow);
+    ed.after(kcRow); // chips below the open lists (12/5 21:24, Julius: "cells on the bottom… if I open anything, it'll open above")
     const kcTitle = n => (n.querySelector(':scope > .check-text') || n).textContent.replace(/\s+/g, ' ').trim();
     const kcIsList = g => !!g[0] && g[0].getAttribute('data-tl') === '1' && !g[0].hasAttribute('data-kpin') && !g[0].hasAttribute('data-render-kd');
     let kcBusy = false;

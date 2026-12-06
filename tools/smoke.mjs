@@ -217,7 +217,7 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     // TRACKS_SHOT=dir (12/5): a look at Tracks titles (count pill + ＋).
     if (process.env.TRACKS_SHOT) { await pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); const ed = document.querySelector('#kimScroll .kim-editor');
         const L = (t, lv, tl, on) => '<div class="check-line' + (on ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
-        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + L('Mic check', 2) + L('Levels', 2, false, true) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + '<div><br></div>');
+        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + L('Mic check', 2) + L('Levels', 2, false, true) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + L('Apply to jobs', 1) + L('Write cover letter', 2) + L('Send it', 3) + '<div><br></div>');
         refreshCards(ed); await new Promise(r => setTimeout(r, 500)); if (window.kimRepaintGroups) window.kimRepaintGroups(); await new Promise(r => setTimeout(r, 200)); });
       const el = await pg.$('#kimScroll'); if (el) await el.screenshot({ path: path.join(process.env.TRACKS_SHOT, 'tracks-' + name + '.png') });
       await pg.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(ed); for (let i = 0; i < 10; i++) ed.firstElementChild && ed.firstElementChild.remove(); finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); }); }
@@ -3010,25 +3010,23 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
         }
         await pg.evaluate(async z => { window.fwCalendar.close(); await new Promise(r => setTimeout(r, 900)); if (z != null) localStorage.setItem('fw.calZoom', z); }, saved.z == null ? null : saved.z);
       }
-      // Follow now (2026-11-30): on by default; a hand scroll pauses it (◎ faint); tap ◎ = back on + now line in view;
-      // tap again = off (saved).
+      // Follow now (12/5 21:33): no ◎ / ◉ / − / + row in full screen; always on (a saved off is ignored); now line in view
+      // on open; a hand scroll pauses it; returning to the app clears the pause and brings the line back.
       {
         const f = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], was = localStorage.getItem('fw.calFollow');
-          localStorage.removeItem('fw.calFollow');
           const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return ['no 📅 button'];
           btn.click(); await wait(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await wait(500);
-          const fb = document.querySelector('#calPanel .cp-fnav [data-cal-follow]'); if (!fb) return ['no ◎ in full screen'];
+          if (document.querySelector('#calPanel .cp-fnav')) out.push('bottom-right button row still there');
           const sc = () => document.querySelector('#calPanel .fc-timegrid .fc-scroller-liquid-absolute') || document.querySelector('#calPanel .fc-timegrid-body').closest('.fc-scroller');
           const inView = () => { const l = document.querySelector('#calPanel .fc-timegrid-now-indicator-line'), s = sc(); if (!l || !s) return null; const y = l.getBoundingClientRect().top - s.getBoundingClientRect().top; return y >= 0 && y <= s.clientHeight; };
-          if (!fb.classList.contains('cp-fol-on') && !fb.classList.contains('cp-fol-paused')) out.push('not on by default'); // paused is fine: the zoom test above used ctrl + wheel
+          document.dispatchEvent(new Event('visibilitychange')); await wait(900);
+          if (inView() === false) out.push('now line not in view on open');
           const s = sc(), far = s.scrollTop > s.scrollHeight / 2 ? 0 : s.scrollHeight;
           s.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true })); s.scrollTop = far; await wait(300);
-          if (!fb.classList.contains('cp-fol-paused')) out.push('hand scroll did not pause it');
-          fb.click(); await wait(500);
-          if (!fb.classList.contains('cp-fol-on')) out.push('tap did not resume');
-          const v = inView(); if (v === false) out.push('now line not in view after ◎');
-          fb.click(); await wait(200);
-          if (fb.classList.contains('cp-fol-on') || localStorage.getItem('fw.calFollow') !== '0') out.push('second tap did not turn it off');
+          if (inView() === false) { // only when the day is taller than the view (zoom); otherwise nothing can go off screen
+            await wait(1500); if (inView() !== false) out.push('hand scroll did not pause it');
+            document.dispatchEvent(new Event('visibilitychange')); await wait(1200);
+            if (inView() === false) out.push('return to the app did not bring the now line back'); }
           window.fwCalendar.close(); await wait(700);
           if (was == null) localStorage.removeItem('fw.calFollow'); else localStorage.setItem('fw.calFollow', was);
           return out; });
@@ -3915,8 +3913,10 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
             {
               await pg.evaluate(async () => { const cal = window.fwCalendar.api(); cal.changeView('timeGridDay', '2026-11-21'); await new Promise(r => setTimeout(r, 400)); });
               if (!(await pg.evaluate(() => { const n = document.querySelector('#calPanel [data-fad-new]'); return n && !n.hidden && !!n.getClientRects().length && !!n.querySelector('[data-fad-in]'); }))) errs.push('quick add: input row not shown before tapping +');
-              const add = await pg.evaluate(() => { const b = document.querySelector('#calPanel [data-fad-add]'); if (!b || !b.getClientRects().length) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
-              if (!add) errs.push('quick add: + not shown');
+              // 12/5 21:38 (Julius): the header + is gone (the row is always there); header = the date only, no "All day n".
+              if (await pg.evaluate(() => { const b = document.querySelector('#calPanel [data-fad-add]'), l = document.querySelector('#calPanel .cp-fadlbl'); return !!(b && b.getClientRects().length) || !!(l && l.getClientRects().length); })) errs.push('quick add: header + or "All day" label still shown');
+              const add = await pg.evaluate(() => { const b = document.querySelector('#calPanel [data-fad-in]'); if (!b || !b.getClientRects().length) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+              if (!add) errs.push('quick add: input row not shown');
               else {
                 await pg.mouse.click(add.x, add.y); await pg.waitForTimeout(150);
                 await pg.keyboard.type('Quick task Q'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(900);

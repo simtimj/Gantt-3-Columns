@@ -1685,3 +1685,17 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - Tracks indents: level 1 = 4 px, then +6 per level (was 6 / +12).
 - Smoke main: chips row below the lists, open list has a number.
 
+## Bottom-right buttons removed + now line always shown (2026-12-05 21:33, Julius: "remove the bottom right calendar buttons… when I turn on the app… it shows where the current timeline is… can't allow it to be off screen… bring the add task button down to the bottom right… a square with rounded corners")
+- `.cp-fnav` row (◎ ◉ − +) removed from the full-screen HTML (Index_Calendar; its click code is guarded, CSS left). Zoom = pinch / ctrl+wheel; the main (docked) calendar's ◎ − + row unchanged.
+- Follow now: `followOn = true` at start (saved `fw.calFollow` off ignored); `visibilitychange` (visible) + `pageshow` turn it on, clear the hand-scroll pause and scroll the now line into view. Hand scroll still pauses 2 min.
+- #aiFab (quick add, tools/pwa/ai.js.txt): bottom `max(14px, safe area)` (was +58 px above the removed row), `border-radius:12px` (was a circle).
+- Smoke calendar 'follow now' rewritten: no row, line in view on open, hand scroll pauses, return brings it back.
+
+## Tracks tidy + All day header (2026-12-05 21:38, Julius)
+- Julius: count pill "2/7" on Career didn't collapse; numbers are for categories only (a nested title in IT got one); margins (title → task → subtask) and checkbox ↔ text still too big; remove the top line in Tracks; a line under the task log buttons that's always there; bigger ▾ / ▸; All day box: drop "All day 7", date only and bigger; remove its +.
+- Pill not collapsing: `kcLayout` kept any list holding the selection anchor open, even after `fwKimMinimize` blurred the editor (blur keeps the selection). Now the caret only counts while the editor has focus, and minimize also clears the selection.
+- Numbers: counter only on titles at level 0 / no level and not `[data-tlsub]`.
+- Indents 2 / 7 / 12 / 17 / 22 px; check-line gap 4, checkbox margin 0; `data-kcfirst` (render-only, stripped in cardCleanHtml) on the first shown line = no separator above it; `.cp-blh` border-bottom in full screen; subtask fold arrow 14 px.
+- All day box (`fadEl` header): "All day" wrapped in `.cp-fadlbl`; label, count and `[data-fad-add]` hidden by CSS (elements kept); date 16 px bold. Smoke calendar quick add now taps the input row and checks the + / label are hidden.
+- Smoke follow-now: pause / return checks only when the day is taller than the view.
+

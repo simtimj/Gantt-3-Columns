@@ -3167,7 +3167,7 @@
       try {
         if(kcStamp()) schedule();
         kcInit = true;
-        const st = kcOpen(), sel = window.getSelection(), an = sel && sel.rangeCount && ed.contains(sel.anchorNode) ? sel.anchorNode : null;
+        const st = kcOpen(), sel = window.getSelection(), an = sel && sel.rangeCount && ed.contains(sel.anchorNode) && ed.contains(document.activeElement) ? sel.anchorNode : null; // 12/5 21:38: a blurred caret no longer keeps a list open (− did nothing)
         const gs = kfGroups(), chips = [];
         const hidden = new Set();
         gs.forEach(g => {
@@ -3187,6 +3187,10 @@
           chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.textContent = c.title; b.title = 'Open ' + c.title; kcRow.appendChild(b); });
         }
         kcRow.hidden = !chips.length;
+        // First shown line: no separator line above it (12/5 21:38, Julius: "remove that top line there in the tracks").
+        { const vis = [...ed.children].find(n => !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-tlhid') && !n.hasAttribute('data-kdhid') && (n.textContent || '').trim());
+          ed.querySelectorAll(':scope > [data-kcfirst]').forEach(n => { if(n !== vis) n.removeAttribute('data-kcfirst'); });
+          if(vis && !vis.hasAttribute('data-kcfirst')) vis.setAttribute('data-kcfirst', ''); }
       } finally { kcBusy = false; }
     }
     let kcT = 0;
@@ -3208,7 +3212,7 @@
       if(!t || t.parentElement !== ed || t.getAttribute('data-tl') !== '1' || t.hasAttribute('data-kpin') || t.dataset.tlon !== 'o') return false;
       const key = t.getAttribute('data-tcr'); if(!key) return false;
       const st = kcOpen(); st.delete(key); kcSave(st);
-      const a = document.activeElement; if(a && ed.contains(a)){ const g = kfGroups().find(x => x[0] === t); const an = getSelection().anchorNode; if(g && an && g.some(n => n.contains(an))) a.blur(); }
+      const a = document.activeElement; { const g = kfGroups().find(x => x[0] === t), sel = getSelection(), an = sel && sel.anchorNode; if(g && an && g.some(n => n.contains(an))){ if(a && ed.contains(a)) a.blur(); try { sel.removeAllRanges(); } catch (e) {} } }
       kcLayout(); repaint(); return true;
     };
     window.fwKimChipLayout = kcLayout;

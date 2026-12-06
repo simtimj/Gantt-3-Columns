@@ -29,7 +29,7 @@
       <div class="cp-blb" data-bl-body></div>
     </section>
     <div class="cp-detail" data-cal-detail hidden></div>
-    <div class="cp-fnav"><button type="button" data-cal-follow title="Follow now: keep the now line in view" aria-label="Follow now">◎</button><button type="button" data-fnav="today" title="Today" aria-label="Today">◉</button><button type="button" data-fnav="out" title="Zoom out (or pinch)" aria-label="Zoom out">−</button><button type="button" data-fnav="in" title="Zoom in (or pinch)" aria-label="Zoom in">+</button></div>
+    <!-- full-screen ◎ ◉ − + row removed (12/5 21:33, Julius): follow-now is always on, the now line is shown on open -->
   </div>
   <div class="cp-fbtns"><button type="button" data-cal-refresh title="Reload events from Google Calendar" aria-label="Reload events">↻</button><button type="button" data-cal-close title="Close (Esc) and go back to the Gantt" aria-label="Close calendar">✕</button></div>
 </aside>
@@ -1706,7 +1706,10 @@
      out of the middle band. Scrolling by hand pauses it for 2 min (◎ goes faint). ◎ (main) / ◉ (full screen):
      tap while following = off; tap while off or paused = on and jump to now. Full screen ◉ Today also turns it on. Key fw.calFollow. */
   const FOLLOW_PAUSE = 120000;
-  let followOn = lsGet('fw.calFollow') !== '0', followPaused = 0, followOurs = 0, followInput = 0, followRaf = 0;
+  /* 12/5 21:33 (Julius: "remove the bottom right calendar buttons… make sure when I turn on the app… it shows where the
+     current timeline is… you can't allow it to be off screen"): always on at start (a saved off is ignored); opening or
+     returning to the app clears a hand-scroll pause and brings the now line back into view. */
+  let followOn = true, followPaused = 0, followOurs = 0, followInput = 0, followRaf = 0;
   const followScroller = () => mount.querySelector('.fc-timegrid .fc-scroller-liquid-absolute') || zoomSc();
   function followPaint(){
     const paused = followOn && Date.now() < followPaused;
@@ -1743,7 +1746,8 @@
     if(followOn) setTimeout(() => followSoon(true), 60);
   });
   setInterval(() => { if(document.hidden) return; if(followPaused && Date.now() >= followPaused){ followPaused = 0; followPaint(); } followNow(false); }, 30000);
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(() => followSoon(false), 300); });
+  document.addEventListener('visibilitychange', () => { if(!document.hidden){ followOn = true; followPaused = 0; followPaint(); setTimeout(() => followSoon(false), 300); } });
+  window.addEventListener('pageshow', () => { followOn = true; followPaused = 0; followPaint(); setTimeout(() => followSoon(true), 400); });
   followPaint();
   if(lsGet('fw.calBacklog') === '1'){ blEl.hidden = false; panel.querySelector('.cp-body').classList.add('bl-open'); }
   // Sweep on app load (cheap: once a day server side), when the device is idle.
@@ -3086,7 +3090,7 @@
   }, {passive: false});
   // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
   const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
-  fadEl.innerHTML = '<div class="cp-fadh">All day <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
+  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
   const fadGrip = document.createElement('div'); fadGrip.className = 'cp-fadgrip'; fadGrip.title = 'Drag to share the column between all-day tasks and the backlog (double-tap = default)';
   cpBodyEl.insertBefore(fadEl, cpBodyEl.firstChild); cpBodyEl.insertBefore(fadGrip, fadEl.nextSibling);
   // Left column ⇆ calendar line (2026-11-14, Julius: "half left, half right — let's resize it"): drag it; remembered

@@ -6,7 +6,7 @@
   var HIST = 'fwAiHist', css = document.createElement('style');
   css.id = 'aiCss';
   css.textContent = [
-    '#aiFab{position:fixed;right:14px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 58px);z-index:2147482990;width:46px;height:46px;border-radius:50%;',
+    '#aiFab{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:2147482990;width:46px;height:46px;border-radius:12px;',
     ' border:1px solid var(--border,#3a3f48);background:var(--panel,#1b1e24);color:var(--text,#e8eaed);font-size:21px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.35);',
     ' display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.92}',
     '#aiFab:active{transform:scale(.94)} body.ai-open #aiFab{display:none}',

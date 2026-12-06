@@ -5,6 +5,7 @@ Google Apps Script web app (Today / Notes / Reference columns over a Google Shee
 ## Token-lean coding (Julius 2026-11-21: usage efficiency matters)
 - **One feature = one session.** When Julius brings a new feature idea mid-session, suggest a new session in one line; fixes to the feature in hand stay.
 - **Start from `docs/STATE.md`** (current state + next jobs, short), then `docs/NEXT_SESSION.md` for the job. Keep STATE.md current at the end of each session.
+- Speed / dev-speed work: `docs/OPTIMIZATION_PLAN.md` (measured state, proposed order, risks + safeguards, decisions).
 - Then `docs/CODE_MAP.md` (area → grep word), then grep and read only that range. `docs/NOTES.md` = history (big): `grep -n "^## "` then read the one section, never the whole file. Vague request → one short question first.
 - Write decisions to NOTES / README as they're made (the next session only knows what's written).
 - Non-code jobs (Sheets rows, calendar, Done Log, Reference cards, Central Data Hub, userscripts, IT study log): rules in `docs/RULES.md`, open the section you need.

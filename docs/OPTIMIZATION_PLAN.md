@@ -1,0 +1,106 @@
+# Gaunt optimization plan — app speed + development speed (2026-12-06)
+
+Julius asked (12/6 13:00–13:20): fastest form for the app, then "how do we organize so AI development doesn't take as
+long", "index things so Claude doesn't search long", "apply what the best apps do", and "plan it properly: all the
+concerns, pros and cons, and safety guides for the cons". This file is that plan. Decisions go to the **Decisions** table
+at the bottom; build history stays in NOTES.
+
+Status words: **done** (shipped + tested) · **proposed** · **picked** (Julius chose) · **parked**.
+
+---
+
+## 1. Where the app is today (measured, Speed Log 12/2–12/6)
+
+| Action | Now | Notes |
+|---|---|---|
+| Open (from device copy) | ~0.8–0.9 s to usable | PWA on GitHub Pages; no server wait |
+| Return to the app | 1–40 ms | `resume` rows |
+| Tick / drag / add event | on screen at once; confirm 1.2–1.3 s in background | `calSave` rows |
+| Day / Tracks / Focus typing | instant, saves in background, offline OK | device queue + Firestore |
+| Reference typing | instant; **offline since 12/6** | queued, newest-wins backup |
+| Outside calendar edits (Time To Pet, Google app) | **~1 min since 12/6** (was ≤ 5) | `calPullTick` + pull on open |
+| Imports / mirror (Apps Script) | 0.6–2 s, background only | never blocks the screen |
+
+**Conclusion:** the app already runs local-first — the format the 12/6 chat called "fastest practical". A native app
+would gain little (smoother animations, faster cold start, deeper watch access) for a big rebuild. **Parked** until
+watch quick-add needs it.
+
+## 2. Remaining app-speed work
+
+| # | Item | Gain | Effort | Risk |
+|---|---|---|---|---|
+| S1 | Restore from 🗄 Archived on the Cloud Function | rare action, ~1.5 s → ~0.4 s | 1 h | low |
+| S2 | "Send tasks to a day" (`appendTasksToDay`) through the days queue | works offline, instant | 1–2 h | med (day conflicts) |
+| S3 | Calendar `calSave` confirm: one write instead of write + re-read | background ~1.2 s → ~0.5 s | 2 h | med |
+| S4 | Split the PWA page by view (calendar first, rest after) | open ~0.8 → ~0.5 s | 3–5 h | med |
+| S5 | Re-read Speed Log + Firestore usage after a week | proof, not speed | 15 min | none |
+
+**Cons and safeguards (app speed)**
+
+| Con / risk | Safeguard (already in place → ✓, or to add) |
+|---|---|
+| Sync bugs lose or duplicate edits | ✓ base-hash checks, newest-wins + **Backup tab** for the losing copy; ✓ big-shrink / open-task-removed backups; add: weekly Backup-tab glance in the Monday review |
+| Two devices edit the same thing | ✓ conflicts never overwrite silently; ✓ first save after open waits for catch-up |
+| Phone storage wiped ("clear site data") | ✓ only unsent edits at risk; ✓ Drafts recovery; keep offline windows short (bar shows "Offline") |
+| Deploy order (function vs Apps Script) | ✓ capability flags (`opsV`, `seeded`) — new paths refuse until the other side is ready |
+| Cloud Function down / quota | ✓ every calendar write falls back to Apps Script; AI has a daily cap |
+| Firestore free tier (50k reads/day) | ✓ listeners + incremental reads; ✓ quiet-minute pull = no month reads; S5 checks usage |
+| Hidden cost creep | Firebase budget alert at $1 (proposed, Julius clicks once) |
+| Faster ≠ correct | ✓ CI runs the full suite on every push; every speed change logs before/after in EFFICIENCY_HANDOFF |
+
+## 3. Development speed (the bigger lever now)
+
+Why sessions are slow today (measured 12/6):
+
+| Cost | Size | Effect |
+|---|---|---|
+| `tools/smoke.mjs` | 548 KB, one file | local full run > 10 min (timed out 12/6); hard to find a suite |
+| `docs/NOTES.md` | 372 KB, 218 sections | every "what did we decide" costs searches |
+| `Index_Calendar.html` | 341 KB | most UI work lands here; grep returns too much |
+| `Index_LateCss.html` | 245 KB | "last block" overrides stack; order-sensitive |
+| `Index_Cards.html` / `Code.gs` | 225 / 218 KB | same |
+| `STATE.md` Next list | ~40 dated 🧪 entries | re-read every session, mostly untested items |
+| Parallel sessions | 12/6: STATE.md merge conflict | lost minutes per push |
+
+What well-run codebases do, applied here:
+
+| # | Practice | For Gaunt | Effort |
+|---|---|---|---|
+| D1 | **Generated index** | `tools/gen-index.mjs` writes `docs/INDEX.md`: every function / CSS block / smoke suite → file + line, plus a **words table** (Tracks, task log, Buy tab, stopwatch, Ember line…) → where. `check.mjs` fails if it's stale, so it can't drift | 2–3 h |
+| D2 | **Small modules, one per feature** | split Index_Calendar → core · event card · task log tabs · backlog · stopwatch · full view; LateCss → one CSS part per feature, same cascade order | 4–6 h, over 2–3 sessions |
+| D3 | **Fast focused tests** | smoke.mjs → `tools/smoke/<suite>.mjs` + shared harness; quick-check picks suites by file (already mapped) | 3–4 h |
+| D4 | **Short state, archived history** | STATE.md ≤ one phone screen: focus, untested (top 10), next 3. Older 🧪 → README_ARCHIVE as "working unless reported" (same rule as 11/25). NOTES split by month (`docs/notes/2026-11.md`), INDEX links them | 1–2 h |
+| D5 | **Design tokens instead of overrides** | sizes / colors / gaps as CSS variables per component; no new "last block" rules | ongoing, with D2 |
+| D6 | **Conflict-free state** | each session appends one line to `docs/state/log.md` (newest at bottom = no shared edit point); STATE.md only changes in maintenance | 15 min |
+| D7 | **Request format** | "Gaunt friction: [view] · [what] · [expected]", batches of 5–10, "keep it rolling" | none (habit) |
+| D8 | **Phone-test pass** | one 10-min pass through the 🧪 list → ✅ or friction lines; shrinks D4 for good | 10 min, Julius |
+
+**Cons and safeguards (development)**
+
+| Con / risk | Safeguard |
+|---|---|
+| Splitting files breaks the page (script load order, CSS cascade) | **move-only commits** (no logic change in the same commit); joined page must be **byte-identical** before/after (the 11/21 split did this); full smoke + desktop/phone screenshots compared |
+| Split clashes with ongoing calendar UI work | do D2 in a quiet window, one file per session, rebase first; announce in STATE "splitting X — no edits there today" |
+| Index goes stale | generated, never hand-written; `check.mjs` fails on a stale index |
+| Archived history hides a needed decision | archive, never delete; INDEX words table links the NOTES section; grep still finds it |
+| Test split loses coverage | suite count and assertion count compared before/after; CI runs all suites, not just the mapped ones |
+| Churn costs usage now | do D1 + D4 + D6 first (cheap, pay back every session); D2 / D3 only if sessions still feel slow |
+| Over-engineering a personal app | each item must cut session time or bugs; skip anything that doesn't (re-check after D1 + D4) |
+
+## 4. Proposed order
+
+| Step | What | Why first |
+|---|---|---|
+| 1 | D8 phone-test pass (Julius) + D4 state diet | cheapest, shrinks every future session |
+| 2 | D1 generated index + D6 append-only log | stops the searching; stops push conflicts |
+| 3 | S5 measure, S1 | proof the 12/6 batch worked; tiny |
+| 4 | D3 test split | faster checks on every change |
+| 5 | D2 + D5 file split (Calendar, LateCss) | biggest effort; only after the calendar UI batch settles |
+| 6 | S2–S4 | only if the Speed Log shows a real wait |
+
+## 5. Decisions
+
+| Date | Decision | By |
+|---|---|---|
+| 2026-12-06 | Native app parked; local-first PWA is the target form | Julius (after measurements) |
+| 2026-12-06 | Speed batch: Reference offline + Send to Backlog / Done clear on the function + 1-min calendar pickup | Julius |

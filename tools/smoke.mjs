@@ -3506,8 +3506,16 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                 if (!ln) { if (innerWidth > 700) out.push('KIM ➜: no task line in the test list'); } // phone: Keep In Mind isn't loaded by this point
                 else { const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
                   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); document.dispatchEvent(new Event('selectionchange')); await w(120);
-                  const go = p.querySelector('[data-kim-go]');
-                  if (!go || go.hidden) out.push('KIM ➜: button not shown on the caret line');
+                  // Tracks ↑ column (12/5 night): one ↑ per open task line, right edge 3 px in, never on title lines.
+                  await w(250);
+                  const kgos = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].filter(b => !b.hidden);
+                  const onLn = b => { const r = b.getBoundingClientRect(), lr = ln.getBoundingClientRect(); return r.bottom > lr.top && r.top < lr.bottom; };
+                  const go = kgos.find(onLn);
+                  { const want = [...document.querySelectorAll('#kimScroll .kim-editor .check-line')].filter(l => !l.matches('[data-tl]') && !l.querySelector(':scope > input').checked && (l.textContent || '').trim() && l.getClientRects().length).length;
+                    if (p.querySelectorAll('.cp-kimgo-col > [data-kim-go]').length !== want) out.push('Tracks ↑ column: ' + p.querySelectorAll('.cp-kimgo-col > [data-kim-go]').length + ' buttons for ' + want + ' open lines');
+                    const kv = p.querySelector('.cp-kimv').getBoundingClientRect();
+                    if (go && Math.abs(kv.right - go.getBoundingClientRect().right - 3) > 2) out.push('Tracks ↑ column: right edge ' + Math.round(kv.right - go.getBoundingClientRect().right) + ' px from the box (want 3)'); }
+                  if (!go || go.hidden) out.push('KIM ➜: button not shown on the line');
                   else { const gr = go.getBoundingClientRect(), lr = ln.getBoundingClientRect();
                     if (gr.top > lr.bottom || gr.bottom < lr.top) out.push('KIM ➜: button not on its line');
                     const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = { l, tg }; return true; };
@@ -3518,7 +3526,7 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                     if (waits()) out.push('KIM ➜: stand-in stays after the save');
                     // Hold ➜ = hour picker (12/1 night): All day + whole hours; an hour → a timed linked drop.
                     { kimGoPlaceAgain: { document.dispatchEvent(new Event('selectionchange')); await w(80); }
-                      got = null; const g2 = p.querySelector('[data-kim-go]'), b2 = g2.getBoundingClientRect(), o = { bubbles: true, clientX: b2.left + 5, clientY: b2.top + 5, pointerId: 7 };
+                      got = null; const g2 = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].find(onLn) || go, b2 = g2.getBoundingClientRect(), o = { bubbles: true, clientX: b2.left + 5, clientY: b2.top + 5, pointerId: 7 };
                       g2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(900); g2.dispatchEvent(new PointerEvent('pointerup', o)); g2.click(); await w(100);
                       const menu = document.querySelector('[data-kim-hours]'), hb = menu && [...menu.querySelectorAll('button[data-time]')].pop();
                       if (!menu) out.push('KIM ➜ hold: no hour menu');

@@ -1660,7 +1660,7 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - Pad in the box: no inner scroll (the box scrolls), 18 px right padding for the ↑ column, text size like Tracks.
 - Same session (Julius 14:30, "remove the collapse button to the left of the tracks… don't need it"): read as the task log ▾ (left of the tabs). Hidden in full screen (LateCss last rule), `openFull` always opens the box; minimize code kept (tests still use the class). If he meant something else, undo = drop that rule + restore the `fw.calFullBlMin` toggle line.
 - Smoke calendar: tab order `focus kim prev bl`, ring icon, pad moves in + back, ↑ count / position / width, ↑ sends all-day with Undo; task log open by default, ▾ hidden.
-- Not done: same narrow ↑ column for Tracks lines (Tracks still uses the one caret ↑); Focus "Goals for today" section (captured 12/2).
+- Not done: ~~same narrow ↑ column for Tracks lines~~ (built 12/5 night, see "Tracks ↑ column"); Focus "Goals for today" section (captured 12/2).
 - 12/5 15:07–15:08 (Julius): `focGoalTitle` (runs when the pad moves in) turns a top-level line reading "what do i want to do today(?)" into a saved title line (`data-tl="1"`) in Title Case; Focus-tab title lines underlined + 600. Task lines: Tracks spacing (no padding / margin, 18 px min, 15 px checkbox, 6 px blank lines). ↑ alignment: Focus / Prev / BL all 18 × 18, right edge 3 px from the box (BL rows got their own ↑ `data-bl-up` → `blTapSend`, full calendar, not in Select mode). Checkbox hold in any `.thought-editor`: `[data-foc-struct]` row (+ Subtask / ← Outdent / Indent →) on top of showUrgencyPicker (Index_RefOptions; `urgAddLine` / `urgIndent`). Smoke calendar covers all but the BL ↑ (no backlog rows in the test page).
 
 ## Buy tab in the task log — spec (2026-12-05 15:22, Julius) — built 12/5 ~16:10
@@ -1671,3 +1671,10 @@ Julius: "speed up the transferring of tasks from the full calendar's bottom-left
 - How: `buyRender` / `buyDetach` in Index_Calendar (after the Focus block). Only the card's `.ref-cell` editor moves into `.cp-buyv > .cp-buyhost[data-ref-away][data-id]`; the wrapper stays in #referenceTree (Sync's manifest rebuild reuses wrappers, moving the wrapper would make a duplicate). `refCellAway(id)` (Index_Reference) = the away editor, preferred by `saveRefFromDom`, `fwReconcileRef` and the manifest title refresh (Index_Sync); `saveEditorOwner` also matches `[data-ref-away]` (Index_Editors); `cardEditors` / tid liveLines include `.cp-buyhost`. If Reference is redrawn while the tab is open, detach swaps the away editor in for the fresh copy (newest text wins).
 - Card match: title (letters/digits only) = "buy", else starts with "buy".
 - Smoke calendar: tab order `focus kim prev bl buy`, cart icon, message with no card, real editor moves in (collapsed card), edit saves to the card, editor back on switch.
+
+## Tracks ↑ column (2026-12-05 night, Julius: "↑ send column for Tracks lines (narrow right column like the Focus tab)… keep it rolling")
+- Replaces the single caret-line ↑ (`kimGo` / `kimCaretLine` / `kimGoPlace`, 12/1). Index_Calendar: `kimCol` (`.cp-kimgo-col`, declared right after kimView) holds one `.cp-kimgo[data-kim-go]` per open Tracks task line (`kimOpenLine`: unticked, has text, shown, not `[data-tl]`, not render-only). `kimLay` / `kimLaySoon`; MutationObserver on #kimScroll (`kimWatch`, ignores its own layer), change / scroll / resize re-lay. Buttons whose line is outside the box are hidden.
+- Tap = `kimSend(line)` (all-day on `sendDay()`, linked, 10 s Undo); hold = `kimHourMenu`. kimRender appends the column + starts the watch; kimDetach clears both.
+- CSS (LateCss last block): 18 × 18, right 3 px (same as Focus / Prev / BL), editor padding-right 22.
+- Smoke calendar: button count = open lines, right edge 3 px, tap / hold on the line's own ↑.
+

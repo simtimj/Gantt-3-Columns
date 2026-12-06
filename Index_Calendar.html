@@ -2554,6 +2554,8 @@
      the full calendar closes. A comment node marks its home. */
   const kimView = document.createElement('div'); kimView.className = 'cp-kimv'; kimView.setAttribute('data-bl-kim', '');
   if(blEl && blBody) blBody.after(kimView);
+  const kimCol = document.createElement('div'); kimCol.className = 'cp-kimgo-col'; // Tracks ↑ column (below)
+  let kimLines = [], kimLayT = 0, kimObs = null;
   let kimHome = null;
   function kimTabOn(){ return panel.classList.contains('cp-kimtab'); }
   function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-focustab') ? 'focus' : panel.classList.contains('cp-buytab') ? 'buy' : panel.classList.contains('cp-prevtab') ? 'prev' : panel.classList.contains('cp-aitab') ? 'ai' : 'bl'; }
@@ -2592,52 +2594,58 @@
     if(!sc){ kimView.innerHTML = '<div class="cp-blmsg">Tracks aren’t loaded yet.</div>'; return; }
     if(sc.parentNode === kimView) return;
     kimHome = document.createComment('kim-home'); sc.before(kimHome);
-    kimView.replaceChildren(sc);
+    kimView.replaceChildren(sc, kimCol); kimWatch(); kimLaySoon(60);
     setTimeout(() => window.dispatchEvent(new Event('resize')), 0); // repaint the group borders at the new width
   }
   function kimDetach(){
-    kimGo.hidden = true; kimGoLine = null;
+    if(kimObs){ kimObs.disconnect(); kimObs = null; } kimCol.replaceChildren(); kimLines = [];
     const sc = document.getElementById('kimScroll');
     if(kimHome && sc && sc.parentNode === kimView){ const a = document.activeElement; if(a && sc.contains(a)) a.blur(); kimHome.replaceWith(sc); setTimeout(() => window.dispatchEvent(new Event('resize')), 0); }
     kimHome = null;
   }
-  /* KIM ➜ (2026-12-01, Julius: send a Keep In Mind task to the day; picked "➜ button on the line"). Full calendar
-     only: a small ➜ sits at the right end of the task line holding the caret; tap = all-day on the day on screen,
-     linked like a drag (line stays, badge), after the 10 s Undo. The button lives in kimView, never in the saved list. */
-  const kimGo = document.createElement('button'); kimGo.type = 'button'; kimGo.className = 'cp-kimgo'; kimGo.hidden = true;
-  kimGo.textContent = '↑'; kimGo.title = 'Send to the day on screen'; kimGo.setAttribute('aria-label', 'Send to the day on screen'); kimGo.setAttribute('data-kim-go', '');
-  kimView.appendChild(kimGo);
-  let kimGoLine = null;
-  function kimCaretLine(){
-    if(!full || !kimTabOn()) return null;
-    const sc = document.getElementById('kimScroll'); if(!sc || sc.parentNode !== kimView) return null;
-    let el = null; try { const n = getSelection().focusNode; el = n && (n.nodeType === 1 ? n : n.parentElement); } catch (e) {}
-    const l = el && el.closest && el.closest('#kimScroll .check-line');
-    if(!l || l.closest('[data-render-kd]')) return null;
+  /* Tracks ↑ column (2026-12-05 night, Julius: "↑ send column for Tracks lines, narrow right column like the Focus tab";
+     replaces the one ↑ on the caret line, 2026-12-01). Full calendar only: every open task line (unticked, has text,
+     shown, not a title) gets an ↑ in a narrow render-only right column, never saved. Tap = all-day on the day on screen,
+     linked like a drag, 10 s Undo; hold = hour menu. Same look / alignment as the Focus tab's ↑ (18 × 18, 3 px in). */
+  function kimOpenLine(l){
+    if(!l || l.closest('[data-render-kd]') || l.matches('[data-tl]')) return false;
+    const box = l.querySelector(':scope > input[type=checkbox]'); if(!box || box.checked) return false;
     const tx = l.querySelector(':scope > .check-text') || l;
-    return (tx.textContent || '').trim() ? l : null;
+    if(!(tx.textContent || '').trim()) return false;
+    return l.getClientRects().length > 0;
   }
-  function kimGoPlace(){
-    if(kimGo.parentNode !== kimView) kimView.appendChild(kimGo); // kimRender replaces the box's children
-    const l = kimCaretLine(); kimGoLine = l;
-    if(!l){ kimGo.hidden = true; return; }
-    const r = l.getBoundingClientRect(), v = kimView.getBoundingClientRect();
-    if(r.bottom < v.top || r.top > v.bottom){ kimGo.hidden = true; return; }
-    kimGo.hidden = false;
-    kimGo.style.top = Math.round(r.top - v.top + kimView.scrollTop + Math.min(r.height, 22) / 2 - 11) + 'px';
+  function kimLay(){
+    const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
+    if(!full || !kimTabOn() || !sc || sc.parentNode !== kimView || !ed){ kimCol.replaceChildren(); kimLines = []; return; }
+    if(kimCol.parentNode !== kimView) kimView.appendChild(kimCol); // kimRender replaces the box's children
+    const v = kimView.getBoundingClientRect(), lines = [...ed.querySelectorAll('.check-line')].filter(kimOpenLine);
+    kimLines = lines;
+    while(kimCol.children.length > lines.length) kimCol.lastChild.remove();
+    while(kimCol.children.length < lines.length){ const b = document.createElement('button'); b.type = 'button'; b.className = 'cp-kimgo'; b.textContent = '↑';
+      b.title = 'Send to the day on screen (hold = pick an hour)'; b.setAttribute('aria-label', 'Send to the day on screen'); b.setAttribute('data-kim-go', ''); kimCol.appendChild(b); }
+    lines.forEach((l, i) => { const r = l.getBoundingClientRect(), b = kimCol.children[i]; b.dataset.i = i;
+      b.hidden = r.bottom < v.top || r.top > v.bottom; // #kimScroll can scroll inside the box
+      b.style.top = Math.round(r.top - v.top + kimView.scrollTop + Math.min(r.height, 20) / 2 - 9) + 'px'; });
   }
-  document.addEventListener('selectionchange', () => { if(full) kimGoPlace(); });
-  kimView.addEventListener('scroll', () => { if(!kimGo.hidden) kimGoPlace(); }, true);
-  /* Hold ➜ = pick an hour (2026-12-01 night, README "Move to today's calendar button on Keep In Mind lines": "offers
-     the hours still ahead today… puts the item on today's calendar at that hour"): menu All day + whole hours on the
-     day on screen (today: the next hour on; other days 8 am–9 pm). Tap ➜ stays all-day. */
+  function kimLaySoon(ms){ clearTimeout(kimLayT); kimLayT = setTimeout(() => requestAnimationFrame(kimLay), ms || 0); }
+  function kimWatch(){
+    if(kimObs){ kimObs.disconnect(); kimObs = null; }
+    const sc = document.getElementById('kimScroll');
+    if(sc && typeof MutationObserver === 'function'){ kimObs = new MutationObserver(ms => { if(ms.every(m => kimCol.contains(m.target))) return; kimLaySoon(120); });
+      kimObs.observe(sc, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-fold', 'data-tlon', 'data-kchiphid', 'hidden', 'style']}); }
+  }
+  kimView.addEventListener('change', () => kimLaySoon(60), true);
+  kimView.addEventListener('scroll', () => kimLaySoon(0), true);
+  window.addEventListener('resize', () => { if(full && kimTabOn()) kimLaySoon(60); });
   let kimGoHold = 0, kimGoHeld = false;
-  kimGo.addEventListener('pointerdown', e => { e.preventDefault(); // keep the caret (and the line) where it is
-    kimGoHeld = false; clearTimeout(kimGoHold); const x = e.clientX, y = e.clientY, line = kimGoLine;
+  const kimBtnLine = b => b && kimLines[Number(b.dataset.i)];
+  kimCol.addEventListener('pointerdown', e => { const b = e.target.closest('[data-kim-go]'); if(!b) return; e.preventDefault(); // keep the caret where it is
+    kimGoHeld = false; clearTimeout(kimGoHold); const x = e.clientX, y = e.clientY, line = kimBtnLine(b);
     kimGoHold = setTimeout(() => { kimGoHeld = true; kimHourMenu(line, x, y); }, (window.fwHoldMs && window.fwHoldMs()) || 450); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kimGo.addEventListener(t, () => clearTimeout(kimGoHold)));
-  kimGo.addEventListener('contextmenu', e => e.preventDefault());
-  kimGo.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); if(kimGoHeld){ kimGoHeld = false; return; } kimSend(kimGoLine); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kimCol.addEventListener(t, () => clearTimeout(kimGoHold)));
+  kimCol.addEventListener('contextmenu', e => e.preventDefault());
+  kimCol.addEventListener('click', e => { const b = e.target.closest('[data-kim-go]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+    if(kimGoHeld){ kimGoHeld = false; return; } kimSend(kimBtnLine(b)); });
   function kimHours(day){
     const now = L().now().setZone(TZ), today = now.toISODate() === day, from = today ? now.hour + 1 : 8, out = [];
     for(let h = from; h <= 21; h++) out.push(h);

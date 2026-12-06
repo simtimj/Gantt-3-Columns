@@ -2067,4 +2067,20 @@
   #calPanel.cp-full.cp-prevtab:not(.cp-blmin) .cp-prevv{padding-right:1px!important;}
   #calPanel.cp-full .cp-prevr{padding-right:1px!important;}
   #calPanel.cp-full .cp-bli .cp-blgo{float:right;margin:0 -2px 0 4px;width:18px;height:18px;line-height:18px;font-size:12px;}
+  /* Buy tab (12/5, Julius): Focus · Tracks · Prev · BL · Buy; the real Buy Reference card's editor moves into the box.
+     Tracks-like lines, title line underlined, dark first. */
+  #calPanel .cp-buyv{display:none;position:relative;}
+  #calPanel.cp-full.cp-buytab:not(.cp-blmin) .cp-buyv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 1px 3px 2px;font-size:13px;}
+  #calPanel.cp-full.cp-buytab .cp-blb,#calPanel.cp-full.cp-buytab .cp-blbar,#calPanel.cp-full.cp-buytab .cp-blhint,#calPanel.cp-full.cp-buytab [data-bl-selmode],#calPanel.cp-full.cp-buytab [data-bl-sort],#calPanel.cp-full.cp-buytab .cp-kimv,#calPanel.cp-full.cp-buytab .cp-prevv,#calPanel.cp-full.cp-buytab .cp-focv{display:none!important;}
+  #calPanel.cp-full.cp-buytab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-buytab .cp-blh [data-bl-tab="buy"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-buytab .cp-blh [data-bl-tab="buy"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-buyi{width:15px;height:15px;}
+  #calPanel .cp-buyhost{min-height:calc(100% - 4px);}
+  #calPanel .cp-buyhost > .ref-cell{display:block!important;outline:none;min-height:calc(100% - 4px);margin:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:calc(var(--paragraph-size) * .84);font-family:var(--paragraph-font);line-height:1.3;padding:3px 6px 24px 2px!important;word-break:break-word;}
+  #calPanel .cp-buyhost > .ref-cell > :first-child{padding-right:0!important;font-size:inherit!important;font-weight:600!important;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;margin:2px 0 1px!important;}
+  #calPanel .cp-buyhost > .ref-cell .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;min-height:18px!important;}
+  #calPanel .cp-buyhost > .ref-cell .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-buyhost > .ref-cell > div:not(.check-line):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #calPanel .cp-buyhost > .ref-cell [data-tl="1"]:not(.check-line),#calPanel .cp-buyhost > .ref-cell [data-tl="1"].check-line > .check-text{font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;border:0!important;background:none!important;box-shadow:none!important;}
 </style>

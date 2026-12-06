@@ -1027,7 +1027,7 @@
     const baseText = refBase(item).c;
     item._b = {c:theirs,h};
     const wrap = document.querySelector(`#referenceTree .ref-cell-wrapper[data-id="${CSS.escape(String(item.id))}"]`);
-    const cell = wrap && wrap.querySelector(':scope > .ref-cell');
+    const cell = refCellAway(item.id) || (wrap && wrap.querySelector(':scope > .ref-cell'));
     if(!cell){ item.content = theirs; return ''; }
     const mineBlocks = fwBlocks(cardCleanHtml(cell));
     const theirBlocks = fwBlocks(theirs);
@@ -1205,7 +1205,7 @@
         const oldTitle = item.title;
         Object.assign(item,meta);
         if(!item.content && oldTitle !== item.title){
-          const cell = nodes.get(String(item.id))?.querySelector(':scope > .ref-cell');
+          const cell = refCellAway(item.id) || nodes.get(String(item.id))?.querySelector(':scope > .ref-cell');
           if(cell){ replaceEditorHtml(cell,storedToHtml(stripReferenceMetadata(item.title || ''))); ensureReferenceTitle(cell); }
         }
       }

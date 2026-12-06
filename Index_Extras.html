@@ -85,7 +85,7 @@
        Keep In Mind); ensureTid() gives a line a tid the first time it's planned (saved like a mirror); setDone() ticks
        the task the normal way (one real checkbox change → time sections, mirrors, Keep In Mind, Urgent, save). */
     const PRI = l => { const o = ownerOf(l); return !o ? 9 : o.classList.contains('day-editor') ? 0 : o.classList.contains('plan-editor') ? 1 : isBacklogCell(o) ? 2 : o.classList.contains('journal-editor') ? 3 : 4; };
-    const liveLines = tid => [...document.querySelectorAll('.check-line[data-tid=' + q(tid) + ']')].filter(l => ownerOf(l) && l.closest('#todayScroll,#journalScroll,#referenceTree,#kimScroll')).sort((a,b) => PRI(a) - PRI(b));
+    const liveLines = tid => [...document.querySelectorAll('.check-line[data-tid=' + q(tid) + ']')].filter(l => ownerOf(l) && l.closest('#todayScroll,#journalScroll,#referenceTree,#kimScroll,.cp-buyhost')).sort((a,b) => PRI(a) - PRI(b));
     window.fwTasks = {
       candidates(){
         const out = [], seen = new Set(), text = l => (typeof lineText === 'function' ? lineText(l) : l.textContent).replace(/\s+/g,' ').trim();

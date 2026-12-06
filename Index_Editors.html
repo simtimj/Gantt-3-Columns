@@ -865,7 +865,7 @@
     }else{
       const id =
         el.closest(
-          '.ref-cell-wrapper'
+          '.ref-cell-wrapper,[data-ref-away]'
         )?.dataset.id;
       if(id){
         saveRefFromDom(

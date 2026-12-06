@@ -354,7 +354,7 @@
   // like a diagonal kind of thing"). Unicode super / subscript digits + fraction slash, so no font feature is needed.
   // 12/5 13:32 (Julius: "the diagonals are not working, keep them horizontal"): plain 3/7 again, no box.
   function tlFrac(a, b){ return a + '/' + b; }
-  function cardEditors(){ return document.querySelectorAll('#todayScroll .day-editor,#journalScroll .journal-editor,#todayScroll .plan-editor,#referenceTree .ref-cell,.thought-editor,.kim-editor'); }
+  function cardEditors(){ return document.querySelectorAll('#todayScroll .day-editor,#journalScroll .journal-editor,#todayScroll .plan-editor,#referenceTree .ref-cell,.cp-buyhost > .ref-cell,.thought-editor,.kim-editor'); }
   function setAttr(n,name,val){
     if(val === null || val === undefined || val === ''){ if(n.hasAttribute(name)){ n.removeAttribute(name); return true; } return false; }
     if(n.getAttribute(name) !== String(val)){ n.setAttribute(name,String(val)); return true; }

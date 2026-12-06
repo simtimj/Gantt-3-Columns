@@ -387,6 +387,12 @@
     initReferenceDragHandle(wrap);
     return wrap;
   }
+  // A Reference card editor shown elsewhere (Buy tab in the task log, 2026-12-05): its host has data-ref-away + data-id.
+  // While it's away it is the live copy, so it wins over anything in the card wrapper.
+  function refCellAway(id){
+    const h = document.querySelector('[data-ref-away][data-id="' + CSS.escape(String(id)) + '"]');
+    return h ? h.querySelector(':scope > .ref-cell') : null;
+  }
   function saveRefFromDom(id){
     const wrap =
       document.querySelector(
@@ -399,7 +405,7 @@
     if(!wrap || !item){
       return;
     }
-    const refCell = wrap.querySelector(':scope > .ref-cell');
+    const refCell = refCellAway(id) || wrap.querySelector(':scope > .ref-cell');
     refCell?.querySelectorAll('input[data-wired]').forEach(cb=>cb.removeAttribute('data-wired'));
     item.content = writeReferenceMetadata(refCell ? cardCleanHtml(refCell) : '',Date.now());
     fwDraftCaptureRef(item);

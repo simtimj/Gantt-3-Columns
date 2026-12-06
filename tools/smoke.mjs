@@ -3362,6 +3362,24 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
                   pad.querySelectorAll('[data-smoke-foc]').forEach(x => x.remove()); if (pad.innerHTML !== was) pad.innerHTML = was; }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
                 if (pad0 && pad0.closest('#calPanel')) out.push('Focus pad did not go back to its dock'); } }
+            { // Buy tab (12/5, Julius): the real Buy Reference card's editor moves in, edits save through the card, goes home on switch.
+              const bt = p.querySelector('[data-bl-tab="buy"]');
+              if (!bt || !bt.offsetParent) out.push('no Buy tab');
+              else { bt.click(); await w(100);
+                if (!p.classList.contains('cp-buytab')) out.push('Buy tab did not open');
+                if (!/Buy/.test(p.querySelector('.cp-buyv').textContent || '')) out.push('Buy tab: no message without a Buy card');
+                const item = { id: 'smoke-buy', parentId: '', type: 'item', title: '', content: '<h2>🛒 Buy</h2><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Milk</span></div>', expanded: false, sort: 99 };
+                state.reference.push(item); const wrap = createReferenceCell(item), ed0 = wrap.querySelector(':scope > .ref-cell');
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(60); bt.click(); await w(120);
+                const ed = p.querySelector('.cp-buyv .cp-buyhost > .ref-cell');
+                if (!ed || ed !== ed0 || !ed.offsetParent || ed.getAttribute('contenteditable') !== 'true') out.push('Buy tab: the real Buy card editor is not in the task log (collapsed card)');
+                else { ed.querySelector('.check-text').textContent = 'Milk and eggs'; ed.dispatchEvent(new Event('input', { bubbles: true })); await w(30);
+                  if (!/Milk and eggs/.test(item.content || '')) out.push('Buy tab: an edit did not save to the card');
+                  clearTimeout(item._timer); item._timer = 0;
+                  if (p.querySelector('.cp-buyv').getBoundingClientRect().height < 40) out.push('Buy list box too small'); }
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(80);
+                if (wrap.querySelector(':scope > .ref-cell') !== ed0 || ed0.closest('#calPanel')) out.push('Buy card editor did not go back to its Reference card');
+                wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');
             if (!pt || !pt.offsetParent) out.push('no Prev tab');
             else { pt.click(); await w(120);
@@ -3374,7 +3392,8 @@ for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 9
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
               { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
-                if (order !== 'focus kim prev bl') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus added 12/5
+                if (order !== 'focus kim prev bl buy') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5
+                if (!p.querySelector('[data-bl-tab="buy"] svg.cp-buyi')) out.push('Buy tab: no drawn cart icon');
                 if (!p.querySelector('[data-bl-tab="focus"] svg.cp-foci')) out.push('Focus tab: no drawn ring icon');
                 if (p.querySelector('[data-bl-tab="ai"]')) out.push('✦ AI tab still in the task log');
                 { const pv = (p.querySelector('[data-bl-tab="prev"]').innerText || '').trim(); if (pv !== 'Prev') out.push('Prev tab label: ' + pv); }

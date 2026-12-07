@@ -451,7 +451,7 @@ let fails = 0;
               if (!await until(() => panel.querySelector('.cp-swl-bar.on .cp-swl-tip'))) out.push('stopwatch: no ember line / tip');
               else {
                 const lab = panel.querySelector('.cp-swl-lab');
-                if (!lab || !/Set up fireplace\s+\d+:\d\d/.test(lab.textContent)) out.push('stopwatch: label missing name + time: ' + (lab && lab.textContent));
+                if (!lab || !/Set up fireplace\s+(?:\d+s|\d+m \d\ds|\d+h \d\dm)/.test(lab.textContent)) out.push('stopwatch: label missing name + time: ' + (lab && lab.textContent));
                 const col = panel.querySelector('.cp-swl').closest('td.fc-timegrid-col'), ce = col.querySelector('.fc-timegrid-col-events');
                 if (ce && parseFloat(getComputedStyle(ce).marginLeft) < 10) out.push('stopwatch: events not shifted right for the lane');
               }
@@ -466,13 +466,18 @@ let fails = 0;
               if (!await until(() => sw().dataset.mode === 'idle')) out.push('stopwatch: ■ did not stop it');
               if (!window.fwTimer.events().some(e => e.blk.startsWith('sw-') && e.act === 'finish')) out.push('stopwatch: no finish event');
               if (!await until(() => panel.querySelector('.cp-swl-bar') && !panel.querySelector('.cp-swl-bar.on'))) out.push('stopwatch: finished entry not a dim line');
-              else if (!/Light the fireplace\s+\d+:\d\d/.test((panel.querySelector('.cp-swl-lab.done') || {}).textContent || '')) out.push('stopwatch: finished entry lost its name / time label');
-              { // 12/6 13:25: hold a lane line = delete (Undo brings it back)
+              else if (!/Light the fireplace\s+(?:\d+s|\d+m \d\ds|\d+h \d\dm)/.test((panel.querySelector('.cp-swl-lab.done') || {}).textContent || '')) out.push('stopwatch: finished entry lost its name / time label');
+              { // 12/6 22:00: hold a lane line = 🗑 Delete button (was: deleted at once); tap it → gone, Undo brings it back
                 const bar = panel.querySelector('.cp-swl-bar.done[data-id]');
                 if (!bar) out.push('stopwatch: lane line has no id for hold');
                 else { const id = bar.dataset.id, r = bar.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 1, clientY: r.top + 2, pointerId: 1, isPrimary: true};
-                  bar.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(600); bar.dispatchEvent(new PointerEvent('pointerup', o));
-                  if (!await until(() => !panel.querySelector('.cp-swl-bar[data-id="' + id + '"]'))) out.push('stopwatch: hold did not delete the lane line');
+                  bar.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(600); bar.dispatchEvent(new PointerEvent('pointerup', o)); await wait(100);
+                  const db = document.querySelector('.cp-tm-holdm [data-tm-del="' + id + '"]');
+                  if (!panel.querySelector('.cp-swl-bar[data-id="' + id + '"]')) out.push('stopwatch: hold deleted the lane line with no button');
+                  if (!db) out.push('stopwatch: hold did not show the 🗑 Delete button');
+                  else db.click();
+                  if (!await until(() => !panel.querySelector('.cp-swl-bar[data-id="' + id + '"]'))) out.push('stopwatch: 🗑 Delete did not delete the lane line');
+                  else if (document.querySelector('.cp-tm-holdm')) out.push('stopwatch: Delete menu stayed open');
                   else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo();
                     if (!await until(() => panel.querySelector('.cp-swl-bar[data-id="' + id + '"]'))) out.push('stopwatch: Undo did not bring the lane line back'); } } }
               { // 12/6 C: tap a lane line = name / time chip + Timer tab opens on that entry's editor
@@ -494,7 +499,18 @@ let fails = 0;
                   if (id2 && s1) { T.swEdit(id2, {a: s1 - 6e4, b: s1 + 30 * 6e4}); window.fwSwPaint();
                     const L = i => parseFloat((panel.querySelector('.cp-swl-bar[data-id="' + i + '"]') || {style: {}}).style.left);
                     if (!await until(() => L(id1) !== L(id2) && !isNaN(L(id1)) && !isNaN(L(id2)))) out.push('stopwatch: overlapping entries not side by side');
-                    T.swDel(id2); } } }
+                    T.swDel(id2);
+                    // 12/6 22:05: a 30 s entry = a tappable box (≥ 14 px), no label; beside the entry it touches, not on top
+                    T.swStart('Tiny check'); await wait(300); T.swStop(); await wait(100);
+                    const id3 = T.events().filter(e => e.blk.startsWith('sw-') && e.blk !== id1 && e.blk !== id2 && e.act === 'start').map(e => e.blk).pop();
+                    if (id3) { T.swEdit(id3, {a: s1 - 4e4, b: s1 - 1e4}); window.fwSwPaint();
+                      const b3 = () => panel.querySelector('.cp-swl-bar[data-id="' + id3 + '"]');
+                      if (!await until(() => b3() && b3().classList.contains('sm'))) out.push('stopwatch: 30 s entry not drawn as a small box');
+                      else { const h3 = b3().getBoundingClientRect().height;
+                        if (h3 < 13) out.push('stopwatch: 30 s entry too thin to tap (' + h3 + ' px)');
+                        if (getComputedStyle(b3().querySelector('.cp-swl-lab')).display !== 'none') out.push('stopwatch: 30 s entry shows a label');
+                        if (L(id3) === L(id1)) out.push('stopwatch: tiny box drawn on top of the next entry'); }
+                      T.swDel(id3); } } } }
             }
           }
           // Focus follows the calendar day (2026-12-06): next day on the calendar → that day's Focus pad docked.
@@ -1833,10 +1849,19 @@ let fails = 0;
                           else { const [hh, mm] = ta.value.split(':').map(Number), t = (hh * 60 + mm + 1440 - 30) % 1440;
                             ta.value = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); key(ta, 'Enter'); await w(200);
                             const r2 = rowOf(/Smoke timer edited/), d = ((r2 && r2.querySelector('.cp-tm-d')) || {}).textContent || '';
-                            if (!/^(29|30|31):\d\d$/.test(d)) out.push('Timer tab: earlier start did not lengthen the entry (' + d + ')');
+                            if (!/^(29|30|31)m \d\ds$/.test(d)) out.push('Timer tab: earlier start did not lengthen the entry (' + d + ')');
                             if (r2) { const rr = r2.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: rr.left + 40, clientY: rr.top + 10, pointerId: 2, isPrimary: true};
                               r2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(600); r2.dispatchEvent(new PointerEvent('pointerup', o)); await w(200);
-                              if (rowOf(/Smoke timer edited/)) out.push('Timer tab: hold did not delete the entry');
+                              // 12/6 22:00: hold = 🗑 Delete button; a tap outside closes it (entry stays), tap it → deleted
+                              let hb = document.querySelector('.cp-tm-holdm .urg-del');
+                              if (!rowOf(/Smoke timer edited/)) out.push('Timer tab: hold deleted the entry with no button');
+                              if (!hb) out.push('Timer tab: hold did not show the 🗑 Delete button');
+                              else { document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 2, clientY: 2})); await w(50);
+                                if (document.querySelector('.cp-tm-holdm') || !rowOf(/Smoke timer edited/)) out.push('Timer tab: a tap outside did not just close the Delete menu');
+                                const r4 = rowOf(/Smoke timer edited/); if (r4) { const q = r4.getBoundingClientRect(), o2 = {...o, clientX: q.left + 40, clientY: q.top + 10};
+                                  r4.dispatchEvent(new PointerEvent('pointerdown', o2)); await w(600); r4.dispatchEvent(new PointerEvent('pointerup', o2)); await w(150); }
+                                hb = document.querySelector('.cp-tm-holdm .urg-del'); if (hb) hb.click(); await w(200); }
+                              if (rowOf(/Smoke timer edited/)) out.push('Timer tab: 🗑 Delete did not delete the entry');
                               else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo(); await w(1100);
                                 const r3 = rowOf(/Smoke timer edited/);
                                 if (!r3) out.push('Timer tab: Undo did not bring the entry back');

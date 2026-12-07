@@ -807,4 +807,10 @@
   #calPanel .cp-focold .check-line{display:flex;align-items:flex-start;gap:5px;min-height:17px;}
   #calPanel .cp-focold .check-line > input[type=checkbox]{width:13px;height:13px;min-width:13px;margin:2px 0 0;pointer-events:none;}
   #calPanel .cp-focold [data-tl="1"]{font-weight:600;text-decoration:underline;text-underline-offset:3px;}
+  /* Timer hold → 🗑 Delete (12/6 22:00, Julius): one button, big enough to hit on the phone; above the big calendar too. */
+  .urg-picker.cp-tm-holdm{z-index:4700;padding:4px;max-width:none;}
+  .urg-picker.cp-tm-holdm .urg-goto{margin:0;flex:0 0 auto;min-width:112px;min-height:36px;font-size:14px;text-align:center;}
+  /* Timer lane: tiny entries (12/6 22:05) = a 14 px box with no label; tap shows the name · time chip. */
+  #calPanel .cp-swl-bar.sm .cp-swl-lab{display:none;}
+  #calPanel .cp-swl-bar.sm{min-height:14px;border-radius:4px;}
 </style>

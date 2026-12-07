@@ -1007,9 +1007,10 @@
   const dFmt = new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
   function laParts(ms){ const o = {}; dFmt.formatToParts(new Date(ms)).forEach(p => o[p.type] = p.value); return {date: o.year + '-' + o.month + '-' + o.day, min: +o.hour * 60 + +o.minute + +o.second / 60}; }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  /* Durations as words (12/6 22:00, Julius: a 20-min entry's "19:25" read as 19 hours): 45s · 19m 25s · 1h 05m. */
   function fmt(ms){
     const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
-    return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(sec).padStart(2,'0');
+    return h ? h + 'h ' + String(m).padStart(2,'0') + 'm' : m ? m + 'm ' + String(sec).padStart(2,'0') + 's' : sec + 's';
   }
   /* Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after the last key. */
   let rnT = 0, rnId = '', rnVal = '';
@@ -1017,7 +1018,29 @@
   function renameNow(){ clearTimeout(rnT); const id = rnId, v = rnVal.replace(/\s+/g,' ').trim(); rnId = '';
     if(!id || !v || !window.fwTimer || !fwTimer.swEdit) return;
     const x = entries(Date.now()).find(q => q.id === id); if(x && x.name !== v) fwTimer.swEdit(id, {name: v}); }
-  /* Hold to delete (12/6 13:25, Julius): hold a Timer tab row or a line on the calendar lane ~450 ms → deleted, 10 s Undo. */
+  /* Hold → 🗑 Delete button (12/6 22:00, Julius: "when I hold it, I want a button to pop up that says delete, and then I
+     press that"; was: hold = deleted at once, 13:25). Hold a Timer tab row or a calendar lane line ~450 ms → a small
+     menu by it; tap 🗑 Delete → deleted (10 s Undo). A tap anywhere else / Esc / scroll closes it. */
+  let hm0 = null;
+  function holdMenuClose(){ if(!hm0) return; const m = hm0; hm0 = null; m.remove();
+    document.removeEventListener('pointerdown', m._out, true); document.removeEventListener('keydown', m._key, true); window.removeEventListener('scroll', m._sc, true); }
+  function holdMenu(id, n){
+    holdMenuClose(); if(!id || !n) return;
+    const m = document.createElement('div'); m.className = 'urg-picker cp-tm-holdm'; m.setAttribute('role', 'menu');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto urg-del'; b.textContent = '🗑 Delete'; b.dataset.tmDel = id;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); holdMenuClose(); delEntry(id); });
+    m.appendChild(b); document.body.appendChild(m);
+    const r = n.getBoundingClientRect(), mr = m.getBoundingClientRect(), vh = (window.visualViewport && window.visualViewport.height) || innerHeight;
+    m.style.left = Math.max(6, Math.min(innerWidth - mr.width - 6, r.left + Math.min(r.width, 160) / 2 - mr.width / 2)) + 'px';
+    m.style.top = (r.bottom + mr.height + 10 > vh ? Math.max(6, r.top - mr.height - 6) : r.bottom + 6) + 'px';
+    m._out = e => { if(!m.contains(e.target)) holdMenuClose(); };
+    m._key = e => { if(e.key === 'Escape') holdMenuClose(); };
+    m._sc = e => { if(!m.contains(e.target)) holdMenuClose(); };
+    setTimeout(() => { if(hm0 !== m) return; document.addEventListener('pointerdown', m._out, true); document.addEventListener('keydown', m._key, true); window.addEventListener('scroll', m._sc, true); }, 0);
+    hm0 = m;
+    try{ if(navigator.vibrate) navigator.vibrate(10); }catch(e){}
+  }
   function delEntry(id){
     if(!id || !window.fwTimer || !fwTimer.swDel) return;
     const x = entries(Date.now()).find(q => q.id === id); if(!x) return;
@@ -1045,15 +1068,17 @@
       const tap = k === 'pointerup' && on && opts && opts.onTap; // a short press that didn't move = tap (12/6, C)
       const tn = tap && e.target.closest && e.target.closest(sel);
       on = false; clearTimeout(t); if(tn) opts.onTap(tn, e); if(stop && own){ if(k === 'pointercancel') own = false; e.stopPropagation(); } }, true));
-    root.addEventListener('click', e => { const mine = stop && own; own = false; if(mine || (held && Date.now() - held < 800)){ held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+    root.addEventListener('click', e => { const onIt = !!(e.target.closest && e.target.closest(sel)), mine = stop && own && onIt; own = false;
+      // only the held element's own click is eaten (12/6 22:00: a quick tap on the pop-up 🗑 Delete was swallowed too)
+      if(mine || (held && Date.now() - held < 800 && onIt)){ held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
     root.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest(sel)) e.preventDefault(); }, true);
     if(stop) ['mousedown', 'touchstart'].forEach(k => root.addEventListener(k, e => { if(e.target.closest && e.target.closest(sel)) e.stopPropagation(); }, {capture: true, passive: true}));
     if(stop) ['mouseup', 'touchend'].forEach(k => root.addEventListener(k, e => { if(own) e.stopPropagation(); }, {capture: true, passive: true}));
   }
   // Calendar lane lines: listened on document (capture) so the calendar never sees the press (no select / drag / swipe).
-  holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => delEntry(n.dataset.id), {stop: true, onTap: (n, e) => laneTap(n, e)});
+  holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => holdMenu(n.dataset.id, n), {stop: true, onTap: (n, e) => laneTap(n, e)});
   /* Tap a lane line (12/6, Julius "C"): a small chip by the line with name · start–end · duration, and the Timer tab
-     opens on that entry with its editor open (no keyboard pop-up). Hold still = delete. */
+     opens on that entry with its editor open (no keyboard pop-up). Hold still = 🗑 Delete button. */
   let peekT = 0, hiId = '', hiUntil = 0;
   function laneTap(n, e){
     const id = n.dataset.id, now = Date.now(), x = entries(now).find(q => q.id === id); if(!x) return;
@@ -1206,15 +1231,19 @@
         if(!mine.length){ if(layer) layer.remove(); return; }
         if(!layer){ layer = document.createElement('div'); layer.className = 'cp-swl'; fr.appendChild(layer); }
         const top0 = fr.getBoundingClientRect().top, L = lanes.map(l => ({m: l.m, top: l.abs - top0, h: l.h}));
-        const geo = mine.map(s => { const y0 = yAt(L, s.p.m0), y1 = yAt(L, s.p.m1); return y0 == null ? null : {s, y0, h: Math.max(2, y1 - y0)}; }).filter(Boolean);
-        // Overlapping entries (12/6 13:59, Julius: "put them left and right"): greedy columns by start time.
-        const ends = []; [...geo].sort((p, q) => p.s.p.m0 - q.s.p.m0).forEach(g => {
-          let c = ends.findIndex(e => e <= g.s.p.m0); if(c < 0) c = ends.length; ends[c] = g.s.p.m1; g.c = c; });
+        /* Really short entries (12/6 22:05, Julius: "how would this record on the timeline for really small events?"):
+           every box is at least MIN_H px tall so it can be tapped / held; boxes too short for a label show no text (tap =
+           the name · time chip). Columns go by the drawn box, so a stretched tiny box sits beside its neighbour, not on it. */
+        const MIN_H = 14, LAB_H = 26;
+        const geo = mine.map(s => { const y0 = yAt(L, s.p.m0), y1 = yAt(L, s.p.m1); return y0 == null ? null : {s, y0, h: Math.max(MIN_H, y1 - y0), sm: y1 - y0 < LAB_H}; }).filter(Boolean);
+        // Overlapping entries (12/6 13:59, Julius: "put them left and right"): greedy columns by start (drawn box).
+        const ends = []; [...geo].sort((p, q) => p.y0 - q.y0).forEach(g => {
+          let c = ends.findIndex(e => e <= g.y0 + .5); if(c < 0) c = ends.length; ends[c] = g.y0 + g.h + 1; g.c = c; });
         days[date] = Math.max(1, ends.length); layer.style.width = laneW(days[date]) + 'px';
-        const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.c + g.s.x.name).join('|');
+        const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.c + (g.sm ? 's' : '') + g.s.x.name).join('|');
         if(layer.dataset.k !== key){ // rebuild only when entries change, so the tip's pulse keeps running
           layer.dataset.k = key;
-          layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + '" data-id="' + esc(g.s.x.id) + '" title="' + esc(g.s.x.name) + ' · hold = delete">' +
+          layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + (g.sm ? ' sm' : '') + '" data-id="' + esc(g.s.x.id) + '" title="' + esc(g.s.x.name) + ' · hold = Delete">' +
             (g.s.tip ? '<i class="cp-swl-tip"></i>' : '') +
             '<span class="cp-swl-lab' + (g.s.tip ? '' : ' done') + '"><b>' + esc(g.s.x.name) + '</b> ' + (g.s.tip || g.s.lab ? '<span class="cp-swl-t"></span>' : '') + '</span></div>').join('');
         }
@@ -1235,7 +1264,7 @@
   let lDraft = '', inl = null; // inl = {id, f}: the one field being edited in place (name | a | b)
   /* Edit in place (12/6 14:27, Julius: "click on the title… click on the time… not the whole menu at once"):
      tap the name → a text box right there; tap the start or the end time → a time box for just that one.
-     Enter / leaving the box saves, Esc cancels. Hold a row = delete (10 s Undo). Running entry: end = now. */
+     Enter / leaving the box saves, Esc cancels. Hold a row = 🗑 Delete button (10 s Undo). Running entry: end = now. */
   const hhmm = ms => { const p = laParts(ms); return String(Math.floor(p.min / 60)).padStart(2,'0') + ':' + String(Math.floor(p.min % 60)).padStart(2,'0'); };
   function laMs(date, hm){ // Pacific wall clock (YYYY-MM-DD, HH:MM) → ms
     const [y, mo, d] = date.split('-').map(Number), [h, mi] = hm.split(':').map(Number), want = Date.UTC(y, mo - 1, d, h, mi);
@@ -1286,7 +1315,7 @@
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         if(e.target.matches('.cp-tm-inl') && inl && !e.target._done){ e.target._done = 1; inlSave(e.target); inl = null; v.dataset.k = ''; setTimeout(paint, 0); }
       });
-      holdWire(v, '.cp-tm-row', n => { if(n.dataset.id){ delEntry(n.dataset.id); v.dataset.k = ''; } });
+      holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
         else if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); }

@@ -2395,6 +2395,14 @@ let fails = 0;
                 } else { await pg.mouse.move(from.x, from.y); await pg.mouse.down(); await pg.mouse.move(to.x, to.y, { steps: 10 }); await pg.mouse.up(); }
                 await pg.waitForTimeout(600);
               };
+              const upTap = t => pg.evaluate(tt => { const r = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].find(x => x.querySelector('.cp-ev-t').textContent === tt);
+                const b = r && r.querySelector('[data-fa-up]'); if (b) b.click(); return !!b; }, t);
+              // 12/7 ↑ promote: empty Ordered → first; then back out by drag (the rest of this test starts from Unordered)
+              if (!await upTap('Order two')) errs.push('order: no ↑ on an Unordered row'); await pg.waitForTimeout(400);
+              n = await st(); if (n.ord !== '1 Order two') errs.push('order: ↑ into an empty Ordered gave ' + JSON.stringify(n));
+              if (await pg.evaluate(() => !!document.querySelector('#calPanel .cp-fai[data-fao] [data-fa-up]'))) errs.push('order: ↑ shown on an Ordered row');
+              await drag(await pos('Order two'), await pos('UG', 'low'));
+              n = await st(); if (n.ord) errs.push('order: drag back after ↑ gave ' + JSON.stringify(n));
               await drag(await pos('Order two'), await pos('OG'));
               n = await st(); if (n.ord !== '1 Order two') errs.push('order: into Ordered gave ' + JSON.stringify(n));
               await drag(await pos('Order one'), await pos('Order two', 'top'));
@@ -2403,6 +2411,8 @@ let fails = 0;
               n = await st(); if (n.ord !== '1 Order one|2 Order two') errs.push('order: not kept after a re-read: ' + JSON.stringify(n));
               await drag(await pos('Order one'), await pos('UG', 'low'));
               n = await st(); if (n.ord !== '1 Order two' || !/Order one$/.test(n.un)) errs.push('order: back to Unordered gave ' + JSON.stringify(n));
+              await upTap('Order one'); await pg.waitForTimeout(400); // ↑ with an Ordered task already there → appended, existing order kept
+              n = await st(); if (n.ord !== '1 Order two|2 Order one' || /Order one/.test(n.un)) errs.push('order: ↑ append gave ' + JSON.stringify(n));
               await pg.evaluate(() => window.fwCalendar.api().today());
             }
             // Quick add in the All day box (2026-11-15, Julius): + → blank row → type → Enter = all-day task on the day shown.

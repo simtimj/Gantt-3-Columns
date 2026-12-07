@@ -226,9 +226,11 @@
       if(!list.length && !sl.length && days.length > 1) return;
       // Ordered (numbered, arranged by hand) → Unordered → Scheduled → Done (2026-11-22, Julius). Both group headers show
       // whenever the day has open tasks: they are the drop targets for moving a task between the groups.
-      const row = (e, num) => { const x = e.extendedProps || {}, i = fadList.push(e) - 1; total++;
+      const row = (e, num, up) => { const x = e.extendedProps || {}, i = fadList.push(e) - 1; total++;
         h += '<div class="cp-ev cp-fai' + (x.done ? ' cp-done' : '') + '" data-fa="' + i + '"' + (num ? ' data-fao' : '') + (!x.done && x.editable && !x.recurring ? ' data-fa-drag' : '') + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + '">' +
-          cpChk(e) + (num ? '<span class="cp-ordn">' + num + '</span>' : '') + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + '</span></div>'; };
+          cpChk(e) + (num ? '<span class="cp-ordn">' + num + '</span>' : '') + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + '</span>' +
+          // ↑ promote (12/7, Julius): Unordered → bottom of Ordered, same adPlace / ord tag as dragging it there.
+          (up && x.editable && !x.recurring ? '<button type="button" class="cp-prevgo cp-faup" data-fa-up="' + day + '" title="Move to the end of Ordered" aria-label="Move to Ordered">↑</button>' : '') + '</div>'; };
       const lf = list.filter(e => isLife(e.extendedProps)), tk = list.filter(e => !isLife(e.extendedProps));
       const isArc = e => String(e.title || '').indexOf('✅ Completed Tasks — ') === 0, arc = tk.filter(isArc);
       const dn = tk.filter(e => (e.extendedProps || {}).done && !isArc(e)), od = tk.filter(e => isOrd(e.extendedProps)), un = tk.filter(e => !(e.extendedProps || {}).done && !isOrd(e.extendedProps));
@@ -240,7 +242,7 @@
         h += '<div class="cp-fads cp-fag" data-fa-og>Ordered' + (od.length ? ' · ' + od.length : '<span class="cp-fagh">hold &amp; drag a task here</span>') + '</div>';
         od.forEach((e, k) => row(e, k + 1));
         h += '<div class="cp-fads cp-fag" data-fa-ug>Unordered' + (un.length ? ' · ' + un.length : '') + '</div>';
-        un.forEach(e => row(e, 0));
+        un.forEach(e => row(e, 0, true));
       }
       // Then a "Done" divider (2026-11-14, Julius: split incomplete / done).
       // Tap "Done · n" = menu: hide / show, 🗄 Archive all, 🗑 Delete all (2026-11-29, Julius: "click the completed section
@@ -264,6 +266,7 @@
     if(dh){ e.stopPropagation(); fadDoneMenu(dh.dataset.fadDone, e.clientX, e.clientY); return; }
     const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;
     e.stopPropagation();
+    { const up = e.target.closest('[data-fa-up]'); if(up){ if(!pending) adPlace(ev, null, false, up.dataset.faUp, true); return; } }
     if(e.target.closest('.cp-chk')){ const dn = fadDown; fadDown = null; if(!document.querySelector('.urg-picker') && !(dn && dn.held)) { toggleDone(ev); fadSoon(); } return; }
     if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
     if(!pending) showDetail(ev, it);

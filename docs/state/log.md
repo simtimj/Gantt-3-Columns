@@ -19,3 +19,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-07 00:40 · Timer edit card (Toggl-style): tap a Timer row / lane box → name · duration · start · end · date, Save / Cancel / 🗑 Delete; replaces edit in place + lane chip · 🧪 · notes/2026-12 "Timer edit card"
 2026-12-07 07:30 · Timer edit card compact: fits its content (~280×190), Duration + Date one row, tight padding · 🧪 · notes/2026-12 "Timer edit card"
 2026-12-07 07:50 · Timer blocks from comma lists: event card ▶ on "a, b, c" → block, one at a time (✓ = next), Enter adds after, + at end, lane one column · 🧪 · notes/2026-12 "Timer blocks from comma lists"
+2026-12-07 08:50 · ↑ promote Unordered → end of Ordered in the full calendar All day box · 🧪 · notes/2026-12 "↑ Promote Unordered → Ordered"

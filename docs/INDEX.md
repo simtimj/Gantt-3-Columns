@@ -78,7 +78,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Editors.html | 70 | 1732 |
 | Index_Extras.html | 116 | 1716 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 90 | 850 |
+| Index_LateCssBatch.html | 91 | 857 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -3112,6 +3112,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 810 Timer hold → 🗑 Delete (12/6 22:00, Julius): one button, big enough to hit on the phone; above the b
 - 813 Timer lane: tiny entries (12/6 22:05) = a 14 px box with no label; tap shows the name · time chip.
 - 816 Timer edit card (12/7, Julius: Toggl Track style). Dark first, phone-sized; above the big calendar, 
+- 820 12/7 07:20, Julius: "fit to the size of the text… a lot of empty space" → width = content (the Start
 
 ### Index_LateCssCal.html
 

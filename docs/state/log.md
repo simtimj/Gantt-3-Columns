@@ -17,3 +17,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-06 22:15 · Timer: hold → 🗑 Delete button (no instant delete); durations in words (19m 25s) · 🧪 · notes/2026-12 "Timer: hold → Delete button"
 2026-12-06 23:40 · Timer durations back to colon format (m:ss / h:mm:ss) · by request · notes/2026-12 "Timer: hold → Delete button"
 2026-12-07 00:40 · Timer edit card (Toggl-style): tap a Timer row / lane box → name · duration · start · end · date, Save / Cancel / 🗑 Delete; replaces edit in place + lane chip · 🧪 · notes/2026-12 "Timer edit card"
+2026-12-07 07:30 · Timer edit card compact: fits its content (~280×190), Duration + Date one row, tight padding · 🧪 · notes/2026-12 "Timer edit card"

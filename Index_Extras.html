@@ -1275,10 +1275,10 @@
     el.innerHTML = '<div class="tm-card-bg" data-tc="cancel"></div><div class="tm-card" role="dialog" aria-modal="true" aria-label="Edit timer entry">' +
       '<div class="tm-c-top"><span class="tm-c-h">Edit entry</span>' + (x.run ? '<span class="tm-c-run">● Running</span>' : '') + '</div>' +
       '<input class="tm-c-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Name" placeholder="What were you doing?">' +
-      '<label class="tm-c-dl"><span>Duration</span><input class="tm-c-d" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Duration"></label>' +
+      '<div class="tm-c-r1"><label class="tm-c-dl"><span>Duration</span><input class="tm-c-d" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Duration"></label>' +
+      '<label class="tm-c-dt"><span>Date</span><input class="tm-c-date" type="date" aria-label="Date"></label></div>' +
       '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time"></label><label><span>End</span>' +
       (x.run ? '<input class="tm-c-b" type="text" value="now" disabled aria-label="End">' : '<input class="tm-c-b" type="time">') + '</label></div>' +
-      '<label class="tm-c-dt"><span>Date</span><input class="tm-c-date" type="date"></label>' +
       '<div class="tm-c-msg" role="alert"></div>' +
       '<div class="tm-c-ac"><button type="button" class="tm-c-btn del" data-tc="del">🗑 Delete</button><span></span><button type="button" class="tm-c-btn" data-tc="cancel">Cancel</button><button type="button" class="tm-c-btn save" data-tc="save">Save</button></div></div>';
     document.body.appendChild(el);

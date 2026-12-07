@@ -490,7 +490,7 @@ let fails = 0;
                     ['.tm-c-a', '.tm-c-b', '.tm-c-date', '.tm-c-d', '[data-tc="save"]', '[data-tc="cancel"]', '[data-tc="del"]'].forEach(q => { if (!c.querySelector(q)) out.push('edit card: missing ' + q); });
                     if (!/^\d+:\d\d$/.test(c.querySelector('.tm-c-d').value)) out.push('edit card: duration not m:ss (' + c.querySelector('.tm-c-d').value + ')');
                     if (document.activeElement && c.contains(document.activeElement)) out.push('stopwatch: lane tap focused a box (keyboard)');
-                    if (c.getBoundingClientRect().width > 362) out.push('edit card wider than a phone card');
+                    if (c.getBoundingClientRect().width > 290) out.push('edit card not compact (' + Math.round(c.getBoundingClientRect().width) + ' px)');
                     c.querySelector('[data-tc="cancel"]').click();
                     if (!await until(() => !document.querySelector('.tm-cardwrap'))) out.push('edit card: Cancel did not close it'); }
                   if (bar.getBoundingClientRect().width < 30) out.push('stopwatch: lane entry not a box (' + bar.getBoundingClientRect().width + ' px)');

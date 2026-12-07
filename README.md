@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -71,6 +71,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 - **⏱ Timer tab in the task log** (2026-12-06): Focus · Tracks · Prev · BL · Buy · **Timer** (stopwatch icon). Toggl-style vertical list of stopwatch entries: top = name box + ▶ (or ■ + name + time while one runs), then entries newest first grouped by day (Today / Yesterday / date, day total): name · start–end · duration, ▶ on a finished entry starts it again as a new entry.
 - **Tracks thread lines centered** (2026-12-06 13:40, 🧪): subtask lines sit under the middle of the parent checkbox; a subtask that has its own subtasks keeps its line (its ▾ no longer replaces it).
 - **Fix: Gboard voice typing stopping early** (2026-12-06 15:20, 🧪): the Focus / Thinking pad (and other editors without sections) was rewriting itself every 180 ms even when idle, which reset the phone keyboard's dictation. Now it stays still unless you type.
+- **Timer edit card** (2026-12-07, 🧪; Toggl Track style): tap a Timer tab row or a timer box on the calendar's left lane → one card: name, duration (big, m:ss / h:mm:ss; also takes `25`, `1h 30m`, `45m`), Start, End, Date · 🗑 Delete · Cancel · Save. Start changes keep the end; end changes keep the start (earlier than start = past midnight); a typed duration moves the end (running entry: moves the start, end = now); a new date moves the whole entry. Replaces edit in place and the lane tap chip. Hold → 🗑 Delete unchanged.
 - **Timer: lane boxes + edit in place** (2026-12-06 14:45, 🧪): timer entries on the calendar's left lane are now narrow boxes from start to end (name + time inside), overlapping ones side by side. Timer tab: tap the name → rename right there; tap the start or end time → change just that one (Enter / tap away saves, Esc cancels); hold a row = delete (Undo). The old all-fields editor is gone. Tapping a lane box opens the Timer tab with that row highlighted.
 - **Timer: tap a lane line** (2026-12-06 14:20, 🧪): tap a timer line on the calendar's left lane → a small chip with name · start–end · time, and the Timer tab opens on that entry with its editor open (no keyboard). Overlapping entries sit side by side in the lane (it widens 5 px per extra column).
 - **Timer: hold → 🗑 Delete** (2026-12-06 22:00, 🧪; was hold = deleted at once, 13:30): hold a Timer tab row, or a timer line on the calendar's left lane, ~½ s → a 🗑 Delete button pops up by it; tap it → deleted (10 s Undo). A tap anywhere else closes it.

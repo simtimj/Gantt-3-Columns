@@ -1044,7 +1044,7 @@
   function delEntry(id){
     if(!id || !window.fwTimer || !fwTimer.swDel) return;
     const x = entries(Date.now()).find(q => q.id === id); if(!x) return;
-    if(inl && inl.id === id) inl = null;
+    if(card && card.id === id) closeCard();
     fwTimer.swDel(id);
     if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted · ' + x.name, commit: () => {}, revert: () => fwTimer.swDel(id, false)});
     try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
@@ -1077,29 +1077,10 @@
   }
   // Calendar lane lines: listened on document (capture) so the calendar never sees the press (no select / drag / swipe).
   holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => holdMenu(n.dataset.id, n), {stop: true, onTap: (n, e) => laneTap(n, e)});
-  /* Tap a lane line (12/6, Julius "C"): a small chip by the line with name · start–end · duration, and the Timer tab
-     opens on that entry with its editor open (no keyboard pop-up). Hold still = 🗑 Delete button. */
-  let peekT = 0, hiId = '', hiUntil = 0;
-  function laneTap(n, e){
-    const id = n.dataset.id, now = Date.now(), x = entries(now).find(q => q.id === id); if(!x) return;
-    const a = x.segs[0][0], b = x.segs[x.segs.length - 1][1];
-    const layer = n.parentNode; document.querySelectorAll('#calPanel .cp-swl-peek').forEach(c => c.remove());
-    if(layer){
-      const c = document.createElement('div'); c.className = 'cp-swl-peek';
-      c.innerHTML = '<b>' + esc(x.name || 'Timer') + '</b><span>' + hm(a) + '–' + (x.run ? 'now' : hm(b)) + ' · ' + fmt(x.ms) + '</span>';
-      const lr = layer.getBoundingClientRect(), y = (e && e.clientY ? e.clientY : n.getBoundingClientRect().top) - lr.top;
-      c.style.top = Math.max(0, y - 14).toFixed(0) + 'px'; layer.appendChild(c);
-      clearTimeout(peekT); peekT = setTimeout(() => c.remove(), 2600);
-    }
-    const tb = document.querySelector('#calPanel [data-bl-tab="tmr"]');
-    if(tb){
-      hiId = id; hiUntil = Date.now() + 2500; inl = null;
-      const v0 = document.querySelector('#calPanel .cp-tmrv'); if(v0) v0.dataset.k = '';
-      tb.click(); paint();
-      const r = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv .cp-tm-row.hi');
-      if(r) try{ r.scrollIntoView({block: 'nearest'}); }catch(err){}
-    }
-  }
+  /* Tap a lane box (12/7, Julius: Toggl-style edit card; was a name · time chip + the Timer tab, 12/6 "C").
+     Hold still = 🗑 Delete button. */
+  let hiId = '', hiUntil = 0;
+  function laneTap(n){ if(n && n.dataset.id) openCard(n.dataset.id); }
   /* Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device. */
   const showKey = 'fw.swShow';
   const swShow = () => { try{ return localStorage.getItem(showKey) !== '0'; }catch(e){ return true; } };
@@ -1256,15 +1237,13 @@
     });
     setCss(Object.keys(days).map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:' + laneW(days[d]) + 'px!important;}').join('\n'));
     listPaint(now, list);
+    cardTick(list);
   }
   /* ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to keep track of"):
      bottom-left task log tab, Toggl-style. Top = what's running (■) or a name box + ▶; then entries newest first,
      grouped by day: name · start–end · duration, ▶ = start again with that name (a new entry, like Toggl). ---- */
   const hm = ms => { const p = laParts(ms), h = Math.floor(p.min / 60), m = Math.floor(p.min % 60); return (h % 12 || 12) + ':' + String(m).padStart(2,'0') + (h < 12 ? 'a' : 'p'); };
-  let lDraft = '', inl = null; // inl = {id, f}: the one field being edited in place (name | a | b)
-  /* Edit in place (12/6 14:27, Julius: "click on the title… click on the time… not the whole menu at once"):
-     tap the name → a text box right there; tap the start or the end time → a time box for just that one.
-     Enter / leaving the box saves, Esc cancels. Hold a row = 🗑 Delete button (10 s Undo). Running entry: end = now. */
+  let lDraft = '';
   const hhmm = ms => { const p = laParts(ms); return String(Math.floor(p.min / 60)).padStart(2,'0') + ':' + String(Math.floor(p.min % 60)).padStart(2,'0'); };
   function laMs(date, hm){ // Pacific wall clock (YYYY-MM-DD, HH:MM) → ms
     const [y, mo, d] = date.split('-').map(Number), [h, mi] = hm.split(':').map(Number), want = Date.UTC(y, mo - 1, d, h, mi);
@@ -1272,67 +1251,134 @@
     for(let k = 0; k < 3; k++){ const p = laParts(t), wall = Date.UTC(+p.date.slice(0,4), +p.date.slice(5,7) - 1, +p.date.slice(8,10)) + Math.round(p.min * 60) * 1e3; if(wall === want) break; t += want - wall; }
     return t;
   }
-  function inlSave(inp){ // → true when saved (or nothing to save), false when the value is wrong
-    if(!inl || !window.fwTimer || !fwTimer.swEdit) return true;
-    const now = Date.now(), x = entries(now).find(q => q.id === inl.id); if(!x) return true;
-    const a0 = x.segs[0][0], b0 = x.segs[x.segs.length - 1][1], val = inp.value;
-    if(inl.f === 'name'){ const n = val.replace(/\s+/g,' ').trim(); if(n && n !== x.name) fwTimer.swEdit(x.id, {name: n}); return true; }
-    if(!val) return true;
-    if(inl.f === 'a'){
-      if(val === hhmm(a0)) return true;
-      const A = laMs(laParts(a0).date, val), B = x.run ? now : b0;
-      if(A >= B) return false;
-      fwTimer.swEdit(x.id, {a: A}); return true;
-    }
-    if(x.run || val === hhmm(b0)) return true;
-    let B = laMs(laParts(a0).date, val); if(B <= a0) B += 864e5; // end before start = past midnight
-    fwTimer.swEdit(x.id, {b: B}); return true;
+  /* ---- Timer edit card (12/7, Julius: "Toggl Track style"): tap a Timer tab row or a calendar lane box → one card with
+     name, duration, start, end, date; Save / Cancel; 🗑 Delete inside. Replaces edit-in-place (12/6 14:27) and the lane
+     chip. Start changes keep the end; end changes keep the start; a duration sets the end (running: sets the start);
+     a new date moves the whole entry. Unchanged times keep their seconds. Running entry: end = now. ---- */
+  function durIn(v){ // m:ss · h:mm:ss (like the list) · 25 (= minutes) · 1h 30m · 45m · 90s → ms
+    v = String(v || '').trim().toLowerCase(); if(!v) return null; let m;
+    if((m = v.match(/^(\d+):(\d{1,2}):(\d{1,2})$/))) return ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1e3;
+    if((m = v.match(/^(\d+):(\d{1,2})$/))) return (+m[1] * 60 + +m[2]) * 1e3;
+    if((m = v.match(/^(\d+(?:\.\d+)?)$/))) return Math.round(+m[1] * 6e4);
+    m = v.match(/^(?:(\d+(?:\.\d+)?)\s*h(?:rs?|ours?)?)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in(?:s|utes?)?)?)?\s*(?:(\d+)\s*s(?:ec)?)?$/);
+    if(m && (m[1] || m[2] || m[3])) return Math.round(((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) * 1e3);
+    return null;
+  }
+  let card = null; // {id, el, run, a0, b0, n0, A, B}
+  function closeCard(){ if(!card) return; const c = card; card = null; c.el.remove(); document.removeEventListener('keydown', c.key, true); document.documentElement.classList.remove('tm-card-open'); }
+  function openCard(id){
+    if(!window.fwTimer || !fwTimer.swEdit) return;
+    const now = Date.now(), x = entries(now).find(q => q.id === id); if(!x) return;
+    holdMenuClose(); closeCard();
+    const a0 = x.segs[0][0], b0 = x.segs[x.segs.length - 1][1];
+    const el = document.createElement('div'); el.className = 'tm-cardwrap';
+    el.innerHTML = '<div class="tm-card-bg" data-tc="cancel"></div><div class="tm-card" role="dialog" aria-modal="true" aria-label="Edit timer entry">' +
+      '<div class="tm-c-top"><span class="tm-c-h">Edit entry</span>' + (x.run ? '<span class="tm-c-run">● Running</span>' : '') + '</div>' +
+      '<input class="tm-c-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Name" placeholder="What were you doing?">' +
+      '<label class="tm-c-dl"><span>Duration</span><input class="tm-c-d" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Duration"></label>' +
+      '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time"></label><label><span>End</span>' +
+      (x.run ? '<input class="tm-c-b" type="text" value="now" disabled aria-label="End">' : '<input class="tm-c-b" type="time">') + '</label></div>' +
+      '<label class="tm-c-dt"><span>Date</span><input class="tm-c-date" type="date"></label>' +
+      '<div class="tm-c-msg" role="alert"></div>' +
+      '<div class="tm-c-ac"><button type="button" class="tm-c-btn del" data-tc="del">🗑 Delete</button><span></span><button type="button" class="tm-c-btn" data-tc="cancel">Cancel</button><button type="button" class="tm-c-btn save" data-tc="save">Save</button></div></div>';
+    document.body.appendChild(el);
+    card = {id, el, run: x.run, a0, b0, n0: x.name, A: a0, B: x.run ? null : b0};
+    const q = s => el.querySelector(s);
+    q('.tm-c-name').value = x.name === '(no name)' ? '' : x.name;
+    cardFill();
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+    el.addEventListener('click', e => {
+      e.stopPropagation(); const b = e.target.closest('[data-tc]'); if(!b) return; const t = b.dataset.tc;
+      if(t === 'cancel') closeCard(); else if(t === 'save') cardSave();
+      else if(t === 'del'){ const i = card.id; closeCard(); delEntry(i); }
+    });
+    el.addEventListener('change', e => cardChange(e.target));
+    el.addEventListener('keydown', e => {
+      if(e.key !== 'Enter' || !e.target.matches('input')) return; e.preventDefault();
+      if(e.target.matches('.tm-c-d')) cardChange(e.target); cardSave();
+    });
+    card.key = e => { if(e.key === 'Escape' && card){ e.preventDefault(); e.stopPropagation(); closeCard(); } };
+    document.addEventListener('keydown', card.key, true);
+    document.documentElement.classList.add('tm-card-open');
+    try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
+  }
+  function cardB(){ return card.run ? Date.now() : card.B; }
+  function cardOk(){ const B = cardB(); return !(card.A >= B) && card.A <= Date.now() + 864e5 && B - card.A <= 7 * 864e5; }
+  function cardFill(skip){ // write the working times into the fields (not the one being typed in)
+    if(!card) return; const q = s => card.el.querySelector(s), ae = document.activeElement, B = cardB();
+    const set = (s, v) => { const i = q(s); if(i && i !== skip && i !== ae && !i.disabled) i.value = v; };
+    set('.tm-c-a', hhmm(card.A)); set('.tm-c-date', laParts(card.A).date);
+    if(!card.run) set('.tm-c-b', hhmm(B));
+    const d = q('.tm-c-d'); if(d !== skip && d !== ae) d.value = B > card.A ? fmt(B - card.A) : '';
+    const ok = cardOk(), msg = q('.tm-c-msg');
+    msg.textContent = ok ? (B - card.A > 864e5 ? 'Longer than a day: check the times.' : '') : (card.A >= B ? 'End must be after start.' : 'Check the date and times.');
+    msg.classList.toggle('warn', ok && !!msg.textContent);
+    q('[data-tc="save"]').disabled = !ok;
+  }
+  function cardChange(inp){
+    if(!card || !inp || !inp.matches) return;
+    const v = inp.value, date = laParts(card.A).date;
+    if(inp.matches('.tm-c-a') && v){ card.A = laMs(date, v); }
+    else if(inp.matches('.tm-c-b') && v && !card.run){ let B = laMs(date, v); if(B + 6e4 <= card.A) B += 864e5; card.B = B; } // an earlier minute = past midnight; the same minute = flagged
+    else if(inp.matches('.tm-c-date') && /^\d{4}-\d\d-\d\d$/.test(v) && v !== date){
+      const A = laMs(v, hhmm(card.A)) + (card.A % 6e4), dA = A - card.A; card.A = A; if(!card.run) card.B += dA; }
+    else if(inp.matches('.tm-c-d')){
+      const ms = durIn(v); if(ms == null || ms < 1000){ inp.classList.add('bad'); cardFill(inp); return; }
+      inp.classList.remove('bad');
+      if(card.run) card.A = Date.now() - ms; else card.B = card.A + ms;
+      cardFill(); return;
+    } else return;
+    cardFill(inp);
+  }
+  function cardSave(){
+    if(!card) return; const q = s => card.el.querySelector(s);
+    { const d = q('.tm-c-d'); if(document.activeElement === d) cardChange(d); }
+    if(!cardOk()){ cardFill(); return; }
+    const ch = {}, n = q('.tm-c-name').value.replace(/\s+/g,' ').trim();
+    if(n && n !== card.n0) ch.name = n;
+    if(card.A !== card.a0) ch.a = card.A;
+    if(!card.run && card.B !== card.b0) ch.b = card.B;
+    const id = card.id; closeCard();
+    if(Object.keys(ch).length) fwTimer.swEdit(id, ch);
+    paint();
+  }
+  function cardTick(list){ // live: deleted elsewhere → close; running → the duration counts up; stopped → end appears
+    if(!card) return; const x = list.find(q => q.id === card.id); if(!x){ closeCard(); return; }
+    if(card.run && !x.run){ const b = x.segs[x.segs.length - 1][1]; card.run = false; card.B = b; card.b0 = b;
+      const o = card.el.querySelector('.tm-c-b'); if(o){ const i = document.createElement('input'); i.className = 'tm-c-b'; i.type = 'time'; o.replaceWith(i); }
+      const r = card.el.querySelector('.tm-c-run'); if(r) r.remove(); cardFill(); }
+    else if(card.run) cardFill();
   }
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;
       v.addEventListener('click', e => {
-        const b = e.target.closest('[data-tm]'); if(!b || !window.fwTimer) return; e.stopPropagation();
+        const b = e.target.closest('[data-tm]');
+        if(!b){ const r = e.target.closest('.cp-tm-row[data-id]'); if(r && !e.target.closest('input')){ e.stopPropagation(); openCard(r.dataset.id); } return; } // tap a row = edit card (12/7)
+        if(!window.fwTimer) return; e.stopPropagation();
         const a = b.dataset.tm;
         if(a === 'stop') fwTimer.swStop();
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
-        else if(a === 'iname' || a === 'ia' || a === 'ib'){
-          const f = a === 'iname' ? 'name' : a.slice(1), id = b.closest('[data-id]').dataset.id;
-          { const ae = document.activeElement; if(ae && ae.matches && ae.matches('.cp-tm-inl')) ae.blur(); } // saves the other box first
-          inl = {id, f}; v.dataset.k = ''; paint();
-          const inp = v.querySelector('.cp-tm-inl');
-          if(inp){ try{ inp.focus({preventScroll: true}); if(f === 'name') inp.select(); else if(inp.showPicker) inp.showPicker(); }catch(err){} }
-          return;
-        }
         paint();
       });
       v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')) lDraft = e.target.value; });
-      v.addEventListener('change', e => { // phone time picker "Set" = done
-        if(e.target.matches('.cp-tm-itime') && matchMedia('(pointer:coarse)').matches) e.target.blur(); });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
-        if(e.target.matches('.cp-tm-inl') && inl && !e.target._done){ e.target._done = 1; inlSave(e.target); inl = null; v.dataset.k = ''; setTimeout(paint, 0); }
       });
       holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
         else if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); }
-        else if(e.target.matches('.cp-tm-inl')){
-          if(e.key === 'Enter'){ e.preventDefault(); if(!inlSave(e.target)){ e.target.classList.add('bad'); return; } e.target._done = 1; inl = null; v.dataset.k = ''; e.target.blur(); paint(); }
-          else if(e.key === 'Escape'){ e.preventDefault(); e.target._done = 1; inl = null; v.dataset.k = ''; e.target.blur(); paint(); }
-        }
       });
     }
     const rows = list.map(x => ({x, a: x.segs[0][0], b: x.segs[x.segs.length - 1][1]})).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
-    if(inl && !list.some(x => x.id === inl.id)) inl = null; // deleted elsewhere
     const hi = hiUntil > now ? hiId : '';
-    const key = (cur ? cur.id : '-') + '|' + (inl ? inl.id + inl.f : '') + '|' + hi + '|' + swShow() + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',');
+    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
-      if(inV && ae.matches && ae.matches('.cp-tm-inl')) return; // editing in place: never redraw under the cursor
       const typing = inV && ae.matches && ae.matches('.cp-tm-in');
       if(typing && v.dataset.cur === (cur ? cur.id : '-')) return; // don't redraw under the cursor (same mode)
       v.dataset.k = key; v.dataset.cur = cur ? cur.id : '-';
@@ -1351,12 +1397,10 @@
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
-        const ed = inl && inl.id === r.x.id ? inl.f : '';
-        const nmH = ed === 'name' ? '<input class="cp-tm-inl cp-tm-iname" type="text" enterkeyhint="done" autocomplete="off" aria-label="Name" value="' + esc(r.x.name) + '">'
-          : '<span class="cp-tm-nm" data-tm="iname" title="Rename">' + esc(r.x.name) + '</span>';
-        const tA = ed === 'a' ? '<input class="cp-tm-inl cp-tm-itime" type="time" aria-label="Start" value="' + hhmm(r.a) + '">' : '<span class="cp-tm-t" data-tm="ia" title="Change start">' + hm(r.a) + '</span>';
-        const tB = r.x.run ? '<span>now</span>' : ed === 'b' ? '<input class="cp-tm-inl cp-tm-itime" type="time" aria-label="End" value="' + hhmm(r.b) + '">' : '<span class="cp-tm-t" data-tm="ib" title="Change end">' + hm(r.b) + '</span>';
-        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + (ed ? ' ed' : '') + (r.x.id === hi ? ' hi' : '') + '" data-id="' + esc(r.x.id) + '"><div class="cp-tm-main">' + nmH + '<span class="cp-tm-when">' + tA + '–' + tB + '</span></div>' +
+        const nmH = '<span class="cp-tm-nm">' + esc(r.x.name) + '</span>';
+        const tA = '<span class="cp-tm-t">' + hm(r.a) + '</span>';
+        const tB = r.x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(r.b) + '</span>';
+        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + (r.x.id === hi ? ' hi' : '') + '" data-id="' + esc(r.x.id) + '"><div class="cp-tm-main">' + nmH + '<span class="cp-tm-when">' + tA + '–' + tB + '</span></div>' +
           '<span class="cp-tm-d" data-tmt="' + esc(r.x.id) + '"></span>' +
           (r.x.run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>';
       });

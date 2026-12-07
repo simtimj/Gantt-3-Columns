@@ -27,14 +27,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Code.gs:3882 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:704 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1353 · Index_LateCssBatch.html:671 ×5 |
-|  | `listPaint` | Index_Extras.html:1239 ×2 · Index_LateCssBatch.html:669 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1435 · Index_LateCssBatch.html:671 ×5 |
+|  | `listPaint` | Index_Extras.html:1314 ×2 · Index_LateCssBatch.html:669 |
 |  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_Extras.html:953 ×5 · Index_LateCssBatch.html:644 |
-| Ember line (timer lane) | `Ember` | Index_Extras.html:1002 · Index_LateCssBatch.html:644 ×2 |
+| Ember line (timer lane) | `Ember` | Index_Extras.html:1009 · Index_LateCssBatch.html:644 ×2 |
 | All day box / reorder | `adPlace` | Index_CalFull.html:435 · Index_CalPlan.html:278 ×3 · Index_Calendar.html:243 ×3 |
 |  | `cp-adqa` | Index_CalFull.html:372 ×2 · Index_LateCssCal.html:129 ×2 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
-|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:513 · Index_CalTaskLog.html:171 ×4 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:515 · Index_CalTaskLog.html:171 ×4 |
 | Done group clear / archive | `calClearDone` | Code.gs:3304 · Index_CalFull.html:309 ×3 · functions/cal-core.mjs:740 ×3 · tools/pwa/shim.js.txt:150 ×2 |
 |  | `archiveIntoDay_` | Code.gs:3238 ×3 · functions/cal-core.mjs:740 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:251 · Index_CalPlan.html:378 · Index_CalView.html:172 · Index_Calendar.html:224 ×2 · +1 |
@@ -66,7 +66,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Drafts.html | 4 | 62 |
 | Index.html | 30 | 401 |
 | Index_CalBacklog.html | 21 | 256 |
-| Index_CalCard.html | 45 | 539 |
+| Index_CalCard.html | 45 | 541 |
 | Index_CalEvents.html | 41 | 560 |
 | Index_CalFull.html | 81 | 993 |
 | Index_CalPlan.html | 35 | 432 |
@@ -76,9 +76,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Cards.html | 220 | 3313 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 70 | 1732 |
-| Index_Extras.html | 116 | 1716 |
+| Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 91 | 857 |
+| Index_LateCssBatch.html | 93 | 882 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -104,7 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 283 | 2647 |
+| tools/smoke/calendar.mjs | 286 | 2675 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 126 | 1372 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -373,6 +373,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 347 History column removed (2026-12-06, Julius; New Tasks row 48)
 - 356 Timer: hold → Delete button + durations in words (2026-12-06 22:00, Julius)
 - 363 Timer edit card (2026-12-07, Julius: "Toggl Track style", keep it rolling)
+- 371 Timer blocks from comma lists (2026-12-07 07:18, Julius; built 07:45, "keep it rolling")
 
 ## Functions (one per line: name file:line)
 
@@ -745,41 +746,41 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - moveDayReq Index_CalCard.html:230
 - cardColor Index_CalCard.html:245
 - cardDone Index_CalCard.html:254
-- L Index_CalCard.html:287
-- newOp Index_CalCard.html:288
-- flash Index_CalCard.html:291
-- newFormOpen Index_CalCard.html:296
-- outsideCloses Index_CalCard.html:297
-- openForm Index_CalCard.html:298
-- dtDay Index_CalCard.html:322
-- dtMin Index_CalCard.html:323
-- dtTime Index_CalCard.html:324
-- dtHm Index_CalCard.html:325
-- dtLen Index_CalCard.html:326
-- dtHtml Index_CalCard.html:327
-- row Index_CalCard.html:328
-- dtPaint Index_CalCard.html:335
-- tpClose Index_CalCard.html:341
-- tpShow Index_CalCard.html:342
-- g Index_CalCard.html:346
-- tpPick Index_CalCard.html:360
-- formFromRange Index_CalCard.html:381
-- newEvent Index_CalCard.html:388
-- etinFit Index_CalCard.html:397
-- finePointer Index_CalCard.html:399
-- editEvent Index_CalCard.html:400
-- readForm Index_CalCard.html:408
-- g Index_CalCard.html:409
-- errText Index_CalCard.html:421
-- save Index_CalCard.html:422
-- qsave Index_CalCard.html:458
-- qformOf Index_CalCard.html:475
-- g Index_CalCard.html:480
-- g Index_CalCard.html:489
-- fastDelete Index_CalCard.html:506
-- back Index_CalCard.html:512
-- askDelete Index_CalCard.html:520
-- doDelete Index_CalCard.html:528
+- L Index_CalCard.html:289
+- newOp Index_CalCard.html:290
+- flash Index_CalCard.html:293
+- newFormOpen Index_CalCard.html:298
+- outsideCloses Index_CalCard.html:299
+- openForm Index_CalCard.html:300
+- dtDay Index_CalCard.html:324
+- dtMin Index_CalCard.html:325
+- dtTime Index_CalCard.html:326
+- dtHm Index_CalCard.html:327
+- dtLen Index_CalCard.html:328
+- dtHtml Index_CalCard.html:329
+- row Index_CalCard.html:330
+- dtPaint Index_CalCard.html:337
+- tpClose Index_CalCard.html:343
+- tpShow Index_CalCard.html:344
+- g Index_CalCard.html:348
+- tpPick Index_CalCard.html:362
+- formFromRange Index_CalCard.html:383
+- newEvent Index_CalCard.html:390
+- etinFit Index_CalCard.html:399
+- finePointer Index_CalCard.html:401
+- editEvent Index_CalCard.html:402
+- readForm Index_CalCard.html:410
+- g Index_CalCard.html:411
+- errText Index_CalCard.html:423
+- save Index_CalCard.html:424
+- qsave Index_CalCard.html:460
+- qformOf Index_CalCard.html:477
+- g Index_CalCard.html:482
+- g Index_CalCard.html:491
+- fastDelete Index_CalCard.html:508
+- back Index_CalCard.html:514
+- askDelete Index_CalCard.html:522
+- doDelete Index_CalCard.html:530
 
 ### Index_CalEvents.html
 
@@ -1674,78 +1675,90 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - swDone Index_Extras.html:971
 - swEdit Index_Extras.html:972
 - swDel Index_Extras.html:979
-- fwTimer Index_Extras.html:983
-- laParts Index_Extras.html:1008
-- esc Index_Extras.html:1009
-- fmt Index_Extras.html:1011
-- renameSoon Index_Extras.html:1017
-- renameNow Index_Extras.html:1018
-- holdMenuClose Index_Extras.html:1025
-- holdMenu Index_Extras.html:1027
-- delEntry Index_Extras.html:1044
-- holdWire Index_Extras.html:1053
-- laneTap Index_Extras.html:1083
-- swShow Index_Extras.html:1086
-- swShowSet Index_Extras.html:1087
-- entries Index_Extras.html:1090
-- close Index_Extras.html:1095
-- num Index_Extras.html:1109
-- pieces Index_Extras.html:1123
-- yAt Index_Extras.html:1131
-- setCss Index_Extras.html:1139
-- ctl Index_Extras.html:1146
-- wire Index_Extras.html:1161
-- go Index_Extras.html:1183
-- paint Index_Extras.html:1193
-- hm Index_Extras.html:1245
-- hhmm Index_Extras.html:1247
-- laMs Index_Extras.html:1248
-- durIn Index_Extras.html:1258
-- closeCard Index_Extras.html:1268
-- openCard Index_Extras.html:1269
-- q Index_Extras.html:1286
-- cardB Index_Extras.html:1305
-- cardOk Index_Extras.html:1306
-- cardFill Index_Extras.html:1307
-- set Index_Extras.html:1309
-- cardChange Index_Extras.html:1318
-- cardSave Index_Extras.html:1333
-- cardTick Index_Extras.html:1345
-- listPaint Index_Extras.html:1352
-- fwSwPaint Index_Extras.html:1416
-- edge Index_Extras.html:1450
-- wire Index_Extras.html:1455
-- shown Index_Extras.html:1471
-- items Index_Extras.html:1472
-- bar Index_Extras.html:1475
-- scan Index_Extras.html:1485
-- tuckScan Index_Extras.html:1506
-- watch Index_Extras.html:1508
-- start Index_Extras.html:1512
-- still Index_Extras.html:1523
-- shownBg Index_Extras.html:1525
-- zoom Index_Extras.html:1533
-- padOf Index_Extras.html:1544
-- repaintSecs Index_Extras.html:1546
-- settle Index_Extras.html:1549
-- close Index_Extras.html:1550
-- open Index_Extras.html:1558
-- resolve Index_Extras.html:1575
-- lines Index_Extras.html:1612
-- lineOf Index_Extras.html:1613
-- isLabel Index_Extras.html:1614
-- paint Index_Extras.html:1615
-- pick Index_Extras.html:1621
-- stop Index_Extras.html:1630
-- del Index_Extras.html:1636
-- start Index_Extras.html:1648
-- fwMultiSel Index_Extras.html:1673
-- host Index_Extras.html:1683
-- atTop Index_Extras.html:1684
-- set Index_Extras.html:1685
-- back Index_Extras.html:1686
-- end Index_Extras.html:1710
-- fwEdgeBounce Index_Extras.html:1713
+- swRec Index_Extras.html:984
+- fwTimer Index_Extras.html:990
+- laParts Index_Extras.html:1015
+- esc Index_Extras.html:1016
+- fmt Index_Extras.html:1018
+- renameSoon Index_Extras.html:1024
+- renameNow Index_Extras.html:1025
+- holdMenuClose Index_Extras.html:1032
+- holdMenu Index_Extras.html:1034
+- delEntry Index_Extras.html:1051
+- holdWire Index_Extras.html:1060
+- laneTap Index_Extras.html:1090
+- swShow Index_Extras.html:1093
+- swShowSet Index_Extras.html:1094
+- entries Index_Extras.html:1098
+- close Index_Extras.html:1103
+- num Index_Extras.html:1117
+- blocks Index_Extras.html:1136
+- blkOf Index_Extras.html:1153
+- blkSplit Index_Extras.html:1154
+- blkStart Index_Extras.html:1156
+- blkNext Index_Extras.html:1167
+- itemGo Index_Extras.html:1177
+- itemAdd Index_Extras.html:1180
+- itemName Index_Extras.html:1187
+- itemDrop Index_Extras.html:1188
+- fwSwBlock Index_Extras.html:1189
+- pieces Index_Extras.html:1191
+- yAt Index_Extras.html:1199
+- setCss Index_Extras.html:1207
+- ctl Index_Extras.html:1214
+- wire Index_Extras.html:1230
+- go Index_Extras.html:1253
+- paint Index_Extras.html:1263
+- hm Index_Extras.html:1320
+- hhmm Index_Extras.html:1322
+- laMs Index_Extras.html:1323
+- durIn Index_Extras.html:1333
+- closeCard Index_Extras.html:1343
+- openCard Index_Extras.html:1344
+- q Index_Extras.html:1361
+- cardB Index_Extras.html:1380
+- cardOk Index_Extras.html:1381
+- cardFill Index_Extras.html:1382
+- set Index_Extras.html:1384
+- cardChange Index_Extras.html:1393
+- cardSave Index_Extras.html:1408
+- cardTick Index_Extras.html:1420
+- iinSave Index_Extras.html:1428
+- listPaint Index_Extras.html:1434
+- fwSwPaint Index_Extras.html:1538
+- edge Index_Extras.html:1572
+- wire Index_Extras.html:1577
+- shown Index_Extras.html:1593
+- items Index_Extras.html:1594
+- bar Index_Extras.html:1597
+- scan Index_Extras.html:1607
+- tuckScan Index_Extras.html:1628
+- watch Index_Extras.html:1630
+- start Index_Extras.html:1634
+- still Index_Extras.html:1645
+- shownBg Index_Extras.html:1647
+- zoom Index_Extras.html:1655
+- padOf Index_Extras.html:1666
+- repaintSecs Index_Extras.html:1668
+- settle Index_Extras.html:1671
+- close Index_Extras.html:1672
+- open Index_Extras.html:1680
+- resolve Index_Extras.html:1697
+- lines Index_Extras.html:1734
+- lineOf Index_Extras.html:1735
+- isLabel Index_Extras.html:1736
+- paint Index_Extras.html:1737
+- pick Index_Extras.html:1743
+- stop Index_Extras.html:1752
+- del Index_Extras.html:1758
+- start Index_Extras.html:1770
+- fwMultiSel Index_Extras.html:1795
+- host Index_Extras.html:1805
+- atTop Index_Extras.html:1806
+- set Index_Extras.html:1807
+- back Index_Extras.html:1808
+- end Index_Extras.html:1832
+- fwEdgeBounce Index_Extras.html:1835
 
 ### Index_Layout.html
 
@@ -2949,20 +2962,21 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### Index_Extras.html
 
-- 1010 Durations m:ss / h:mm:ss (12/6 23:35, Julius: back to the colon format; words "19m 25s" tried 22:00–
-- 1015 Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after 
-- 1021 Hold → 🗑 Delete button (12/6 22:00, Julius: "when I hold it, I want a button to pop up that says de
-- 1080 Tap a lane box (12/7, Julius: Toggl-style edit card; was a name · time chip + the Timer tab, 12/6 "C
-- 1084 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
-- 1144 ---- control: ⏱ → input + ▶; running = ■ name time ----
-- 1190 ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
-- 1242 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
-- 1254 ---- Timer edit card (12/7, Julius: "Toggl Track style"): tap a Timer tab row or a calendar lane box
-- 1424 Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, 
-- 1467 Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides it
-- 1517 Long-press section labels to expand the original pane; tap backdrop to restore.
-- 1607 Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Sele
-- 1677 Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, 
+- 1017 Durations m:ss / h:mm:ss (12/6 23:35, Julius: back to the colon format; words "19m 25s" tried 22:00–
+- 1022 Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after 
+- 1028 Hold → 🗑 Delete button (12/6 22:00, Julius: "when I hold it, I want a button to pop up that says de
+- 1087 Tap a lane box (12/7, Julius: Toggl-style edit card; was a name · time chip + the Timer tab, 12/6 "C
+- 1091 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
+- 1131 ---- Timer blocks from comma lists (2026-12-07, Julius; NOTES "Timer blocks from comma lists") ----
+- 1212 ---- control: ⏱ → input + ▶; running = ■ name time ----
+- 1260 ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
+- 1317 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
+- 1329 ---- Timer edit card (12/7, Julius: "Toggl Track style"): tap a Timer tab row or a calendar lane box
+- 1546 Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, 
+- 1589 Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides it
+- 1639 Long-press section labels to expand the original pane; tap backdrop to restore.
+- 1729 Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Sele
+- 1799 Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, 
 
 ### Index_LateCss.html
 
@@ -3113,6 +3127,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 813 Timer lane: tiny entries (12/6 22:05) = a 14 px box with no label; tap shows the name · time chip.
 - 816 Timer edit card (12/7, Julius: Toggl Track style). Dark first, phone-sized; above the big calendar, 
 - 820 12/7 07:20, Julius: "fit to the size of the text… a lot of empty space" → width = content (the Start
+- 856 Timer blocks from comma lists (12/7, Julius): block = title + total, one item per line (✓ done · ● r
 
 ### Index_LateCssCal.html
 

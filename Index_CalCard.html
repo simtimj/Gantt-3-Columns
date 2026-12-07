@@ -134,7 +134,7 @@
       const evDay = cardEvDay(x), tmrw = L().now().setZone(TZ).plus({days: 1}).toISODate();
       h += '<div class="cp-equick">' +
         // ▶ Start now (2026-12-06, Julius: "start that event from my current spot… a timer with that title"): starts the stopwatch named after the event.
-        (window.fwTimer && fwTimer.swStart ? '<button type="button" data-cal-act="swgo" class="cp-eqsw" title="Start a stopwatch now with this title" aria-label="Start timer now">▶</button>' : '') +
+        (window.fwTimer && fwTimer.swStart ? '<button type="button" data-cal-act="swgo" class="cp-eqsw" title="Start a stopwatch now with this title (commas = a block, one item each)" aria-label="Start timer now">▶</button>' : '') +
         // One row (2026-12-03 00:23, Julius: "consolidate the buttons… remove All day, there's the All day slider on top"):
         // Move to today / tomorrow + Mark done, short labels; the one-tap All day button is gone (the switch in the card does it).
         (x.done || evDay === todayLA() ? '' : '<button type="button" data-cal-act="mvtoday" title="Move to today">' + ico('today') + 'Today</button>') +
@@ -269,7 +269,9 @@
     else if(a === 'mvtoday') cardMoveDay(sheetEv, todayLA(), 'Moved to today ✓');
     else if(a === 'mvtomorrow') cardMoveDay(sheetEv, L().now().setZone(TZ).plus({days: 1}).toISODate(), 'Moved to tomorrow ✓');
     else if(a === 'done') cardDone(sheetEv);
-    else if(a === 'swgo'){ const nm = sheetEv.title || ''; if(window.fwTimer && fwTimer.swStart){ fwTimer.swStart(nm); sheetClose(); flash('Timer started: ' + nm.slice(0, 40)); } }
+    else if(a === 'swgo'){ const nm = sheetEv.title || ''; if(window.fwTimer && fwTimer.swStart){ // commas = a timer block, one item each (12/7)
+      const n = window.fwSwBlock ? fwSwBlock(nm) : (fwTimer.swStart(nm), 1); sheetClose();
+      flash(n > 1 ? 'Timer block: ' + n + ' items · first started' : 'Timer started: ' + nm.slice(0, 40)); } }
     else if(a === 'colorfold'){ const g = t.closest('.cp-ecfold'); if(g){ const o = g.classList.toggle('open'); t.setAttribute('aria-expanded', o ? 'true' : 'false'); } }
     else if(a === 'color'){ cardColor(sheetEv, t.dataset.c || ''); const g = t.closest('.cp-ecfold'); if(g){ g.classList.remove('open'); const tg = g.querySelector('.cp-ectog'); if(tg){ tg.setAttribute('aria-expanded', 'false'); if(t.style.getPropertyValue('--sw')) tg.style.setProperty('--sw', t.style.getPropertyValue('--sw')); } } }
     else if(a === 'dup'){ const x = sheetEv.extendedProps; cardMore = false; cardRun('calPanelDuplicateEvent', {calId: x.calId, eventId: x.eventId, startMs: x.startMs}, 'Duplicated ✓', r => r && r.eventId ? {eventId: r.eventId, startMs: r.startMs} : null); }

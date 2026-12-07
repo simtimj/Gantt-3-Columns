@@ -1877,6 +1877,34 @@ let fails = 0;
                                 const r3 = rowOf(/Smoke timer edited/);
                                 if (!r3) out.push('Timer tab: Undo did not bring the entry back');
                                 else { window.fwTimer.swDel(r3.dataset.id); window.fwUndo.flush && window.fwUndo.flush(); } } } } } }
+                  { // 12/7 timer blocks from comma lists: ▶ on "A, B, C" → a block, first runs; ✓ → next; Enter on an item adds one after; + at the end; lane = one column.
+                    if (!window.fwSwBlock) out.push('timer block: no fwSwBlock');
+                    else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await w(300); }
+                      const n = window.fwSwBlock('Smoke blk A, Smoke blk B, Smoke blk C'); await w(1100);
+                      const bk = () => [...v.querySelectorAll('.cp-tm-blk')].find(b => /Smoke blk A, Smoke blk B/.test(b.textContent));
+                      const its = () => bk() ? [...bk().querySelectorAll('.cp-tm-it')] : [];
+                      const top = () => (v.querySelector('.cp-tm-rn') || {}).value;
+                      if (n !== 3 || !bk()) out.push('timer block: not made (' + n + ')');
+                      else { let I = its();
+                        if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
+                        if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
+                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await w(1100); I = its();
+                        if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');
+                        const ib = I[1].querySelector('.cp-tm-iin'); ib.focus(); ib.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await w(250); I = its();
+                        if (I.length !== 4 || !I[2].classList.contains('wait') || document.activeElement !== I[2].querySelector('.cp-tm-iin')) out.push('timer block: Enter did not add a focused item right after');
+                        else { const ni = I[2].querySelector('.cp-tm-iin'); ni.value = 'Smoke blk B2'; ni.blur(); await w(1100);
+                          if (!its().some(i => i.querySelector('.cp-tm-iin').value === 'Smoke blk B2')) out.push('timer block: new item name not saved'); }
+                        bk().querySelector('[data-tm="badd"]').click(); await w(250); I = its();
+                        if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
+                        else { document.activeElement.blur(); await w(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        const bars = [...p.querySelectorAll('.cp-swl-bar.blk')];
+                        if (bars.length < 2) out.push('timer block: lane boxes not drawn (' + bars.length + ')');
+                        else if (new Set(bars.map(b => b.style.left)).size !== 1) out.push('timer block: lane boxes not in one column');
+                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await w(1100);
+                        if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
+                        window.fwTimer.swStop(); await w(200);
+                        const ids = its().map(i => i.dataset.iid); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await w(1100);
+                        if (bk()) out.push('timer block: still listed after deleting its items'); } } }
                   if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');

@@ -1007,10 +1007,10 @@
   const dFmt = new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
   function laParts(ms){ const o = {}; dFmt.formatToParts(new Date(ms)).forEach(p => o[p.type] = p.value); return {date: o.year + '-' + o.month + '-' + o.day, min: +o.hour * 60 + +o.minute + +o.second / 60}; }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-  /* Durations as words (12/6 22:00, Julius: a 20-min entry's "19:25" read as 19 hours): 45s · 19m 25s · 1h 05m. */
+  /* Durations m:ss / h:mm:ss (12/6 23:35, Julius: back to the colon format; words "19m 25s" tried 22:00–23:35). */
   function fmt(ms){
     const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
-    return h ? h + 'h ' + String(m).padStart(2,'0') + 'm' : m ? m + 'm ' + String(sec).padStart(2,'0') + 's' : sec + 's';
+    return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(sec).padStart(2,'0');
   }
   /* Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after the last key. */
   let rnT = 0, rnId = '', rnVal = '';

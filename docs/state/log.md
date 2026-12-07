@@ -15,3 +15,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-06 15:20 · Fix: 180 ms class-rewrite loop on section-less editors (Focus pad) that stopped Gboard dictation · 🧪 phone · notes/2026-12 "Focus dictation stops early"
 2026-12-06 16:10 · History column removed (New Tasks row 48): #todayPane hidden day-data host, VIEW_PANES = Notes + calendar, header + Timer slot gone, Done Log → History import off; Focus tab lists the 7 earlier days read-only under the pad · 🧪 · notes/2026-12 "History column removed"
 2026-12-06 22:15 · Timer: hold → 🗑 Delete button (no instant delete); durations in words (19m 25s) · 🧪 · notes/2026-12 "Timer: hold → Delete button"
+2026-12-06 23:40 · Timer durations back to colon format (m:ss / h:mm:ss) · by request · notes/2026-12 "Timer: hold → Delete button"

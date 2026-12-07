@@ -2938,7 +2938,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### Index_Extras.html
 
-- 1010 Durations as words (12/6 22:00, Julius: a 20-min entry's "19:25" read as 19 hours): 45s · 19m 25s · 
+- 1010 Durations m:ss / h:mm:ss (12/6 23:35, Julius: back to the colon format; words "19m 25s" tried 22:00–
 - 1015 Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after 
 - 1021 Hold → 🗑 Delete button (12/6 22:00, Julius: "when I hold it, I want a button to pop up that says de
 - 1080 Tap a lane line (12/6, Julius "C"): a small chip by the line with name · start–end · duration, and t

@@ -130,7 +130,10 @@ const copyEv = (db, m) => JSON.parse(db.D['ganttCal/' + (m || month)].ev);
   const { S, db, cal } = setup();
   const a = await cal.OPS.calPanelCreateEvent({ title: 'Task', allDay: true, start: '2026-11-24', end: '2026-11-25' });
   Object.values(S.items)[0].colorId = '11';
+  // S3 (12/8): a tick reads / writes only the event's month, not every month in the copy.
+  const reads = {}, doc0 = db.doc; db.doc = p => { const r = doc0(p); const g = r.get; r.get = () => { reads[p] = (reads[p] || 0) + 1; return g(); }; return r; };
   let d = await cal.OPS.setCalendarEventDone(core.MAIN, a.eventId, a.startMs, true);
+  db.doc = doc0; assert.equal(reads['ganttCal/2026-12'] || 0, 0, 'tick touched another month');
   assert.deepEqual([d.done, d.color], [true, '8']); assert.equal(Object.values(S.items)[0].extendedProperties.private.fwPrev, '11');
   assert.equal(copyEv(db)[0].done, true);
   d = await cal.OPS.setCalendarEventDone(core.MAIN, a.eventId, a.startMs, false);

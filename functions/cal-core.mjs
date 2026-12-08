@@ -115,15 +115,28 @@ export function makeCal(api, db) {
     if (!m || !list(m.cals).some(c => c.id === calId)) throw new Fallback('calendar not in the copy');
     return true;
   }
+  /* S3 (2026-12-08, Speed Log: calSave 2.5–3.7 s): the month of the id's start is read first (was every month, one
+     after another); the rest only on a miss, side by side. What was found (or that nothing was) is kept for this
+     request, so intoCopy / patchCopy touch only the months that entry spans instead of every month in the copy. */
+  const seenOld = new Map(); // panel id → entry, or null = not in the copy
+  const monthOfId = id => { const t = Number(String(id).split('|').pop()); return t > 0 ? ymd(t).slice(0, 7) : ''; };
   async function oldEntry(id) {
     const m = await copyMeta();
     if (!m) return null;
-    for (const mo of list(m.months)) {
-      const s = await db.doc('ganttCal/' + mo).get();
-      const hit = s.exists && list(s.data().ev).find(e => e.id === id);
-      if (hit) return hit;
-    }
-    return null;
+    const months = list(m.months), first = monthOfId(id);
+    const look = async mo => { const s = await db.doc('ganttCal/' + mo).get(); return (s.exists && list(s.data().ev).find(e => e.id === id)) || null; };
+    let hit = months.indexOf(first) >= 0 ? await look(first) : null;
+    if (!hit) hit = (await Promise.all(months.filter(mo => mo !== first).map(look))).find(Boolean) || null;
+    seenOld.set(id, hit);
+    return hit;
+  }
+  // Months an id can sit in: its old entry's span when oldEntry looked it up this request; null = unknown (all).
+  function idMonths(id, months) {
+    if (!seenOld.has(id)) return null;
+    const e = seenOld.get(id);
+    if (!e) return [];
+    const a = String(e.start).slice(0, 7), b = String(e.end).slice(0, 7);
+    return months.filter(mo => mo >= a && mo <= b);
   }
   // calPanelEventOut_ + calPanelAttachMeta_ (saved urgency / due / minutes / subject carried over from the copy).
   async function panel(it, calId, old) {
@@ -166,8 +179,13 @@ export function makeCal(api, db) {
     const hits = (c, mo) => c.entry && String(c.entry.start).slice(0, 7) <= mo && String(c.entry.end).slice(0, 7) >= mo;
     // Faster inserts (2026-11-30): nothing to drop (a new event) → only the months it covers; reads and writes run
     // side by side instead of one month after another.
-    const noDrop = changes.every(c => Array.isArray(c.drop) && !c.drop.length);
-    const touch = noDrop ? months.filter(mo => ch.some(c => hits(c, mo))) : months;
+    // S3: drops by id whose old spot is known (oldEntry this request) → only those months + the new entry's months.
+    let known = null;
+    if (changes.every(c => Array.isArray(c.drop))) {
+      const all = changes.flatMap(c => c.drop).map(id => idMonths(id, months));
+      if (all.every(Boolean)) known = new Set(all.flat());
+    }
+    const touch = known ? months.filter(mo => known.has(mo) || ch.some(c => hits(c, mo))) : months;
     await Promise.all(touch.map(mo => editMonth(mo, s => {
       if (!s.exists) return null;
       const evs = list(s.data().ev), kept = evs.filter(e => !ch.some(c => c.drop(e))), add = ch.filter(c => hits(c, mo)).map(c => c.entry);
@@ -184,7 +202,11 @@ export function makeCal(api, db) {
     if (!m || !ids.length) return 0;
     const now = Date.now();
     // Months side by side (was one after another), each an atomic edit.
-    const hits = await Promise.all(list(m.months).map(mo => editMonth(mo, snap => {
+    // S3: only the months the ids' old entries span, when known this request.
+    let mos = list(m.months), kn = new Set();
+    for (const id of ids) { const ms = idMonths(id, mos); if (!ms) { kn = null; break; } ms.forEach(mo => kn.add(mo)); }
+    if (kn) mos = mos.filter(mo => kn.has(mo));
+    const hits = await Promise.all(mos.map(mo => editMonth(mo, snap => {
       if (!snap.exists) return null;
       let changed = false;
       const evs = list(snap.data().ev).map(e => { if (ids.indexOf(e.id) < 0) return e; const n = fn(Object.assign({}, e)); if (n) { changed = true; return n; } return e; });
@@ -423,7 +445,7 @@ export function makeCal(api, db) {
       if (w.allDay && !wasAllDay) p[ORD_TAG] = String(Date.now());
       // Full update (not patch): the private tag map is replaced exactly, so a removed tag really goes.
       const body = Object.assign({}, it, { start: clean(t.start), end: clean(t.end), extendedProperties: Object.assign({}, it.extendedProperties, { private: p }) });
-      const old = await oldEntry(String(r.eventId) + '|' + startOf(it));
+      const oldP = oldEntry(String(r.eventId) + '|' + startOf(it)).catch(() => null); // S3: alongside the Google save
       let res;
       try { res = (await ev.update({ calendarId: calId, eventId: it.id, requestBody: body })).data; }
       catch (e) {
@@ -434,7 +456,7 @@ export function makeCal(api, db) {
         try { res = (await ev.patch({ calendarId: calId, eventId: it.id, requestBody: Object.assign({}, t, { extendedProperties: { private: Object.assign({}, p, (w.allDay && !p[SCHED_TAG] && priv(it)[SCHED_TAG]) ? { [SCHED_TAG]: null } : {}) } }) })).data; }
         catch (e2) { if (Number(e2.code) === 400) throw new Fallback('Google refused the move: ' + e2.message); throw e2; }
       }
-      const out = await panel(res, calId, old);
+      const out = await panel(res, calId, await oldP);
       const at = await intoCopy([String(r.eventId) + '|' + startOf(it)], out);
       return withCopy(await relinkOut(out, res, calId), at);
     },
@@ -596,11 +618,12 @@ export function makeCal(api, db) {
         delete p[PREV_TAG];
       }
       body.extendedProperties = Object.assign({}, it.extendedProperties, { private: p });
-      const res = (await ev.update({ calendarId: calId, eventId: it.id, requestBody: body })).data;
-      const out = { done: !!done, color: String(res.colorId || '') };
-      if (it.recurringEventId) return out;
       const id = String(eventId) + '|' + startOf(it);
-      return withCopy(out, await intoCopy([id], await panel(res, calId, await oldEntry(id))));
+      // S3: the copy lookup runs while Google saves (was after).
+      const [r0, old] = await Promise.all([ev.update({ calendarId: calId, eventId: it.id, requestBody: body }), it.recurringEventId ? null : oldEntry(id)]);
+      const res = r0.data, out = { done: !!done, color: String(res.colorId || '') };
+      if (it.recurringEventId) return out;
+      return withCopy(out, await intoCopy([id], await panel(res, calId, old)));
     },
     /* Schedule… (Code.gs planSchedule): one event per Gantt task on the main calendar (reminders off, tag ganttTid);
        again = move that event (to r.date, or to the r.start / r.end slot). Its rows + Schedule link follow. */

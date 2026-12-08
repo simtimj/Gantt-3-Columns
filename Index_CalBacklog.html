@@ -18,12 +18,12 @@
   }
   /* A FullCalendar Draggable row let go over the full calendar's All day box (outside the grid, so FullCalendar's own
      drop never fires) → onDrop(row). Mouse: moved > 10 px; touch: held (fwHoldMs) then moved. */
-  function extFadDrop(src, sel, onDrop){
+  function extFadDrop(src, sel, onDrop, over){ // over(x, y) → drop target (default: the All day box); onDrop(row, target)
     let cur = null;
     const start = (x, y, t, touch) => { const r = t && t.closest && t.closest(sel); cur = r ? {r, x, y, at: Date.now(), moved: false, touch} : null; };
     const move = (x, y) => { if(cur && Math.hypot(x - cur.x, y - cur.y) > 10) cur.moved = true; };
     const end = (x, y) => { const c = cur; cur = null; if(!c || !c.moved || (c.touch && Date.now() - c.at < window.fwHoldMs())) return;
-      if(typeof fadOver === 'function' && fadOver(x, y)) setTimeout(() => onDrop(c.r), 0); };
+      const hit = over ? over(x, y) : (typeof fadOver === 'function' && fadOver(x, y)); if(hit) setTimeout(() => onDrop(c.r, hit), 0); };
     src.addEventListener('mousedown', e => { if(e.button === 0) start(e.clientX, e.clientY, e.target, false); }, true);
     document.addEventListener('mousemove', e => move(e.clientX, e.clientY), true);
     document.addEventListener('mouseup', e => end(e.clientX, e.clientY), true);

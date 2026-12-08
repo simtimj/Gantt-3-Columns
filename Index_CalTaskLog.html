@@ -426,18 +426,22 @@
   /* Last 7 days (2026-11-30 night, Julius: "show many more previous to-dos" → picked 7 days, grouped by day, newest
      first). PREV_DAYS = how far back; each item sits under the day it starts on. */
   const PREV_DAYS = 7;
-  /* Anchor (12/2 23:21, Julius: "it's Wednesday, I go to Thursday to plan tomorrow — I want Wednesday in Prev too"): the
-     list ends the day before the later of today and the full calendar's day on screen, so a future day shows the days up to it. */
-  const prevAnchor = () => { const t = todayLA(); return full && viewStart && viewStart > t ? viewStart : t; };
-  const prevDay = () => addDays(prevAnchor(), -1);
-  const prevFrom = () => addDays(prevAnchor(), -PREV_DAYS);
+  /* Today + coming days (12/6 09:42, Julius: "Prev should also list today and future days the same way… can be expanded…
+     drag events between days, e.g. Thu → Sun"; built 12/8). Two sections: Upcoming = today … today+ahead−1 (nearest first,
+     "+ 7 more days" / "Fewer" at its end, fw.prevAhead 7…56), then Earlier = yesterday … 7 days back (as before). The
+     12/2 anchor (list ended before the day on screen) is gone: the days up to a future day now sit in Upcoming. */
+  const PREV_AHEAD0 = 7, PREV_AHEAD_MAX = 56;
+  const prevAhead = () => { const n = parseInt(lsGet('fw.prevAhead'), 10); return n >= PREV_AHEAD0 && n <= PREV_AHEAD_MAX ? n : PREV_AHEAD0; };
+  const prevDay = () => addDays(todayLA(), -1);
+  const prevFrom = () => addDays(todayLA(), -PREV_DAYS);
+  const prevTo = () => addDays(todayLA(), prevAhead()); // exclusive end of Upcoming
   /* Done rows stay (2026-12-01 19:06, Julius: "under each day a category of completed and not completed, so it doesn't
      have to be deleted from the list every time"): prevItems = open + done all-day tasks; each day lists Not done, then
-     ✓ Done. The tab count stays open-only. */
+     ✓ Done. The tab count stays open-only and past-only (unfinished earlier days). */
   function prevItems(){
-    const d0 = prevFrom(), d = prevDay(), seen = new Set();
-    return cacheGet(d0, addDays(d, 1)).filter(x => { const s0 = String((x && x.start) || '').slice(0, 10);
-      if(!x || !x.allDay || x.schCopy || x.recurring || isLife(x) || s0 > d || s0 < d0 || seen.has(x.id) || prevHide.has(x.id)) return false;
+    const d0 = prevFrom(), dEnd = prevTo(), seen = new Set();
+    return cacheGet(d0, dEnd).filter(x => { const s0 = String((x && x.start) || '').slice(0, 10);
+      if(!x || !x.allDay || x.schCopy || x.recurring || isLife(x) || s0 >= dEnd || s0 < d0 || seen.has(x.id) || prevHide.has(x.id)) return false;
       if(x.done && /^✅ Completed Tasks — /.test(String(x.title || ''))) return false; // the day's archive list, not a task
       seen.add(x.id); return true; })
       .sort((a, b) => String(b.start || '').slice(0, 10).localeCompare(String(a.start || '').slice(0, 10)) || (urgRank(a) - urgRank(b)) || String(a.title || '').localeCompare(String(b.title || '')));
@@ -446,7 +450,7 @@
   let prevBusy = false, prevSoonT = 0;
   const prevHide = new Set(); // rows waiting on a 10 s Undo (sent to the day / ticked), 2026-12-01
   function prevLoad(){
-    const d = prevFrom(), d1 = addDays(prevDay(), 1);
+    const d = prevFrom(), d1 = prevTo();
     prevRender();
     if(prevBusy || (covered(d, d1) && fresh(d, d1)) || !canRun()) return;
     prevBusy = true; const [ws0, we0] = windowFor(d, d1), at = Date.now();
@@ -455,12 +459,13 @@
   }
   function prevSoon(){ clearTimeout(prevSoonT); prevSoonT = setTimeout(prevRender, 150); }
   function prevRender(){
-    const all = prevItems(), open = all.filter(x => !x.done), n = blEl && blEl.querySelector('[data-prev-n]'), d0 = prevFrom(), d1 = addDays(prevDay(), 1);
+    const all = prevItems(), t0 = todayLA(), open = all.filter(x => !x.done && String(x.start || '').slice(0, 10) < t0), n = blEl && blEl.querySelector('[data-prev-n]'), d0 = prevFrom(), d1 = prevTo();
     if(n) n.textContent = open.length || '';
     if(fullTab() !== 'prev') return;
     if(!all.length && !covered(d0, d1)){ prevView.innerHTML = '<div class="cp-blmsg">Loading…</div>'; return; }
     // Every day in the window, newest first; a day with nothing says so on its header line (12/2 23:21, Julius).
     const days = []; for(let d = prevDay(); d >= d0; d = addDays(d, -1)) days.push(d);
+    const ahead = []; for(let d = t0; d < d1; d = addDays(d, 1)) ahead.push(d);
     // div, not label (2026-12-01): a tap on an open task's text sends it to the day on screen; only the box ticks it.
     // Weekday colors (2026-12-01 21:55, Julius: "color code the font of the tasks for that day… Sunday yellow, the colors
     // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
@@ -471,20 +476,30 @@
       + (x.done ? '' : '<button type="button" class="cp-prevgo" data-prev-go title="Send to the day on screen" aria-label="Send to the day on screen">↑</button>') + '</div>';
     // Fold / unfold (2026-12-01 23:34): tap a day header or a Not done / ✓ Done label (fw.prevFold).
     const pf = foldGet('fw.prevFold');
-    prevView.innerHTML = days.map(day => {
+    const dayHtml = day => {
       const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
-      if(!xs.length) return '<div class="cp-prevday cp-prevnone"><div class="cp-prevh" data-dow="' + dowOf(day) + '">' + esc(fmtDay(day)) + '<span class="cp-prevc"><i>no tasks</i></span></div></div>';
+      const dl = esc(fmtDay(day)) + (day === t0 ? ' <b class="cp-prevtoday">Today</b>' : '');
+      if(!xs.length) return '<div class="cp-prevday cp-prevnone" data-prev-day="' + day + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '">' + dl + '<span class="cp-prevc"><i>no tasks</i></span></div></div>';
       // Split count (12/2 23:09, Julius: "mark what is done and not done… minimal"): ○ open · ✓ done, zeros left out.
       const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco"><span class="cp-pcs">○</span>' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
       const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
         return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + list.map(row).join('') + '</div>'; };
-      return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + esc(fmtDay(day)) + cnt + '</div>'
+      return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '" data-prev-day="' + day + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + dl + cnt + '</div>'
         + grp('open', 'Not done', o) + grp('done', '✓ Done', dn) + '</div>';
-    }).join('');
+    };
+    // Sections (12/8): fold like days (s:up / s:past in fw.prevFold); data-prev-day on each day = drop target (drag between days).
+    const sec = (k, label, list, tail) => { const f = pf.has('s:' + k);
+      return '<div class="cp-prevsecw' + (f ? ' cp-fold' : '') + '" data-prev-sec="' + k + '"><div class="cp-prevsec" data-prev-fold="s:' + k + '">' + (f ? '▸ ' : '▾ ') + label + '</div>'
+        + list.map(dayHtml).join('') + (tail || '') + '</div>'; };
+    const more = '<div class="cp-prevmore">' + (ahead.length < PREV_AHEAD_MAX ? '<button type="button" data-prev-more="1">+ 7 more days</button>' : '')
+      + (ahead.length > PREV_AHEAD0 ? '<button type="button" data-prev-more="-1">Fewer</button>' : '') + '</div>';
+    prevView.innerHTML = sec('up', 'Upcoming', ahead, more) + sec('past', 'Earlier', days);
   }
   let prevDownAt = 0;
   prevView.addEventListener('pointerdown', () => { prevDownAt = Date.now(); }, true);
   prevView.addEventListener('click', e => {
+    const mo = e.target.closest('[data-prev-more]');
+    if(mo){ lsSet('fw.prevAhead', String(Math.max(PREV_AHEAD0, Math.min(PREV_AHEAD_MAX, prevAhead() + 7 * Number(mo.dataset.prevMore))))); prevLoad(); return; }
     const fold = e.target.closest('[data-prev-fold]');
     if(fold){ foldFlip('fw.prevFold', fold.dataset.prevFold); prevRender(); return; }
     const go = e.target.closest('[data-prev-go]');
@@ -519,6 +534,14 @@
         .withFailureHandler(err => { dropCard(tmp); prevHide.delete(x.id); prevRender(); moveFail('Couldn’t move it — ' + errText(err)); })
         .calPanelMoveEvent({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one', allDay: true, start: day, end: addDays(day, 1), ord: Date.now()})});
   }
+  /* Drag between days (12/8): a held Prev row let go over another day in the list → that event moves there (all-day). */
+  function prevDayAt(x, y){ const el = document.elementFromPoint(x, y), d = el && el.closest && el.closest('.cp-prevv [data-prev-day]');
+    return d && prevView.contains(d) ? d.dataset.prevDay : ''; }
+  function prevDropDay(r, day){
+    const x = r && evById.get(r.dataset.prevId); if(!x || !day || String(x.start || '').slice(0, 10) === day) return;
+    prevMove(x, slotReq(true, day, '', 0), 'Moved to ' + dayLbl(day) + ' ✓');
+  }
+  window.fwPrevDrop = {at: prevDayAt, drop: (id, day) => prevDropDay(prevView.querySelector('[data-prev-id="' + CSS.escape(id) + '"]'), day)}; // smoke hook
   window.fwSendToDay.prev = id => { const x = evById.get(id); if(x) prevSend(x); };
   const blWidth = () => blCol ? (blCol.getBoundingClientRect().width || 260) : 260;
   function blMode(){

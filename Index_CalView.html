@@ -689,6 +689,7 @@
       eventData: el => { const x = evById.get(el.dataset.prevId); return {title: x ? prevTitle(x) : '', duration: {minutes: 30}, create: false}; }
     });
     if(typeof prevView !== 'undefined') extFadDrop(prevView, '[data-prev-drag]', r => { const x = evById.get(r.dataset.prevId); if(x && viewStart) prevMove(x, slotReq(true, viewStart, '', 0), 'Moved to ' + dayLbl(viewStart) + ' ✓'); });
+    if(typeof prevView !== 'undefined') extFadDrop(prevView, '[data-prev-drag]', prevDropDay, prevDayAt); // drag between days in the list (12/8)
     if(blBody) extFadDrop(blBody, '[data-bl-drag]', r => { const id = r.dataset.blid, ids = blSel && blSel.has(id) ? [id, ...[...blSel].filter(x => x !== id && blById(x))] : [id]; if(viewStart) blSendMany(ids, viewStart); });
     blRender();
     if(FullCalendar.Draggable && typeof fadEl !== 'undefined') new FullCalendar.Draggable(fadEl, {

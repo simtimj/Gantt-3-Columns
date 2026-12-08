@@ -933,4 +933,15 @@
   /* Focus tab: "Goals for Today" + half the line spacing (12/2 friction; 21 px → 19 px pitch: box margin was the gap) */
   #calPanel .cp-focv > .thought-editor > .check-line{min-height:19px!important;}
   #calPanel .cp-focv > .thought-editor > .check-line > input[type=checkbox]{margin:2px 0 0!important;}
+  /* Prev: Upcoming / Earlier sections + "+ 7 more days" (12/8) */
+  #calPanel .cp-prevsec{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75;padding:5px 2px 2px;cursor:pointer;user-select:none;}
+  #calPanel .cp-prevsecw + .cp-prevsecw > .cp-prevsec{margin-top:6px;border-top:1px solid rgba(127,127,127,.25);padding-top:6px;}
+  #calPanel .cp-prevsecw.cp-fold > :not(.cp-prevsec){display:none!important;}
+  #calPanel .cp-prevtoday{font-size:10px;font-weight:700;padding:0 4px;margin-left:4px;border-radius:4px;background:#8ab4f8;color:#0b1a33;vertical-align:1px;}
+  html[data-theme=light] #calPanel .cp-prevtoday{background:#1a73e8;color:#fff;}
+  #calPanel .cp-prevmore{display:flex;gap:6px;padding:4px 2px 2px;}
+  #calPanel .cp-prevmore button{font:inherit;font-size:12px;padding:2px 8px;border-radius:5px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer;}
+  /* ↻ right of the date in the full calendar's All day header (12/8, Julius) */
+  #calPanel .cp-fadref{appearance:none;border:0;background:transparent;color:inherit;opacity:.7;font-size:15px;line-height:1;padding:2px 4px;margin-left:2px;cursor:pointer;flex:0 0 auto;}
+  #calPanel .cp-fadref:hover,#calPanel .cp-fadref:active{opacity:1;}
 </style>

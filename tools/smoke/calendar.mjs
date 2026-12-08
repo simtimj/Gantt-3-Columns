@@ -2005,6 +2005,28 @@ let fails = 0;
                     if (gl) { const gk = gl.dataset.prevFold; gl.click(); await w(80); const g2 = p.querySelector('.cp-prevg[data-prev-fold="' + CSS.escape(gk) + '"]').closest('.cp-prevgrp');
                       if (!g2.classList.contains('cp-fold') || [...g2.querySelectorAll('.cp-prevr')].some(r => r.offsetParent)) out.push('Prev fold: Not done / Done label did not fold');
                       g2.querySelector('.cp-prevg').click(); await w(80); } } }
+                // Upcoming + Earlier (12/8): today first in Upcoming, + 7 more days / Fewer, drag a row to another day moves it there.
+                { const secs = [...p.querySelectorAll('.cp-prevv > [data-prev-sec]')].map(x => x.dataset.prevSec);
+                  if (secs.join() !== 'up,past') out.push('Prev sections: ' + secs.join());
+                  const t0 = luxon.DateTime.now().setZone('America/Los_Angeles').toISODate(), upDays = () => [...p.querySelectorAll('[data-prev-sec="up"] [data-prev-day]')].map(x => x.dataset.prevDay);
+                  const pastDays = [...p.querySelectorAll('[data-prev-sec="past"] [data-prev-day]')].map(x => x.dataset.prevDay);
+                  if (upDays()[0] !== t0 || upDays().length !== 7) out.push('Prev Upcoming days: ' + upDays().join());
+                  if (pastDays.length !== 7 || pastDays.some(d => d >= t0)) out.push('Prev Earlier days: ' + pastDays.join());
+                  if (!p.querySelector('[data-prev-sec="up"] .cp-prevtoday')) out.push('Prev: no Today tag');
+                  const mb = p.querySelector('[data-prev-more="1"]'); if (!mb) out.push('Prev: no + 7 more days');
+                  else { mb.click(); await w(150); if (upDays().length !== 14) out.push('Prev + 7 more: ' + upDays().length + ' days');
+                    const fb = p.querySelector('[data-prev-more="-1"]'); if (!fb) out.push('Prev: no Fewer'); else { fb.click(); await w(150); if (upDays().length !== 7) out.push('Prev Fewer: ' + upDays().length); } }
+                  const r = p.querySelector('.cp-prevr[data-prev-drag]');
+                  if (r && window.fwPrevDrop) { const id = r.dataset.prevId, from = r.closest('[data-prev-day]').dataset.prevDay, to = upDays().find(d => d !== from);
+                    const hb = p.querySelector('[data-prev-day="' + to + '"] .cp-prevh').getBoundingClientRect();
+                    if (window.fwPrevDrop.at(hb.left + 4, hb.top + hb.height / 2) !== to) out.push('Prev drop target: day under the point not found');
+                    window.__sendCap = []; window.fwPrevDrop.drop(id, to); await w(200);
+                    const mv = window.__sendCap[0]; if (!mv || !mv.allDay || mv.start !== to) out.push('Prev drag between days: move not saved for ' + to + ': ' + JSON.stringify(mv));
+                    await w(1200); }
+                  else if (!r) out.push('Prev: no draggable row for the drag test'); }
+                // ↻ right of the date in the All day header (12/8)
+                { const fd = p.querySelector('.cp-fadh [data-fad-date]'), rb = p.querySelector('.cp-fadh .cp-fadref[data-cal-refresh]');
+                  if (!rb || !rb.offsetParent) out.push('All day header: no ↻'); else if (fd && fd.textContent && rb.getBoundingClientRect().left < fd.getBoundingClientRect().right - 1) out.push('All day header: ↻ not right of the date'); }
                 // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
                 window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
                 window.fwCalendar.blReload(); await w(300);

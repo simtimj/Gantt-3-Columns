@@ -96,7 +96,7 @@
   }, {passive: false});
   // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
   const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
-  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
+  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadref" data-cal-refresh title="Reload events from Google Calendar" aria-label="Reload events">↻</button><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
   const fadGrip = document.createElement('div'); fadGrip.className = 'cp-fadgrip'; fadGrip.title = 'Drag to share the column between all-day tasks and the backlog (double-tap = default)';
   cpBodyEl.insertBefore(fadEl, cpBodyEl.firstChild); cpBodyEl.insertBefore(fadGrip, fadEl.nextSibling);
   // Left column ⇆ calendar line (2026-11-14, Julius: "half left, half right — let's resize it"): drag it; remembered

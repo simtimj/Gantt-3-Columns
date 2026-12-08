@@ -22,8 +22,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `kimItemMenu` | Index_Cards.html:3083 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×8 · +4 |
 |  | `focusDock` | Index_CalView.html:639 · Index_Cards.html:2453 |
-| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:450 ×11 |
-|  | `prevAnchor` | Index_CalTaskLog.html:431 ×3 |
+| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
+|  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Code.gs:3882 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:718 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
@@ -70,15 +70,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalEvents.html | 41 | 560 |
 | Index_CalFull.html | 82 | 996 |
 | Index_CalPlan.html | 35 | 432 |
-| Index_CalTaskLog.html | 47 | 563 |
-| Index_CalView.html | 76 | 873 |
+| Index_CalTaskLog.html | 50 | 586 |
+| Index_CalView.html | 76 | 874 |
 | Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 228 | 3398 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 100 | 937 |
+| Index_LateCssBatch.html | 101 | 948 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -104,7 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 292 | 2714 |
+| tools/smoke/calendar.mjs | 295 | 2736 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 131 | 1407 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -380,6 +380,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 402 Tracks cells lit + title copies + Focus past ticks + drag "Invalid start time" (2026-12-08 00:01–00:05, Julius
 - 409 Tracks caret jumps (2026-12-08 07:37, Julius: "every time I try to click anywhere, I get put to the beginning…
 - 415 Focus "Goals for Today" + tighter lines (2026-12-08 08:10, Julius: New Tasks row "Goals for today", "keep it r
+- 420 Prev: Upcoming days + drag between days; ↻ by the date (2026-12-08 08:29–08:30, Julius: "do B" = the 12/6 09:4
 
 ## Functions (one per line: name file:line)
 
@@ -1034,21 +1035,27 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - buyMsg Index_CalTaskLog.html:394
 - buyRender Index_CalTaskLog.html:395
 - buyDetach Index_CalTaskLog.html:406
-- prevAnchor Index_CalTaskLog.html:431
-- prevDay Index_CalTaskLog.html:432
-- prevFrom Index_CalTaskLog.html:433
-- prevItems Index_CalTaskLog.html:437
-- prevTitle Index_CalTaskLog.html:445
-- prevLoad Index_CalTaskLog.html:448
-- prevSoon Index_CalTaskLog.html:456
-- prevRender Index_CalTaskLog.html:457
-- dowOf Index_CalTaskLog.html:467
-- row Index_CalTaskLog.html:468
-- set Index_CalTaskLog.html:503
-- prevSend Index_CalTaskLog.html:511
-- blWidth Index_CalTaskLog.html:523
-- blMode Index_CalTaskLog.html:524
-- blPlace Index_CalTaskLog.html:536
+- prevAhead Index_CalTaskLog.html:434
+- prevDay Index_CalTaskLog.html:435
+- prevFrom Index_CalTaskLog.html:436
+- prevTo Index_CalTaskLog.html:437
+- prevItems Index_CalTaskLog.html:441
+- prevTitle Index_CalTaskLog.html:449
+- prevLoad Index_CalTaskLog.html:452
+- prevSoon Index_CalTaskLog.html:460
+- prevRender Index_CalTaskLog.html:461
+- dowOf Index_CalTaskLog.html:472
+- row Index_CalTaskLog.html:473
+- dayHtml Index_CalTaskLog.html:479
+- sec Index_CalTaskLog.html:491
+- set Index_CalTaskLog.html:518
+- prevSend Index_CalTaskLog.html:526
+- prevDayAt Index_CalTaskLog.html:538
+- prevDropDay Index_CalTaskLog.html:540
+- fwPrevDrop Index_CalTaskLog.html:544
+- blWidth Index_CalTaskLog.html:546
+- blMode Index_CalTaskLog.html:547
+- blPlace Index_CalTaskLog.html:559
 
 ### Index_CalView.html
 
@@ -1117,28 +1124,28 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - build Index_CalView.html:512
 - __fwTapSwallowed Index_CalView.html:668
 - tb Index_CalView.html:675
-- start Index_CalView.html:703
-- open Index_CalView.html:710
-- close Index_CalView.html:720
-- emptyDbl Index_CalView.html:747
-- emptyOneSlot Index_CalView.html:751
-- unselEv Index_CalView.html:755
-- unselSoon Index_CalView.html:756
-- scopeHtml Index_CalView.html:758
-- askScope Index_CalView.html:760
-- calsWritable Index_CalView.html:775
-- renderCals Index_CalView.html:777
-- loadCals Index_CalView.html:785
-- mountCals Index_CalView.html:813
-- retry Index_CalView.html:818
-- saveDockTop Index_CalView.html:828
-- restoreDockTop Index_CalView.html:829
-- dockReady Index_CalView.html:830
-- prepareDock Index_CalView.html:831
-- dockTo Index_CalView.html:837
-- dkHead Index_CalView.html:856
-- park Index_CalView.html:863
-- undock Index_CalView.html:864
+- start Index_CalView.html:704
+- open Index_CalView.html:711
+- close Index_CalView.html:721
+- emptyDbl Index_CalView.html:748
+- emptyOneSlot Index_CalView.html:752
+- unselEv Index_CalView.html:756
+- unselSoon Index_CalView.html:757
+- scopeHtml Index_CalView.html:759
+- askScope Index_CalView.html:761
+- calsWritable Index_CalView.html:776
+- renderCals Index_CalView.html:778
+- loadCals Index_CalView.html:786
+- mountCals Index_CalView.html:814
+- retry Index_CalView.html:819
+- saveDockTop Index_CalView.html:829
+- restoreDockTop Index_CalView.html:830
+- dockReady Index_CalView.html:831
+- prepareDock Index_CalView.html:832
+- dockTo Index_CalView.html:838
+- dkHead Index_CalView.html:857
+- park Index_CalView.html:864
+- undock Index_CalView.html:865
 
 ### Index_Calendar.html
 
@@ -3157,6 +3164,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 919 9. Task log box (every tab, Focus too): lighter gray, so white text is softer. Dark only.
 - 923 Tracks cells (12/8, Julius: "keep them all gray, and if they're clicked or activated, they still sta
 - 933 Focus tab: "Goals for Today" + half the line spacing (12/2 friction; 21 px → 19 px pitch: box margin
+- 936 Prev: Upcoming / Earlier sections + "+ 7 more days" (12/8)
+- 944 ↻ right of the date in the full calendar's All day header (12/8, Julius)
 
 ### Index_LateCssCal.html
 

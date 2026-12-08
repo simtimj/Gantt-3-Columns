@@ -21,3 +21,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-07 07:50 · Timer blocks from comma lists: event card ▶ on "a, b, c" → block, one at a time (✓ = next), Enter adds after, + at end, lane one column · 🧪 · notes/2026-12 "Timer blocks from comma lists"
 2026-12-07 08:50 · ↑ promote Unordered → end of Ordered in the full calendar All day box · 🧪 · notes/2026-12 "↑ Promote Unordered → Ordered"
 2026-12-07 23:59 · Tracks friction batch (10): ＋ Track cell, chips at the bottom + divider, rounded-square tabs / chips, even chip edges, header spacing, fold arrows visible, lighter task log, title Enter bug, right-click browser menu while typing · 🧪 · notes/2026-12 "Tracks friction batch — main view"
+2026-12-07 23:59 · Plan: B (functions deploy + speed batch phone test) parked by request; C (tap an Ember line) confirmed already done via the 12/7 edit card · — · notes/2026-12 "Timer edit card"

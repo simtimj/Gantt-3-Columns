@@ -427,18 +427,21 @@
     if(!v && !inp.dataset.id){ itemDrop(id); return; }
     if(v && v !== (inp.dataset.n || '')){ inp.dataset.n = v; itemName(id, v); }
   }
+  const tmOpen = new Set(); // open Toggl-style groups ('date|name')
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;
       v.addEventListener('click', e => {
         const b = e.target.closest('[data-tm]');
-        if(!b){ const r = e.target.closest('.cp-tm-row[data-id]'); if(r && !e.target.closest('input')){ e.stopPropagation(); openCard(r.dataset.id); } return; } // tap a row = edit card (12/7)
+        if(!b){ const gr = e.target.closest('.cp-tm-grp[data-tmgk]'); if(gr){ e.stopPropagation(); const k = gr.dataset.tmgk; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); paint(); return; }
+          const r = e.target.closest('.cp-tm-row[data-id]'); if(r && !e.target.closest('input')){ e.stopPropagation(); openCard(r.dataset.id); } return; } // tap a row = edit card (12/7)
         if(!window.fwTimer) return; e.stopPropagation();
         const a = b.dataset.tm, bk = b.closest('[data-bid]'), bid = bk ? bk.dataset.bid : '', it = b.closest('[data-iid]');
         if(a === 'stop') fwTimer.swStop();
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
+        else if(a === 'grp'){ const gr = b.closest('[data-tmgk]'), k = gr && gr.dataset.tmgk; if(k){ if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); } }
         else if(a === 'bnext' && bid) blkNext(bid);
         else if(a === 'bgo' && bid){ const bb = blkOf(bid), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
         else if(a === 'igo' && bid && it) itemGo(bid, it.dataset.iid);
@@ -469,7 +472,7 @@
     const units = rows.map(r => ({a: r.a, r})).concat(bl.map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
-    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
+    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + [...tmOpen].join(';') + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
       '|' + bl.map(b => b.id + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
@@ -484,6 +487,17 @@
       h += '<div class="cp-tm-lane"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button></div>';
       let day = '';
       const todayD = laParts(now).date, yD = laParts(now - 864e5).date;
+      /* Toggl-style groups (12/8, timer next step): plain entries with the same name on the same day show as one row
+         (name · ×n · total · ▶); tap ×n to open the single entries under it. Open groups kept in tmOpen (this page). */
+      const gk = r => laParts(r.a).date + '|' + r.x.name.trim().toLowerCase(), groups = {};
+      units.forEach(u => { if(u.r && !u.b){ const k = gk(u.r); (groups[k] = groups[k] || []).push(u.r); } });
+      const rowH = (r, sub) => {
+        const nmH = '<span class="cp-tm-nm">' + esc(r.x.name) + '</span>';
+        const tA = '<span class="cp-tm-t">' + hm(r.a) + '</span>';
+        const tB = r.x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(r.b) + '</span>';
+        return '<div class="cp-tm-row' + (sub ? ' cp-tm-sub' : '') + (r.x.run ? ' run' : '') + (r.x.id === hi ? ' hi' : '') + '" data-id="' + esc(r.x.id) + '"><div class="cp-tm-main">' + nmH + '<span class="cp-tm-when">' + tA + '–' + tB + '</span></div>' +
+          '<span class="cp-tm-d" data-tmt="' + esc(r.x.id) + '"></span>' +
+          (r.x.run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>'; };
       units.forEach(u => {
         const d = laParts(u.a).date;
         if(d !== day){
@@ -510,13 +524,18 @@
           h += '<button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button></div>';
           return;
         }
-        const r = u.r;
-        const nmH = '<span class="cp-tm-nm">' + esc(r.x.name) + '</span>';
-        const tA = '<span class="cp-tm-t">' + hm(r.a) + '</span>';
-        const tB = r.x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(r.b) + '</span>';
-        h += '<div class="cp-tm-row' + (r.x.run ? ' run' : '') + (r.x.id === hi ? ' hi' : '') + '" data-id="' + esc(r.x.id) + '"><div class="cp-tm-main">' + nmH + '<span class="cp-tm-when">' + tA + '–' + tB + '</span></div>' +
-          '<span class="cp-tm-d" data-tmt="' + esc(r.x.id) + '"></span>' +
-          (r.x.run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>';
+        const r = u.r, k = gk(r), g = groups[k];
+        if(g && g.length > 1){
+          if(g[0] !== r) return; // drawn with its group
+          const open = tmOpen.has(k), run = g.some(x => x.x.run), last = g[g.length - 1];
+          h += '<div class="cp-tm-grp' + (run ? ' run' : '') + (open ? ' open' : '') + '" data-tmgk="' + esc(k) + '"><button type="button" class="cp-tm-gn" data-tm="grp" aria-expanded="' + open + '" title="Show / hide the ' + g.length + ' entries">' + g.length + '</button>' +
+            '<div class="cp-tm-main"><span class="cp-tm-nm">' + esc(r.x.name) + '</span><span class="cp-tm-when"><span class="cp-tm-t">' + hm(last.a) + '</span>–' + (run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(r.b) + '</span>') + '</span></div>' +
+            '<span class="cp-tm-d" data-tmg="' + esc(g.map(x => x.x.id).join(' ')) + '"></span>' +
+            (run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>';
+          if(open) g.forEach(x => { h += rowH(x, true); });
+          return;
+        }
+        h += rowH(r, false);
       });
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
       v.innerHTML = h;
@@ -526,6 +545,7 @@
     }
     const byId = {}; list.forEach(x => byId[x.id] = x);
     v.querySelectorAll('[data-tmt]').forEach(el => { const x = byId[el.dataset.tmt]; if(x) el.textContent = fmt(x.ms); });
+    v.querySelectorAll('[data-tmg]').forEach(el => { el.textContent = fmt(el.dataset.tmg.split(' ').reduce((n, id) => n + (byId[id] ? byId[id].ms : 0), 0)); });
     const bById = {}; bl.forEach(b => bById[b.id] = b);
     v.querySelectorAll('[data-tmb]').forEach(el => { const b = bById[el.dataset.tmb]; if(b) el.textContent = fmt(b.ms); });
     const td = v.querySelector('[data-tmday]');

@@ -38,3 +38,5 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 15:10 · Scheduled group: pick which calendars show (default main only, synced); desktop trackpad swipe = exactly one day · 🧪 · notes/2026-12 "Scheduled calendars + one day per trackpad swipe"
 2026-12-08 15:50 · D2: Index_Extras + Index_Css byte-split into 4 parts each (joined page identical) · — · notes/2026-12 "D2: Index_Extras + Index_Css split"
 2026-12-08 16:20 · Maintenance: STATE.md refreshed (untested list 12/7–12/8, next 3, parts map) · — · —
+2026-12-08 16:55 · Quick add 🎤: tap, speak, tap = all-day task on the day shown · 🧪 · notes/2026-12 "Quick add mic"
+2026-12-08 17:15 · Timer tab: same-name entries per day grouped (×n + total, tap to open) · 🧪 · notes/2026-12 "Timer groups, Toggl-style"

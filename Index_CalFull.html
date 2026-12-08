@@ -384,10 +384,35 @@
      stays open for the next one. Esc or ✕ closes it. Lives outside the re-rendered list so typing survives redraws. */
   /* Always shown (2026-11-30, Julius: "always show the input area when I'm adding events, in the full screen
      calendar"): the row is open from the start; + / tapping it focuses it, ✕ / Esc only clear it and drop the keyboard. */
+  /* Mic (12/8, Julius New Tasks: "tap, say a task, tap to stop, task lands on the calendar — fastest, frictionless
+     capture"): 🎤 in the always-open quick add row. Tap = listen (browser speech recognition, words appear in the box as
+     you speak); tap again = stop and save as an all-day task on the day shown (same path as ➤). Stops by itself after a
+     pause; what was heard is saved then too. No speech support (some browsers) → no button. Later idea (not built):
+     split a ramble into several tasks. */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micOk = () => !!SR || !!window.__fwMicFake;
+  let mic = null;
+  function micStop(save){ const m = mic; if(!m) return; m.save = save; try { m.rec.stop(); } catch (e) { micEnd(); } }
+  function micEnd(){
+    const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon');
+    if(m && m.save !== false){ const i = fadNew.querySelector('[data-fad-in]'); if(i && i.value.trim()){ window.__fwMicSaves = (window.__fwMicSaves || 0) + 1; fadAddSend(); } }
+  }
+  function micStart(){
+    const Rec = window.__fwMicFake || SR; if(!Rec) return;
+    const i = fadNew.querySelector('[data-fad-in]'), base = i.value ? i.value.replace(/\s+$/, '') + ' ' : '';
+    let rec; try { rec = new Rec(); } catch (e) { return; }
+    rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = ev => { let t = ''; for(let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; i.value = (base + t).replace(/\s+/g, ' ').replace(/^\s/, ''); };
+    rec.onerror = ev => { if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
+    rec.onend = micEnd;
+    mic = {rec: rec, save: true};
+    try { rec.start(); } catch (e) { mic = null; return; }
+    fadNew.querySelector('[data-fad-mic]').classList.add('cp-micon');
+  }
   const fadNew = fadEl.querySelector('[data-fad-new]');
   function fadAddOpen(focus){
     fadNew.hidden = false;
-    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
+    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadmic" data-fad-mic title="Say a task (tap again to stop)" aria-label="Say a task"' + (micOk() ? '' : ' hidden') + '>🎤</button><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
     if(focus !== false) fadNew.querySelector('[data-fad-in]').focus();
   }
   const fadAddClose = () => { const i = fadNew.querySelector('[data-fad-in]'); if(i){ i.value = ''; i.blur(); } };
@@ -408,8 +433,9 @@
   }
   fadEl.addEventListener('click', e => {
     if(e.target.closest('[data-fad-add]')){ e.stopPropagation(); fadAddOpen(); }
-    else if(e.target.closest('[data-fad-go]')){ e.stopPropagation(); fadAddSend(); }
-    else if(e.target.closest('[data-fad-x]')){ e.stopPropagation(); fadAddClose(); }
+    else if(e.target.closest('[data-fad-mic]')){ e.stopPropagation(); if(mic) micStop(true); else micStart(); }
+    else if(e.target.closest('[data-fad-go]')){ e.stopPropagation(); if(mic) micStop(false); fadAddSend(); }
+    else if(e.target.closest('[data-fad-x]')){ e.stopPropagation(); if(mic) micStop(false); fadAddClose(); }
   }, true);
   fadNew.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); fadAddSend(); } else if(e.key === 'Escape'){ e.preventDefault(); fadAddClose(); } });
   /* Hold to quick add (2026-11-22, Julius: "hold on the empty all-day area of the half calendar → create an event"):

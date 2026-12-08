@@ -1866,6 +1866,16 @@ let fails = 0;
                       if (!lb) out.push('Timer tab: no calendar lane toggle');
                       else { lb.click(); await w(1100); if (p.querySelector('.cp-swl')) out.push('Timer tab: lane Off still shows lines');
                         v.querySelector('[data-tm="lane"]').click(); await w(1100); } }
+                    // Toggl-style groups (12/8): two entries named "Grp T" today = one row ×2 with the total; tap ×2 = the entries.
+                    { for (let k = 0; k < 2; k++) { window.fwTimer.swStart('Grp T'); await w(1100); window.fwTimer.swStop(); await w(1100); }
+                      const g = [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent));
+                      if (!g) out.push('Timer groups: no group row for 2 same-name entries');
+                      else { if ((g.querySelector('.cp-tm-gn') || {}).textContent !== '2') out.push('Timer groups: count not 2');
+                        if ([...v.querySelectorAll('.cp-tm-row')].some(r => /Grp T/.test(r.textContent))) out.push('Timer groups: single rows shown while closed');
+                        g.querySelector('.cp-tm-gn').click(); await w(1100);
+                        if (v.querySelectorAll('.cp-tm-row.cp-tm-sub').length !== 2) out.push('Timer groups: opening did not show 2 entries');
+                        [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent)).querySelector('.cp-tm-gn').click(); await w(1100);
+                        if (v.querySelector('.cp-tm-row.cp-tm-sub')) out.push('Timer groups: closing left the entries'); } }
                     // 12/7: tap a row → edit card: rename + start 30 min earlier (end stays) → Save; duration typed → end moves; hold a row = delete, Undo.
                     const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
                     const chg = (el, val) => { el.value = val; el.dispatchEvent(new Event('change', {bubbles: true})); };
@@ -2564,6 +2574,19 @@ let fails = 0;
                 if (!esc.shown) errs.push('quick add: Esc hid the row (should stay shown)');
                 if (esc.val) errs.push('quick add: Esc did not clear the row');
                 if (!esc.full) errs.push('quick add: Esc on the row closed full screen');
+                // Mic (12/8): tap 🎤 → words fill the box as heard → tap again = saved as an all-day task.
+                const mr = await pg.evaluate(async () => {
+                  const w = ms => new Promise(r => setTimeout(r, ms));
+                  window.__fwMicFake = class { start(){ window.__fakeRec = this; } stop(){ setTimeout(() => this.onend && this.onend(), 10); } };
+                  const b = document.querySelector('#calPanel [data-fad-mic]'); if (!b) return 'no mic button'; b.hidden = false;
+                  b.click(); await w(30); const R = window.__fakeRec; if (!R) return 'did not start listening';
+                  if (!b.classList.contains('cp-micon')) return 'no listening look';
+                  R.onresult({ results: [[{ transcript: 'Mic task' }], [{ transcript: ' M' }]] }); await w(10);
+                  const typed = document.querySelector('#calPanel [data-fad-in]').value; if (typed !== 'Mic task M') return 'box shows "' + typed + '"';
+                  b.click(); await w(900);
+                  const e = Object.values(window.__cal.ev).find(x => x.title === 'Mic task M');
+                  return !e ? 'not saved' : b.classList.contains('cp-micon') ? 'still listening' : ''; });
+                if (mr) errs.push('quick add mic: ' + mr);
               }
               await pg.evaluate(() => window.fwCalendar.api().today());
             }

@@ -214,7 +214,10 @@
         // A copy only: no ids (task mirrors / calendar links stay on the real lines), no editing, boxes can't tick.
         c.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
         c.querySelectorAll('[data-tid],[data-ceid],[id]').forEach(n => { n.removeAttribute('data-tid'); n.removeAttribute('data-ceid'); n.removeAttribute('id'); });
-        c.querySelectorAll('input').forEach(n => { n.disabled = true; n.tabIndex = -1; });
+        // Checkboxes tick (12/8, Julius: "click the checkboxes and have it save… it'll reflect in the December 6th focus
+        // area"): each box maps by position to the real line in that day's pad (focPrevTick), which saves as usual.
+        { const ri = src.querySelectorAll('input');
+          c.querySelectorAll('input').forEach((n, i) => { n.tabIndex = -1; if(n.type === 'checkbox'){ n.dataset.focIx = String(i); if(ri[i]) n.checked = ri[i].checked; } else n.disabled = true; }); }
         wrap.appendChild(c);
       }
       out.appendChild(wrap);
@@ -223,6 +226,18 @@
   }
   focPrev.addEventListener('click', e => { const h = e.target.closest('[data-foc-fold]'); if(!h) return; e.preventDefault(); foldFlip('fw.focFold', h.dataset.focFold); focPrevRender(); focLaySoon(0); });
   focPrev.addEventListener('change', e => e.stopPropagation(), true);
+  function focPrevTick(cb){
+    const c = cb.closest('.cp-focold'), day = c && c.dataset.date, src = day && focPadOf(day);
+    const real = src && src.querySelectorAll('input')[Number(cb.dataset.focIx)];
+    if(!real || real.type !== 'checkbox'){ flash('That day isn’t loaded — open it to tick'); focPrevRender(); return; }
+    if(typeof wireCheckbox === 'function') try { wireCheckbox(real); } catch (e) {}
+    real.click(); // the real line's own handlers: done look, Completed move, save of that day's pad
+    setTimeout(() => { try { focPrevRender(); focLaySoon(0); } catch (e) {} }, 150);
+  }
+  focPrev.addEventListener('click', e => {
+    const cb = e.target.closest && e.target.closest('.cp-focold input[type=checkbox][data-foc-ix]'); if(!cb) return;
+    e.preventDefault(); e.stopPropagation(); focPrevTick(cb);
+  }, true);
   let focHome = null, focPadEl = null, focLines = [], focLayT = 0, focObs = null;
   const focTabOn = () => panel.classList.contains('cp-focustab');
   const focBs = () => document.getElementById('blocksScroll');

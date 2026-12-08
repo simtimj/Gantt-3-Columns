@@ -1755,7 +1755,17 @@ let fails = 0;
                   const fp = p.querySelector('.cp-focv > .cp-focprev'), days = fp ? fp.querySelectorAll(':scope > .cp-focday') : [];
                   if (!fp || (pad && fp.previousElementSibling !== pad)) out.push('Focus tab: no earlier-days list under the pad');
                   else if (days.length !== 7) out.push('Focus tab: earlier days ' + days.length + ' ≠ 7');
-                  if (fp && fp.querySelector('[contenteditable="true"],[data-tid],input:not([disabled])')) out.push('Focus tab: an earlier day is editable / linked');
+                  if (fp && fp.querySelector('[contenteditable="true"],[data-tid],input:not([disabled]):not([type=checkbox][data-foc-ix])')) out.push('Focus tab: an earlier day is editable / linked');
+                  // 12/8: a box in an earlier day ticks the real line in that day's pad (saved there).
+                  if (pad && pad.dataset.date) { const y = luxon.DateTime.fromISO(pad.dataset.date).minus({days: 1}).toISODate();
+                    const src = document.querySelector('#todayScroll .day-row[data-date="' + y + '"] > .thought-pad');
+                    if (src) { const keep = src.innerHTML; src.innerHTML = '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Old focus task</span></div>';
+                      p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      const cb = fp.querySelector('.cp-focold input[type=checkbox]'), n0 = window.__calls.length;
+                      if (!cb) out.push('Focus tab: earlier day box missing'); else { cb.click(); await w(2600);
+                        if (!src.querySelector('input').checked || !window.__calls.slice(n0).some(c => c[0] === 'saveThoughtPad')) out.push('Focus tab: ticking an earlier day did not tick / save that day');
+                        const cb2 = p.querySelector('.cp-focold input[type=checkbox]'); if (!cb2 || !cb2.checked) out.push('Focus tab: earlier day copy not shown ticked'); }
+                      src.innerHTML = keep; p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200); } }
                   const fh = fp && fp.querySelector('[data-foc-fold]');
                   if (fh) { const k = fh.dataset.focFold; fh.click(); await w(60); const nh = fp.querySelector('[data-foc-fold="' + k + '"]');
                     if (!nh || !nh.closest('.cp-focday').classList.contains('cp-fold')) out.push('Focus tab: day header did not fold');

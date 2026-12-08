@@ -162,12 +162,14 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
             if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await wait(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
         { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols < 1 || cols > 3) out.push('chips: not a ≤ 3-column grid (' + cols + ')'); }
         row.querySelector('[data-kc-key="7"]').click(); await wait(60);
-        if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0 || chipTxt().includes('Chip old')) out.push('chips: tap did not open the list');
+        if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('chips: tap did not open the list');
+        // 12/8: an open list keeps its cell, lit, with its number.
+        { const on = row.querySelector('[data-kc-key="7"][data-on]'); if (!on || !on.querySelector('.kim-chip-n')) out.push('chips: open list has no lit cell with a number'); }
         // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).
         if (row.previousElementSibling !== ed) out.push('chips: row not below the lists');
         { const nb = getComputedStyle(ha.querySelector('.check-text'), '::before').content; if (!/counter/.test(nb)) out.push('chips: open list has no number (' + nb + ')'); }
         refreshCards(ed); await wait(150);
-        if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
+        if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old') || row.querySelector('[data-kc-key="7"][data-on]')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
         // Tracks friction batch (12/7): ＋ Track is the last cell and makes an open title; Enter at a title's end = its first
         // task (no copied title attributes, the old "Weekend shows again" bug); right-click on the line being typed in keeps
         // the browser's menu; chip row has a divider and even edges.
@@ -183,6 +185,12 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
                 const ok = tx.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 20, clientY: 20})); await wait(40);
                 if (!ok || !document.getElementById('contextMenu').hidden) out.push('right-click while typing: app menu instead of the browser menu');
                 nx.remove(); }
+              // 12/8: a copy of the title (the phone's own Enter) → a task line; an old saved copy → removed.
+              { const cp = nt.cloneNode(false); cp.innerHTML = '<br>'; nt.after(cp); const old = nt.cloneNode(true); ed.appendChild(old);
+                window.fwKimTitleCopies(); await wait(30);
+                if (old.isConnected) out.push('title copy: old saved copy not removed');
+                const nx2 = nt.nextElementSibling; if (!nx2 || !nx2.classList.contains('check-line') || nx2.hasAttribute('data-tcr')) out.push('title copy: Enter copy not turned into a task');
+                else nx2.remove(); }
               nt.remove(); } } }
         { const cs = getComputedStyle(row); if (!(parseFloat(cs.borderTopWidth) >= 1)) out.push('chips: no divider above the row');
           const c = row.querySelector('.kim-chip:not(.kim-chip-add)'); if (c) { const k = getComputedStyle(c); if (k.boxShadow !== 'none' || k.paddingLeft !== k.paddingRight || parseFloat(k.borderRadius) > 8) out.push('chips: uneven edges / still round (' + k.boxShadow + ' ' + k.paddingLeft + '/' + k.paddingRight + ' r' + k.borderRadius + ')'); } }

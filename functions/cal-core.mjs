@@ -227,7 +227,12 @@ export function makeCal(api, db) {
   function withCopy(r, at) { return Object.assign({}, r, { copyAt: at || undefined }); }
 
   // calRecurringEdit_: 'one' = this day's instance, 'all' = the series (same shift of start, same length).
+  // Google's 400 "Invalid start time." on a time change (2026-12-08): let Apps Script (CalendarApp) try it instead.
+  const timeRefused = e => { if (Number(e && e.code) === 400 && /invalid (start|end) time|mismatching start/i.test((e && e.message) || '')) return new Fallback('Google refused the time change: ' + e.message); return e; };
   async function recurringEdit(calId, inst, w, scope, titleOnly) {
+    try { return await recurringEdit0(calId, inst, w, scope, titleOnly); } catch (e) { throw timeRefused(e); }
+  }
+  async function recurringEdit0(calId, inst, w, scope, titleOnly) {
     const body = titleOnly ? {} : apiTimes(w);
     if (w.title) body.summary = w.title;
     if (scope !== 'all') { await ev.patch({ calendarId: calId, eventId: inst.id, requestBody: body }); return { eventId: inst.iCalUID, refetch: true }; }
@@ -400,7 +405,7 @@ export function makeCal(api, db) {
       const it = await find(calId, req.eventId, req.startMs);
       if (it.recurringEventId) return recurringEdit(calId, it, w, req.scope);
       const old = await oldEntry(String(req.eventId) + '|' + startOf(it));
-      const r = (await ev.patch({ calendarId: calId, eventId: it.id, requestBody: Object.assign({ summary: w.title }, apiTimes(w)) })).data;
+      let r; try { r = (await ev.patch({ calendarId: calId, eventId: it.id, requestBody: Object.assign({ summary: w.title }, apiTimes(w)) })).data; } catch (e) { throw timeRefused(e); }
       const out = await panel(r, calId, old);
       const at = await intoCopy([String(req.eventId) + '|' + startOf(it)], out);
       return withCopy(await relinkOut(out, r, calId), at);
@@ -419,7 +424,16 @@ export function makeCal(api, db) {
       // Full update (not patch): the private tag map is replaced exactly, so a removed tag really goes.
       const body = Object.assign({}, it, { start: clean(t.start), end: clean(t.end), extendedProperties: Object.assign({}, it.extendedProperties, { private: p }) });
       const old = await oldEntry(String(r.eventId) + '|' + startOf(it));
-      const res = (await ev.update({ calendarId: calId, eventId: it.id, requestBody: body })).data;
+      let res;
+      try { res = (await ev.update({ calendarId: calId, eventId: it.id, requestBody: body })).data; }
+      catch (e) {
+        /* "Invalid start time." (2026-12-08, Julius: a 12 am event dragged 30 min earlier): Google refused the full update
+           of this event. Retry with a plain patch of the times (+ tags); still refused → Apps Script (CalendarApp setTime). */
+        if (Number(e.code) !== 400) throw e;
+        console.warn('calPanelMoveEvent update 400: ' + e.message);
+        try { res = (await ev.patch({ calendarId: calId, eventId: it.id, requestBody: Object.assign({}, t, { extendedProperties: { private: Object.assign({}, p, (w.allDay && !p[SCHED_TAG] && priv(it)[SCHED_TAG]) ? { [SCHED_TAG]: null } : {}) } }) })).data; }
+        catch (e2) { if (Number(e2.code) === 400) throw new Fallback('Google refused the move: ' + e2.message); throw e2; }
+      }
       const out = await panel(res, calId, old);
       const at = await intoCopy([String(r.eventId) + '|' + startOf(it)], out);
       return withCopy(await relinkOut(out, res, calId), at);

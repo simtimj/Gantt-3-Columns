@@ -40,6 +40,7 @@ function fakeCal() {
     },
     async patch(q) {
       S.calls.push('patch');
+      if (S.refusePatch) throw Object.assign(new Error('Invalid start time.'), { code: 400 });
       const it = S.items[key(q.calendarId, q.eventId)], b = q.requestBody;
       if (!it) throw Object.assign(new Error('Not Found'), { code: 404 });
       // Google patch semantics: objects merge recursively (other tags kept), null removes, arrays / values replace.
@@ -50,6 +51,7 @@ function fakeCal() {
     },
     async update(q) {
       S.calls.push('update');
+      if (S.refuseUpdate) throw Object.assign(new Error('Invalid start time.'), { code: 400 });
       const it = Object.assign({}, q.requestBody, { cal: q.calendarId }); S.items[key(q.calendarId, q.eventId)] = it;
       return { data: JSON.parse(JSON.stringify(it)) };
     },
@@ -114,6 +116,14 @@ const copyEv = (db, m) => JSON.parse(db.D['ganttCal/' + (m || month)].ev);
   assert.equal(it.extendedProperties.private.fwSched, undefined, 'Scheduled tag really removed');
   await cal.OPS.setCalendarEventDone(core.MAIN, back.eventId, back.startMs, true);
   await assert.rejects(cal.OPS.calPanelMoveEvent({ eventId: back.eventId, startMs: back.startMs, allDay: true, start: '2026-11-27', end: '2026-11-28' }), /Done events stay/);
+  // 12/8: Google's "Invalid start time." on the full update → times patched instead; patch refused too → Apps Script.
+  const m = await cal.OPS.calPanelCreateEvent({ title: 'Midnight', allDay: false, start: '2026-11-25T00:00', end: '2026-11-25T01:00' });
+  S.refuseUpdate = true;
+  const mv = await cal.OPS.calPanelMoveEvent({ eventId: m.eventId, startMs: m.startMs, allDay: false, start: '2026-11-24T23:30', end: '2026-11-25T00:30' });
+  assert.equal(mv.start, '2026-11-24T23:30:00-08:00', 'patched after the refused update');
+  S.refusePatch = true;
+  await assert.rejects(cal.OPS.calPanelMoveEvent({ eventId: mv.eventId, startMs: mv.startMs, allDay: false, start: '2026-11-24T23:00', end: '2026-11-25T00:00' }), e => e.fallback === true);
+  S.refuseUpdate = S.refusePatch = false;
 }
 // ---- done / not done: color kept in fwPrev; color-urgency follows; no tag (older save) → Apps Script
 {

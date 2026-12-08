@@ -3202,19 +3202,55 @@
       kcSave(st); return true;
     }
     let kcInit = false; // false until the first layout after load: titles without a stamp then are old lists
+    /* Title copies (2026-12-08, Julius: "Enter right after the title… the cursor is behind the checkbox"; "another Weekend
+       section for the completed… duplicates of the title"). On the phone the keyboard's Enter can't always be stopped, and
+       the browser's own Enter clones the title line with all its attributes (same data-tcr) = a second "Weekend" heading
+       (its own Completed group too). Any later line carrying an earlier title's data-tcr is a copy: the same text as the
+       title (old saved copies) → removed; the empty / split-off line Enter just made → a task line one level in, caret in it. */
+    const TL_ATTRS = ['data-tl','data-tcr','data-tlon','data-tlinfo','data-tlcnt','data-tlv','data-tlok','data-tlsum','data-tbf','data-tbc','data-tbl','data-kpin','data-kfocus','data-kfocusend','data-kcfirst','data-fold','data-title','data-tlsub'];
+    function kimTitleCopies(){
+      const seen = new Map(); let changed = false, caretIn = null;
+      const sel = getSelection(), an = sel && sel.rangeCount ? sel.anchorNode : null;
+      [...ed.children].forEach(n => {
+        if(n.getAttribute('data-tl') !== '1') return;
+        const k = n.getAttribute('data-tcr'); if(!k) return;
+        const head = seen.get(k); if(!head){ seen.set(k, n); return; }
+        const txt = (n.textContent || '').replace(/\u200b/g, '').trim(), hasCaret = !!(an && (n === an || n.contains(an)));
+        if(txt && txt === (head.textContent || '').replace(/\u200b/g, '').trim() && !hasCaret){ n.remove(); changed = true; return; }
+        if(n.classList.contains('check-line')){ TL_ATTRS.forEach(a => n.removeAttribute(a)); changed = true; if(hasCaret) caretIn = n.querySelector('.check-text'); return; }
+        const line = typeof createCheckboxLine === 'function' ? createCheckboxLine(Math.min(6, (Number(head.dataset.level) || 0) + 1)) : null;
+        if(!line){ TL_ATTRS.forEach(a => n.removeAttribute(a)); changed = true; return; }
+        const tx = line.querySelector('.check-text');
+        if(txt){ tx.textContent = ''; while(n.firstChild){ if(n.firstChild.nodeName === 'BR' && !n.firstChild.nextSibling) { n.firstChild.remove(); break; } tx.appendChild(n.firstChild); } }
+        n.replaceWith(line); changed = true; if(hasCaret || !txt) caretIn = tx;
+      });
+      if(changed){
+        if(typeof wireBoxes === 'function') try { wireBoxes(); } catch (e) {}
+        if(caretIn && typeof window.fwPlaceCaretInCheck === 'function') window.fwPlaceCaretInCheck(caretIn, 0);
+        schedule();
+      }
+      return changed;
+    }
+    ed.addEventListener('input', e => { if(/^insert(Paragraph|LineBreak)$/.test(e.inputType || '') || e.inputType === 'insertText') { if(kimTitleCopies()) kcSoon(0); } });
+    window.fwKimTitleCopies = kimTitleCopies;
     function kcLayout(){
       if(!loaded || dictating || kcBusy) return;
       kcBusy = true;
       try {
+        if(kimTitleCopies()) kAfterEdit();
         if(kcStamp()) schedule();
         kcInit = true;
         const st = kcOpen(), sel = window.getSelection(), an = sel && sel.rangeCount && ed.contains(sel.anchorNode) && ed.contains(document.activeElement) ? sel.anchorNode : null; // 12/5 21:38: a blurred caret no longer keeps a list open (− did nothing)
         const gs = kfGroups(), chips = [];
         const hidden = new Set();
+        const openHeads = [];
         gs.forEach(g => {
           if(!kcIsList(g)) return;
           const key = g[0].getAttribute('data-tcr') || '';
-          if(st.has(key) || (an && g.some(n => n === an || n.contains(an)))) return;
+          // Open lists keep their cell too, lit with their number (12/8, Julius: "if they're clicked or activated, they still stay there in the cells… lit up… a number too").
+          const tasks0 = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd'));
+          const done0 = tasks0.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+          if(st.has(key) || (an && g.some(n => n === an || n.contains(an)))){ const c = {key, head: g[0], title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done0, tasks0.length), ok: tasks0.length > 0 && done0 === tasks0.length, col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : '', on: true, num: 0}; chips.push(c); openHeads.push(c); return; }
           g.forEach(n => hidden.add(n));
           const nx = g[g.length - 1].nextElementSibling; if(nx && isBlankK(nx) && nx.nextElementSibling) hidden.add(nx); // its gap line too
           // Count like Prev / the title pill (12/6, Julius: "include the count of tasks… complete out of total"): done/total of its task lines.
@@ -3225,11 +3261,15 @@
         });
         ed.querySelectorAll(':scope > [data-kchiphid]').forEach(n => { if(!hidden.has(n)) n.removeAttribute('data-kchiphid'); });
         hidden.forEach(n => { if(!n.hasAttribute('data-kchiphid')) n.setAttribute('data-kchiphid', ''); });
+        // Numbers = the open lists' order on screen (same rule as the title's blue number, kcn counter).
+        { const tops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !hidden.has(n) && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0'));
+          openHeads.forEach(c => { c.num = tops.indexOf(c.head) + 1; }); }
         chips.sort((a, b) => b.at - a.at);
-        const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col).join('\u0002') + '\u0002+';
+        const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col + '\u0001' + (c.on ? 'o' + c.num : '')).join('\u0002') + '\u0002+';
         if(kcRow.dataset.sig !== sig){
           kcRow.dataset.sig = sig; kcRow.replaceChildren();
-          chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.title = 'Open ' + c.title + ' · ' + c.cnt + ' done · hold = color'; if(c.col){ b.style.setProperty('--kc', c.col); b.dataset.col = '1'; }
+          chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.title = (c.on ? 'Close ' : 'Open ') + c.title + ' · ' + c.cnt + ' done · hold = color'; if(c.col){ b.style.setProperty('--kc', c.col); b.dataset.col = '1'; }
+            if(c.on){ b.dataset.on = '1'; b.setAttribute('aria-pressed', 'true'); if(c.num){ const nb = document.createElement('span'); nb.className = 'kim-chip-n'; nb.textContent = String(c.num); b.appendChild(nb); } }
             const t = document.createElement('span'); t.className = 'kim-chip-t'; t.textContent = c.title;
             const n = document.createElement('span'); n.className = 'kim-chip-c'; n.textContent = c.cnt; if(c.ok) n.dataset.ok = '1';
             b.append(t, n); kcRow.appendChild(b); });
@@ -3270,6 +3310,12 @@
       e.preventDefault(); e.stopPropagation();
       if(b.dataset.kcAdd){ kimNewTrack(); return; }
       if(kcHeld === b){ kcHeld = null; return; } // that press was a hold (color), not a tap
+      if(b.dataset.on){ // a lit (open) cell = close that list back to its cell
+        const h0 = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]'), st0 = kcOpen(); st0.delete(b.dataset.kcKey); kcSave(st0);
+        const g = h0 && kfGroups().find(x => x[0] === h0), sl = getSelection(), an0 = sl && sl.anchorNode;
+        if(g && an0 && g.some(n => n.contains(an0))){ const a = document.activeElement; if(a && ed.contains(a)) a.blur(); try { sl.removeAllRanges(); } catch (er) {} }
+        kcLayout(); repaint(); return;
+      }
       const st = kcOpen(); st.add(b.dataset.kcKey); kcSave(st); kcLayout();
       const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
       if(h){ h.classList.add('urg-flash'); setTimeout(() => h.classList.remove('urg-flash'), 1200); try { h.scrollIntoView({block: 'nearest'}); } catch (err) {} }

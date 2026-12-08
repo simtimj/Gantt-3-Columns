@@ -2394,6 +2394,19 @@ function setCalEventsHide(h) {
   return out;
 }
 
+// Event list view (2026-12-08, Julius): eventIds (iCalUID = a whole repeating series) whose comma titles the calendar
+// draws one item per line. Display only; Google Calendar keeps the title. kv key evList = JSON list (max 150, newest first: script properties cap a value at 9 KB).
+function evListOf_() { try { const v = JSON.parse(Store.kv.get('evList') || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } }
+function getEvList() { return evListOf_(); }
+function setEvList(id, on) {
+  id = String(id || '').slice(0, 200);
+  let list = evListOf_().filter(x => x !== id);
+  if (id && on) list.unshift(id);
+  list = list.slice(0, 150);
+  Store.kv.set('evList', JSON.stringify(list));
+  return list;
+}
+
 // Center-bottom list: main calendar only (no archive path).
 function getMainCalendarEvents(dateString) {
   const date = String(dateString || todayString_());

@@ -2266,6 +2266,45 @@ let fails = 0;
                 rv.remove(); window.__calSrv = srv; return out; });
               errs.push(...sb.map(x => 'send to backlog: ' + x));
             }
+            // Event list view (2026-12-08, Julius): hold menu → ☰ List draws comma items one per line on every repeat of the
+            // series (same eventId), saves setEvList, shows them in the event card; ☰ One line puts the commas back.
+            {
+              const lv = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = [], api = window.fwCalendar.api();
+                const st = api.view.currentStart, at = h => new Date(st.getTime() + h * 3600e3), mk = (h, k) => api.addEvent({ title: 'Dishes, laundry,  vacuum', start: at(h), end: at(h + 1), extendedProps: { eventId: 'evListZ', startMs: at(h).getTime(), calId: 'main', editable: true, recurring: true, k } });
+                const e1 = mk(10, 1), e2 = mk(16, 2), plain = api.addEvent({ title: 'No commas here', start: at(12), end: at(13), extendedProps: { eventId: 'evListP', startMs: at(12).getTime(), calId: 'main', editable: true } });
+                await w(150);
+                const cardOf = id => [...document.querySelectorAll('#calPanel .cp-ev')].filter(v => v.dataset.ceId === id);
+                const line = cardOf('evListZ')[0];
+                if (!line) { out.push('test event not drawn'); }
+                else {
+                  if (window.fwCalendar.canList(cardOf('evListP')[0] || document.createElement('div'))) out.push('List offered on a title without commas');
+                  showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await w(100);
+                  let b = document.querySelector('.urg-picker [data-cal-list]');
+                  if (!b || !/List/.test(b.textContent)) out.push('menu has no ☰ List');
+                  else { b.click(); await w(250);
+                    const cards = cardOf('evListZ');
+                    if (cards.length !== 2 || !cards.every(c => c.classList.contains('cp-evlist') && c.querySelectorAll('.cp-li').length === 3)) out.push('not listed on both repeats: ' + cards.map(c => c.querySelectorAll('.cp-li').length));
+                    if (cards[0] && [...cards[0].querySelectorAll('.cp-li')].map(x => x.textContent).join('|') !== 'Dishes|laundry|vacuum') out.push('items wrong: ' + cards[0].textContent);
+                    const sv = window.__calls.filter(c => c[0] === 'setEvList').pop();
+                    if (!sv || sv[1][0] !== 'evListZ' || sv[1][1] !== true) out.push('setEvList not saved: ' + JSON.stringify(sv));
+                    if (!(JSON.parse(localStorage.getItem('fw.evList') || '[]')).includes('evListZ')) out.push('not kept on the device');
+                    if (cardOf('evListP')[0] && cardOf('evListP')[0].classList.contains('cp-evlist')) out.push('plain event listed');
+                    const m = cardOf('evListZ')[0].closest('.fc-event'); m.click(); await w(400);
+                    const li = [...document.querySelectorAll('#calPanel [data-cal-detail] .cp-elist .cp-eli')].map(x => x.textContent);
+                    if (li.join('|') !== 'Dishes|laundry|vacuum') out.push('event card list: ' + JSON.stringify(li));
+                    document.querySelector('#calPanel [data-cal-detail-close]')?.click(); await w(250);
+                    showUrgencyPicker(cardOf('evListZ')[0].querySelector('.cp-chk'), 40, 40); await w(100);
+                    b = document.querySelector('.urg-picker [data-cal-list]');
+                    if (!b || !/One line/.test(b.textContent)) out.push('menu has no ☰ One line on a listed event');
+                    else { b.click(); await w(250);
+                      if (cardOf('evListZ').some(c => c.classList.contains('cp-evlist'))) out.push('still listed after One line');
+                      const s2 = window.__calls.filter(c => c[0] === 'setEvList').pop(); if (!s2 || s2[1][1] !== false) out.push('un-list not saved'); }
+                  }
+                }
+                if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker();
+                [e1, e2, plain].forEach(e => { try { e.remove(); } catch (x) {} }); localStorage.removeItem('fw.evList'); return out; });
+              errs.push(...lv.map(x => 'list view: ' + x));
+            }
             // ✕ on a backlog row removes it — real tap / click (2026-11-21, Julius: "pressing X doesn't get rid of them").
             {
               await pg.evaluate(() => { window.__blPlaced = null; });

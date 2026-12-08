@@ -29,3 +29,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 09:15 · Prev: list auto-scrolls while dragging a task near its top / bottom edge · 🧪 · notes/2026-12 "Prev: edge scroll while dragging"
 2026-12-08 10:40 · 3D: drag an event to the left / right edge and hold → flips a day back / ahead (blue glow), drop on the new days · 🧪 · notes/2026-12 "3D: edge flip while dragging"
 2026-12-08 11:10 · Tracks back to simple: plain titles (number + count box kept), cells grid off, lists fold in place with −/+ · 🧪 · notes/2026-12 "Tracks back to simple"
+2026-12-08 12:30 · Event list view: hold an event with commas → ☰ List = one item per line (calendar + event card), per series, synced (kv evList) · 🧪 · notes/2026-12 "Event list view — built"

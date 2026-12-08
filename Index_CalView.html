@@ -151,6 +151,31 @@
     return a('ce-id', x.eventId) + a('ce-cal', x.calId) + a('ce-start', String(x.startMs || '')) + ' data-ce-rec="' + (x.recurring ? 1 : 0) + '"' +
       a('urg', x.urg) + a('due', x.due) + a('dur', x.dur) + a('cat', x.cat) + a('tccat', k) + ' data-cpg="' + (isLife(x) ? 'life' : x.done ? 'done' : x.schCopy ? 'sched' : urgRank(x)) + '"' + (x.schCopy ? ' data-sch="1"' : '') + (isOrd(x) ? ' data-cpo="1"' : '');
   }
+  /* Event list view (2026-12-08, Julius; NOTES "Event list view"): hold an event → menu → ☰ List. A title split by commas
+     is drawn one item per line (calendar card + event card); Google Calendar keeps the commas. Flag = the event's
+     eventId (iCalUID, shared by every repeat of a series) in kv key evList (getEvList / setEvList), cached on the device. */
+  let evList = new Set(), evListLoaded = false;
+  try{ (JSON.parse(localStorage.getItem('fw.evList') || '[]') || []).forEach(i => evList.add(String(i))); }catch(e){}
+  const evItems = t => String(t || '').split(',').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const evListed = ev => { const x = ev && ev.extendedProps || {}; return !!(x.eventId && evList.has(String(x.eventId)) && evItems(ev.title).length > 1); };
+  const evListHtml = ev => evItems(ev.title).map(i => '<span class="cp-li">' + esc(i) + '</span>').join('<br>');
+  function evListKeep(){ try{ localStorage.setItem('fw.evList', JSON.stringify([...evList])); }catch(e){} }
+  function evListRepaint(id){ if(!cal) return; cal.getEvents().forEach(e => { const x = e.extendedProps || {}; if(!id || x.eventId === id) e.setExtendedProp('lsv', (x.lsv || 0) + 1); }); }
+  function evListLoad(){
+    if(evListLoaded) return; evListLoaded = true;
+    google.script.run.withSuccessHandler(l => {
+      if(!Array.isArray(l)) return; const s = new Set(l.map(String));
+      if([...s].sort().join('\n') === [...evList].sort().join('\n')) return;
+      evList = s; evListKeep(); evListRepaint();
+    }).withFailureHandler(() => { evListLoaded = false; }).getEvList();
+  }
+  function evListToggle(line){
+    const ev = lineEvent(line), id = ev && (ev.extendedProps || {}).eventId; if(!id) return;
+    const on = !evList.has(String(id)); if(on) evList.add(String(id)); else evList.delete(String(id));
+    evListKeep(); evListRepaint(id);
+    if(sheetEv && (sheetEv.extendedProps || {}).eventId === id && !detail.hidden) try{ showDetail(sheetEv, cardAnchor); }catch(e){}
+    google.script.run.withFailureHandler(err => { if(typeof setStatus === 'function') setStatus('Could not save the list look: ' + (err && err.message || err)); }).setEvList(id, on);
+  }
   function cpChk(ev){
     const x = ev.extendedProps || {}, c = cpCatColor(cpCat(x));
     if(isLife(x)) return '';
@@ -605,7 +630,7 @@
       // Gantt cards); tap = done (Graphite), hold = the Gantt hold menu (urgency, subject, due…). Holding the card
       // itself still moves it.
       eventContent: a => {
-        const t = esc(a.event.title || '(no title)'), tm = a.event.allDay ? '' : cpRangeHtml(a);
+        const lst = evListed(a.event), t = lst ? evListHtml(a.event) : esc(a.event.title || '(no title)'), tm = a.event.allDay ? '' : cpRangeHtml(a);
         const short = false; // 2026-11-25 (Julius): every timed card = title over time; the title fills the card (cpFit), very short cards go one line by CSS
         const sx = a.event.extendedProps || {}, st = sx.schCopy ? L().fromISO(String(sx.start || '')).setZone(TZ) : null;
         const body = a.event.allDay ? (isOrd(sx) ? '<span class="cp-ordn">' + (ordNum(a.event) || '') + '</span>' : '') + '<span class="cp-ev-t">' + t + (st && st.isValid ? '<span class="cp-scht"> · ' + esc(st.toFormat('h:mm a').replace(':00', '')) + '</span>' : '') + '</span>'
@@ -613,7 +638,7 @@
           : '<div class="cp-ev-t">' + cpChk(a.event) + t + '</div><div class="cp-ev-m">' + tm + '</div>';
         // 12/2 night (Julius: "text can go right underneath the checkboxes… a lot of wasted space"): timed cards put the
         // checkbox inline at the start of the title, so title lines wrap under it (line clamp still works). All-day keeps it beside.
-        return { html: '<div class="cp-ev cp-evc' + (short ? ' cp-ev-1' : '') + (a.event.allDay ? '' : ' cp-chkin') + '"' + cpEvAttrs(a.event) + '>' + (a.event.allDay ? cpChk(a.event) : '') + '<div class="cp-evb">' + body + '</div></div>' };
+        return { html: '<div class="cp-ev cp-evc' + (lst ? ' cp-evlist' : '') + (short ? ' cp-ev-1' : '') + (a.event.allDay ? '' : ' cp-chkin') + '"' + cpEvAttrs(a.event) + '>' + (a.event.allDay ? cpChk(a.event) : '') + '<div class="cp-evb">' + body + '</div></div>' };
       },
       height: '100%', nowIndicator: true, scrollTime: '07:00:00', slotMinTime: '00:00:00', slotMaxTime: '24:00:00',
       allDaySlot: true, dayMaxEvents: false,
@@ -661,6 +686,7 @@
       datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); /* Focus follows the calendar day (12/6, Julius): the Focus / Thinking pad (bottom left, half view; Focus tab, full view) = the day on screen */ if(info.view.type === 'timeGridDay' && typeof window.focusDock === 'function'){ const ae = document.activeElement, d0 = viewStart; if(!(ae && ae.closest && ae.closest('.thought-pad'))) setTimeout(() => { if(viewStart === d0) window.focusDock(d0); }, 0); } if(full && panel.classList.contains('cp-prevtab')) setTimeout(() => prevLoad(), 0); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); if(typeof followSoon === 'function') setTimeout(() => followSoon(false), 80); }
     });
     cal.render();
+    evListLoad();
     window.addEventListener('fw-holdms', () => { try{ cal.setOption('eventLongPressDelay', evHoldMs()); }catch(err){} }); // Options slider
     // Scroll vs pick up (2026-11-11, Julius): a held event stays "selected" (FullCalendar then moves it with no delay,
     // so a scroll that starts on it grabs it). Drop that selection 3 s after the last touch, and right away on scroll.

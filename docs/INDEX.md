@@ -8,24 +8,24 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
 | main calendar (docked right-side) | `calMount` | Index_CalFull.html:89 · Index_Calendar.html:26 ×2 · Index_LateCssBatch.html:246 ×4 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · +1 |
-|  | `eventContent` | Index_CalView.html:607 |
-| big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:255 ×5 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×71 · Index_LateCssCal.html:59 ×160 · +1 |
-|  | `fullStep` | Index_CalFull.html:60 ×5 · Index_CalView.html:283 |
-| 3D view (full screen) | `cp-full3` | Index_CalFull.html:16 ×2 · Index_CalView.html:255 ×5 · Index_LateCssBatch.html:321 · Index_LateCssCal.html:165 ×15 |
-|  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:661 |
+|  | `eventContent` | Index_CalView.html:632 |
+| big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:280 ×5 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×71 · Index_LateCssCal.html:59 ×160 · +1 |
+|  | `fullStep` | Index_CalFull.html:60 ×5 · Index_CalView.html:308 |
+| 3D view (full screen) | `cp-full3` | Index_CalFull.html:16 ×2 · Index_CalView.html:280 ×5 · Index_LateCssBatch.html:321 · Index_LateCssCal.html:165 ×15 |
+|  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:686 |
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · Index_LateCssBatch.html:349 ×19 · Index_LateCssGcal.html:298 ×5 |
-|  | `cp-equick` | Index_CalCard.html:135 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
+|  | `cp-equick` | Index_CalCard.html:136 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3378 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
 |  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3097 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
 |  | `kimItemMenu` | Index_Cards.html:3083 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×8 · +4 |
-|  | `focusDock` | Index_CalView.html:661 · Index_Cards.html:2453 |
+|  | `focusDock` | Index_CalView.html:686 · Index_Cards.html:2453 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
-|  | `calBacklogSend` | Code.gs:3882 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:718 ×2 · tools/pwa/shim.js.txt:150 ×2 |
+|  | `calBacklogSend` | Code.gs:3895 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:718 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
 | Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1435 · Index_LateCssBatch.html:671 ×5 |
 |  | `listPaint` | Index_Extras.html:1314 ×2 · Index_LateCssBatch.html:669 |
@@ -34,15 +34,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | All day box / reorder | `adPlace` | Index_CalFull.html:232 ×3 · Index_CalPlan.html:278 ×3 · Index_Calendar.html:243 ×3 |
 |  | `cp-adqa` | Index_CalFull.html:375 ×2 · Index_LateCssCal.html:129 ×2 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
-|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:515 · Index_CalTaskLog.html:171 ×4 |
-| Done group clear / archive | `calClearDone` | Code.gs:3304 · Index_CalFull.html:312 ×3 · functions/cal-core.mjs:754 ×3 · tools/pwa/shim.js.txt:150 ×2 |
-|  | `archiveIntoDay_` | Code.gs:3238 ×3 · functions/cal-core.mjs:754 |
-| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:251 · Index_CalPlan.html:378 · Index_CalView.html:172 · Index_Calendar.html:224 ×2 · +1 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:171 ×4 |
+| Done group clear / archive | `calClearDone` | Code.gs:3317 · Index_CalFull.html:312 ×3 · functions/cal-core.mjs:754 ×3 · tools/pwa/shim.js.txt:150 ×2 |
+|  | `archiveIntoDay_` | Code.gs:3251 ×3 · functions/cal-core.mjs:754 |
+| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_CalView.html:197 · Index_Calendar.html:224 ×2 · +1 |
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
 |  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:894 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +8 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
-|  | `refArea` | tools/pwa/shim.js.txt:1115 ×2 |
+|  | `refArea` | tools/pwa/shim.js.txt:1124 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:98 |
@@ -52,40 +52,40 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:862 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1246 · Store.gs:227 |
 |  | `storeMirror` | Store.gs:14 ×5 |
-|  | `archiveTick_` | Code.gs:3177 · Store.gs:1321 |
+|  | `archiveTick_` | Code.gs:3190 · Store.gs:1321 |
 | storage layer (Store.*) | `Store.sheetFirst` | Code.gs:284 ×12 · Store.gs:217 ×2 · StudyLog.gs:256 ×2 |
-|  | `STORE_DB_AREAS_` | Code.gs:2708 · Store.gs:14 ×3 |
-| PWA shim / build | `refArea` | tools/pwa/shim.js.txt:1115 ×2 |
+|  | `STORE_DB_AREAS_` | Code.gs:2721 · Store.gs:14 ×3 |
+| PWA shim / build | `refArea` | tools/pwa/shim.js.txt:1124 ×2 |
 |  | `INDEX_PARTS` | Code.gs:497 ×2 |
 
 ## Files
 
 | File | KB | Lines |
 |---|---|---|
-| Code.gs | 213 | 3934 |
+| Code.gs | 214 | 3947 |
 | Drafts.html | 4 | 62 |
 | Index.html | 30 | 401 |
 | Index_CalBacklog.html | 21 | 256 |
-| Index_CalCard.html | 45 | 541 |
+| Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 41 | 560 |
 | Index_CalFull.html | 82 | 996 |
 | Index_CalPlan.html | 35 | 432 |
 | Index_CalTaskLog.html | 52 | 609 |
-| Index_CalView.html | 78 | 896 |
+| Index_CalView.html | 80 | 922 |
 | Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 228 | 3402 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 102 | 959 |
+| Index_LateCssBatch.html | 103 | 966 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
 | Index_Main.html | 54 | 993 |
 | Index_NextSteps.html | 54 | 982 |
-| Index_RefOptions.html | 66 | 1190 |
+| Index_RefOptions.html | 67 | 1199 |
 | Index_Reference.html | 58 | 1126 |
 | Index_Search.html | 87 | 1323 |
 | Index_Sync.html | 69 | 1372 |
@@ -96,7 +96,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/cal-core.mjs | 62 | 926 |
 | functions/index.mjs | 7 | 103 |
 | tools/pwa/ai.js.txt | 15 | 208 |
-| tools/pwa/shim.js.txt | 117 | 1837 |
+| tools/pwa/shim.js.txt | 117 | 1846 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -104,7 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 300 | 2779 |
+| tools/smoke/calendar.mjs | 304 | 2818 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 129 | 1391 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -374,7 +374,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 356 Timer: hold → Delete button + durations in words (2026-12-06 22:00, Julius)
 - 363 Timer edit card (2026-12-07, Julius: "Toggl Track style", keep it rolling)
 - 371 Timer blocks from comma lists (2026-12-07 07:18, Julius; built 07:45, "keep it rolling")
-- 379 Event list view: comma titles as a vertical list (2026-12-07 08:24, Julius; decided, not built — own session)
+- 379 Event list view: comma titles as a vertical list (2026-12-07 08:24, Julius; BUILT 2026-12-08, see bottom)
 - 384 ↑ Promote Unordered → Ordered (2026-12-07 08:38, Julius)
 - 388 Tracks friction batch — main view (2026-12-07 22:49, Julius: "keep it rolling", 10 items, dark first, phone + 
 - 402 Tracks cells lit + title copies + Focus past ticks + drag "Invalid start time" (2026-12-08 00:01–00:05, Julius
@@ -384,6 +384,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 426 Prev: edge scroll while dragging (2026-12-08 09:03, Julius: "D")
 - 429 3D: edge flip while dragging (2026-12-08 ~10:30, Julius: next = "C (3D edge auto-scroll)"; 11/30 "Not done: dr
 - 433 Tracks back to simple (2026-12-08 10:13, Julius: "forget about the styling of the title… number to the left… o
+- 439 Event list view — built (2026-12-08 ~12:30, Julius picked it over the stale STATE "Timer C", which was built 1
 
 ## Functions (one per line: name file:line)
 
@@ -557,98 +558,101 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - setCalendarPicked Code.gs:2374
 - getCalEventsHide Code.gs:2383
 - setCalEventsHide Code.gs:2388
-- getMainCalendarEvents Code.gs:2398
-- addAllDayTask Code.gs:2441
-- calMetaKey_ Code.gs:2455
-- syncCalUrgencyColor_ Code.gs:2460
-- setCalendarEventMeta Code.gs:2471
-- getCalendarEvents Code.gs:2484
-- calPanelSetOrder Code.gs:2546
-- calTidClean_ Code.gs:2561
-- calPanelEventOut_ Code.gs:2562
-- calPanelDesc_ Code.gs:2587
-- getCalendarRange Code.gs:2595
-- calPanelRead_ Code.gs:2606
-- calPanelAttachMeta_ Code.gs:2625
-- calPanelRangeApi_ Code.gs:2638
-- calCopyWindow_ Code.gs:2695
-- next Code.gs:2697
-- calCopyMonths_ Code.gs:2703
-- calCopySync_ Code.gs:2707
-- calSyncNow Code.gs:2729
-- calPanelMain_ Code.gs:2738
-- calApiStartMs_ Code.gs:2747
-- calApiInstance_ Code.gs:2748
-- calApiTimes_ Code.gs:2756
-- d Code.gs:2757
-- calRecurringEdit_ Code.gs:2761
-- calPanelWhen_ Code.gs:2782
-- calPanelOut_ Code.gs:2800
-- calPanelEditable_ Code.gs:2806
-- calPanelCreateEvent Code.gs:2812
-- calPanelUpdateEvent Code.gs:2836
-- calPanelMoveEvent Code.gs:2847
-- calPanelSetColor Code.gs:2869
-- calMetaUrgFromColor Code.gs:2880
-- calPanelDuplicateEvent Code.gs:2889
-- calPanelDeleteEvent Code.gs:2905
-- planEventParts_ Code.gs:2937
-- planEventInfo_ Code.gs:2942
-- getPlan Code.gs:2953
-- planSave Code.gs:2963
-- inGroup Code.gs:2968
-- planSchedule Code.gs:3013
-- planRelink_ Code.gs:3046
-- planRelinkEvent Code.gs:3055
-- planRelinkLocked_ Code.gs:3059
-- planMoveEv_ Code.gs:3064
-- planMoveEvent Code.gs:3079
-- calEventAt_ Code.gs:3088
-- calRetitleLinked Code.gs:3099
-- setCalendarEventTitle Code.gs:3119
-- setCalendarEventDone Code.gs:3130
-- archiveAuto_ Code.gs:3173
-- archiveTick_ Code.gs:3177
-- setArchiveAuto Code.gs:3185
-- archiveName_ Code.gs:3191
-- archiveMarker_ Code.gs:3193
-- archiveIsEligible_ Code.gs:3195
-- archiveCompletedTasks Code.gs:3206
-- archiveIntoDay_ Code.gs:3251
-- calClearDone Code.gs:3304
-- calRestoreArchived Code.gs:3347
-- authorizeCalendar Code.gs:3388
-- appendTasksToDay Code.gs:3395
-- taskMetaAttrs_ Code.gs:3416
-- getDayTasks Code.gs:3430
-- parseTasks_ Code.gs:3436
-- attr Code.gs:3444
-- taskText_ Code.gs:3463
-- appendTaskToDay Code.gs:3481
-- saveLookSnapshot Code.gs:3498
-- calBacklogRestoreColor_ Code.gs:3541
-- calBacklogEventId_ Code.gs:3554
-- calBacklogSweep_ Code.gs:3557
-- calBacklogIsDone_ Code.gs:3607
-- calBacklogStartDay_ Code.gs:3612
-- calBacklogRoll_ Code.gs:3619
-- calBacklogApplyOps_ Code.gs:3690
-- calBacklogList_ Code.gs:3712
-- calBacklogSync Code.gs:3720
-- calBacklogPublishIfDirty_ Code.gs:3731
-- calBacklogTick_ Code.gs:3734
-- planEvRefresh_ Code.gs:3744
-- calBacklogPlace Code.gs:3761
-- calBacklogPlace__ Code.gs:3764
-- calBacklogPlaceMany Code.gs:3776
-- calBacklogPlaceMany__ Code.gs:3779
-- calBacklogPlaceIn_ Code.gs:3790
-- calBacklogComplete Code.gs:3844
-- calBacklogComplete__ Code.gs:3847
-- calBacklogSend Code.gs:3882
-- calBacklogSend__ Code.gs:3885
-- getKim Code.gs:3918
-- saveKim Code.gs:3923
+- evListOf_ Code.gs:2399
+- getEvList Code.gs:2400
+- setEvList Code.gs:2401
+- getMainCalendarEvents Code.gs:2411
+- addAllDayTask Code.gs:2454
+- calMetaKey_ Code.gs:2468
+- syncCalUrgencyColor_ Code.gs:2473
+- setCalendarEventMeta Code.gs:2484
+- getCalendarEvents Code.gs:2497
+- calPanelSetOrder Code.gs:2559
+- calTidClean_ Code.gs:2574
+- calPanelEventOut_ Code.gs:2575
+- calPanelDesc_ Code.gs:2600
+- getCalendarRange Code.gs:2608
+- calPanelRead_ Code.gs:2619
+- calPanelAttachMeta_ Code.gs:2638
+- calPanelRangeApi_ Code.gs:2651
+- calCopyWindow_ Code.gs:2708
+- next Code.gs:2710
+- calCopyMonths_ Code.gs:2716
+- calCopySync_ Code.gs:2720
+- calSyncNow Code.gs:2742
+- calPanelMain_ Code.gs:2751
+- calApiStartMs_ Code.gs:2760
+- calApiInstance_ Code.gs:2761
+- calApiTimes_ Code.gs:2769
+- d Code.gs:2770
+- calRecurringEdit_ Code.gs:2774
+- calPanelWhen_ Code.gs:2795
+- calPanelOut_ Code.gs:2813
+- calPanelEditable_ Code.gs:2819
+- calPanelCreateEvent Code.gs:2825
+- calPanelUpdateEvent Code.gs:2849
+- calPanelMoveEvent Code.gs:2860
+- calPanelSetColor Code.gs:2882
+- calMetaUrgFromColor Code.gs:2893
+- calPanelDuplicateEvent Code.gs:2902
+- calPanelDeleteEvent Code.gs:2918
+- planEventParts_ Code.gs:2950
+- planEventInfo_ Code.gs:2955
+- getPlan Code.gs:2966
+- planSave Code.gs:2976
+- inGroup Code.gs:2981
+- planSchedule Code.gs:3026
+- planRelink_ Code.gs:3059
+- planRelinkEvent Code.gs:3068
+- planRelinkLocked_ Code.gs:3072
+- planMoveEv_ Code.gs:3077
+- planMoveEvent Code.gs:3092
+- calEventAt_ Code.gs:3101
+- calRetitleLinked Code.gs:3112
+- setCalendarEventTitle Code.gs:3132
+- setCalendarEventDone Code.gs:3143
+- archiveAuto_ Code.gs:3186
+- archiveTick_ Code.gs:3190
+- setArchiveAuto Code.gs:3198
+- archiveName_ Code.gs:3204
+- archiveMarker_ Code.gs:3206
+- archiveIsEligible_ Code.gs:3208
+- archiveCompletedTasks Code.gs:3219
+- archiveIntoDay_ Code.gs:3264
+- calClearDone Code.gs:3317
+- calRestoreArchived Code.gs:3360
+- authorizeCalendar Code.gs:3401
+- appendTasksToDay Code.gs:3408
+- taskMetaAttrs_ Code.gs:3429
+- getDayTasks Code.gs:3443
+- parseTasks_ Code.gs:3449
+- attr Code.gs:3457
+- taskText_ Code.gs:3476
+- appendTaskToDay Code.gs:3494
+- saveLookSnapshot Code.gs:3511
+- calBacklogRestoreColor_ Code.gs:3554
+- calBacklogEventId_ Code.gs:3567
+- calBacklogSweep_ Code.gs:3570
+- calBacklogIsDone_ Code.gs:3620
+- calBacklogStartDay_ Code.gs:3625
+- calBacklogRoll_ Code.gs:3632
+- calBacklogApplyOps_ Code.gs:3703
+- calBacklogList_ Code.gs:3725
+- calBacklogSync Code.gs:3733
+- calBacklogPublishIfDirty_ Code.gs:3744
+- calBacklogTick_ Code.gs:3747
+- planEvRefresh_ Code.gs:3757
+- calBacklogPlace Code.gs:3774
+- calBacklogPlace__ Code.gs:3777
+- calBacklogPlaceMany Code.gs:3789
+- calBacklogPlaceMany__ Code.gs:3792
+- calBacklogPlaceIn_ Code.gs:3803
+- calBacklogComplete Code.gs:3857
+- calBacklogComplete__ Code.gs:3860
+- calBacklogSend Code.gs:3895
+- calBacklogSend__ Code.gs:3898
+- getKim Code.gs:3931
+- saveKim Code.gs:3936
 
 ### Drafts.html
 
@@ -743,54 +747,54 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - linkify Index_CalCard.html:104
 - showDetail Index_CalCard.html:105
 - iconBtn Index_CalCard.html:110
-- calsMainId Index_CalCard.html:163
-- cardErr Index_CalCard.html:164
-- evElFor Index_CalCard.html:165
-- reopenKept Index_CalCard.html:170
-- cardRun Index_CalCard.html:178
-- cardAllDay Index_CalCard.html:191
-- cardEvDay Index_CalCard.html:212
-- cardMoveDay Index_CalCard.html:213
-- lineToDay Index_CalCard.html:220
-- tomorrowLA Index_CalCard.html:229
-- moveDayReq Index_CalCard.html:230
-- cardColor Index_CalCard.html:245
-- cardDone Index_CalCard.html:254
-- L Index_CalCard.html:289
-- newOp Index_CalCard.html:290
-- flash Index_CalCard.html:293
-- newFormOpen Index_CalCard.html:298
-- outsideCloses Index_CalCard.html:299
-- openForm Index_CalCard.html:300
-- dtDay Index_CalCard.html:324
-- dtMin Index_CalCard.html:325
-- dtTime Index_CalCard.html:326
-- dtHm Index_CalCard.html:327
-- dtLen Index_CalCard.html:328
-- dtHtml Index_CalCard.html:329
-- row Index_CalCard.html:330
-- dtPaint Index_CalCard.html:337
-- tpClose Index_CalCard.html:343
-- tpShow Index_CalCard.html:344
-- g Index_CalCard.html:348
-- tpPick Index_CalCard.html:362
-- formFromRange Index_CalCard.html:383
-- newEvent Index_CalCard.html:390
-- etinFit Index_CalCard.html:399
-- finePointer Index_CalCard.html:401
-- editEvent Index_CalCard.html:402
-- readForm Index_CalCard.html:410
-- g Index_CalCard.html:411
-- errText Index_CalCard.html:423
-- save Index_CalCard.html:424
-- qsave Index_CalCard.html:460
-- qformOf Index_CalCard.html:477
-- g Index_CalCard.html:482
-- g Index_CalCard.html:491
-- fastDelete Index_CalCard.html:508
-- back Index_CalCard.html:514
-- askDelete Index_CalCard.html:522
-- doDelete Index_CalCard.html:530
+- calsMainId Index_CalCard.html:164
+- cardErr Index_CalCard.html:165
+- evElFor Index_CalCard.html:166
+- reopenKept Index_CalCard.html:171
+- cardRun Index_CalCard.html:179
+- cardAllDay Index_CalCard.html:192
+- cardEvDay Index_CalCard.html:213
+- cardMoveDay Index_CalCard.html:214
+- lineToDay Index_CalCard.html:221
+- tomorrowLA Index_CalCard.html:230
+- moveDayReq Index_CalCard.html:231
+- cardColor Index_CalCard.html:246
+- cardDone Index_CalCard.html:255
+- L Index_CalCard.html:290
+- newOp Index_CalCard.html:291
+- flash Index_CalCard.html:294
+- newFormOpen Index_CalCard.html:299
+- outsideCloses Index_CalCard.html:300
+- openForm Index_CalCard.html:301
+- dtDay Index_CalCard.html:325
+- dtMin Index_CalCard.html:326
+- dtTime Index_CalCard.html:327
+- dtHm Index_CalCard.html:328
+- dtLen Index_CalCard.html:329
+- dtHtml Index_CalCard.html:330
+- row Index_CalCard.html:331
+- dtPaint Index_CalCard.html:338
+- tpClose Index_CalCard.html:344
+- tpShow Index_CalCard.html:345
+- g Index_CalCard.html:349
+- tpPick Index_CalCard.html:363
+- formFromRange Index_CalCard.html:384
+- newEvent Index_CalCard.html:391
+- etinFit Index_CalCard.html:400
+- finePointer Index_CalCard.html:402
+- editEvent Index_CalCard.html:403
+- readForm Index_CalCard.html:411
+- g Index_CalCard.html:412
+- errText Index_CalCard.html:424
+- save Index_CalCard.html:425
+- qsave Index_CalCard.html:461
+- qformOf Index_CalCard.html:478
+- g Index_CalCard.html:483
+- g Index_CalCard.html:492
+- fastDelete Index_CalCard.html:509
+- back Index_CalCard.html:515
+- askDelete Index_CalCard.html:523
+- doDelete Index_CalCard.html:531
 
 ### Index_CalEvents.html
 
@@ -1089,74 +1093,81 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - apOf Index_CalView.html:139
 - one Index_CalView.html:140
 - cpEvAttrs Index_CalView.html:149
-- cpChk Index_CalView.html:154
-- toggleDone Index_CalView.html:161
-- keep Index_CalView.html:172
-- paint Index_CalView.html:173
-- mark Index_CalView.html:175
-- saveMeta Index_CalView.html:189
-- askDeleteLine Index_CalView.html:204
-- swOk Index_CalView.html:225
-- swDay Index_CalView.html:226
-- fwCalSwipeDay Index_CalView.html:227
-- swDays Index_CalView.html:232
-- swPaint Index_CalView.html:233
-- swReset Index_CalView.html:244
-- full3Back Index_CalView.html:254
-- swEnd Index_CalView.html:271
-- __fwScrollNotDrag Index_CalView.html:312
-- stuck Index_CalView.html:322
-- sweep Index_CalView.html:323
-- up Index_CalView.html:327
-- fwSweepDragCopies Index_CalView.html:331
-- edgeMove Index_CalView.html:337
-- edgeSide Index_CalView.html:343
-- edgeFlip Index_CalView.html:351
-- fwEdgeFlip Index_CalView.html:358
-- edgeScroller Index_CalView.html:359
-- edgeTick Index_CalView.html:360
-- edgeScroll Index_CalView.html:376
-- cpGroupsSoon Index_CalView.html:406
-- cpEvOf Index_CalView.html:411
-- cpOvl Index_CalView.html:412
-- cpGroups Index_CalView.html:427
-- cpGapsSoon Index_CalView.html:443
-- gapFmt Index_CalView.html:444
-- cpGaps Index_CalView.html:445
-- gapFit Index_CalView.html:462
-- adScroller Index_CalView.html:472
-- adLayout Index_CalView.html:476
-- move Index_CalView.html:500
-- up Index_CalView.html:502
-- adReset Index_CalView.html:511
-- cpFitWatch Index_CalView.html:516
-- cpFit Index_CalView.html:517
-- over Index_CalView.html:523
-- build Index_CalView.html:534
-- __fwTapSwallowed Index_CalView.html:690
-- tb Index_CalView.html:697
-- start Index_CalView.html:726
-- open Index_CalView.html:733
-- close Index_CalView.html:743
-- emptyDbl Index_CalView.html:770
-- emptyOneSlot Index_CalView.html:774
-- unselEv Index_CalView.html:778
-- unselSoon Index_CalView.html:779
-- scopeHtml Index_CalView.html:781
-- askScope Index_CalView.html:783
-- calsWritable Index_CalView.html:798
-- renderCals Index_CalView.html:800
-- loadCals Index_CalView.html:808
-- mountCals Index_CalView.html:836
-- retry Index_CalView.html:841
-- saveDockTop Index_CalView.html:851
-- restoreDockTop Index_CalView.html:852
-- dockReady Index_CalView.html:853
-- prepareDock Index_CalView.html:854
-- dockTo Index_CalView.html:860
-- dkHead Index_CalView.html:879
-- park Index_CalView.html:886
-- undock Index_CalView.html:887
+- evItems Index_CalView.html:159
+- evListed Index_CalView.html:160
+- evListHtml Index_CalView.html:161
+- evListKeep Index_CalView.html:162
+- evListRepaint Index_CalView.html:163
+- evListLoad Index_CalView.html:164
+- evListToggle Index_CalView.html:172
+- cpChk Index_CalView.html:179
+- toggleDone Index_CalView.html:186
+- keep Index_CalView.html:197
+- paint Index_CalView.html:198
+- mark Index_CalView.html:200
+- saveMeta Index_CalView.html:214
+- askDeleteLine Index_CalView.html:229
+- swOk Index_CalView.html:250
+- swDay Index_CalView.html:251
+- fwCalSwipeDay Index_CalView.html:252
+- swDays Index_CalView.html:257
+- swPaint Index_CalView.html:258
+- swReset Index_CalView.html:269
+- full3Back Index_CalView.html:279
+- swEnd Index_CalView.html:296
+- __fwScrollNotDrag Index_CalView.html:337
+- stuck Index_CalView.html:347
+- sweep Index_CalView.html:348
+- up Index_CalView.html:352
+- fwSweepDragCopies Index_CalView.html:356
+- edgeMove Index_CalView.html:362
+- edgeSide Index_CalView.html:368
+- edgeFlip Index_CalView.html:376
+- fwEdgeFlip Index_CalView.html:383
+- edgeScroller Index_CalView.html:384
+- edgeTick Index_CalView.html:385
+- edgeScroll Index_CalView.html:401
+- cpGroupsSoon Index_CalView.html:431
+- cpEvOf Index_CalView.html:436
+- cpOvl Index_CalView.html:437
+- cpGroups Index_CalView.html:452
+- cpGapsSoon Index_CalView.html:468
+- gapFmt Index_CalView.html:469
+- cpGaps Index_CalView.html:470
+- gapFit Index_CalView.html:487
+- adScroller Index_CalView.html:497
+- adLayout Index_CalView.html:501
+- move Index_CalView.html:525
+- up Index_CalView.html:527
+- adReset Index_CalView.html:536
+- cpFitWatch Index_CalView.html:541
+- cpFit Index_CalView.html:542
+- over Index_CalView.html:548
+- build Index_CalView.html:559
+- __fwTapSwallowed Index_CalView.html:716
+- tb Index_CalView.html:723
+- start Index_CalView.html:752
+- open Index_CalView.html:759
+- close Index_CalView.html:769
+- emptyDbl Index_CalView.html:796
+- emptyOneSlot Index_CalView.html:800
+- unselEv Index_CalView.html:804
+- unselSoon Index_CalView.html:805
+- scopeHtml Index_CalView.html:807
+- askScope Index_CalView.html:809
+- calsWritable Index_CalView.html:824
+- renderCals Index_CalView.html:826
+- loadCals Index_CalView.html:834
+- mountCals Index_CalView.html:862
+- retry Index_CalView.html:867
+- saveDockTop Index_CalView.html:877
+- restoreDockTop Index_CalView.html:878
+- dockReady Index_CalView.html:879
+- prepareDock Index_CalView.html:880
+- dockTo Index_CalView.html:886
+- dkHead Index_CalView.html:905
+- park Index_CalView.html:912
+- undock Index_CalView.html:913
 
 ### Index_Calendar.html
 
@@ -2031,48 +2042,48 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - submit Index_RefOptions.html:429
 - mk Index_RefOptions.html:549
 - pick Index_RefOptions.html:557
-- placeUrgPicker Index_RefOptions.html:695
-- hideUrgCal Index_RefOptions.html:705
-- showUrgCal Index_RefOptions.html:706
-- iso Index_RefOptions.html:712
-- btn Index_RefOptions.html:713
-- draw Index_RefOptions.html:720
-- clearPressSelection Index_RefOptions.html:752
-- urgTextPressEnd Index_RefOptions.html:762
-- showUrgTextMenu Index_RefOptions.html:768
-- run Index_RefOptions.html:776
-- keepFocus Index_RefOptions.html:786
-- txAt Index_RefOptions.html:816
-- kimTodayOk Index_RefOptions.html:854
-- kimTodayHold Index_RefOptions.html:858
-- fwKimTodayHold Index_RefOptions.html:866
-- hideUrgencyPicker Index_RefOptions.html:867
-- initUrgency Index_RefOptions.html:871
-- endPress Index_RefOptions.html:893
-- cancel Index_RefOptions.html:900
-- closeAllMenus Index_RefOptions.html:930
-- initOutsideClickClose Index_RefOptions.html:948
-- initScrollGuards Index_RefOptions.html:956
-- mark Index_RefOptions.html:957
-- initWorkspaceHorizontalSwipe Index_RefOptions.html:973
-- wsAtEnd Index_RefOptions.html:996
-- tryFull Index_RefOptions.html:997
-- initSingleSwipe Index_RefOptions.html:1047
-- active Index_RefOptions.html:1049
-- neighbor Index_RefOptions.html:1050
-- seamX Index_RefOptions.html:1053
-- isMid Index_RefOptions.html:1054
-- begin Index_RefOptions.html:1055
-- paint Index_RefOptions.html:1071
-- cleanup Index_RefOptions.html:1077
-- settle Index_RefOptions.html:1091
-- armHold Index_RefOptions.html:1099
-- openMenu Index_RefOptions.html:1103
-- short Index_RefOptions.html:1108
-- item Index_RefOptions.html:1110
-- split Index_RefOptions.html:1122
-- skip Index_RefOptions.html:1132
-- end Index_RefOptions.html:1157
+- placeUrgPicker Index_RefOptions.html:704
+- hideUrgCal Index_RefOptions.html:714
+- showUrgCal Index_RefOptions.html:715
+- iso Index_RefOptions.html:721
+- btn Index_RefOptions.html:722
+- draw Index_RefOptions.html:729
+- clearPressSelection Index_RefOptions.html:761
+- urgTextPressEnd Index_RefOptions.html:771
+- showUrgTextMenu Index_RefOptions.html:777
+- run Index_RefOptions.html:785
+- keepFocus Index_RefOptions.html:795
+- txAt Index_RefOptions.html:825
+- kimTodayOk Index_RefOptions.html:863
+- kimTodayHold Index_RefOptions.html:867
+- fwKimTodayHold Index_RefOptions.html:875
+- hideUrgencyPicker Index_RefOptions.html:876
+- initUrgency Index_RefOptions.html:880
+- endPress Index_RefOptions.html:902
+- cancel Index_RefOptions.html:909
+- closeAllMenus Index_RefOptions.html:939
+- initOutsideClickClose Index_RefOptions.html:957
+- initScrollGuards Index_RefOptions.html:965
+- mark Index_RefOptions.html:966
+- initWorkspaceHorizontalSwipe Index_RefOptions.html:982
+- wsAtEnd Index_RefOptions.html:1005
+- tryFull Index_RefOptions.html:1006
+- initSingleSwipe Index_RefOptions.html:1056
+- active Index_RefOptions.html:1058
+- neighbor Index_RefOptions.html:1059
+- seamX Index_RefOptions.html:1062
+- isMid Index_RefOptions.html:1063
+- begin Index_RefOptions.html:1064
+- paint Index_RefOptions.html:1080
+- cleanup Index_RefOptions.html:1086
+- settle Index_RefOptions.html:1100
+- armHold Index_RefOptions.html:1108
+- openMenu Index_RefOptions.html:1112
+- short Index_RefOptions.html:1117
+- item Index_RefOptions.html:1119
+- split Index_RefOptions.html:1131
+- skip Index_RefOptions.html:1141
+- end Index_RefOptions.html:1166
 
 ### Index_Reference.html
 
@@ -2685,135 +2696,135 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - merged tools/pwa/shim.js.txt:556
 - hide tools/pwa/shim.js.txt:565
 - pinsOf tools/pwa/shim.js.txt:566
-- calArea tools/pwa/shim.js.txt:608
-- list tools/pwa/shim.js.txt:611
-- watch tools/pwa/shim.js.txt:612
-- dirty tools/pwa/shim.js.txt:631
-- caught tools/pwa/shim.js.txt:637
-- addDay tools/pwa/shim.js.txt:638
-- pick tools/pwa/shim.js.txt:640
-- clean tools/pwa/shim.js.txt:656
-- midnight tools/pwa/shim.js.txt:658
-- hm tools/pwa/shim.js.txt:667
-- okAt tools/pwa/shim.js.txt:669
-- fwCalCopyLinked tools/pwa/shim.js.txt:739
-- mergeFocus tools/pwa/shim.js.txt:751
-- same tools/pwa/shim.js.txt:753
-- object tools/pwa/shim.js.txt:754
-- stamp tools/pwa/shim.js.txt:755
-- merge tools/pwa/shim.js.txt:756
-- records tools/pwa/shim.js.txt:770
-- uniq tools/pwa/shim.js.txt:771
-- order tools/pwa/shim.js.txt:780
-- getDoc tools/pwa/shim.js.txt:800
-- cache tools/pwa/shim.js.txt:801
-- getColl tools/pwa/shim.js.txt:805
-- cache tools/pwa/shim.js.txt:806
-- localDay tools/pwa/shim.js.txt:811
-- addBackup tools/pwa/shim.js.txt:812
-- focusArea tools/pwa/shim.js.txt:817
-- fdoc tools/pwa/shim.js.txt:818
-- parse tools/pwa/shim.js.txt:819
-- same tools/pwa/shim.js.txt:820
-- reload tools/pwa/shim.js.txt:821
-- write tools/pwa/shim.js.txt:823
-- lost tools/pwa/shim.js.txt:832
-- inboxArea tools/pwa/shim.js.txt:859
-- coll tools/pwa/shim.js.txt:861
-- ready tools/pwa/shim.js.txt:863
-- build tools/pwa/shim.js.txt:871
-- listen tools/pwa/shim.js.txt:882
-- items tools/pwa/shim.js.txt:894
-- put tools/pwa/shim.js.txt:895
-- one tools/pwa/shim.js.txt:905
-- planArea tools/pwa/shim.js.txt:933
-- coll tools/pwa/shim.js.txt:936
-- meta tools/pwa/shim.js.txt:938
-- listen tools/pwa/shim.js.txt:945
-- rows tools/pwa/shim.js.txt:955
-- parts tools/pwa/shim.js.txt:962
-- hm tools/pwa/shim.js.txt:963
-- evInfo tools/pwa/shim.js.txt:965
-- out tools/pwa/shim.js.txt:974
-- stamp tools/pwa/shim.js.txt:983
-- save tools/pwa/shim.js.txt:984
-- drop tools/pwa/shim.js.txt:991
-- inGroup tools/pwa/shim.js.txt:1005
-- maxRank tools/pwa/shim.js.txt:1006
-- full tools/pwa/shim.js.txt:1007
-- find tools/pwa/shim.js.txt:1008
-- timerArea tools/pwa/shim.js.txt:1071
-- key tools/pwa/shim.js.txt:1073
-- meta tools/pwa/shim.js.txt:1074
-- refArea tools/pwa/shim.js.txt:1115
-- coll tools/pwa/shim.js.txt:1117
-- rdoc tools/pwa/shim.js.txt:1118
-- ready tools/pwa/shim.js.txt:1119
-- one tools/pwa/shim.js.txt:1129
-- all tools/pwa/shim.js.txt:1130
-- upOf tools/pwa/shim.js.txt:1135
-- docsOf tools/pwa/shim.js.txt:1136
-- keepAll tools/pwa/shim.js.txt:1137
-- since tools/pwa/shim.js.txt:1140
-- memList tools/pwa/shim.js.txt:1141
-- full tools/pwa/shim.js.txt:1142
-- step tools/pwa/shim.js.txt:1145
-- liveCards tools/pwa/shim.js.txt:1157
-- stamp tools/pwa/shim.js.txt:1162
-- backup tools/pwa/shim.js.txt:1163
-- lost tools/pwa/shim.js.txt:1167
-- openTasks tools/pwa/shim.js.txt:1171
-- card tools/pwa/shim.js.txt:1172
-- many tools/pwa/shim.js.txt:1178
-- tree tools/pwa/shim.js.txt:1188
-- save tools/pwa/shim.js.txt:1193
-- norm tools/pwa/shim.js.txt:1213
-- add tools/pwa/shim.js.txt:1231
-- archive tools/pwa/shim.js.txt:1238
-- restore tools/pwa/shim.js.txt:1248
-- watchRef tools/pwa/shim.js.txt:1264
-- un tools/pwa/shim.js.txt:1281
-- unSet tools/pwa/shim.js.txt:1282
-- canQueue tools/pwa/shim.js.txt:1283
-- queue tools/pwa/shim.js.txt:1284
-- flushOne tools/pwa/shim.js.txt:1293
-- flush tools/pwa/shim.js.txt:1309
-- overCards tools/pwa/shim.js.txt:1324
-- addDays tools/pwa/shim.js.txt:1375
-- refShape tools/pwa/shim.js.txt:1377
-- refCards tools/pwa/shim.js.txt:1391
-- srvCheck tools/pwa/shim.js.txt:1397
-- syncDb tools/pwa/shim.js.txt:1402
-- __PWA_SYNCDB tools/pwa/shim.js.txt:1434
-- opening tools/pwa/shim.js.txt:1438
-- pullSoon tools/pwa/shim.js.txt:1471
-- fnRun tools/pwa/shim.js.txt:1482
-- fwAiRun tools/pwa/shim.js.txt:1508
-- dbRun tools/pwa/shim.js.txt:1527
-- kimKeep tools/pwa/shim.js.txt:1548
-- kimReal tools/pwa/shim.js.txt:1549
-- kimRun tools/pwa/shim.js.txt:1558
-- batch tools/pwa/shim.js.txt:1574
-- call tools/pwa/shim.js.txt:1639
-- runner tools/pwa/shim.js.txt:1659
-- google tools/pwa/shim.js.txt:1681
-- today tools/pwa/shim.js.txt:1689
-- copyFollow tools/pwa/shim.js.txt:1698
-- put tools/pwa/shim.js.txt:1700
-- copyApply tools/pwa/shim.js.txt:1716
-- copyWrite tools/pwa/shim.js.txt:1722
-- __fwCopyWrites tools/pwa/shim.js.txt:1728
-- saveData tools/pwa/shim.js.txt:1731
-- __PWA_INITIAL__ tools/pwa/shim.js.txt:1740
+- calArea tools/pwa/shim.js.txt:617
+- list tools/pwa/shim.js.txt:620
+- watch tools/pwa/shim.js.txt:621
+- dirty tools/pwa/shim.js.txt:640
+- caught tools/pwa/shim.js.txt:646
+- addDay tools/pwa/shim.js.txt:647
+- pick tools/pwa/shim.js.txt:649
+- clean tools/pwa/shim.js.txt:665
+- midnight tools/pwa/shim.js.txt:667
+- hm tools/pwa/shim.js.txt:676
+- okAt tools/pwa/shim.js.txt:678
+- fwCalCopyLinked tools/pwa/shim.js.txt:748
+- mergeFocus tools/pwa/shim.js.txt:760
+- same tools/pwa/shim.js.txt:762
+- object tools/pwa/shim.js.txt:763
+- stamp tools/pwa/shim.js.txt:764
+- merge tools/pwa/shim.js.txt:765
+- records tools/pwa/shim.js.txt:779
+- uniq tools/pwa/shim.js.txt:780
+- order tools/pwa/shim.js.txt:789
+- getDoc tools/pwa/shim.js.txt:809
+- cache tools/pwa/shim.js.txt:810
+- getColl tools/pwa/shim.js.txt:814
+- cache tools/pwa/shim.js.txt:815
+- localDay tools/pwa/shim.js.txt:820
+- addBackup tools/pwa/shim.js.txt:821
+- focusArea tools/pwa/shim.js.txt:826
+- fdoc tools/pwa/shim.js.txt:827
+- parse tools/pwa/shim.js.txt:828
+- same tools/pwa/shim.js.txt:829
+- reload tools/pwa/shim.js.txt:830
+- write tools/pwa/shim.js.txt:832
+- lost tools/pwa/shim.js.txt:841
+- inboxArea tools/pwa/shim.js.txt:868
+- coll tools/pwa/shim.js.txt:870
+- ready tools/pwa/shim.js.txt:872
+- build tools/pwa/shim.js.txt:880
+- listen tools/pwa/shim.js.txt:891
+- items tools/pwa/shim.js.txt:903
+- put tools/pwa/shim.js.txt:904
+- one tools/pwa/shim.js.txt:914
+- planArea tools/pwa/shim.js.txt:942
+- coll tools/pwa/shim.js.txt:945
+- meta tools/pwa/shim.js.txt:947
+- listen tools/pwa/shim.js.txt:954
+- rows tools/pwa/shim.js.txt:964
+- parts tools/pwa/shim.js.txt:971
+- hm tools/pwa/shim.js.txt:972
+- evInfo tools/pwa/shim.js.txt:974
+- out tools/pwa/shim.js.txt:983
+- stamp tools/pwa/shim.js.txt:992
+- save tools/pwa/shim.js.txt:993
+- drop tools/pwa/shim.js.txt:1000
+- inGroup tools/pwa/shim.js.txt:1014
+- maxRank tools/pwa/shim.js.txt:1015
+- full tools/pwa/shim.js.txt:1016
+- find tools/pwa/shim.js.txt:1017
+- timerArea tools/pwa/shim.js.txt:1080
+- key tools/pwa/shim.js.txt:1082
+- meta tools/pwa/shim.js.txt:1083
+- refArea tools/pwa/shim.js.txt:1124
+- coll tools/pwa/shim.js.txt:1126
+- rdoc tools/pwa/shim.js.txt:1127
+- ready tools/pwa/shim.js.txt:1128
+- one tools/pwa/shim.js.txt:1138
+- all tools/pwa/shim.js.txt:1139
+- upOf tools/pwa/shim.js.txt:1144
+- docsOf tools/pwa/shim.js.txt:1145
+- keepAll tools/pwa/shim.js.txt:1146
+- since tools/pwa/shim.js.txt:1149
+- memList tools/pwa/shim.js.txt:1150
+- full tools/pwa/shim.js.txt:1151
+- step tools/pwa/shim.js.txt:1154
+- liveCards tools/pwa/shim.js.txt:1166
+- stamp tools/pwa/shim.js.txt:1171
+- backup tools/pwa/shim.js.txt:1172
+- lost tools/pwa/shim.js.txt:1176
+- openTasks tools/pwa/shim.js.txt:1180
+- card tools/pwa/shim.js.txt:1181
+- many tools/pwa/shim.js.txt:1187
+- tree tools/pwa/shim.js.txt:1197
+- save tools/pwa/shim.js.txt:1202
+- norm tools/pwa/shim.js.txt:1222
+- add tools/pwa/shim.js.txt:1240
+- archive tools/pwa/shim.js.txt:1247
+- restore tools/pwa/shim.js.txt:1257
+- watchRef tools/pwa/shim.js.txt:1273
+- un tools/pwa/shim.js.txt:1290
+- unSet tools/pwa/shim.js.txt:1291
+- canQueue tools/pwa/shim.js.txt:1292
+- queue tools/pwa/shim.js.txt:1293
+- flushOne tools/pwa/shim.js.txt:1302
+- flush tools/pwa/shim.js.txt:1318
+- overCards tools/pwa/shim.js.txt:1333
+- addDays tools/pwa/shim.js.txt:1384
+- refShape tools/pwa/shim.js.txt:1386
+- refCards tools/pwa/shim.js.txt:1400
+- srvCheck tools/pwa/shim.js.txt:1406
+- syncDb tools/pwa/shim.js.txt:1411
+- __PWA_SYNCDB tools/pwa/shim.js.txt:1443
+- opening tools/pwa/shim.js.txt:1447
+- pullSoon tools/pwa/shim.js.txt:1480
+- fnRun tools/pwa/shim.js.txt:1491
+- fwAiRun tools/pwa/shim.js.txt:1517
+- dbRun tools/pwa/shim.js.txt:1536
+- kimKeep tools/pwa/shim.js.txt:1557
+- kimReal tools/pwa/shim.js.txt:1558
+- kimRun tools/pwa/shim.js.txt:1567
+- batch tools/pwa/shim.js.txt:1583
+- call tools/pwa/shim.js.txt:1648
+- runner tools/pwa/shim.js.txt:1668
+- google tools/pwa/shim.js.txt:1690
+- today tools/pwa/shim.js.txt:1698
+- copyFollow tools/pwa/shim.js.txt:1707
+- put tools/pwa/shim.js.txt:1709
+- copyApply tools/pwa/shim.js.txt:1725
+- copyWrite tools/pwa/shim.js.txt:1731
+- __fwCopyWrites tools/pwa/shim.js.txt:1737
+- saveData tools/pwa/shim.js.txt:1740
 - __PWA_INITIAL__ tools/pwa/shim.js.txt:1749
-- redate tools/pwa/shim.js.txt:1762
-- ms tools/pwa/shim.js.txt:1765
-- refreshCopy tools/pwa/shim.js.txt:1776
-- offer tools/pwa/shim.js.txt:1794
-- go tools/pwa/shim.js.txt:1807
-- done tools/pwa/shim.js.txt:1810
-- wait tools/pwa/shim.js.txt:1815
-- check tools/pwa/shim.js.txt:1830
+- __PWA_INITIAL__ tools/pwa/shim.js.txt:1758
+- redate tools/pwa/shim.js.txt:1771
+- ms tools/pwa/shim.js.txt:1774
+- refreshCopy tools/pwa/shim.js.txt:1785
+- offer tools/pwa/shim.js.txt:1803
+- go tools/pwa/shim.js.txt:1816
+- done tools/pwa/shim.js.txt:1819
+- wait tools/pwa/shim.js.txt:1824
+- check tools/pwa/shim.js.txt:1839
 
 ### tools/pwa/sw.js.txt
 
@@ -3179,6 +3190,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 944 ↻ right of the date in the full calendar's All day header (12/8, Julius)
 - 947 3D edge flip glow (12/8): an event held at the days' left / right edge flips a day
 - 952 Tracks plain titles (12/8 10:13, Julius: "forget about the styling of the title… number to the left…
+- 958 Event list view (2026-12-08, Julius; NOTES "Event list view"): a listed event's comma items = one pe
 
 ### Index_LateCssCal.html
 

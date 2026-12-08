@@ -612,6 +612,15 @@
       tm.addEventListener('click',() => { hideUrgencyPicker(); window.fwCalendar.lineToTomorrow(line); });
       p.insertBefore(tm, p.firstChild);
     }
+    // List look (2026-12-08, Julius): a title with commas → one item per line on the calendar + event card (display only).
+    if(isCal && line && window.fwCalendar && window.fwCalendar.canList && window.fwCalendar.canList(line)){
+      const lb = document.createElement('button');
+      lb.type = 'button'; lb.className = 'urg-goto'; lb.dataset.calList = '1';
+      lb.textContent = window.fwCalendar.isListed(line) ? '☰ One line (back to commas)' : '☰ List (one item per line)';
+      lb.addEventListener('pointerdown',e => e.preventDefault());
+      lb.addEventListener('click',() => { hideUrgencyPicker(); window.fwCalendar.toggleList(line); });
+      p.appendChild(lb);
+    }
     // Send to Backlog (2026-11-25, Julius: "hold, click, Backlog" from the full calendar's day list): an open all-day task
     // leaves the calendar and goes to the calendar Backlog list.
     if(isCal && line && window.fwCalendar && window.fwCalendar.canBacklog && window.fwCalendar.canBacklog(line)){

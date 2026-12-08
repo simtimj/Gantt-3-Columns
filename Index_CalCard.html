@@ -127,6 +127,7 @@
       h += '<div class="cp-etitle">' + dotH + '<span' + (x.done ? ' class="cp-edone"' : '') + '>' + esc(ev.title) + '</span></div>';
       h += '<div class="cp-ewhen">' + esc(fmtWhen(ev)) + (x.recurring ? '<br><span class="cp-emuted">Repeats</span>' : '') + '</div>';
     }
+    if(evListed(ev)) h += '<div class="cp-elist">' + evItems(ev.title).map(i => '<div class="cp-eli">' + esc(i) + '</div>').join('') + '</div>'; // list look (12/8)
     if(x.location) h += row('place', linkify(x.location));
     if(x.desc) h += row('notes', '<div class="cp-desc' + (cardDescOpen ? ' open' : '') + '" data-cal-act="desc">' + linkify(x.desc) + '</div>');
     h += row('cal', esc(x.cal || '') + (x.done ? ' · done' : ''));

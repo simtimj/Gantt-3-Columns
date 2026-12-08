@@ -127,7 +127,7 @@
     if (REF) Object.keys(REF_NAMES).forEach(function (n) { NAMES[n] = 1; });
     // App settings (H5 F): Fun, New things, Cal Events hide list, pins, auto-archive.
     var KV = AREAS.indexOf('kv') >= 0;
-    var KV_NAMES = { getFun: 1, saveFun: 1, getNewThings: 1, saveNewThings: 1, getCalEventsHide: 1, setCalEventsHide: 1, setReferencePin: 1, setArchiveAuto: 1 };
+    var KV_NAMES = { getFun: 1, saveFun: 1, getNewThings: 1, saveNewThings: 1, getCalEventsHide: 1, setCalEventsHide: 1, setReferencePin: 1, setArchiveAuto: 1, getEvList: 1, setEvList: 1 };
     if (KV) Object.keys(KV_NAMES).forEach(function (n) { NAMES[n] = 1; });
     // Calendar copy (H5 B2): calendar reads from the server's copy in the database.
     var CAL = AREAS.indexOf('cal') >= 0, CAL_NAMES = { getCalendarRange: 1, getMainCalendarEvents: 1, getCalendarEvents: 1 };
@@ -582,6 +582,15 @@
             list = list.filter(function (x) { return x !== id; }); if (on) list.unshift(id);
             list = list.slice(0, 200);
             return put('refPinned', JSON.stringify(list), d).then(function () { return list; });
+          });
+        },
+        getEvList: function () { return get('evList').then(pinsOf); },
+        setEvList: function (id, on) {
+          id = String(id || '').slice(0, 200);
+          return get('evList').then(function (d) {
+            var list = pinsOf(d).filter(function (x) { return x !== id; }); if (id && on) list.unshift(id);
+            list = list.slice(0, 150);
+            return put('evList', JSON.stringify(list), d).then(function () { return list; });
           });
         },
         setArchiveAuto: function (on) { return get('archiveAuto').then(function (d) { return put('archiveAuto', on ? '1' : '0', d); }).then(function () { return !!on; }); }

@@ -955,4 +955,11 @@
   #kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line),
   #kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{font-size:inherit!important;font-weight:400!important;font-style:normal!important;color:inherit!important;text-decoration:none!important;letter-spacing:normal!important;text-transform:none!important;}
   #kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line){border:0!important;margin-top:0!important;padding-top:0!important;background:none!important;box-shadow:none!important;}
+  /* Event list view (2026-12-08, Julius; NOTES "Event list view"): a listed event's comma items = one per line
+     (Index_CalView evListHtml); the event card lists them under the title (.cp-elist). */
+  #calPanel .cp-evlist .cp-ev-t{white-space:normal!important;}
+  #calPanel .cp-evlist .cp-li{display:inline;}
+  #calPanel .fc-daygrid-event .cp-evlist,#calPanel .fc-daygrid-event .cp-evlist .cp-evb{height:auto!important;max-height:none!important;overflow:visible!important;}
+  #calPanel .cp-elist{margin:2px 0 6px 22px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:18px;}
+  #calPanel .cp-elist .cp-eli{padding-left:9px;border-left:2px solid rgba(138,180,248,.45);overflow-wrap:anywhere;}
 </style>

@@ -91,6 +91,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-12-05)
 - **Focus tab tidy**: "What do I want to do today" becomes an underlined Title Case title line; tighter task spacing (like Tracks); hold a task's checkbox = + Subtask / ← Outdent / Indent → on top of the menu. Every ↑ (Focus, Prev, new on BL rows) is 18 × 18 with its right edge 3 px from the box.
+- 🧪 **3D: drag past the 3 days** (2026-12-08): in the full 3D view, drag an event and hold it at the left / right edge of the days (blue glow) → the view flips a day back / ahead (again every ~0.65 s while held); keep dragging and drop it on the new days.
 - 🧪 **Prev: Upcoming days + drag between days** (2026-12-08): Prev tab now has Upcoming (today, then the next 6 days, "+ 7 more days" up to 8 weeks, "Fewer") above Earlier (the last 7 days); hold a task and drop it on another day in the list → it moves there. While dragging, holding near the list's top / bottom edge scrolls it. Tab count = unfinished earlier tasks only.
 - 🧪 **↻ beside the date** (2026-12-08): reload button right of the date in the full calendar's All day header.
 - 🧪 **Focus: Goals for Today** (2026-12-08): today's and later Focus pads get an underlined "Goals for Today" title on top once (stays deleted if removed; an empty pad also gets an empty task under it); task lines in the Focus tab ~half the gap (19 px pitch).

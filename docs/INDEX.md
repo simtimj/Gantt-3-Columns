@@ -8,11 +8,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
 | main calendar (docked right-side) | `calMount` | Index_CalFull.html:89 · Index_Calendar.html:26 ×2 · Index_LateCssBatch.html:246 ×4 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · +1 |
-|  | `eventContent` | Index_CalView.html:585 |
-| big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:255 ×3 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×71 · Index_LateCssCal.html:59 ×160 · +1 |
+|  | `eventContent` | Index_CalView.html:607 |
+| big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:255 ×5 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×71 · Index_LateCssCal.html:59 ×160 · +1 |
 |  | `fullStep` | Index_CalFull.html:60 ×5 · Index_CalView.html:283 |
-| 3D view (full screen) | `cp-full3` | Index_CalFull.html:16 ×2 · Index_CalView.html:255 ×3 · Index_LateCssBatch.html:321 · Index_LateCssCal.html:165 ×15 |
-|  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:639 |
+| 3D view (full screen) | `cp-full3` | Index_CalFull.html:16 ×2 · Index_CalView.html:255 ×5 · Index_LateCssBatch.html:321 · Index_LateCssCal.html:165 ×15 |
+|  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:661 |
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · Index_LateCssBatch.html:349 ×19 · Index_LateCssGcal.html:298 ×5 |
 |  | `cp-equick` | Index_CalCard.html:135 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
@@ -21,7 +21,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3097 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
 |  | `kimItemMenu` | Index_Cards.html:3083 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×8 · +4 |
-|  | `focusDock` | Index_CalView.html:639 · Index_Cards.html:2453 |
+|  | `focusDock` | Index_CalView.html:661 · Index_Cards.html:2453 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
@@ -71,14 +71,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalFull.html | 82 | 996 |
 | Index_CalPlan.html | 35 | 432 |
 | Index_CalTaskLog.html | 52 | 609 |
-| Index_CalView.html | 76 | 874 |
+| Index_CalView.html | 78 | 896 |
 | Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 228 | 3398 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 101 | 948 |
+| Index_LateCssBatch.html | 101 | 953 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -104,7 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 296 | 2748 |
+| tools/smoke/calendar.mjs | 300 | 2779 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 131 | 1407 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -382,6 +382,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 415 Focus "Goals for Today" + tighter lines (2026-12-08 08:10, Julius: New Tasks row "Goals for today", "keep it r
 - 420 Prev: Upcoming days + drag between days; ↻ by the date (2026-12-08 08:29–08:30, Julius: "do B" = the 12/6 09:4
 - 426 Prev: edge scroll while dragging (2026-12-08 09:03, Julius: "D")
+- 429 3D: edge flip while dragging (2026-12-08 ~10:30, Julius: next = "C (3D edge auto-scroll)"; 11/30 "Not done: dr
 
 ## Functions (one per line: name file:line)
 
@@ -1108,50 +1109,53 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - up Index_CalView.html:327
 - fwSweepDragCopies Index_CalView.html:331
 - edgeMove Index_CalView.html:337
-- edgeScroller Index_CalView.html:338
-- edgeTick Index_CalView.html:339
-- edgeScroll Index_CalView.html:354
-- cpGroupsSoon Index_CalView.html:384
-- cpEvOf Index_CalView.html:389
-- cpOvl Index_CalView.html:390
-- cpGroups Index_CalView.html:405
-- cpGapsSoon Index_CalView.html:421
-- gapFmt Index_CalView.html:422
-- cpGaps Index_CalView.html:423
-- gapFit Index_CalView.html:440
-- adScroller Index_CalView.html:450
-- adLayout Index_CalView.html:454
-- move Index_CalView.html:478
-- up Index_CalView.html:480
-- adReset Index_CalView.html:489
-- cpFitWatch Index_CalView.html:494
-- cpFit Index_CalView.html:495
-- over Index_CalView.html:501
-- build Index_CalView.html:512
-- __fwTapSwallowed Index_CalView.html:668
-- tb Index_CalView.html:675
-- start Index_CalView.html:704
-- open Index_CalView.html:711
-- close Index_CalView.html:721
-- emptyDbl Index_CalView.html:748
-- emptyOneSlot Index_CalView.html:752
-- unselEv Index_CalView.html:756
-- unselSoon Index_CalView.html:757
-- scopeHtml Index_CalView.html:759
-- askScope Index_CalView.html:761
-- calsWritable Index_CalView.html:776
-- renderCals Index_CalView.html:778
-- loadCals Index_CalView.html:786
-- mountCals Index_CalView.html:814
-- retry Index_CalView.html:819
-- saveDockTop Index_CalView.html:829
-- restoreDockTop Index_CalView.html:830
-- dockReady Index_CalView.html:831
-- prepareDock Index_CalView.html:832
-- dockTo Index_CalView.html:838
-- dkHead Index_CalView.html:857
-- park Index_CalView.html:864
-- undock Index_CalView.html:865
+- edgeSide Index_CalView.html:343
+- edgeFlip Index_CalView.html:351
+- fwEdgeFlip Index_CalView.html:358
+- edgeScroller Index_CalView.html:359
+- edgeTick Index_CalView.html:360
+- edgeScroll Index_CalView.html:376
+- cpGroupsSoon Index_CalView.html:406
+- cpEvOf Index_CalView.html:411
+- cpOvl Index_CalView.html:412
+- cpGroups Index_CalView.html:427
+- cpGapsSoon Index_CalView.html:443
+- gapFmt Index_CalView.html:444
+- cpGaps Index_CalView.html:445
+- gapFit Index_CalView.html:462
+- adScroller Index_CalView.html:472
+- adLayout Index_CalView.html:476
+- move Index_CalView.html:500
+- up Index_CalView.html:502
+- adReset Index_CalView.html:511
+- cpFitWatch Index_CalView.html:516
+- cpFit Index_CalView.html:517
+- over Index_CalView.html:523
+- build Index_CalView.html:534
+- __fwTapSwallowed Index_CalView.html:690
+- tb Index_CalView.html:697
+- start Index_CalView.html:726
+- open Index_CalView.html:733
+- close Index_CalView.html:743
+- emptyDbl Index_CalView.html:770
+- emptyOneSlot Index_CalView.html:774
+- unselEv Index_CalView.html:778
+- unselSoon Index_CalView.html:779
+- scopeHtml Index_CalView.html:781
+- askScope Index_CalView.html:783
+- calsWritable Index_CalView.html:798
+- renderCals Index_CalView.html:800
+- loadCals Index_CalView.html:808
+- mountCals Index_CalView.html:836
+- retry Index_CalView.html:841
+- saveDockTop Index_CalView.html:851
+- restoreDockTop Index_CalView.html:852
+- dockReady Index_CalView.html:853
+- prepareDock Index_CalView.html:854
+- dockTo Index_CalView.html:860
+- dkHead Index_CalView.html:879
+- park Index_CalView.html:886
+- undock Index_CalView.html:887
 
 ### Index_Calendar.html
 
@@ -3172,6 +3176,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 933 Focus tab: "Goals for Today" + half the line spacing (12/2 friction; 21 px → 19 px pitch: box margin
 - 936 Prev: Upcoming / Earlier sections + "+ 7 more days" (12/8)
 - 944 ↻ right of the date in the full calendar's All day header (12/8, Julius)
+- 947 3D edge flip glow (12/8): an event held at the days' left / right edge flips a day
 
 ### Index_LateCssCal.html
 

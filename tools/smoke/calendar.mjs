@@ -2620,6 +2620,37 @@ let fails = 0;
                 if (!ok) errs.push('full 3D: dragging All-day A to the next day did not move it');
               }
             }
+            // 3D edge flip (12/8, "C"): a timed event held at the right edge flips the days ahead (glow on), the drag carries on
+            // and drops past the 3 days first shown; left edge flips back.
+            {
+              const e0 = await pg.evaluate(async () => { const api = window.fwCalendar.api(), v0 = api.view.currentStart.valueOf();
+                const el = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => /Dentist/.test(n.textContent) && n.closest('.fc-timegrid-col[data-date]'));
+                if (!el) return null; el.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 150));
+                const r = el.getBoundingClientRect(), cols = document.querySelector('#calPanel #calMount .fc-timegrid-cols').getBoundingClientRect();
+                return { x: r.left + r.width * 0.7, y: r.top + Math.min(14, r.height / 2), day: el.closest('.fc-timegrid-col[data-date]').getAttribute('data-date'), right: cols.right, mid: cols.left + cols.width / 2, v0 }; });
+              if (!e0) errs.push('full 3D edge: no Dentist event drawn');
+              else {
+                const cdp = name === 'phone' ? await pg.context().newCDPSession(pg) : null;
+                const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+                const go = async (x0, y0, x1, y1, n) => { for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (cdp) { await T('touchMove', x, y); await pg.waitForTimeout(25); } else await pg.mouse.move(x, y); } };
+                if (cdp) { await T('touchStart', e0.x, e0.y); await pg.waitForTimeout(900); } else { await pg.mouse.move(e0.x, e0.y); await pg.mouse.down(); await pg.waitForTimeout(80); }
+                await go(e0.x, e0.y, e0.x + 15, e0.y + 4, 3); await go(e0.x + 15, e0.y + 4, e0.right - 12, e0.y + 4, 10);
+                await pg.waitForTimeout(150);
+                const glow = await pg.evaluate(() => [document.getElementById('calPanel').classList.contains('cp-edgeR'), window.fwEdgeFlip.side(), JSON.stringify(window.fwEdgeFlip.st())]);
+                await pg.waitForTimeout(1100); await go(e0.right - 12, e0.y + 4, e0.right - 10, e0.y + 6, 2);
+                const v1 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.valueOf());
+                await go(e0.right - 10, e0.y + 6, e0.mid, e0.y + 6, 8); await pg.waitForTimeout(80);
+                if (cdp) await T('touchEnd'); else await pg.mouse.up();
+                await pg.waitForTimeout(300);
+                if (!glow[0] || glow[1] !== 1) errs.push('full 3D edge: no right-edge glow while held (' + glow + ')');
+                const days = Math.round((v1 - e0.v0) / 864e5);
+                if (days < 1) errs.push('full 3D edge: holding at the right edge did not flip the days (' + days + ')');
+                const lim = new Date(Date.parse(e0.day + 'T12:00:00Z') + 3 * 864e5).toISOString().slice(0, 10);
+                const moved = await pg.evaluate(async a => { for (let i = 0; i < 30; i++) { const e = window.fwCalendar.api().getEvents().find(x => (x.extendedProps || {}).eventId === 'b-' + a[1] && x.startStr.slice(0, 10) >= a[0]); if (e) return e.startStr.slice(0, 10); await new Promise(r => setTimeout(r, 100)); } return ''; }, [lim, e0.day]);
+                if (days >= 1 && !moved) errs.push('full 3D edge: drop after the flip did not land past the first 3 days');
+                if (await pg.evaluate(() => /cp-edge[LR]/.test(document.getElementById('calPanel').className))) errs.push('full 3D edge: glow left on after the drop');
+              }
+            }
             // 3D focus (2026-11-30 night): tap = outline in place, others dim, card on the left boxes; closing ends it.
             {
               const ep = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => { const r = n.getBoundingClientRect(); return r.height > 14 && r.top > 0 && r.bottom < innerHeight; });

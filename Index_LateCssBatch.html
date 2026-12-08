@@ -944,4 +944,9 @@
   /* ↻ right of the date in the full calendar's All day header (12/8, Julius) */
   #calPanel .cp-fadref{appearance:none;border:0;background:transparent;color:inherit;opacity:.7;font-size:15px;line-height:1;padding:2px 4px;margin-left:2px;cursor:pointer;flex:0 0 auto;}
   #calPanel .cp-fadref:hover,#calPanel .cp-fadref:active{opacity:1;}
+  /* 3D edge flip glow (12/8): an event held at the days' left / right edge flips a day */
+  #calPanel.cp-edgeL .fc-timegrid-body,#calPanel.cp-edgeR .fc-timegrid-body{position:relative;}
+  #calPanel.cp-edgeL .fc-timegrid-body::after,#calPanel.cp-edgeR .fc-timegrid-body::after{content:"";position:absolute;top:0;bottom:0;width:22px;pointer-events:none;z-index:6;}
+  #calPanel.cp-edgeL .fc-timegrid-body::after{left:0;background:linear-gradient(90deg,rgba(100,160,255,.45),transparent);}
+  #calPanel.cp-edgeR .fc-timegrid-body::after{right:0;background:linear-gradient(270deg,rgba(100,160,255,.45),transparent);}
 </style>

@@ -17,7 +17,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-equick` | Index_CalCard.html:135 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3374 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3378 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
 |  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3097 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
 |  | `kimItemMenu` | Index_Cards.html:3083 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×8 · +4 |
@@ -73,12 +73,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalTaskLog.html | 52 | 609 |
 | Index_CalView.html | 78 | 896 |
 | Index_Calendar.html | 33 | 425 |
-| Index_Cards.html | 228 | 3398 |
+| Index_Cards.html | 228 | 3402 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 101 | 953 |
+| Index_LateCssBatch.html | 102 | 959 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -106,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/calendar.mjs | 300 | 2779 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 131 | 1407 |
+| tools/smoke/main.mjs | 129 | 1391 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
 | tools/smoke/pwa-d2.mjs | 24 | 263 |
 | tools/smoke/pwa-days.mjs | 14 | 162 |
@@ -383,6 +383,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 420 Prev: Upcoming days + drag between days; ↻ by the date (2026-12-08 08:29–08:30, Julius: "do B" = the 12/6 09:4
 - 426 Prev: edge scroll while dragging (2026-12-08 09:03, Julius: "D")
 - 429 3D: edge flip while dragging (2026-12-08 ~10:30, Julius: next = "C (3D edge auto-scroll)"; 11/30 "Not done: dr
+- 433 Tracks back to simple (2026-12-08 10:13, Julius: "forget about the styling of the title… number to the left… o
 
 ## Functions (one per line: name file:line)
 
@@ -1503,31 +1504,31 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - isTaskOnly Index_Cards.html:3178
 - kfSoon Index_Cards.html:3180
 - fwKimFocusLayout Index_Cards.html:3182
-- kcOpen Index_Cards.html:3192
-- kcSave Index_Cards.html:3193
-- kcTitle Index_Cards.html:3196
-- kcIsList Index_Cards.html:3197
-- kcStamp Index_Cards.html:3199
-- kimTitleCopies Index_Cards.html:3215
-- fwKimTitleCopies Index_Cards.html:3252
-- kcLayout Index_Cards.html:3253
-- kcSoon Index_Cards.html:3304
-- kcHoldOff Index_Cards.html:3311
-- fwKimChipColor Index_Cards.html:3324
-- fwKimMinimize Index_Cards.html:3342
-- fwKimChipLayout Index_Cards.html:3349
-- kimNewTrack Index_Cards.html:3352
-- fwKimNewTrack Index_Cards.html:3366
-- kdRun Index_Cards.html:3368
-- kdSoon Index_Cards.html:3370
-- fwKimDoneLayout Index_Cards.html:3372
-- repaint Index_Cards.html:3373
-- kimRepaintGroups Index_Cards.html:3374
-- squeezeBlanks Index_Cards.html:3380
-- kimSave Index_Cards.html:3391
-- kimUnsaved Index_Cards.html:3392
-- kimFlush Index_Cards.html:3393
-- start Index_Cards.html:3395
+- kcOpen Index_Cards.html:3195
+- kcSave Index_Cards.html:3196
+- kcTitle Index_Cards.html:3199
+- kcIsList Index_Cards.html:3200
+- kcStamp Index_Cards.html:3202
+- kimTitleCopies Index_Cards.html:3218
+- fwKimTitleCopies Index_Cards.html:3255
+- kcLayout Index_Cards.html:3256
+- kcSoon Index_Cards.html:3307
+- kcHoldOff Index_Cards.html:3314
+- fwKimChipColor Index_Cards.html:3327
+- fwKimMinimize Index_Cards.html:3345
+- fwKimChipLayout Index_Cards.html:3353
+- kimNewTrack Index_Cards.html:3356
+- fwKimNewTrack Index_Cards.html:3370
+- kdRun Index_Cards.html:3372
+- kdSoon Index_Cards.html:3374
+- fwKimDoneLayout Index_Cards.html:3376
+- repaint Index_Cards.html:3377
+- kimRepaintGroups Index_Cards.html:3378
+- squeezeBlanks Index_Cards.html:3384
+- kimSave Index_Cards.html:3395
+- kimUnsaved Index_Cards.html:3396
+- kimFlush Index_Cards.html:3397
+- start Index_Cards.html:3399
 
 ### Index_Editors.html
 
@@ -3177,6 +3178,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 936 Prev: Upcoming / Earlier sections + "+ 7 more days" (12/8)
 - 944 ↻ right of the date in the full calendar's All day header (12/8, Julius)
 - 947 3D edge flip glow (12/8): an event held at the days' left / right edge flips a day
+- 952 Tracks plain titles (12/8 10:13, Julius: "forget about the styling of the title… number to the left…
 
 ### Index_LateCssCal.html
 

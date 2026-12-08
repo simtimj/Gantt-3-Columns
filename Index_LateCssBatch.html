@@ -949,4 +949,10 @@
   #calPanel.cp-edgeL .fc-timegrid-body::after,#calPanel.cp-edgeR .fc-timegrid-body::after{content:"";position:absolute;top:0;bottom:0;width:22px;pointer-events:none;z-index:6;}
   #calPanel.cp-edgeL .fc-timegrid-body::after{left:0;background:linear-gradient(90deg,rgba(100,160,255,.45),transparent);}
   #calPanel.cp-edgeR .fc-timegrid-body::after{right:0;background:linear-gradient(270deg,rgba(100,160,255,.45),transparent);}
+  /* Tracks plain titles (12/8 10:13, Julius: "forget about the styling of the title… number to the left… otherwise all
+     regular text… too stylized, causing issues"). Titles = the task lines' font, no bold / underline / muted color /
+     separator line; blue number (left) and count box stay. Chips off (Index_Cards KC_CHIPS): lists fold in place. */
+  #kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line),
+  #kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{font-size:inherit!important;font-weight:400!important;font-style:normal!important;color:inherit!important;text-decoration:none!important;letter-spacing:normal!important;text-transform:none!important;}
+  #kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line){border:0!important;margin-top:0!important;padding-top:0!important;background:none!important;box-shadow:none!important;}
 </style>

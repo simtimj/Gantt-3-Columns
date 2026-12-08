@@ -3188,6 +3188,9 @@
        newest first by data-tcr (saved creation stamp; titles there at load without one get small numbers in their current order).
        The − on an open list's title = minimize back to a chip (fwKimMinimize, called by the fold tap). The list holding
        the caret never hides. */
+    /* Chips off (2026-12-08 10:13, Julius: "too stylized, causing issues… start from simplicity… keep expand / collapse"):
+       every list shows in place and folds with its title's − / + (toggleTitleFold); the row below keeps only ＋ Track. */
+    const KC_CHIPS = false;
     const KC_LS = 'fw.kimChipOpen';
     const kcOpen = () => { try { return new Set(JSON.parse(localStorage.getItem(KC_LS) || '[]')); } catch (e) { return new Set(); } };
     const kcSave = st => { try { localStorage.setItem(KC_LS, JSON.stringify([...st].slice(-80))); } catch (e) {} };
@@ -3267,7 +3270,7 @@
           // Open lists keep their cell too, lit with their number (12/8, Julius: "if they're clicked or activated, they still stay there in the cells… lit up… a number too").
           const tasks0 = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd'));
           const done0 = tasks0.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
-          if(st.has(key) || (an && g.some(n => n === an || n.contains(an)))){ const c = {key, head: g[0], title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done0, tasks0.length), ok: tasks0.length > 0 && done0 === tasks0.length, col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : '', on: true, num: 0}; chips.push(c); openHeads.push(c); return; }
+          if(!KC_CHIPS || st.has(key) || (an && g.some(n => n === an || n.contains(an)))){ const c = {key, head: g[0], title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done0, tasks0.length), ok: tasks0.length > 0 && done0 === tasks0.length, col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : '', on: true, num: 0}; chips.push(c); openHeads.push(c); return; }
           g.forEach(n => hidden.add(n));
           const nx = g[g.length - 1].nextElementSibling; if(nx && isBlankK(nx) && nx.nextElementSibling) hidden.add(nx); // its gap line too
           // Count like Prev / the title pill (12/6, Julius: "include the count of tasks… complete out of total"): done/total of its task lines.
@@ -3285,7 +3288,7 @@
         const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col + '\u0001' + (c.on ? 'o' + c.num : '')).join('\u0002') + '\u0002+';
         if(kcRow.dataset.sig !== sig){
           kcRow.dataset.sig = sig; kcRow.replaceChildren();
-          chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.title = (c.on ? 'Close ' : 'Open ') + c.title + ' · ' + c.cnt + ' done · hold = color'; if(c.col){ b.style.setProperty('--kc', c.col); b.dataset.col = '1'; }
+          if(KC_CHIPS) chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.title = (c.on ? 'Close ' : 'Open ') + c.title + ' · ' + c.cnt + ' done · hold = color'; if(c.col){ b.style.setProperty('--kc', c.col); b.dataset.col = '1'; }
             if(c.on){ b.dataset.on = '1'; b.setAttribute('aria-pressed', 'true'); if(c.num){ const nb = document.createElement('span'); nb.className = 'kim-chip-n'; nb.textContent = String(c.num); b.appendChild(nb); } }
             const t = document.createElement('span'); t.className = 'kim-chip-t'; t.textContent = c.title;
             const n = document.createElement('span'); n.className = 'kim-chip-c'; n.textContent = c.cnt; if(c.ok) n.dataset.ok = '1';
@@ -3340,6 +3343,7 @@
     });
     // The − on an open list's title → back to a chip (instead of folding). Pinned (🎯 Focus) titles fold as before.
     window.fwKimMinimize = t => {
+      if(!KC_CHIPS) return false;
       if(!t || t.parentElement !== ed || t.getAttribute('data-tl') !== '1' || t.hasAttribute('data-kpin') || t.dataset.tlon !== 'o') return false;
       const key = t.getAttribute('data-tcr'); if(!key) return false;
       const st = kcOpen(); st.delete(key); kcSave(st);

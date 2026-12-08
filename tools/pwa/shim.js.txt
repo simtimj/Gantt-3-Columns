@@ -118,7 +118,7 @@
     var AREAS = FB_CFG.areas || ['kim'], KIM = AREAS.indexOf('kim') >= 0, DAYS = AREAS.indexOf('days') >= 0;
     var NAMES = {}, UNCONF = 'pwa.kim.unconfirmed', DEV_LS = 'pwa.device';
     if (KIM) { NAMES.getKim = 1; NAMES.saveKim = 1; }
-    var DAY_NAMES = { saveDay: 1, savePlanPad: 1, saveThoughtPad: 1, saveScratchPad: 1, getScratchPad: 1 };
+    var DAY_NAMES = { saveDay: 1, savePlanPad: 1, saveThoughtPad: 1, saveScratchPad: 1, getScratchPad: 1, appendTasksToDay: 1 };
     if (DAYS) Object.keys(DAY_NAMES).forEach(function (n) { NAMES[n] = 1; });
     // Full history (H5 D): opening + past days built from the database (+ this device's copy) when it's seeded.
     if (DAYS) { NAMES.getDaysRange = 1; NAMES.getWorkspaceData = 1; }
@@ -404,6 +404,32 @@
           return { h: hash(html) };
         });
       }
+      /* S2 (2026-12-08): "Send to a day that isn't loaded" (Code.gs appendTasksToDay) on the database: the lines go to the
+         end of that day's tasks through write() (queued offline, newest wins, backups), same HTML as the server. */
+      function metaAttrs(m) {
+        if (!m) return '';
+        var a = '', dur = Math.round(Number(m.dur));
+        if (/^[123]$/.test(String(m.urg || ''))) a += ' data-urg="' + m.urg + '"';
+        if (/^[a-z]{2,12}$/.test(String(m.cat || ''))) a += ' data-cat="' + m.cat + '"';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(m.due || ''))) a += ' data-due="' + m.due + '"';
+        if (dur >= 1 && dur <= 6000) a += ' data-dur="' + dur + '"';
+        return a;
+      }
+      function appendTasks(d, items) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return Promise.reject(new Error('Bad date'));
+        if (!Array.isArray(items) || !items.length) return Promise.resolve(false);
+        return current(d, ['tasks']).then(function (cur) {
+          if (!cur) return null;
+          var html = cur.tasks;
+          items.forEach(function (it) {
+            var lv = Math.max(0, Math.min(6, Math.floor(Number(it && it.level) || 0)));
+            html += '<div class="check-line" data-level="' + lv + '"' + metaAttrs(it && it.meta) + (lv ? ' style="margin-left: ' + (lv * 24) + 'px;"' : '') + '>' +
+              '<input type="checkbox"><span class="check-text">' + String((it && it.html) || '') + '</span></div>';
+          });
+          write(d, { tasks: html }, cur);
+          return true;
+        });
+      }
       /* ---------- Full history (H5 D, 2026-11-23) ----------
          The server seeds every Sheet day into ganttDays once (gantt/daysMeta = { seeded, first, last, days }). This
          device keeps its own copy (Firestore's offline cache) up to date with one small query: days whose `up` is past
@@ -514,6 +540,7 @@
         watch: watchDays, overlay: overlay, editable: editable, history: history, range: range, build: build, ymd: ymd,
         run: function (name, a) {
           if (name === 'saveDay') return saveDay(a[0], a[1], a[2], a[3]);
+          if (name === 'appendTasksToDay') return appendTasks(a[0], a[1]);
           if (name === 'savePlanPad') return savePad('plan', a[0], a[1], a[2]);
           if (name === 'saveThoughtPad') return savePad('tho', a[0], a[1], a[2]);
           if (name === 'saveScratchPad') return scratch(a[0], a[1], a[2]);

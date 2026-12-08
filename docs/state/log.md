@@ -33,3 +33,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 13:20 · All day box: outside timed events (AI / Google Calendar) listed under Scheduled; Today button right of ↻ · 🧪 · notes/2026-12 "Outside timed events in the All day box + Today button"
 2026-12-08 13:45 · Tracks: per-list / title boxes off, one container border, tapped task + subtasks get a blue cell · 🧪 · notes/2026-12 "Tracks: one container + tapped-task cell"
 2026-12-08 13:55 · S3: function calendar saves read / write only the event's month(s); tick + move look up the copy alongside the Google save · 🧪 · notes/2026-12 "S3: calendar saves touch one month"
+2026-12-08 14:15 · S2: Send to a day (not on screen) writes the day doc in the PWA (instant, works offline) · 🧪 · notes/2026-12 "S2: Send to a day on the database"

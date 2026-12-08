@@ -304,3 +304,7 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 - Speed Log 12/7-12/8: `calSave` 2.5-3.7 s (plan said 1.2-1.3 s on 12/3). On the function a tick did: find (list), Google update, `oldEntry` (every month doc, one after another), `intoCopy` (a transaction on every month doc).
 - cal-core: `oldEntry` reads the month of the id's start first, others only on a miss (side by side); what it found is kept per request (`seenOld`), so `intoCopyMany` / `patchCopy` touch only that entry's months + the new entry's months. Tick and move run the copy lookup alongside the Google save.
 - functions-test: a tick never reads the other month. Re-check: next Speed Log `calSave` rows vs 2.5-3.7 s (want <= 1.5 s).
+
+## S2: Send to a day on the database (2026-12-08, implemented + tested in smoke pwa-days, not yet tested live)
+- "Send to a day that isn't on screen" (Index_NextSteps sendNoteTask -> Code.gs appendTasksToDay) was an Apps Script round trip (~1-2 s, fails offline).
+- Shim daysArea `appendTasks`: same line HTML as the server (level, urg / cat / due / dur attrs, margin), appended to the day doc's tasks through `write()` (queued offline, newest wins, big-shrink / open-task backups). Day not known here -> server as before.

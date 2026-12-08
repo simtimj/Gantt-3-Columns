@@ -81,6 +81,16 @@ if (only('pwa-days')) {
   // Second save builds on the first (hash from the doc copy = what the app holds).
   await type('Second line'); await pg.waitForTimeout(1800);
   if (!/Second line/.test(await pg.evaluate(t => __fs.days[t].tasks, today))) errs.push('second save did not reach the doc (hash mismatch?)');
+  // S2 (12/8): Send to a day (appendTasksToDay) goes to the day doc, not the server; same line HTML as Code.gs.
+  { const d3 = laDate(3); await pg.evaluate(d => { __fs.days[d] = { date: d, at: 100, tasks: '<div>Old line</div>', tasksAt: 100, journal: '', journalAt: 100, dev: 'x' }; }, d3);
+    const ok = await pg.evaluate(t => new Promise(r => google.script.run.withSuccessHandler(r).withFailureHandler(e => r('ERR ' + (e.message || e))).appendTasksToDay(t, [{ level: 0, html: 'Sent here', meta: { urg: '2', dur: 15 } }, { level: 1, html: 'Sent sub' }])), d3);
+    await pg.waitForTimeout(400);
+    const tk = await pg.evaluate(t => __fs.days[t].tasks, d3);
+    if (!tk.startsWith('<div>Old line</div>')) errs.push('appendTasksToDay lost the day\'s lines');
+    if (ok !== true) errs.push('appendTasksToDay answer: ' + ok);
+    if (calls.includes('appendTasksToDay')) errs.push('appendTasksToDay went to the server');
+    if (!tk.includes('<div class="check-line" data-level="0" data-urg="2" data-dur="15"><input type="checkbox"><span class="check-text">Sent here</span></div>') ||
+      !tk.includes('<div class="check-line" data-level="1" style="margin-left: 24px;"><input type="checkbox"><span class="check-text">Sent sub</span></div>')) errs.push('appendTasksToDay lines not in the day doc: ' + tk.slice(-200)); }
   // Device copy follows saves (2026-11-28): the next open starts from the saved version, so its first save isn't a conflict.
   await pg.waitForTimeout(1800);
   const cp = await pg.evaluate(t => { const c = JSON.parse(localStorage.getItem('pwa.initial.v1') || 'null'); const d = c && c.data.days.find(x => x.date === t); return d ? { tasks: d.tasks, th: d.th, srv: __fs.days[t].tasks } : null; }, today);

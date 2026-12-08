@@ -1,0 +1,613 @@
+<script>
+  // Saved looks (Julius, 2026-10-27): Light / Dark / Custom slots that save every look setting on this device.
+  (function(){
+    const KEYS = ['fw.sideSpace','fw.theme','fw.dmTint','fw.dmText','fw.dmCell','fw.dmDayMatch','fw.dayLines','fw.dmDayColors3','fw.dayColorAdj','fw.cards','fw.cardsAuto','fw.cardsBoxFill','fw.urgMark','fw.cardFillL','fw.cardFillD','fw.refPadX','fw.refPadY','focusWorkspaceTypographyV1','focusWorkspaceMobileScaleV1','focusWorkspacePadXV1','focusWorkspacePadYV1'];
+    const sel = document.getElementById('lookSlot'), sv = document.getElementById('lookSave'), ld = document.getElementById('lookLoad');
+    if(!sel || !sv || !ld) return;
+    const all = () => { try{ return JSON.parse(localStorage.getItem('fw.looks') || '{}') || {}; }catch(e){ return {}; } };
+    function mark(){ const a = all(); [...sel.options].forEach(o => { o.textContent = o.value[0].toUpperCase() + o.value.slice(1) + (a[o.value] ? '' : ' (empty)'); }); }
+    try{ const last = localStorage.getItem('fw.lookSlot'); if(last) sel.value = last; }catch(e){}
+    mark();
+    sel.addEventListener('change',() => { try{ localStorage.setItem('fw.lookSlot',sel.value); }catch(e){} });
+    sv.addEventListener('click',() => {
+      const a = all(), snap = {};
+      KEYS.forEach(k => { try{ const v = localStorage.getItem(k); if(v !== null) snap[k] = v; }catch(e){} });
+      a[sel.value] = snap; try{ localStorage.setItem('fw.looks',JSON.stringify(a)); }catch(e){}
+      // Also copy it to the Sheet's "Looks" tab so Claude can read it and make it the default.
+      try{ google.script.run.withFailureHandler(() => {}).saveLookSnapshot(sel.value,JSON.stringify(snap),navigator.userAgent); }catch(e){}
+      mark(); sv.textContent = 'Saved ✓'; setTimeout(() => { sv.textContent = 'Save'; },1200);
+    });
+    ld.addEventListener('click',() => {
+      const snap = all()[sel.value];
+      if(!snap){ alert('Nothing saved in "' + sel.value + '" yet. Set things up, then tap Save.'); return; }
+      KEYS.forEach(k => { try{ if(k in snap) localStorage.setItem(k,snap[k]); else localStorage.removeItem(k); }catch(e){} });
+      const r = document.querySelector('.refresh-btn'); if(r) r.click(); else location.reload();
+    });
+  })();
+
+  // Narrow panes (Julius, 2026-10-27): text wraps under the checkbox below 420px wide.
+  (function initNarrowPanes(){
+    try{
+      const ro = new ResizeObserver(entries => entries.forEach(e => {
+        const w = e.contentRect.width;
+        e.target.classList.toggle('pane-narrow', w > 0 && w < 420);
+      }));
+      document.querySelectorAll('#workspace > .pane').forEach(p => ro.observe(p));
+    }catch(e){}
+  })();
+
+  /* One-day view (Julius, 2026-10-29). Rows for every loaded day stay in the page (sync, Urgent, Due
+     and the done log keep working); CSS hides all but window.odDate. ▲ = previous day, ▼ = next day,
+     loading more weeks when needed. Plan pad = free writing under the Completed area, saved to the
+     Days tab column D via savePlanPad (safe save: hash check + 3-way merge like the cells). */
+  /* Time sections in today's Today cell (2026-10-31, Julius): tasks sort under Morning / Afternoon /
+     Evening by time — checked tasks by when they were checked (data-dt), open ones by when they were
+     added (data-at). Times = his day: Morning 8:30–2, in-between (nap) 2–3:45 → a short half line
+     after Morning, Afternoon 3:45–6:30, Evening 6:30 on. Lines with no time (older lines, Claude's done
+     log, notes) stay on top in their order. Headers are saved lines [data-tsec], rebuilt each time. */
+  const TSEC = [['morning','Morning','8 am – 2 pm'],['afternoon','Afternoon','2 – 7 pm'],['evening','Evening','7 – 10 pm']];
+  const tsecNow = () => { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+  function tsecIsToday(ed){ return !!ed && ed.classList && ed.classList.contains('day-editor') && ed.dataset.date === localToday(); }
+  // Full windows (2026-11-05, Julius): Morning 6 am – 2 pm, Afternoon 2 – 8 pm, Night 8 pm – 6 am (labels keep his
+  // labels show only the full windows 6–2 / 2–8 / 8–6 since 2026-11-07). Same boundaries as doneSecOfHm_ in Code.gs.
+  function tsecOf(hm){
+    const m = +hm.slice(0,2) * 60 + +hm.slice(3,5);
+    return m < 6 * 60 ? 'evening' : m < 14 * 60 ? 'morning' : m < 20 * 60 ? 'afternoon' : 'evening';
+  }
+  const tsecKey = t => { if(!t) return -1; const m = +t.slice(0,2) * 60 + +t.slice(3,5); return m < 6 * 60 ? m + 1440 : m; }; // after midnight sorts last in Night
+  const tsecLevel = el => Math.floor(Number(el.dataset && el.dataset.level) || 0);
+  const tsecIsTask = el => el.classList && el.classList.contains('check-line');
+  // Old lines get data-at="-" once (no time); any task line without data-at after that is new.
+  function tsecStampNew(ed){
+    const lines = [...ed.children].filter(el => tsecIsTask(el) && !tsecLevel(el));
+    if(!ed.dataset.tsecInit && !lines.some(el => el.dataset.at)){ lines.forEach(el => { el.dataset.at = '-'; }); }
+    ed.dataset.tsecInit = '1';
+    const now = tsecNow();
+    lines.forEach(el => { if(!el.dataset.at) el.dataset.at = now; });
+  }
+  // Empty lines above the first time section (2026-11-05, Julius: "8 lines of space under Today: 6/6 done"):
+  // drop leading ones and squeeze runs to one. Only plain empty lines; anything with text stays.
+  function tsecTrimTop(ed){
+    const first = ed.querySelector(':scope > [data-tsec]');
+    if(!first) return false;
+    const blank = el => !el.hasAttribute('data-tsec') && !el.classList.contains('check-line') && !el.textContent.trim() && !el.querySelector('input,img,hr,table') && !el.matches('[data-render-due]');
+    const before = [];
+    for(let el = ed.firstElementChild; el && el !== first; el = el.nextElementSibling) before.push(el);
+    let changed = false, prevBlank = true; // true = leading blanks go too
+    before.forEach(el => { if(blank(el)){ if(prevBlank){ el.remove(); changed = true; } prevBlank = true; } else prevBlank = false; });
+    // A single blank right above the first section adds nothing either.
+    const last = first.previousElementSibling;
+    if(last && blank(last)){ last.remove(); changed = true; }
+    return changed;
+  }
+  function tsecArrange(ed){
+    tsecTrimTop(ed);
+    const kids = [...ed.children];
+    const blocks = [], oldHead = {};
+    let section = '';
+    for(let i = 0; i < kids.length; i++){
+      const el = kids[i];
+      if(el.hasAttribute('data-tsec')) oldHead[el.dataset.tsec] = el;
+      if(el.hasAttribute('data-tsec') || el.hasAttribute('data-sec')){
+        const key = el.dataset.tsec || el.dataset.sec;
+        section = TSEC.some(([k]) => k === key) ? key : '';
+        continue;
+      }
+      if(tsecIsTask(el) && !tsecLevel(el)){
+        const b = [el];
+        while(i + 1 < kids.length && tsecLevel(kids[i + 1]) > 0) b.push(kids[++i]);
+        const cb = el.querySelector('input[type="checkbox"]');
+        const t = cb && cb.checked ? el.dataset.dt : el.dataset.at;
+        blocks.push({nodes:b,t:/^\d\d:\d\d$/.test(t || '') ? t : '',section:section});
+      } else blocks.push({nodes:[el],t:'',section:section,blank:!el.textContent.trim() && !el.querySelector('input,img,hr')});
+    }
+    const top = [], tail = [], by = {morning:[],afternoon:[],evening:[]};
+    let seenTimed = false;
+    blocks.forEach(b => {
+      if(b.blank && (seenTimed || b.section)){ if(!tail.length) tail.push(b); }
+      else if(b.t || b.section){ seenTimed = true; by[b.t ? tsecOf(b.t) : b.section].push(b); }
+      else top.push(b);
+    });
+    const out = [];
+    top.forEach(b => out.push(...b.nodes));
+    TSEC.forEach(([k,name]) => {
+      const list = by[k].sort((a,b) => tsecKey(a.t) - tsecKey(b.t));
+      const h = oldHead[k] || document.createElement('div'); // reused so its fold marks survive a re-sort
+      if(!oldHead[k]){ h.dataset.tsec = k; h.setAttribute('contenteditable','false'); if(name) h.textContent = name; else h.innerHTML = '<br>'; }
+      out.push(h);
+      list.forEach(b => out.push(...b.nodes));
+    });
+    tail.forEach(b => out.push(...b.nodes));
+    if(!tail.length){ const blank = document.createElement('div'); blank.innerHTML = '<br>'; out.push(blank); }
+    const before = ed.innerHTML;
+    ed.replaceChildren(...out);
+    requestAnimationFrame(() => { if(typeof paintDaySecs === 'function') paintDaySecs(ed); });
+    return ed.innerHTML !== before;
+  }
+  // AI tasks (2026-11-02, Julius): the server adds them at the end of the cell with their time; sort them in on load.
+  function tsecPlaceAi(){
+    const ed = document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(localToday())}"]`);
+    const fresh = ed ? ed.querySelectorAll(':scope > .check-line[data-ai-new]') : [];
+    if(!fresh.length){ if(ed && tsecTrimTop(ed)) saveEditorOwner(ed); return; }
+    fresh.forEach(l => { delete l.dataset.aiNew; });
+    tsecArrange(ed);
+    saveEditorOwner(ed);
+  }
+  let tsecPending = new Set();
+  function tsecToggled(line,checked,ed){
+    if(!tsecIsToday(ed) || !line || tsecLevel(line)) return;
+    if(checked) line.dataset.dt = tsecNow(); else delete line.dataset.dt;
+    tsecStampNew(ed);
+    const sel = window.getSelection && window.getSelection();
+    const typing = document.activeElement === ed && sel && sel.rangeCount && ed.contains(sel.anchorNode) && !line.contains(sel.anchorNode);
+    if(typing){ tsecPending.add(ed); return; }
+    tsecArrange(ed); // caller saves
+  }
+  document.addEventListener('focusout',e => {
+    const ed = e.target && e.target.closest && e.target.closest('#todayScroll .day-editor');
+    if(!ed || !tsecIsToday(ed)) return;
+    setTimeout(() => {
+      if(ed.contains(document.activeElement)) return;
+      tsecStampNew(ed);
+      const had = tsecPending.delete(ed);
+      if(tsecArrange(ed) || had) saveEditorOwner(ed);
+    },0);
+  });
+  // Split bars (2026-10-31, Julius): drag the line between the two halves of Today
+  // (Completed / Plan pad) and Reference (panels / cells). Ratio saved per bar;
+  // double-tap resets to half and half. Divider color is set in Options.
+  (function initSplitBars(){
+    const clamp = r => Math.max(.12,Math.min(.88,r));
+    const apply = (host,a,b,r) => { host.style.setProperty(a,String(r)); host.style.setProperty(b,String(1 - r)); };
+    const load = (k,mx) => { try{ const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? Math.max(.003,Math.min(.997,v)) : .5; }catch(e){ return .5; } };
+    const save = (k,r) => { try{ localStorage.setItem(k,String(r)); }catch(e){} };
+    const wired = [];
+    window.resetSplitBars = () => { wired.forEach(o => { apply(o.host(),o.a,o.b,.5); save(o.key,.5); }); requestAnimationFrame(() => alignSplits(true)); };
+    // Even split lines (Julius, 2026-11-02): "reset" = each line dead center of its column's area under the
+    // header. A plain .5 misses (padding and the date header shift it), so measure each line at two ratios
+    // (y(r) is linear) and solve. Same pane heights on desktop = the Today, Notes and Reference lines all match.
+    function barOf(o){ return document.querySelector(o.sel); }
+    function alignOne(o,doSave){
+      const bar = barOf(o);
+      if(!bar || !bar.offsetParent) return;
+      const pane = bar.closest('.pane'), head = pane && pane.querySelector('.pane-header');
+      if(!pane) return;
+      const p = pane.getBoundingClientRect(), top = head && head.offsetParent ? head.getBoundingClientRect().bottom : p.top;
+      const target = (top + p.bottom) / 2 - 1; // the line is 2px: its middle lands on the center
+      const host = o.host(), yAt = r => { apply(host,o.a,o.b,r); return bar.getBoundingClientRect().top; };
+      const y1 = yAt(.3), y2 = yAt(.7);
+      const r = Math.max(.12,Math.min(.88,Math.abs(y2 - y1) > 1 ? .3 + (target - y1) * .4 / (y2 - y1) : .5));
+      apply(host,o.a,o.b,r);
+      if(doSave) save(o.key,r);
+    }
+    function alignSplits(doSave){ wired.forEach(o => alignOne(o,doSave)); }
+    window.alignSplitBars = alignSplits;
+    window.splitBarRestore = key => { const o = wired.find(x => x.key === key); if(o) alignOne(o,true); };
+    // Nothing saved yet, or a plain .5 from before → center those lines once the day view is drawn.
+    setTimeout(() => wired.forEach(o => {
+      let v = null; try{ v = localStorage.getItem(o.key); }catch(e){}
+      if(v == null || parseFloat(v) === .5) alignOne(o,false);
+    }),1500);
+    function wire(opt){
+      wired.push(opt);
+      apply(opt.host(),opt.a,opt.b,load(opt.key,opt.minB ? .98 : 0));
+      let drag = null, lastTap = 0;
+      document.addEventListener('pointerdown',e => {
+        const bar = e.target.closest && e.target.closest(opt.sel);
+        if(!bar || e.button > 0) return;
+        const now = Date.now();
+        if(now - lastTap < 350){ lastTap = 0; alignOne(opt,true); e.preventDefault(); return; }
+        lastTap = now;
+        const box = opt.box(bar);
+        if(!box) return;
+        drag = {box,id:e.pointerId,bar,moved:false,y:e.clientY};
+        try{ bar.setPointerCapture(e.pointerId); }catch(err){}
+        document.body.classList.add('split-dragging');
+        e.preventDefault(); e.stopPropagation();
+      },true);
+      document.addEventListener('pointermove',e => {
+        if(!drag || e.pointerId !== drag.id) return;
+        if(Math.abs(e.clientY - drag.y) > 3) drag.moved = true;
+        let r = (e.clientY - drag.box.top) / Math.max(1,drag.box.height);
+        // opt.minB (px): how short the bottom half may get (Reference list, Julius 2026-10-31).
+        // Either half can shrink to a tucked strip (2026-11-06, Julius); it gets a pull tab (initTucks).
+        r = tuckFrac(r,0,1,drag.box.height);
+        apply(opt.host(),opt.a,opt.b,r); drag.r = r;
+        e.preventDefault();
+      },true);
+      const end = e => {
+        if(!drag || (e && e.pointerId !== drag.id)) return;
+        if(drag.moved && drag.r != null){ save(opt.key,drag.r); lastTap = 0; }
+        document.body.classList.remove('split-dragging');
+        drag = null;
+      };
+      document.addEventListener('pointerup',end,true);
+      document.addEventListener('pointercancel',end,true);
+      document.addEventListener('touchmove',e => { if(drag) e.preventDefault(); },{capture:true,passive:false});
+    }
+    wire({sel:'#refSplitBar',key:'fw.refSplit',a:'--rs-a',b:'--rs-b',minB:30,
+      host:() => document.getElementById('referencePane') || document.documentElement,
+      box:() => {
+        const t = document.getElementById('refTopScroll'), b = document.getElementById('referenceScroll');
+        if(!t || !b) return null;
+        const r1 = t.getBoundingClientRect(), r2 = b.getBoundingClientRect();
+        return {top:r1.top,height:r2.bottom - r1.top};
+      }});
+    wire({sel:'#notesSplitBar',key:'fw.notesSplit2',/* 2026-11-12: fresh key → Focus / Thinking starts at half */a:'--ns-a',b:'--ns-b',
+      host:() => document.getElementById('journalPane') || document.documentElement, minB:30,
+      box:() => {
+        // Center Up (whichever tab is showing) above, Center Down below (2026-11-01).
+        const p = document.getElementById('journalPane');
+        const t = document.getElementById(p && (p.dataset.ctab === 'weather' || p.dataset.ctab === 'wxdaily') ? 'weatherScroll' : p && p.dataset.ctab === 'review' ? 'dayReviewScroll' : p && p.dataset.ctab === 'fun' ? 'funScroll' : p && p.dataset.ctab === 'focus' ? 'kimScroll' : p && p.dataset.ctab === 'new' ? 'newScroll' : 'journalScroll'), b = document.getElementById('blocksScroll');
+        if(!t || !b) return null;
+        const r1 = t.getBoundingClientRect(), r2 = b.getBoundingClientRect();
+        return {top:r1.top,height:r2.bottom - r1.top};
+      }});
+    wire({sel:'body.one-day #todayScroll .od-on > .od-pad-head',key:'fw.odSplit',a:'--od-a',b:'--od-b',
+      host:() => document.getElementById('todayScroll') || document.documentElement,
+      box:bar => {
+        const row = bar.parentNode, ed = row && (row.querySelector(':scope > .od-top') || row.querySelector('.day-editor')), pad = row && row.querySelector(':scope > .timer-slot');
+        if(!ed || !pad) return null;
+        const r1 = ed.getBoundingClientRect(), r2 = pad.getBoundingClientRect();
+        return {top:r1.top,height:r2.bottom - r1.top};
+      }});
+    // Divider color (Options).
+    const inp = document.getElementById('dividerColor'), rst = document.getElementById('dividerReset');
+    // Line strength slider (Julius, 2026-10-31): fades every dividing line (column/split lines, day separators,
+    // note block lines, time-section lines) toward transparent. --line-k = 20–100%.
+    const root = document.documentElement, rng = document.getElementById('lineStrength'), rv = document.getElementById('lineStrengthVal');
+    let divColor = '', lineK = 70;
+    try{ divColor = localStorage.getItem('fw.divider') || ''; const k = parseInt(localStorage.getItem('fw.lineK'),10); if(k >= 20 && k <= 100) lineK = k; }catch(e){}
+    const setDiv = () => {
+      root.style.removeProperty('--divider');
+      const base = divColor || getComputedStyle(root).getPropertyValue('--divider').trim() || '#1f2937';
+      root.style.setProperty('--divider', lineK >= 100 ? base : `color-mix(in srgb, ${base} ${lineK}%, var(--panel,#fff))`);
+      root.style.setProperty('--line-k', lineK + '%');
+      root.style.setProperty('--grip', base);
+      if(rv) rv.textContent = lineK + '%';
+    };
+    if(inp && divColor) inp.value = divColor;
+    if(rng) rng.value = String(lineK);
+    setDiv();
+    try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setDiv); }catch(e){}
+    if(inp) inp.addEventListener('input',() => { divColor = inp.value; setDiv(); try{ localStorage.setItem('fw.divider',inp.value); }catch(e){} });
+    if(rng) rng.addEventListener('input',() => { lineK = parseInt(rng.value,10) || 70; setDiv(); try{ localStorage.setItem('fw.lineK',String(lineK)); }catch(e){} });
+    if(rst) rst.addEventListener('click',() => { divColor = ''; lineK = 70; if(rng) rng.value = '70'; setDiv(); try{ localStorage.removeItem('fw.divider'); localStorage.removeItem('fw.lineK'); }catch(e){} if(inp) inp.value = '#1f2937'; });
+  })();
+  // Day-color lines (Julius, 2026-11-01): Options toggle; dividers + grips take today's day color, in-cell lines their row's.
+  (function initDayLines(){
+    const box = document.getElementById('dayLinesToggle');
+    function apply(){
+      let on = false; try{ on = localStorage.getItem('fw.dayLines') === '1'; }catch(e){}
+      document.body.classList.toggle('day-lines', on);
+      const b = document.body.style;
+      // Drag pills follow the day being shown (2026-11-04, Julius).
+      const shown = document.querySelector('.day-row.od-on') || document.querySelector('.day-row.today');
+      const gc = shown && getComputedStyle(shown).getPropertyValue('--note-line-adj').trim();
+      if(gc) b.setProperty('--grip-day', gc);
+      if(!on){ b.removeProperty('--divider'); b.removeProperty('--grip'); return; }
+      const row = document.querySelector('.day-row.today') || document.querySelector('.day-row.od-on') || document.querySelector('.day-row');
+      const c = row && getComputedStyle(row).getPropertyValue('--note-line-adj').trim();
+      if(c){ b.setProperty('--divider', c); b.setProperty('--grip', c); }
+    }
+    window.applyDayLines = apply;
+    if(box){
+      try{ box.checked = localStorage.getItem('fw.dayLines') === '1'; }catch(e){}
+      box.addEventListener('change',() => { try{ localStorage.setItem('fw.dayLines', box.checked ? '1' : '0'); }catch(e){} apply(); });
+    }
+    apply();
+  })();
+  (function initOneDay(){
+    let on = true; try{ on = localStorage.getItem('fw.oneDay') !== '0'; }catch(e){}
+    document.body.classList.toggle('one-day', on);
+    window.odDate = null;
+    const T = () => document.getElementById('todayScroll'), J = () => document.getElementById('journalScroll');
+    const root = document.documentElement;
+    function setH(){
+      const a = T(), b = J();
+      const ha = a && a.clientHeight, hb = b && b.clientHeight;
+      if(ha) root.style.setProperty('--od-h', ha + 'px');
+      if(hb) root.style.setProperty('--od-hj', hb + 'px');
+    }
+    try{ const ro = new ResizeObserver(setH); [T(),J()].forEach(x => x && ro.observe(x)); }catch(e){}
+    function rowFor(date){ return document.querySelector(`#todayScroll .day-row[data-date="${CSS.escape(date)}"]`); }
+    function insertBlank(date){
+      if(rowFor(date)) return;
+      const day = {date, tasks:'', journal:'', plan:''};
+      state.days.push(day);
+      state.days.sort((a,b) => a.date.localeCompare(b.date));
+      [['todayScroll','day'],['journalScroll','journal']].forEach(([id,type]) => {
+        const box = document.getElementById(id);
+        const frag = document.createDocumentFragment();
+        appendDayRow(day, frag, type);
+        const next = [...box.querySelectorAll(':scope > .day-row')].find(r => r.dataset.date > date);
+        box.insertBefore(frag, next || null);
+      });
+    }
+    let waitTimer = 0;
+    function loadToward(date){
+      const first = state.days[0].date, last = state.days[state.days.length - 1].date;
+      const now = Date.now();
+      if(date < first){
+        if(typeof loadingPrev !== 'undefined' && loadingPrev) return;
+        if(typeof prevBlockedUntil !== 'undefined' && now < prevBlockedUntil){ insertBlank(date); return; }
+        setStatus('Loading…'); loadPreviousWeek();
+      }else if(date > last){
+        if(typeof loadingNext !== 'undefined' && loadingNext) return;
+        if(typeof nextBlockedUntil !== 'undefined' && now < nextBlockedUntil){ insertBlank(date); return; }
+        setStatus('Loading…'); loadNextWeek();
+      }else{ insertBlank(date); return; }
+      // If the week came back without this day, make an empty one.
+      clearTimeout(waitTimer);
+      waitTimer = setTimeout(() => { if(on && window.odDate === date && !rowFor(date)){ insertBlank(date); odApply(); } }, 8000);
+    }
+    function odApply(){
+      if(!on || typeof state === 'undefined' || !state || !state.days || !state.days.length) return;
+      if(!window.odDate) window.odDate = state.today;
+      const date = window.odDate;
+      if(!rowFor(date)){
+        loadToward(date);
+        if(!rowFor(date)) return; // waiting for the week to load; odApply runs again after
+      }
+      document.querySelectorAll('#todayScroll > .day-row, #journalScroll > .day-row')
+        .forEach(r => { r.classList.toggle('od-on', r.dataset.date === date); r.style.height = ''; });
+      blocksDock(date);
+      refreshPersistentNotes(date);
+      if(window.renderFocus) window.renderFocus();
+      loadCenterCalendar(date);
+      if(window.scratchShow) window.scratchShow();
+      setH();
+      [T(),J()].forEach(x => { if(x) x.scrollTop = 0; });
+      const lbl = document.getElementById('dateLabel'); if(lbl) lbl.textContent = formatDate(date);
+      const up = document.getElementById('odUp'), dn = document.getElementById('odDown');
+      if(up) up.title = 'Previous day (' + formatDate(addDays(date,-1)) + ')';
+      if(dn) dn.title = 'Next day (' + formatDate(addDays(date,1)) + ')';
+      if(typeof renderReview === 'function') renderReview();
+    }
+    function odGo(date){
+      if(!date) return;
+      if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      window.odDate = date;
+      odApply();
+    }
+    // Focus / Thinking dock (2026-11-12, Julius): the active day's .thought-pad lives at the bottom of the
+    // middle column (#blocksScroll). Other days' pads stay hidden in their rows; switching day sends the old
+    // pad home and docks the new one. (Earlier the same day this docked Blocks; Blocks is now hidden.)
+    function blocksDock(date){
+      const bs = document.getElementById('blocksScroll'); if(!bs) return;
+      [...bs.querySelectorAll(':scope > .thought-pad, :scope > .plan-pad')].forEach(p => {
+        if(p.matches('.thought-pad') && p.dataset.date === date) return;
+        const home = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(p.dataset.date || '') + '"]');
+        const kind = p.matches('.thought-pad') ? '.thought-pad' : '.plan-pad';
+        if(home && !home.querySelector(':scope > ' + kind)) home.appendChild(p); else p.remove();
+      });
+      const rp = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(date) + '"] > .thought-pad');
+      if(rp){
+        const cur = bs.querySelector(':scope > .thought-pad');
+        if(cur && cur !== rp) cur.remove(); // stale copy from a rebuilt row
+        bs.appendChild(rp);
+      }
+      // Same day tint as Dailies above it (the pad left its tinted row).
+      const jr = document.querySelector('#journalScroll .day-row[data-date="' + CSS.escape(date) + '"]') || rp && rp.closest('.day-row');
+      if(jr){ const cs = getComputedStyle(jr); bs.style.background = cs.backgroundColor; bs.style.color = cs.color; }
+    }
+    window.odApply = () => { odApply(); if(window.applyDayLines) applyDayLines(); };
+    window.odGo = odGo;
+    // Focus follows the calendar day (2026-12-06, Julius): dock that day's Focus / Thinking pad without moving the
+    // one-day view itself (Dailies / History stay on their day). Only the Focus pad moves; a day whose week isn't
+    // loaded keeps the current pad (no week loading from a calendar swipe).
+    window.focusDock = date => {
+      if(!on || !date) return;
+      const bs = document.getElementById('blocksScroll'); if(!bs) return;
+      const rp = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(date) + '"] > .thought-pad');
+      const cur = bs.querySelector(':scope > .thought-pad');
+      if(!rp || cur === rp) return;
+      if(cur){
+        if(document.activeElement && cur.contains(document.activeElement)) document.activeElement.blur();
+        const home = document.querySelector('#todayScroll .day-row[data-date="' + CSS.escape(cur.dataset.date || '') + '"]');
+        if(home && !home.querySelector(':scope > .thought-pad')) home.appendChild(cur); else cur.remove();
+      }
+      bs.appendChild(rp);
+      const jr = document.querySelector('#journalScroll .day-row[data-date="' + CSS.escape(date) + '"]') || rp.closest('.day-row');
+      if(jr){ const cs = getComputedStyle(jr); bs.style.background = cs.backgroundColor; bs.style.color = cs.color; }
+    };
+    const step = n => () => odGo(addDays(window.odDate || state.today, n));
+    document.getElementById('odUp')?.addEventListener('click', step(-1));
+    document.getElementById('odDown')?.addEventListener('click', step(1));
+
+    function setOn(v){
+      on = v;
+      try{ localStorage.setItem('fw.oneDay', v ? '1' : '0'); }catch(e){}
+      document.body.classList.toggle('one-day', v);
+      if(v) odGo(window.odDate || state.today);
+      else {
+        document.querySelectorAll('.day-row.od-on').forEach(r => r.classList.remove('od-on'));
+        requestAnimationFrame(() => { syncDayHeights(); jumpToday(false); });
+      }
+    }
+    const box = document.getElementById('oneDayOn');
+    if(box){ box.checked = on; box.addEventListener('change', () => setOn(box.checked)); }
+
+    /* ---- Plan pad saving ---- */
+    const padBase = new Map();   // date -> {t, h}
+    const padSt = new Map();     // date -> {timer, inFlight, pending}
+    // Version the pad started from: from the loaded day until the first save/merge.
+    function base(d){
+      if(!padBase.has(d)){
+        const day = (state.days || []).find(y => y.date === d);
+        if(day && day.ph !== undefined) padBase.set(d,{t:day.plan || '', h:day.ph});
+      }
+      return padBase.get(d) || {t:'', h:null};
+    }
+    const st = d => { if(!padSt.has(d)) padSt.set(d,{timer:0,inFlight:false,pending:false}); return padSt.get(d); };
+    const padEl = d => document.querySelector(`.plan-pad[data-date="${CSS.escape(d)}"]`); // may be docked in #blocksScroll (2026-11-12)
+    const clean = html => /^(\s|<br\s*\/?>|<div><br\s*\/?><\/div>)*$/i.test(html || '') ? '' : String(html);
+    function schedule(d){
+      const x = st(d); x.pending = true; clearTimeout(x.timer);
+      setStatus('Unsaved…');
+      x.timer = setTimeout(() => save(d), 900);
+    }
+    function save(d){
+      const x = st(d); clearTimeout(x.timer); x.timer = 0;
+      if(dictatingPads.has(d)){ x.pending = true; return; }
+      if(x.inFlight){ x.pending = true; return; }
+      const pad = padEl(d); if(!pad){ x.pending = false; return; }
+      pad.querySelectorAll('input[data-wired]').forEach(cb => cb.removeAttribute('data-wired'));
+      const html = clean(cardCleanHtml(pad));
+      noteUrgentDay(d,html,true,'plan');
+      const b = base(d);
+      if(html === b.t){ x.pending = false; return; }
+      x.inFlight = true; x.pending = false;
+      setStatus('Saving…');
+      google.script.run
+        .withSuccessHandler(res => {
+          x.inFlight = false;
+          if(res && res.build && typeof fwCheckBuild === 'function') fwCheckBuild(res.build);
+          if(res && res.conflict){ merge(d, res.plan, res.ph); }
+          else if(res){
+            padBase.set(d,{t:html, h:res.ph});
+            const day = state.days.find(y => y.date === d); if(day){ day.plan = html; day.ph = res.ph; }
+            if(!x.pending) setStatus('Saved');
+          }
+          if(x.pending) save(d);
+        })
+        .withFailureHandler(e => {
+          x.inFlight = false; x.pending = true;
+          setStatus('Plan save failed — retrying');
+          x.timer = setTimeout(() => save(d), 5000);
+        })
+        .savePlanPad(d, html, b.h);
+    }
+    // Android speech-to-text uses IME composition. Never replace the active
+    // contenteditable DOM during composition: doing so destroys the caret.
+    const dictatingPads = new Set();
+    const deferredPadMerges = new Map();
+    document.addEventListener('compositionstart', e => {
+      const pad = e.target.closest?.('.plan-pad');
+      if(pad) dictatingPads.add(pad.dataset.date);
+    }, true);
+    document.addEventListener('compositionend', e => {
+      const pad = e.target.closest?.('.plan-pad');
+      if(!pad) return;
+      const d = pad.dataset.date;
+      dictatingPads.delete(d);
+      schedule(d);
+      const deferred = deferredPadMerges.get(d);
+      if(deferred){
+        deferredPadMerges.delete(d);
+        // Wait for the IME's final input event before touching the editor.
+        setTimeout(() => merge(d, deferred.plan, deferred.h), 100);
+      }
+    }, true);
+    // Server copy changed elsewhere: merge it with what's on screen (same 3-way merge as the cells).
+    function merge(d, theirs, h){
+      if(dictatingPads.has(d)){
+        deferredPadMerges.set(d,{plan:theirs,h});
+        return;
+      }
+      const b = base(d);
+      padBase.set(d,{t:theirs || '', h});
+      const pad = padEl(d); if(!pad) return;
+      const mine = fwBlocks(clean(cardCleanHtml(pad))), their = fwBlocks(theirs || '');
+      const m = fwMerge3(fwBlocks(b.t), mine, their);
+      if(!fwSame(m.blocks, mine)){
+        replaceEditorHtml(pad, m.blocks.join(''));
+        noteUrgentDay(d, cardCleanHtml(pad), true, 'plan');
+      }
+      if(!fwSame(m.blocks, their)) schedule(d);
+      setStatus(m.conflict ? 'Plan merged with changes from elsewhere' : 'Synced changes from elsewhere');
+    }
+    // Delegated (the first screen is drawn before this script runs).
+    window.odPadSave = d => { if(d) schedule(d); };
+    document.addEventListener('focusout', e => { const p = e.target.closest && e.target.closest('.plan-pad'); if(p && st(p.dataset.date).pending) save(p.dataset.date); });
+    window.odPadHash = d => { const b = base(d); return b && b.h ? b.h : undefined; };
+    window.odPadTheirs = (d, plan, h) => { const x = st(d); if(x.inFlight || x.pending) return; merge(d, plan, h); };
+    window.odPadUnsaved = () => [...padSt.values()].some(x => x.inFlight || x.pending);
+    window.odPadFlush = () => { for(const [d,x] of padSt) if(x.pending && !x.inFlight) save(d); };
+  })();
+  // Thoughts pad (2026-11-12, Julius): freeform writing, no rules — same conflict-safe autosave as the
+  // Plan pad (Days column E, saveThoughtPad), but no urgency scanning, no card machinery.
+  (function initThoughtPad(){
+    const tBase = new Map(), tSt = new Map();
+    function base(d){
+      if(!tBase.has(d)){
+        const day = (state.days || []).find(y => y.date === d);
+        if(day && day.hh !== undefined) tBase.set(d,{t:day.tho || '', h:day.hh});
+      }
+      return tBase.get(d) || {t:'', h:null};
+    }
+    const st = d => { if(!tSt.has(d)) tSt.set(d,{timer:0,inFlight:false,pending:false}); return tSt.get(d); };
+    const el = d => document.querySelector(`.thought-pad[data-date="${CSS.escape(d)}"]`);
+    const clean = html => /^(\s|<br\s*\/?>|<div><br\s*\/?><\/div>)*$/i.test(html || '') ? '' : String(html);
+    function schedule(d){
+      const x = st(d); x.pending = true; clearTimeout(x.timer);
+      setStatus('Unsaved…');
+      x.timer = setTimeout(() => save(d), 900);
+    }
+    function save(d){
+      const x = st(d); clearTimeout(x.timer); x.timer = 0;
+      if(dictating.has(d)){ x.pending = true; return; }
+      if(x.inFlight){ x.pending = true; return; }
+      const pad = el(d); if(!pad){ x.pending = false; return; }
+      const html = clean(typeof cardCleanHtml === 'function' ? cardCleanHtml(pad) : pad.innerHTML);
+      const b = base(d);
+      if(html === b.t){ x.pending = false; return; }
+      x.inFlight = true; x.pending = false;
+      setStatus('Saving…');
+      google.script.run
+        .withSuccessHandler(res => {
+          x.inFlight = false;
+          if(res && res.build && typeof fwCheckBuild === 'function') fwCheckBuild(res.build);
+          if(res && res.conflict){ merge(d, res.tho, res.hh); }
+          else if(res){
+            tBase.set(d,{t:html, h:res.hh});
+            const day = state.days.find(y => y.date === d); if(day){ day.tho = html; day.hh = res.hh; }
+            if(!x.pending) setStatus('Saved');
+          }
+          if(x.pending) save(d);
+        })
+        .withFailureHandler(e => {
+          x.inFlight = false; x.pending = true;
+          setStatus('Thoughts save failed — retrying');
+          x.timer = setTimeout(() => save(d), 5000);
+        })
+        .saveThoughtPad(d, html, b.h);
+    }
+    // Android dictation (IME composition): never touch the DOM mid-composition.
+    const dictating = new Set(), deferred = new Map();
+    document.addEventListener('compositionstart', e => {
+      const p = e.target.closest?.('.thought-pad');
+      if(p) dictating.add(p.dataset.date);
+    }, true);
+    document.addEventListener('compositionend', e => {
+      const p = e.target.closest?.('.thought-pad');
+      if(!p) return;
+      const d = p.dataset.date;
+      dictating.delete(d);
+      schedule(d);
+      const def = deferred.get(d);
+      if(def){ deferred.delete(d); setTimeout(() => merge(d, def.tho, def.h), 100); }
+    }, true);
+    function merge(d, theirs, h){
+      if(dictating.has(d)){ deferred.set(d,{tho:theirs,h}); return; }
+      const b = base(d);
+      tBase.set(d,{t:theirs || '', h});
+      const pad = el(d); if(!pad) return;
+      const mine = fwBlocks(clean(typeof cardCleanHtml === 'function' ? cardCleanHtml(pad) : pad.innerHTML)), their = fwBlocks(theirs || '');
+      const m = fwMerge3(fwBlocks(b.t), mine, their);
+      if(!fwSame(m.blocks, mine)){ replaceEditorHtml(pad, m.blocks.join('')); pad.querySelectorAll('input[type=checkbox]').forEach(wireCheckbox); }
+      if(!fwSame(m.blocks, their)) schedule(d);
+      setStatus(m.conflict ? 'Thoughts merged with changes from elsewhere' : 'Synced changes from elsewhere');
+    }
+    document.addEventListener('input', e => { const p = e.target.closest && e.target.closest('.thought-pad'); if(p) schedule(p.dataset.date); }, true);
+    document.addEventListener('focusout', e => { const p = e.target.closest && e.target.closest('.thought-pad'); if(p && st(p.dataset.date).pending) save(p.dataset.date); });
+    window.odThoughtSave = d => schedule(d); // card / checkbox / menu edits (saveEditorOwner)
+    window.odThoughtHash = d => { const b = base(d); return b && b.h ? b.h : undefined; };
+    window.odThoughtTheirs = (d, tho, h) => { const x = st(d); if(x.inFlight || x.pending) return; merge(d, tho, h); };
+    window.odThoughtUnsaved = () => [...tSt.values()].some(x => x.inFlight || x.pending);
+    window.odThoughtFlush = () => { for(const [d,x] of tSt) if(x.pending && !x.inFlight) save(d); };
+  })();
+  /* Keep In Mind — one shared list (2026-11-13, Julius): the same on every day, never copied per day. A full editor
+     (header lines, tasks, subtasks, cards, checkboxes) saved once to the `Keep In Mind` tab (getKim / saveKim, safe
+     save + 3-way merge like the pads). First run builds it from the latest day's Keep In Mind lines (font colors
+     stripped) plus the old category items as plain lines at the bottom. */

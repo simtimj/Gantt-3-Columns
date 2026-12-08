@@ -32,7 +32,7 @@ watch quick-add needs it.
 | S1 | ~~Restore from 🗄 Archived on the Cloud Function~~ **done 12/6** (🧪, needs functions deploy) | rare action, ~1.5 s → ~0.4 s | 1 h | low |
 | S2 | ~~"Send tasks to a day" (`appendTasksToDay`) through the days queue~~ **done 12/8** (🧪) | works offline, instant | 1–2 h | med (day conflicts) |
 | S3 | ~~Calendar `calSave` confirm: one write instead of write + re-read~~ **done 12/8** (🧪): copy lookups + writes only in the event's month; Speed Log showed 2.5-3.7 s | background ~1.2 s → ~0.5 s | 2 h | med |
-| S4 | Split the PWA page by view (calendar first, rest after) | open ~0.8 → ~0.5 s | 3–5 h | med |
+| S4 | ~~Split the PWA page by view (calendar first, rest after)~~ **parked 12/8**: open is 0.5-1.2 s from the device copy; the calendar is on screen at open, so deferring saves little (11/24 "Lighter PWA page"); esbuild minifySyntax measured 12/8 = only -2 % (gzip 419.5 -> 415.9 KB), not worth the risk | open ~0.8 → ~0.5 s | 3–5 h | med |
 | S5 | Re-read Speed Log + Firestore usage after a week | proof, not speed | 15 min | none |
 
 **Cons and safeguards (app speed)**
@@ -106,4 +106,5 @@ What well-run codebases do, applied here:
 | 2026-12-06 | Speed batch: Reference offline + Send to Backlog / Done clear on the function + 1-min calendar pickup | Julius |
 | 2026-12-06 | Next maintenance batch (next spare-usage session, behind calendar UI friction): D4 state diet + D1 index + D6 log, then D3 test split, then D2 Calendar / LateCss split (move-only, byte-identical) | Julius |
 | 2026-12-06 | 🧪 items older than 3 days count as working unless reported → archive them in D4 | Julius |
+| 2026-12-08 | Optimization run (Julius: "everything on the list, keep rolling" until 9 pm): S3 + S2 done; S4 parked with numbers; D2 continued: Index_Cards byte-split into Cards / CardsDrag / CardsPanes / CardsKim (joined page + PWA build byte-identical) | Claude |
 | 2026-12-06 | **Done (14:00–)**: D4 state diet, D6 session log, D1 generated INDEX + stale check, D3 smoke split per suite, D2 Calendar ×7 / LateCss ×5 byte-split (joined page byte-identical; check.mjs parses the joined page). D5 / S-items still open | Claude (Julius's batch) |

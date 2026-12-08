@@ -17,11 +17,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-equick` | Index_CalCard.html:136 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3378 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
-|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3097 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
-|  | `kimItemMenu` | Index_Cards.html:3083 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×8 · +4 |
-|  | `focusDock` | Index_CalView.html:686 · Index_Cards.html:2453 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_CardsKim.html:711 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
+|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_CardsKim.html:430 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
+|  | `kimItemMenu` | Index_CardsKim.html:416 ×2 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×10 · Index_CardsDrag.html:4 · Index_Editors.html:897 · Index_Extras.html:10 · +5 |
+|  | `focusDock` | Index_CalView.html:686 · Index_CardsPanes.html:399 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
@@ -73,7 +73,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalTaskLog.html | 52 | 609 |
 | Index_CalView.html | 80 | 922 |
 | Index_Calendar.html | 33 | 425 |
-| Index_Cards.html | 231 | 3440 |
+| Index_Cards.html | 108 | 1611 |
+| Index_CardsDrag.html | 26 | 445 |
+| Index_CardsKim.html | 61 | 773 |
+| Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
@@ -389,6 +392,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 452 Tracks: one container + tapped-task cell (2026-12-08 12:44, Julius: "the only cell that should be showing is t
 - 458 S3: calendar saves touch one month (2026-12-08 ~13:50, Julius: "everything on the list for the optimizations… 
 - 462 S2: Send to a day on the database (2026-12-08 ~14:10, optimization run)
+- 465 D2: Index_Cards split (2026-12-08 ~14:40, optimization run)
 
 ## Functions (one per line: name file:line)
 
@@ -1370,186 +1374,195 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwHoldMs Index_Cards.html:1596
 - show Index_Cards.html:1604
 - set Index_Cards.html:1605
-- editorOf Index_Cards.html:1614
-- tcGripPlace Index_Cards.html:1620
-- startPoint Index_Cards.html:1621
-- holdCancel Index_Cards.html:1647
-- holdTarget Index_Cards.html:1654
-- typing Index_Cards.html:1658
-- holdStart Index_Cards.html:1679
-- holdReady Index_Cards.html:1688
-- block Index_Cards.html:1719
-- begin Index_Cards.html:1726
-- beginCal Index_Cards.html:1758
-- finishCal Index_Cards.html:1784
-- wantLevel Index_Cards.html:1805
-- urgRowSrc Index_Cards.html:1813
-- urgTargetAt Index_Cards.html:1821
-- targetAt Index_Cards.html:1851
-- move Index_Cards.html:1881
-- placeIndicator Index_Cards.html:1888
-- scrollerAt Index_Cards.html:1930
-- autoScroll Index_Cards.html:1939
-- finish Index_Cards.html:1951
-- mode Index_Cards.html:2040
-- get Index_Cards.html:2041
-- show Index_Cards.html:2042
-- apply Index_Cards.html:2043
-- all Index_Cards.html:2061
-- mark Index_Cards.html:2062
-- tsecNow Index_Cards.html:2103
-- tsecIsToday Index_Cards.html:2104
-- tsecOf Index_Cards.html:2107
-- tsecKey Index_Cards.html:2111
-- tsecLevel Index_Cards.html:2112
-- tsecIsTask Index_Cards.html:2113
-- tsecStampNew Index_Cards.html:2115
-- tsecTrimTop Index_Cards.html:2124
-- blank Index_Cards.html:2127
-- tsecArrange Index_Cards.html:2137
-- tsecPlaceAi Index_Cards.html:2182
-- tsecToggled Index_Cards.html:2191
-- clamp Index_Cards.html:2214
-- apply Index_Cards.html:2215
-- load Index_Cards.html:2216
-- save Index_Cards.html:2217
-- resetSplitBars Index_Cards.html:2219
-- barOf Index_Cards.html:2223
-- alignOne Index_Cards.html:2224
-- alignSplits Index_Cards.html:2237
-- alignSplitBars Index_Cards.html:2238
-- splitBarRestore Index_Cards.html:2239
-- wire Index_Cards.html:2245
-- end Index_Cards.html:2272
-- setDiv Index_Cards.html:2315
-- apply Index_Cards.html:2334
-- applyDayLines Index_Cards.html:2347
-- odDate Index_Cards.html:2357
-- T Index_Cards.html:2358
-- setH Index_Cards.html:2360
-- rowFor Index_Cards.html:2367
-- insertBlank Index_Cards.html:2368
-- loadToward Index_Cards.html:2382
-- odApply Index_Cards.html:2398
-- odGo Index_Cards.html:2421
-- odDate Index_Cards.html:2424
-- blocksDock Index_Cards.html:2430
-- odApply Index_Cards.html:2448
-- odGo Index_Cards.html:2449
-- focusDock Index_Cards.html:2453
-- step Index_Cards.html:2468
-- setOn Index_Cards.html:2472
-- base Index_Cards.html:2489
-- st Index_Cards.html:2496
-- padEl Index_Cards.html:2497
-- clean Index_Cards.html:2498
-- schedule Index_Cards.html:2499
-- save Index_Cards.html:2504
-- merge Index_Cards.html:2557
-- odPadSave Index_Cards.html:2575
-- odPadHash Index_Cards.html:2577
-- odPadTheirs Index_Cards.html:2578
-- odPadUnsaved Index_Cards.html:2579
-- odPadFlush Index_Cards.html:2580
-- base Index_Cards.html:2586
-- st Index_Cards.html:2593
-- el Index_Cards.html:2594
-- clean Index_Cards.html:2595
-- schedule Index_Cards.html:2596
-- save Index_Cards.html:2601
-- merge Index_Cards.html:2645
-- odThoughtSave Index_Cards.html:2658
-- odThoughtHash Index_Cards.html:2659
-- odThoughtTheirs Index_Cards.html:2660
-- odThoughtUnsaved Index_Cards.html:2661
-- odThoughtFlush Index_Cards.html:2662
-- clean Index_Cards.html:2672
-- now Index_Cards.html:2673
-- wireBoxes Index_Cards.html:2674
-- schedule Index_Cards.html:2676
-- save Index_Cards.html:2677
-- merge Index_Cards.html:2693
-- lastDayLines Index_Cards.html:2702
-- esc Index_Cards.html:2723
-- catLines Index_Cards.html:2724
-- migrate Index_Cards.html:2745
-- finish Index_Cards.html:2748
-- load Index_Cards.html:2756
-- kLines Index_Cards.html:2783
-- kText Index_Cards.html:2784
-- fwKimReload Index_Cards.html:2810
-- paintGroups Index_Cards.html:2815
-- blank Index_Cards.html:2819
-- kcNumOf Index_Cards.html:2847
-- kdFold Index_Cards.html:2906
-- kdKey Index_Cards.html:2907
-- kdLayout Index_Cards.html:2908
-- isHead Index_Cards.html:2910
-- blank Index_Cards.html:2911
-- fwKimDoneLayout Index_Cards.html:2960
-- kdFoldFlip Index_Cards.html:2961
-- kdMenu Index_Cards.html:2966
-- item Index_Cards.html:2969
-- kdDeleteAll Index_Cards.html:2979
-- put Index_Cards.html:2987
-- kimRecurring Index_Cards.html:2995
-- kimRecurring Index_Cards.html:2996
-- recurGroup Index_Cards.html:2997
-- recurReset Index_Cards.html:3000
-- set Index_Cards.html:3004
-- kLv Index_Cards.html:3015
-- kUnit Index_Cards.html:3016
-- kName Index_Cards.html:3017
-- kAfterEdit Index_Cards.html:3018
-- kUndo Index_Cards.html:3019
-- kTakeOut Index_Cards.html:3023
-- kimItemIndent Index_Cards.html:3028
-- kimItemDelete Index_Cards.html:3037
-- kArchHead Index_Cards.html:3044
-- kimItemArchive Index_Cards.html:3045
-- kimItemEdit Index_Cards.html:3062
-- fwKimAddTo Index_Cards.html:3066
-- kimItemMenu Index_Cards.html:3083
-- item Index_Cards.html:3088
-- inArch Index_Cards.html:3090
-- fwKimHold Index_Cards.html:3109
-- isBlankK Index_Cards.html:3147
-- kfGroups Index_Cards.html:3148
-- kfLayout Index_Cards.html:3150
-- isTaskOnly Index_Cards.html:3178
-- kfSoon Index_Cards.html:3180
-- fwKimFocusLayout Index_Cards.html:3182
-- kcOpen Index_Cards.html:3195
-- kcSave Index_Cards.html:3196
-- kcTitle Index_Cards.html:3199
-- kcIsList Index_Cards.html:3200
-- kcStamp Index_Cards.html:3202
-- kimTitleCopies Index_Cards.html:3218
-- fwKimTitleCopies Index_Cards.html:3255
-- kcLayout Index_Cards.html:3256
-- kcSoon Index_Cards.html:3307
-- kcHoldOff Index_Cards.html:3314
-- fwKimChipColor Index_Cards.html:3327
-- fwKimMinimize Index_Cards.html:3345
-- fwKimChipLayout Index_Cards.html:3353
-- kimNewTrack Index_Cards.html:3356
-- fwKimNewTrack Index_Cards.html:3370
-- kdRun Index_Cards.html:3372
-- kdSoon Index_Cards.html:3374
-- fwKimDoneLayout Index_Cards.html:3376
-- repaint Index_Cards.html:3377
-- kimRepaintGroups Index_Cards.html:3378
-- squeezeBlanks Index_Cards.html:3384
-- kimSave Index_Cards.html:3395
-- kimUnsaved Index_Cards.html:3396
-- kimFlush Index_Cards.html:3397
-- start Index_Cards.html:3399
-- lvl Index_Cards.html:3407
-- lineAt Index_Cards.html:3409
-- paint Index_Cards.html:3415
-- __fwKimCell Index_Cards.html:3431
-- soon Index_Cards.html:3433
-- fwKimCellPaint Index_Cards.html:3438
+
+### Index_CardsDrag.html
+
+- editorOf Index_CardsDrag.html:4
+- tcGripPlace Index_CardsDrag.html:10
+- startPoint Index_CardsDrag.html:11
+- holdCancel Index_CardsDrag.html:37
+- holdTarget Index_CardsDrag.html:44
+- typing Index_CardsDrag.html:48
+- holdStart Index_CardsDrag.html:69
+- holdReady Index_CardsDrag.html:78
+- block Index_CardsDrag.html:109
+- begin Index_CardsDrag.html:116
+- beginCal Index_CardsDrag.html:148
+- finishCal Index_CardsDrag.html:174
+- wantLevel Index_CardsDrag.html:195
+- urgRowSrc Index_CardsDrag.html:203
+- urgTargetAt Index_CardsDrag.html:211
+- targetAt Index_CardsDrag.html:241
+- move Index_CardsDrag.html:271
+- placeIndicator Index_CardsDrag.html:278
+- scrollerAt Index_CardsDrag.html:320
+- autoScroll Index_CardsDrag.html:329
+- finish Index_CardsDrag.html:341
+- mode Index_CardsDrag.html:430
+- get Index_CardsDrag.html:431
+- show Index_CardsDrag.html:432
+- apply Index_CardsDrag.html:433
+
+### Index_CardsKim.html
+
+- clean Index_CardsKim.html:5
+- now Index_CardsKim.html:6
+- wireBoxes Index_CardsKim.html:7
+- schedule Index_CardsKim.html:9
+- save Index_CardsKim.html:10
+- merge Index_CardsKim.html:26
+- lastDayLines Index_CardsKim.html:35
+- esc Index_CardsKim.html:56
+- catLines Index_CardsKim.html:57
+- migrate Index_CardsKim.html:78
+- finish Index_CardsKim.html:81
+- load Index_CardsKim.html:89
+- kLines Index_CardsKim.html:116
+- kText Index_CardsKim.html:117
+- fwKimReload Index_CardsKim.html:143
+- paintGroups Index_CardsKim.html:148
+- blank Index_CardsKim.html:152
+- kcNumOf Index_CardsKim.html:180
+- kdFold Index_CardsKim.html:239
+- kdKey Index_CardsKim.html:240
+- kdLayout Index_CardsKim.html:241
+- isHead Index_CardsKim.html:243
+- blank Index_CardsKim.html:244
+- fwKimDoneLayout Index_CardsKim.html:293
+- kdFoldFlip Index_CardsKim.html:294
+- kdMenu Index_CardsKim.html:299
+- item Index_CardsKim.html:302
+- kdDeleteAll Index_CardsKim.html:312
+- put Index_CardsKim.html:320
+- kimRecurring Index_CardsKim.html:328
+- kimRecurring Index_CardsKim.html:329
+- recurGroup Index_CardsKim.html:330
+- recurReset Index_CardsKim.html:333
+- set Index_CardsKim.html:337
+- kLv Index_CardsKim.html:348
+- kUnit Index_CardsKim.html:349
+- kName Index_CardsKim.html:350
+- kAfterEdit Index_CardsKim.html:351
+- kUndo Index_CardsKim.html:352
+- kTakeOut Index_CardsKim.html:356
+- kimItemIndent Index_CardsKim.html:361
+- kimItemDelete Index_CardsKim.html:370
+- kArchHead Index_CardsKim.html:377
+- kimItemArchive Index_CardsKim.html:378
+- kimItemEdit Index_CardsKim.html:395
+- fwKimAddTo Index_CardsKim.html:399
+- kimItemMenu Index_CardsKim.html:416
+- item Index_CardsKim.html:421
+- inArch Index_CardsKim.html:423
+- fwKimHold Index_CardsKim.html:442
+- isBlankK Index_CardsKim.html:480
+- kfGroups Index_CardsKim.html:481
+- kfLayout Index_CardsKim.html:483
+- isTaskOnly Index_CardsKim.html:511
+- kfSoon Index_CardsKim.html:513
+- fwKimFocusLayout Index_CardsKim.html:515
+- kcOpen Index_CardsKim.html:528
+- kcSave Index_CardsKim.html:529
+- kcTitle Index_CardsKim.html:532
+- kcIsList Index_CardsKim.html:533
+- kcStamp Index_CardsKim.html:535
+- kimTitleCopies Index_CardsKim.html:551
+- fwKimTitleCopies Index_CardsKim.html:588
+- kcLayout Index_CardsKim.html:589
+- kcSoon Index_CardsKim.html:640
+- kcHoldOff Index_CardsKim.html:647
+- fwKimChipColor Index_CardsKim.html:660
+- fwKimMinimize Index_CardsKim.html:678
+- fwKimChipLayout Index_CardsKim.html:686
+- kimNewTrack Index_CardsKim.html:689
+- fwKimNewTrack Index_CardsKim.html:703
+- kdRun Index_CardsKim.html:705
+- kdSoon Index_CardsKim.html:707
+- fwKimDoneLayout Index_CardsKim.html:709
+- repaint Index_CardsKim.html:710
+- kimRepaintGroups Index_CardsKim.html:711
+- squeezeBlanks Index_CardsKim.html:717
+- kimSave Index_CardsKim.html:728
+- kimUnsaved Index_CardsKim.html:729
+- kimFlush Index_CardsKim.html:730
+- start Index_CardsKim.html:732
+- lvl Index_CardsKim.html:740
+- lineAt Index_CardsKim.html:742
+- paint Index_CardsKim.html:748
+- __fwKimCell Index_CardsKim.html:764
+- soon Index_CardsKim.html:766
+- fwKimCellPaint Index_CardsKim.html:771
+
+### Index_CardsPanes.html
+
+- all Index_CardsPanes.html:7
+- mark Index_CardsPanes.html:8
+- tsecNow Index_CardsPanes.html:49
+- tsecIsToday Index_CardsPanes.html:50
+- tsecOf Index_CardsPanes.html:53
+- tsecKey Index_CardsPanes.html:57
+- tsecLevel Index_CardsPanes.html:58
+- tsecIsTask Index_CardsPanes.html:59
+- tsecStampNew Index_CardsPanes.html:61
+- tsecTrimTop Index_CardsPanes.html:70
+- blank Index_CardsPanes.html:73
+- tsecArrange Index_CardsPanes.html:83
+- tsecPlaceAi Index_CardsPanes.html:128
+- tsecToggled Index_CardsPanes.html:137
+- clamp Index_CardsPanes.html:160
+- apply Index_CardsPanes.html:161
+- load Index_CardsPanes.html:162
+- save Index_CardsPanes.html:163
+- resetSplitBars Index_CardsPanes.html:165
+- barOf Index_CardsPanes.html:169
+- alignOne Index_CardsPanes.html:170
+- alignSplits Index_CardsPanes.html:183
+- alignSplitBars Index_CardsPanes.html:184
+- splitBarRestore Index_CardsPanes.html:185
+- wire Index_CardsPanes.html:191
+- end Index_CardsPanes.html:218
+- setDiv Index_CardsPanes.html:261
+- apply Index_CardsPanes.html:280
+- applyDayLines Index_CardsPanes.html:293
+- odDate Index_CardsPanes.html:303
+- T Index_CardsPanes.html:304
+- setH Index_CardsPanes.html:306
+- rowFor Index_CardsPanes.html:313
+- insertBlank Index_CardsPanes.html:314
+- loadToward Index_CardsPanes.html:328
+- odApply Index_CardsPanes.html:344
+- odGo Index_CardsPanes.html:367
+- odDate Index_CardsPanes.html:370
+- blocksDock Index_CardsPanes.html:376
+- odApply Index_CardsPanes.html:394
+- odGo Index_CardsPanes.html:395
+- focusDock Index_CardsPanes.html:399
+- step Index_CardsPanes.html:414
+- setOn Index_CardsPanes.html:418
+- base Index_CardsPanes.html:435
+- st Index_CardsPanes.html:442
+- padEl Index_CardsPanes.html:443
+- clean Index_CardsPanes.html:444
+- schedule Index_CardsPanes.html:445
+- save Index_CardsPanes.html:450
+- merge Index_CardsPanes.html:503
+- odPadSave Index_CardsPanes.html:521
+- odPadHash Index_CardsPanes.html:523
+- odPadTheirs Index_CardsPanes.html:524
+- odPadUnsaved Index_CardsPanes.html:525
+- odPadFlush Index_CardsPanes.html:526
+- base Index_CardsPanes.html:532
+- st Index_CardsPanes.html:539
+- el Index_CardsPanes.html:540
+- clean Index_CardsPanes.html:541
+- schedule Index_CardsPanes.html:542
+- save Index_CardsPanes.html:547
+- merge Index_CardsPanes.html:591
+- odThoughtSave Index_CardsPanes.html:604
+- odThoughtHash Index_CardsPanes.html:605
+- odThoughtTheirs Index_CardsPanes.html:606
+- odThoughtUnsaved Index_CardsPanes.html:607
+- odThoughtFlush Index_CardsPanes.html:608
 
 ### Index_Editors.html
 

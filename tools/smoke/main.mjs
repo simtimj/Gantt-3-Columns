@@ -191,6 +191,15 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
                 if (old.isConnected) out.push('title copy: old saved copy not removed');
                 const nx2 = nt.nextElementSibling; if (!nx2 || !nx2.classList.contains('check-line') || nx2.hasAttribute('data-tcr')) out.push('title copy: Enter copy not turned into a task');
                 else nx2.remove(); }
+              // 12/8: a list with 2+ open lines and a Completed section settles: a re-layout moves nothing (it used to move
+              // the last open line after itself on every click, dropping the caret to the start).
+              { const lines = ['A', 'B'].map(t => { const l = createCheckboxLine(1); l.querySelector('.check-text').textContent = 'Kd ' + t; return l; });
+                const dn = createCheckboxLine(1); dn.classList.add('done'); dn.querySelector('input').checked = true; dn.querySelector('.check-text').textContent = 'Kd done';
+                nt.after(...lines, dn); window.fwKimDoneLayout(); await wait(20);
+                let moves = 0; const mo = new MutationObserver(ms => ms.forEach(m => { if (m.type === 'childList' && [...m.removedNodes].some(n => n.classList && n.classList.contains('check-line'))) moves++; }));
+                mo.observe(ed, {childList: true}); window.fwKimDoneLayout(); window.fwKimDoneLayout(); await wait(20); mo.disconnect();
+                if (moves) out.push('Completed layout: moved settled lines again (' + moves + ')');
+                [...lines, dn].forEach(l => l.remove()); ed.querySelectorAll(':scope > [data-render-kd]').forEach(h => h.remove()); }
               nt.remove(); } } }
         { const cs = getComputedStyle(row); if (!(parseFloat(cs.borderTopWidth) >= 1)) out.push('chips: no divider above the row');
           const c = row.querySelector('.kim-chip:not(.kim-chip-add)'); if (c) { const k = getComputedStyle(c); if (k.boxShadow !== 'none' || k.paddingLeft !== k.paddingRight || parseFloat(k.borderRadius) > 8) out.push('chips: uneven edges / still round (' + k.boxShadow + ' ' + k.paddingLeft + '/' + k.paddingRight + ' r' + k.borderRadius + ')'); } }

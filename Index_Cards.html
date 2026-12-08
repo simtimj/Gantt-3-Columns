@@ -2933,16 +2933,19 @@
         const done = units.flat(), key = kdKey(g, gi), folded = !!fold[key];
         if(!done.length){ if(head){ head.remove(); changed = true; } return; }
         // Order wanted: open lines, header, done units. Move only what's out of place.
-        const want = open.concat([null], done), last = open[open.length - 1];
+        const want = open.concat([null], done);
         let h = head;
         if(!h){ h = document.createElement('div'); h.setAttribute('data-render-kd', ''); h.contentEditable = 'false'; h.className = 'kim-done-head'; changed = true; }
         const label = (folded ? '▸ ' : '▾ ') + 'Completed · ' + units.length;
         if(h.textContent !== label){ h.textContent = label; changed = true; }
         h.dataset.kdKey = key;
-        let at = last; // open[0] is the group's head line, never moved
+        // 12/8 fix (Julius: "every time I try to click anywhere, I get put to the beginning"): this started at the LAST open
+        // line, so that line was "moved" after itself on every layout (each click / focus) — the DOM move dropped the caret
+        // to the start and marked the list changed. Start at the head line, which is never moved.
+        let at = open[0];
         want.slice(1).forEach(n => {
           const node = n || h;
-          if(at.nextSibling !== node){ at.after(node); if(n) moved = true; else changed = true; }
+          if(node !== at && at.nextSibling !== node){ at.after(node); if(n) moved = true; else changed = true; }
           at = node;
         });
         done.forEach(n => { if(folded){ if(!n.hasAttribute('data-kdhid')){ n.setAttribute('data-kdhid', ''); changed = true; } } else if(n.hasAttribute('data-kdhid')){ n.removeAttribute('data-kdhid'); changed = true; } });
@@ -2954,6 +2957,7 @@
       if(moved) schedule();
       return moved || changed;
     }
+    window.fwKimDoneLayout = kdLayout;
     const kdFoldFlip = h => { const f = kdFold(), k = h.dataset.kdKey || ''; if(f[k]) delete f[k]; else f[k] = 1;
       try { localStorage.setItem(KD_LS, JSON.stringify(f)); } catch (err) {} kdLayout(); repaint(); };
     /* Completed · n tap → small menu (2026-12-01 23:42, Julius: "click the completed section to delete everything"; picked
@@ -3231,6 +3235,19 @@
       }
       return changed;
     }
+    /* Ticking a box doesn't move the caret (12/8, Julius: "click on the first checkbox in a group, I get teleported to the
+       left side of the checkbox"): mouse = the press is stopped before the browser puts the caret by the box (the click
+       still ticks); touch = if you weren't typing in Tracks, the tick doesn't leave the caret / keyboard there. */
+    let kcCbTyping = false;
+    ed.addEventListener('pointerdown', e => {
+      const cb = e.target && e.target.closest && e.target.closest('input[type=checkbox]'); if(!cb || !ed.contains(cb)) return;
+      kcCbTyping = document.activeElement === ed;
+      if(e.pointerType === 'mouse' && e.button === 0) e.preventDefault();
+    }, true);
+    ed.addEventListener('click', e => {
+      const cb = e.target && e.target.closest && e.target.closest('input[type=checkbox]'); if(!cb || !ed.contains(cb) || kcCbTyping) return;
+      setTimeout(() => { if(document.activeElement === ed){ try { getSelection().removeAllRanges(); } catch (er) {} ed.blur(); } }, 0);
+    });
     ed.addEventListener('input', e => { if(/^insert(Paragraph|LineBreak)$/.test(e.inputType || '') || e.inputType === 'insertText') { if(kimTitleCopies()) kcSoon(0); } });
     window.fwKimTitleCopies = kimTitleCopies;
     function kcLayout(){

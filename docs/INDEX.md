@@ -17,9 +17,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-equick` | Index_CalCard.html:135 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3357 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
-|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3093 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
-|  | `kimItemMenu` | Index_Cards.html:3079 ×2 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3374 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
+|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3097 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
+|  | `kimItemMenu` | Index_Cards.html:3083 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:346 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×6 · +4 |
 |  | `focusDock` | Index_CalView.html:639 · Index_Cards.html:2453 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:432 ×11 |
@@ -41,7 +41,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
 |  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:894 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +8 |
-| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:362 · Index_Reference.html:392 ×2 · Index_Sync.html:1031 ×2 |
+| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:362 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
 |  | `refArea` | tools/pwa/shim.js.txt:1115 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
@@ -49,8 +49,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `pullSoon` | tools/pwa/shim.js.txt:187 ×3 |
 | Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:273 ×2 |
 |  | `calSave` | Index_Calendar.html:156 ×3 |
-| open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:859 ×3 |
-| imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1243 · Store.gs:227 |
+| open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:862 ×3 |
+| imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1246 · Store.gs:227 |
 |  | `storeMirror` | Store.gs:14 ×5 |
 |  | `archiveTick_` | Code.gs:3177 · Store.gs:1321 |
 | storage layer (Store.*) | `Store.sheetFirst` | Code.gs:284 ×12 · Store.gs:217 ×2 · StudyLog.gs:256 ×2 |
@@ -73,7 +73,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalTaskLog.html | 46 | 545 |
 | Index_CalView.html | 76 | 873 |
 | Index_Calendar.html | 33 | 425 |
-| Index_Cards.html | 227 | 3381 |
+| Index_Cards.html | 228 | 3398 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
@@ -88,7 +88,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_RefOptions.html | 66 | 1190 |
 | Index_Reference.html | 58 | 1126 |
 | Index_Search.html | 87 | 1323 |
-| Index_Sync.html | 69 | 1369 |
+| Index_Sync.html | 69 | 1372 |
 | Store.gs | 83 | 1601 |
 | StudyLog.gs | 18 | 328 |
 | Timer.gs | 3 | 57 |
@@ -106,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/calendar.mjs | 290 | 2701 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 130 | 1398 |
+| tools/smoke/main.mjs | 131 | 1407 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
 | tools/smoke/pwa-d2.mjs | 24 | 263 |
 | tools/smoke/pwa-days.mjs | 14 | 162 |
@@ -378,6 +378,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 384 ↑ Promote Unordered → Ordered (2026-12-07 08:38, Julius)
 - 388 Tracks friction batch — main view (2026-12-07 22:49, Julius: "keep it rolling", 10 items, dark first, phone + 
 - 402 Tracks cells lit + title copies + Focus past ticks + drag "Invalid start time" (2026-12-08 00:01–00:05, Julius
+- 409 Tracks caret jumps (2026-12-08 07:37, Julius: "every time I try to click anywhere, I get put to the beginning…
 
 ## Functions (one per line: name file:line)
 
@@ -1450,63 +1451,64 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kdLayout Index_Cards.html:2908
 - isHead Index_Cards.html:2910
 - blank Index_Cards.html:2911
-- kdFoldFlip Index_Cards.html:2957
-- kdMenu Index_Cards.html:2962
-- item Index_Cards.html:2965
-- kdDeleteAll Index_Cards.html:2975
-- put Index_Cards.html:2983
-- kimRecurring Index_Cards.html:2991
-- kimRecurring Index_Cards.html:2992
-- recurGroup Index_Cards.html:2993
-- recurReset Index_Cards.html:2996
-- set Index_Cards.html:3000
-- kLv Index_Cards.html:3011
-- kUnit Index_Cards.html:3012
-- kName Index_Cards.html:3013
-- kAfterEdit Index_Cards.html:3014
-- kUndo Index_Cards.html:3015
-- kTakeOut Index_Cards.html:3019
-- kimItemIndent Index_Cards.html:3024
-- kimItemDelete Index_Cards.html:3033
-- kArchHead Index_Cards.html:3040
-- kimItemArchive Index_Cards.html:3041
-- kimItemEdit Index_Cards.html:3058
-- fwKimAddTo Index_Cards.html:3062
-- kimItemMenu Index_Cards.html:3079
-- item Index_Cards.html:3084
-- inArch Index_Cards.html:3086
-- fwKimHold Index_Cards.html:3105
-- isBlankK Index_Cards.html:3143
-- kfGroups Index_Cards.html:3144
-- kfLayout Index_Cards.html:3146
-- isTaskOnly Index_Cards.html:3174
-- kfSoon Index_Cards.html:3176
-- fwKimFocusLayout Index_Cards.html:3178
-- kcOpen Index_Cards.html:3188
-- kcSave Index_Cards.html:3189
-- kcTitle Index_Cards.html:3192
-- kcIsList Index_Cards.html:3193
-- kcStamp Index_Cards.html:3195
-- kimTitleCopies Index_Cards.html:3211
-- fwKimTitleCopies Index_Cards.html:3235
-- kcLayout Index_Cards.html:3236
-- kcSoon Index_Cards.html:3287
-- kcHoldOff Index_Cards.html:3294
-- fwKimChipColor Index_Cards.html:3307
-- fwKimMinimize Index_Cards.html:3325
-- fwKimChipLayout Index_Cards.html:3332
-- kimNewTrack Index_Cards.html:3335
-- fwKimNewTrack Index_Cards.html:3349
-- kdRun Index_Cards.html:3351
-- kdSoon Index_Cards.html:3353
-- fwKimDoneLayout Index_Cards.html:3355
-- repaint Index_Cards.html:3356
-- kimRepaintGroups Index_Cards.html:3357
-- squeezeBlanks Index_Cards.html:3363
-- kimSave Index_Cards.html:3374
-- kimUnsaved Index_Cards.html:3375
-- kimFlush Index_Cards.html:3376
-- start Index_Cards.html:3378
+- fwKimDoneLayout Index_Cards.html:2960
+- kdFoldFlip Index_Cards.html:2961
+- kdMenu Index_Cards.html:2966
+- item Index_Cards.html:2969
+- kdDeleteAll Index_Cards.html:2979
+- put Index_Cards.html:2987
+- kimRecurring Index_Cards.html:2995
+- kimRecurring Index_Cards.html:2996
+- recurGroup Index_Cards.html:2997
+- recurReset Index_Cards.html:3000
+- set Index_Cards.html:3004
+- kLv Index_Cards.html:3015
+- kUnit Index_Cards.html:3016
+- kName Index_Cards.html:3017
+- kAfterEdit Index_Cards.html:3018
+- kUndo Index_Cards.html:3019
+- kTakeOut Index_Cards.html:3023
+- kimItemIndent Index_Cards.html:3028
+- kimItemDelete Index_Cards.html:3037
+- kArchHead Index_Cards.html:3044
+- kimItemArchive Index_Cards.html:3045
+- kimItemEdit Index_Cards.html:3062
+- fwKimAddTo Index_Cards.html:3066
+- kimItemMenu Index_Cards.html:3083
+- item Index_Cards.html:3088
+- inArch Index_Cards.html:3090
+- fwKimHold Index_Cards.html:3109
+- isBlankK Index_Cards.html:3147
+- kfGroups Index_Cards.html:3148
+- kfLayout Index_Cards.html:3150
+- isTaskOnly Index_Cards.html:3178
+- kfSoon Index_Cards.html:3180
+- fwKimFocusLayout Index_Cards.html:3182
+- kcOpen Index_Cards.html:3192
+- kcSave Index_Cards.html:3193
+- kcTitle Index_Cards.html:3196
+- kcIsList Index_Cards.html:3197
+- kcStamp Index_Cards.html:3199
+- kimTitleCopies Index_Cards.html:3215
+- fwKimTitleCopies Index_Cards.html:3252
+- kcLayout Index_Cards.html:3253
+- kcSoon Index_Cards.html:3304
+- kcHoldOff Index_Cards.html:3311
+- fwKimChipColor Index_Cards.html:3324
+- fwKimMinimize Index_Cards.html:3342
+- fwKimChipLayout Index_Cards.html:3349
+- kimNewTrack Index_Cards.html:3352
+- fwKimNewTrack Index_Cards.html:3366
+- kdRun Index_Cards.html:3368
+- kdSoon Index_Cards.html:3370
+- fwKimDoneLayout Index_Cards.html:3372
+- repaint Index_Cards.html:3373
+- kimRepaintGroups Index_Cards.html:3374
+- squeezeBlanks Index_Cards.html:3380
+- kimSave Index_Cards.html:3391
+- kimUnsaved Index_Cards.html:3392
+- kimFlush Index_Cards.html:3393
+- start Index_Cards.html:3395
 
 ### Index_Editors.html
 
@@ -2316,43 +2318,43 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - pickMode Index_Sync.html:604
 - later Index_Sync.html:631
 - hitAt Index_Sync.html:635
-- tap Index_Sync.html:646
-- rootOf Index_Sync.html:662
-- unlock Index_Sync.html:667
-- go Index_Sync.html:669
-- cardCleanHtml Index_Sync.html:748
-- saveDay Index_Sync.html:765
-- fwCatchUpStart Index_Sync.html:859
-- fwCatchingUp Index_Sync.html:860
-- fwCatchUpDone Index_Sync.html:861
-- fwSetDayBase Index_Sync.html:873
-- fwDayBase Index_Sync.html:878
-- refBase Index_Sync.html:882
-- fwBlocks Index_Sync.html:889
-- fwSame Index_Sync.html:904
-- fwAlign Index_Sync.html:910
-- fwMerge3 Index_Sync.html:934
-- fwCaretOffset Index_Sync.html:959
-- fwSetCaret Index_Sync.html:967
-- replaceEditorHtml Index_Sync.html:978
-- dayEditorFor Index_Sync.html:1001
-- fwReconcileDay Index_Sync.html:1007
-- fwReconcileRef Index_Sync.html:1027
-- sendRefItem Index_Sync.html:1047
-- next Index_Sync.html:1055
-- fwCheckBuild Index_Sync.html:1129
-- fwUnsaved Index_Sync.html:1141
-- fwFlushAll Index_Sync.html:1150
-- fwGuardReload Index_Sync.html:1158
-- wait Index_Sync.html:1165
-- fwRefStructureStart Index_Sync.html:1178
-- fwRefStructureEnd Index_Sync.html:1179
-- fwApplyReferenceSync Index_Sync.html:1180
-- attach Index_Sync.html:1231
-- fwSync Index_Sync.html:1247
-- fwImportsDue Index_Sync.html:1302
-- fwSyncEvery Index_Sync.html:1307
-- blank Index_Sync.html:1350
+- tap Index_Sync.html:649
+- rootOf Index_Sync.html:665
+- unlock Index_Sync.html:670
+- go Index_Sync.html:672
+- cardCleanHtml Index_Sync.html:751
+- saveDay Index_Sync.html:768
+- fwCatchUpStart Index_Sync.html:862
+- fwCatchingUp Index_Sync.html:863
+- fwCatchUpDone Index_Sync.html:864
+- fwSetDayBase Index_Sync.html:876
+- fwDayBase Index_Sync.html:881
+- refBase Index_Sync.html:885
+- fwBlocks Index_Sync.html:892
+- fwSame Index_Sync.html:907
+- fwAlign Index_Sync.html:913
+- fwMerge3 Index_Sync.html:937
+- fwCaretOffset Index_Sync.html:962
+- fwSetCaret Index_Sync.html:970
+- replaceEditorHtml Index_Sync.html:981
+- dayEditorFor Index_Sync.html:1004
+- fwReconcileDay Index_Sync.html:1010
+- fwReconcileRef Index_Sync.html:1030
+- sendRefItem Index_Sync.html:1050
+- next Index_Sync.html:1058
+- fwCheckBuild Index_Sync.html:1132
+- fwUnsaved Index_Sync.html:1144
+- fwFlushAll Index_Sync.html:1153
+- fwGuardReload Index_Sync.html:1161
+- wait Index_Sync.html:1168
+- fwRefStructureStart Index_Sync.html:1181
+- fwRefStructureEnd Index_Sync.html:1182
+- fwApplyReferenceSync Index_Sync.html:1183
+- attach Index_Sync.html:1234
+- fwSync Index_Sync.html:1250
+- fwImportsDue Index_Sync.html:1305
+- fwSyncEvery Index_Sync.html:1310
+- blank Index_Sync.html:1353
 
 ### Store.gs
 

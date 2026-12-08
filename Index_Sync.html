@@ -640,6 +640,9 @@
       const line = t.closest('.check-line');
       const root = line && line.closest('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor');
       if(!line || !root || !root.isContentEditable || line.closest('[data-render-due],table[data-cnote]')) return null;
+      // Tracks: a tap types where you tap, no pick step (2026-12-08, Julius: "every time I click anywhere, I get put to the
+      // beginning… it keeps going back there" = the first tap only picked, so the caret stayed where it was).
+      if(root.classList.contains('kim-editor')) return null;
       return {el:line,editing:!picked && line === cur && act && (act === root || root.contains(act))};
     }
     // Returns true when the tap only picked (caller stops the caret / keyboard).

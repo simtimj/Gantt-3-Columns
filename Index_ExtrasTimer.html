@@ -428,6 +428,35 @@
     if(v && v !== (inp.dataset.n || '')){ inp.dataset.n = v; itemName(id, v); }
   }
   const tmOpen = new Set(); // open Toggl-style groups ('date|name')
+  let gapOpen = ''; // 'a-b' of the gap whose name box is open
+  const GAP_MIN = 15 * 60000;
+  function todayGaps(list, now, todayD){
+    const iv = [];
+    list.forEach(x => (x.segs || []).forEach(sg => { const a = sg[0], b = sg[1] == null ? now : sg[1]; if(b > a && laParts(a).date === todayD) iv.push([a, Math.min(b, now)]); }));
+    if(!iv.length) return [];
+    iv.sort((p, q) => p[0] - q[0]);
+    const out = []; let end = iv[0][1];
+    for(let k = 1; k < iv.length; k++){ if(iv[k][0] - end >= GAP_MIN) out.push({a: end, b: iv[k][0]}); end = Math.max(end, iv[k][1]); }
+    if(!list.some(x => x.run) && now - end >= GAP_MIN) out.push({a: end, b: now, open: true});
+    return out;
+  }
+  // Name offer: the timed calendar event that overlaps the gap the most (main calendar copy on screen), else ''.
+  function gapGuess(g){
+    try {
+      const api = window.fwCalendar && window.fwCalendar.api && window.fwCalendar.api(); if(!api) return '';
+      let best = '', bo = 0;
+      api.getEvents().forEach(e => { if(e.allDay || !e.start || !e.end) return; const x = e.extendedProps || {}; if(x.schCopy || x.blTmp || x.fqTmp) return;
+        const o = Math.min(e.end.valueOf(), g.b) - Math.max(e.start.valueOf(), g.a); if(o > bo){ bo = o; best = e.title || ''; } });
+      return bo >= 5 * 60000 ? best : '';
+    } catch (e) { return ''; }
+  }
+  // An entry exactly over [a, b]: start + finish + fixed times; a timer that was running starts again (same entry).
+  function gapFill(a, b, name){
+    const T = window.fwTimer; if(!T || !T.swRec || !(b > a)) return false;
+    const was = T.replay().cur, id = T.rid('sw-'), recs = [{act: 'start', id, name}, {act: 'finish', id}, {act: 'fix', id, item: 'swa', value: Math.round(a), name}, {act: 'fix', id, item: 'swb', value: Math.round(b), name}];
+    if(was && String(was).startsWith('sw-')) recs.push({act: 'start', id: was, name: ''});
+    T.swRec(recs); window.__fwGapFills = (window.__fwGapFills || 0) + 1; return id;
+  }
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;
@@ -441,6 +470,9 @@
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
+        else if(a === 'gap'){ const gr = b.closest('[data-gap]'); gapOpen = gapOpen === gr.dataset.gap ? '' : gr.dataset.gap; v.dataset.k = ''; paint(); const gi = v.querySelector('.cp-tm-gin'); if(gi){ try{ gi.focus(); gi.select(); }catch(x){} } return; }
+        else if(a === 'gapsave'){ const gi = v.querySelector('.cp-tm-gin'), nm = gi ? gi.value.replace(/\s+/g, ' ').trim() : '', ab = gapOpen.split('-').map(Number);
+          if(nm && ab.length === 2){ if(gi) gi.blur(); gapFill(ab[0], ab[1], nm); gapOpen = ''; v.dataset.k = ''; } else if(gi) gi.focus(); }
         else if(a === 'grp'){ const gr = b.closest('[data-tmgk]'), k = gr && gr.dataset.tmgk; if(k){ if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); } }
         else if(a === 'bnext' && bid) blkNext(bid);
         else if(a === 'bgo' && bid){ const bb = blkOf(bid), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
@@ -457,6 +489,7 @@
       holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
+        else if(e.target.matches('.cp-tm-gin')){ if(e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="gapsave"]').click(); } else if(e.key === 'Escape'){ e.preventDefault(); e.target.blur(); gapOpen = ''; v.dataset.k = ''; paint(); } }
         else if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); }
         else if(e.target.matches('.cp-tm-iin') && (e.key === 'Enter' || e.key === 'Escape')){
           e.preventDefault(); const inp = e.target, bk = inp.closest('[data-bid]');
@@ -472,11 +505,11 @@
     const units = rows.map(r => ({a: r.a, r})).concat(bl.map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
-    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + [...tmOpen].join(';') + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
+    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
       '|' + bl.map(b => b.id + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
-      const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin');
+      const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin');
       if(typing && v.dataset.cur === (cur ? cur.id : '-')) return; // don't redraw under the cursor (same mode)
       v.dataset.k = key; v.dataset.cur = cur ? cur.id : '-';
       const curB = cur && cur.blk ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>' : '';
@@ -498,6 +531,14 @@
         return '<div class="cp-tm-row' + (sub ? ' cp-tm-sub' : '') + (r.x.run ? ' run' : '') + (r.x.id === hi ? ' hi' : '') + '" data-id="' + esc(r.x.id) + '"><div class="cp-tm-main">' + nmH + '<span class="cp-tm-when">' + tA + '–' + tB + '</span></div>' +
           '<span class="cp-tm-d" data-tmt="' + esc(r.x.id) + '"></span>' +
           (r.x.run ? '<span class="cp-tm-dot" aria-hidden="true"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="again" data-n="' + esc(r.x.name) + '" aria-label="Start again" title="Start again">▶</button>') + '</div>'; };
+      /* Untracked gaps (12/8, timer next step 2; New Tasks "nightly unaccounted-time view"): today, between the first
+         entry and now, any stretch ≥ 15 min with no entry shows as a dim "untracked" row in time order. Tap + → name it
+         (a timed calendar event in that stretch is offered) → an entry exactly over the gap (a running timer keeps going). */
+      const gaps = todayGaps(list, now, todayD), gapDone = new Set();
+      const gapH = g => '<div class="cp-tm-gap" data-gap="' + g.a + '-' + g.b + '"><span class="cp-tm-gi" aria-hidden="true">🕳</span><div class="cp-tm-main"><span class="cp-tm-nm">Untracked</span><span class="cp-tm-when"><span class="cp-tm-t">' + hm(g.a) + '</span>–<span class="cp-tm-t">' + hm(g.b) + '</span></span></div>' +
+        '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button></div>' +
+        (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><input class="cp-tm-in cp-tm-gin" type="text" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?" value="' + esc(gapGuess(g)) + '"><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
+      const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
       units.forEach(u => {
         const d = laParts(u.a).date;
         if(d !== day){
@@ -506,6 +547,7 @@
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
+        if(d === todayD) h += gapsBefore(u.a);
         if(u.b){ // a timer block: title + total, then one item per line (done ✓ · running ● · waiting ○), + at the end
           const b = u.b;
           h += '<div class="cp-tm-blk' + (b.run ? ' run' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh"><span class="cp-tm-bn">' + esc(b.name) + '</span><span class="cp-tm-d" data-tmb="' + esc(b.id) + '"></span>' +

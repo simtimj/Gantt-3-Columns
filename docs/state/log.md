@@ -41,3 +41,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 16:55 · Quick add 🎤: tap, speak, tap = all-day task on the day shown · 🧪 · notes/2026-12 "Quick add mic"
 2026-12-08 17:15 · Timer tab: same-name entries per day grouped (×n + total, tap to open) · 🧪 · notes/2026-12 "Timer groups, Toggl-style"
 2026-12-08 18:05 · Voice add screen (shortcut / hold ＋ / on open; AI, yellow default, track X, Undo) + quick-add ramble → several tasks via AI · 🧪 · notes/2026-12 "Voice add (watch quick-add, phone step) + ramble split"
+2026-12-08 18:45 · Timer tab: today's untracked gaps (>= 15 min) as rows; + names one into an entry (calendar event offered) · 🧪 · notes/2026-12 "Timer: untracked gaps"

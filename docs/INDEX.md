@@ -27,7 +27,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Code.gs:3904 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:741 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_ExtrasTimer.html:432 · Index_LateCssBatch.html:671 ×5 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_ExtrasTimer.html:461 · Index_LateCssBatch.html:671 ×5 |
 |  | `listPaint` | Index_ExtrasTimer.html:310 ×2 · Index_LateCssBatch.html:669 |
 |  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · Index_LateCssBatch.html:644 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · Index_LateCssBatch.html:644 ×2 |
@@ -85,9 +85,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 28 | 452 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 45 | 561 |
+| Index_ExtrasTimer.html | 49 | 603 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 105 | 988 |
+| Index_LateCssBatch.html | 106 | 994 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -113,7 +113,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 311 | 2881 |
+| tools/smoke/calendar.mjs | 313 | 2892 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 130 | 1403 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -404,6 +404,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 478 Quick add mic (2026-12-08 14:32, Julius: "do all of those… keep it rolling" = wrap-up option D; New Tasks row 
 - 483 Timer groups, Toggl-style (2026-12-08 ~17:10, wrap-up option C "timer next step", unattended)
 - 487 Voice add (watch quick-add, phone step) + ramble split (2026-12-08 ~18:00, Julius: "everything else that you c
+- 495 Timer: untracked gaps (2026-12-08 ~18:40, timer next step 2; New Tasks "nightly unaccounted-time view (passive
 
 ## Functions (one per line: name file:line)
 
@@ -1858,10 +1859,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - cardSave Index_ExtrasTimer.html:404
 - cardTick Index_ExtrasTimer.html:416
 - iinSave Index_ExtrasTimer.html:424
-- listPaint Index_ExtrasTimer.html:431
-- gk Index_ExtrasTimer.html:492
-- rowH Index_ExtrasTimer.html:494
-- fwSwPaint Index_ExtrasTimer.html:554
+- todayGaps Index_ExtrasTimer.html:433
+- gapGuess Index_ExtrasTimer.html:444
+- gapFill Index_ExtrasTimer.html:454
+- listPaint Index_ExtrasTimer.html:460
+- gk Index_ExtrasTimer.html:525
+- rowH Index_ExtrasTimer.html:527
+- gapH Index_ExtrasTimer.html:538
+- gapsBefore Index_ExtrasTimer.html:541
+- fwSwPaint Index_ExtrasTimer.html:596
 
 ### Index_Layout.html
 
@@ -3269,6 +3275,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 972 Scheduled calendars menu (12/8): ⚙ on the Scheduled header, menu title
 - 976 Quick add mic (12/8): 🎤 between the box and ➤; red pulse while listening
 - 980 Timer groups (12/8): same name, same day = one row with a count; tap = open the entries
+- 987 Timer untracked gaps (12/8): dim dashed row + name box
 
 ### Index_LateCssCal.html
 

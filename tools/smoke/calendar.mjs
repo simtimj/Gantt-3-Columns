@@ -1876,6 +1876,17 @@ let fails = 0;
                         if (v.querySelectorAll('.cp-tm-row.cp-tm-sub').length !== 2) out.push('Timer groups: opening did not show 2 entries');
                         [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent)).querySelector('.cp-tm-gn').click(); await w(1100);
                         if (v.querySelector('.cp-tm-row.cp-tm-sub')) out.push('Timer groups: closing left the entries'); } }
+                    // Untracked gaps (12/8): an entry 2 h ago (20 min long) + the one just made = a gap row; + → name → an entry fills it.
+                    { const T = window.fwTimer, n0 = Date.now(), gid = T.rid('sw-');
+                      T.swRec([{act: 'start', id: gid, name: 'Gap A'}, {act: 'finish', id: gid}, {act: 'fix', id: gid, item: 'swa', value: n0 - 7200e3, name: 'Gap A'}, {act: 'fix', id: gid, item: 'swb', value: n0 - 6000e3, name: 'Gap A'}]);
+                      await w(1100);
+                      const gr = v.querySelector('.cp-tm-gap');
+                      if (!gr) out.push('Timer gaps: no untracked row');
+                      else { gr.querySelector('[data-tm="gap"]').click(); await w(150);
+                        const gi = v.querySelector('.cp-tm-gin'); if (!gi) out.push('Timer gaps: + did not open the name box');
+                        else { gi.value = 'Filled gap'; v.querySelector('[data-tm="gapsave"]').click(); await w(1200);
+                          if (!window.__fwGapFills) out.push('Timer gaps: save did not fill');
+                          const fr = [...v.querySelectorAll('.cp-tm-row')].find(r => /Filled gap/.test(r.textContent)); if (!fr) out.push('Timer gaps: filled entry not listed'); } } }
                     // 12/7: tap a row → edit card: rename + start 30 min earlier (end stays) → Save; duration typed → end moves; hold a row = delete, Undo.
                     const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
                     const chg = (el, val) => { el.value = val; el.dispatchEvent(new Event('change', {bubbles: true})); };

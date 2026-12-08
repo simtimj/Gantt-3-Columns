@@ -984,4 +984,10 @@
   #calPanel .cp-tm-grp.open .cp-tm-gn{border-color:#8ab4f8;color:#8ab4f8;}
   html[data-theme=light] #calPanel .cp-tm-gn{border-color:#dadce0;background:#f1f3f4;}
   #calPanel .cp-tm-row.cp-tm-sub{padding-left:28px;opacity:.9;}
+  /* Timer untracked gaps (12/8): dim dashed row + name box */
+  #calPanel .cp-tm-gap{display:flex;align-items:center;gap:6px;min-height:26px;padding:1px 0 1px 2px;opacity:.6;border-bottom:1px dashed rgba(255,255,255,.12);}
+  #calPanel .cp-tm-gap .cp-tm-gi{font-size:12px;width:18px;text-align:center;}
+  #calPanel .cp-tm-gap .cp-tm-nm{font-style:italic;}
+  #calPanel .cp-tm-gapf{display:flex;gap:6px;align-items:center;padding:3px 0 5px 24px;}
+  #calPanel .cp-tm-gapf .cp-tm-gin{flex:1;min-width:0;}
 </style>

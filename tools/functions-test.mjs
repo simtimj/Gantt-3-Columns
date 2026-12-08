@@ -540,6 +540,14 @@ console.log('✓ functions P: Schedule (create, again = move, slot, lost link fi
   answer = { action: 'create', question: '', events: [{ title: 'Z', date: T, start: '', end: '', minutes: 0, color: 'none' }] };
   await ai.makeAi(cal.OPS, db, { fetch: fakeFetch, key: 'k', now: () => now }).aiCommand({ text: 'zz thing', id: 'c8' });
   assert.equal(lastBody.model, 'openai/gpt-oss-20b');
+  // 12/8: day = default day in the prompt (not today only); defColor fills events with no color, keeps a named one.
+  answer = { action: 'create', question: '', events: [{ title: 'Y1', date: '2026-12-02', start: '', end: '', minutes: 0, color: 'none' }, { title: 'Y2', date: '2026-12-02', start: '', end: '', minutes: 0, color: 'blue' }] };
+  db.D['gantt/aiCfg'] = {};
+  await ai.makeAi(cal.OPS, db, { fetch: fakeFetch, key: 'k', now: () => now }).aiCommand({ text: 'y one and y two', id: 'c9', day: '2026-12-02', defColor: 'yellow' });
+  assert.ok(/No date given = \w+ 2026-12-02/.test(lastBody.messages[1].content), 'day not in the prompt');
+  const items = Object.values(S.items);
+  assert.equal(items.find(i => i.summary === 'Y1').colorId, '5'); assert.equal(items.find(i => i.summary === 'Y2').colorId, '9');
+  assert.ok(!/No date given/.test(ai.userMsg('x', now)) && !/No date given/.test(ai.userMsg('x', now, T)));
 }
 console.log('✓ functions AI: fast path, AI path, validation, color, no duplicates on retry, clarify, AI down, partial success, stats, daily cap, model from config');
 { // fast path never guesses past a second part or a date word

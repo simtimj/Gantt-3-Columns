@@ -112,6 +112,29 @@ if (only('pwa')) {
   });
   Object.entries(aiRes).forEach(([k, v]) => { if (k !== 'reply' && k !== 'hist' && v !== true) errs.push('AI button / panel: ' + k + ' = ' + JSON.stringify(v)); });
   if (!/Wash car/.test(aiRes.reply || '')) errs.push('AI panel: no reply (' + aiRes.reply + ')');
+  // 2c) Voice add (12/8): ?voice=1 opens listening; words → aiCommand (yellow default) → Added ✓ + Undo; "… track X" split
+  // off; hold ＋ opens it too; manifest has the Voice add shortcut.
+  await pg.addInitScript(() => { window.__fwMicFake = class { start(){ window.__fakeRec = this; } stop(){ setTimeout(() => this.onend && this.onend(), 5); } abort(){} }; });
+  await pg.goto(base + '?voice=1'); await pg.waitForTimeout(2500);
+  const vr = await pg.evaluate(async () => {
+    const w = ms => new Promise(r => setTimeout(r, ms)), out = {}, sent = [];
+    window.fwAiRun = (fn, a) => { sent.push([fn, a[0]]); return Promise.resolve({ reply: '✓ Call Bo — today, all day', created: [{ title: 'Call Bo', eventId: 'e1', startMs: 1, calId: 'c' }], failed: [] }); };
+    const v = document.getElementById('fwVoice'); out.open = !!v && v.classList.contains('on'); out.urlClean = !/voice=1/.test(location.search);
+    const R = window.__fakeRec; out.listening = !!R && /Listening/.test(v.textContent);
+    if (R) { R.onresult({ results: [[{ transcript: 'call Bo track Career' }]] }); out.big = /call Bo track Career/.test(v.querySelector('[data-fv-tx]').textContent); R.stop(); }
+    await w(120);
+    out.sent = sent.length === 1 && sent[0][0] === 'aiCommand' && sent[0][1].text === 'call Bo' && sent[0][1].defColor === 'yellow';
+    out.added = /Added ✓/.test(v.textContent) && !v.querySelector('[data-fv="undo"]').hidden && !v.querySelector('[data-fv="again"]').hidden;
+    out.track = JSON.stringify(window.fwVoiceAdd.track('wash the car in the Weekend track')) === JSON.stringify({ task: 'wash the car', track: 'Weekend' })
+      && window.fwVoiceAdd.track('just a task').track === '';
+    v.querySelector('[data-fv="close"]').click(); out.closed = !v.classList.contains('on');
+    const fab = document.getElementById('aiFab'); fab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await w(650);
+    fab.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); out.hold = v.classList.contains('on'); window.fwVoiceAdd.close();
+    return out;
+  });
+  Object.entries(vr).forEach(([k, v]) => { if (v !== true) errs.push('voice add: ' + k + ' = ' + JSON.stringify(v)); });
+  { const mf = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.webmanifest'), 'utf8'));
+    if (!(mf.shortcuts || []).some(x => x.url === './?voice=1')) errs.push('manifest: no Voice add shortcut'); }
   // 3) Wrong key → key box. 4) Time Tracker page opens.
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await pg.waitForTimeout(1500);
   if (!(await pg.evaluate(() => !!document.getElementById('pwaKeyBox')))) errs.push('wrong key: no key box');

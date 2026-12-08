@@ -2585,7 +2585,14 @@ let fails = 0;
                   const typed = document.querySelector('#calPanel [data-fad-in]').value; if (typed !== 'Mic task M') return 'box shows "' + typed + '"';
                   b.click(); await w(900);
                   const e = Object.values(window.__cal.ev).find(x => x.title === 'Mic task M');
-                  return !e ? 'not saved' : b.classList.contains('cp-micon') ? 'still listening' : ''; });
+                  if (!e) return 'not saved'; if (b.classList.contains('cp-micon')) return 'still listening';
+                  // A ramble ("a and b") goes to Gaunt AI with the day shown; one task stays the plain quick add.
+                  const sent = []; const old = window.fwAiRun; window.fwAiRun = (fn, a) => { sent.push([fn, a[0]]); return Promise.resolve({ created: [{}, {}], reply: '' }); };
+                  b.click(); await w(30); window.__fakeRec.onresult({ results: [[{ transcript: 'call Bo and wash the car' }]] }); b.click(); await w(200);
+                  window.fwAiRun = old;
+                  if (sent.length !== 1 || sent[0][0] !== 'aiCommand' || sent[0][1].text !== 'call Bo and wash the car' || !/^\d{4}-\d{2}-\d{2}$/.test(sent[0][1].day)) return 'ramble not sent to the AI: ' + JSON.stringify(sent);
+                  if (Object.values(window.__cal.ev).some(x => x.title === 'call Bo and wash the car')) return 'ramble also saved as one task';
+                  return ''; });
                 if (mr) errs.push('quick add mic: ' + mr);
               }
               await pg.evaluate(() => window.fwCalendar.api().today());

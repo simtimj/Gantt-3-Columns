@@ -204,4 +204,138 @@
   };
   window.fwAiSpark = SPARK;
   mount();
+
+  /* ---- Voice add (2026-12-08, NOTES "Watch quick-add route", phone step): open the app with ?voice=1 (home-screen
+     shortcut "Voice add", long-press the app icon), hold the ＋ button, or turn on "Start here when the app opens" (for a
+     side-key double press that opens the app) → a big screen listens at once. Words show big as heard; a pause ends it
+     → Gaunt AI (aiCommand) adds it: one event per task, times / dates it hears, no urgency named = yellow. "… track X"
+     at the end also adds the task under that Track. "Added ✓" + a short buzz; Undo (5 s) deletes what was added;
+     🎤 Again for the next one. No extra taps on the happy path. */
+  var VSR = function () { return window.__fwMicFake || window.SpeechRecognition || window.webkitSpeechRecognition; };
+  var vo = null, vrec = null, vheard = '', vlast = null, vundoT = 0, VON = 'fwVoiceOnOpen';
+  var vcss = document.createElement('style'); vcss.id = 'aiVoiceCss';
+  vcss.textContent = [
+    '#fwVoice{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;justify-content:center;align-items:stretch;gap:18px;padding:28px 22px calc(28px + env(safe-area-inset-bottom));',
+    ' background:var(--bg,#111317);color:var(--text,#e8eaed);font:17px/1.4 system-ui,-apple-system,sans-serif}',
+    '#fwVoice.on{display:flex}',
+    '#fwVoice .fv-st{font-size:15px;color:var(--muted,#9aa0a6);text-align:center;min-height:1.4em}',
+    '#fwVoice .fv-st.listen::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#ea4335;margin-right:8px;animation:fvP 1s ease-in-out infinite}',
+    '@keyframes fvP{50%{opacity:.25}}',
+    '#fwVoice .fv-tx{font-size:30px;line-height:1.25;font-weight:600;text-align:center;min-height:2.6em;white-space:pre-wrap;word-wrap:break-word}',
+    '#fwVoice .fv-tx.ok{color:#81c995} #fwVoice .fv-tx.ask{color:#fdd663}',
+    '#fwVoice .fv-b{display:flex;flex-direction:column;gap:10px}',
+    '#fwVoice .fv-b button{width:100%;min-height:56px;border-radius:14px;border:1px solid var(--border,#3a3f48);background:var(--panel,#1b1e24);color:inherit;font:600 18px system-ui,sans-serif;cursor:pointer}',
+    '#fwVoice .fv-b button.main{background:#1a73e8;border-color:#1a73e8;color:#fff}',
+    '#fwVoice .fv-auto{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--muted,#9aa0a6)}',
+    '#fwVoice .fv-auto input{width:20px;height:20px}'
+  ].join('\n');
+  document.head.appendChild(vcss);
+  function vbuild() {
+    if (vo) return vo;
+    vo = el('div', { id: 'fwVoice', role: 'dialog', 'aria-label': 'Voice add' });
+    vo.innerHTML = '<div class="fv-st" data-fv-st></div><div class="fv-tx" data-fv-tx aria-live="polite"></div><div class="fv-b">' +
+      '<button type="button" class="main" data-fv="stop">Done</button><button type="button" data-fv="undo" hidden>↩ Undo</button>' +
+      '<button type="button" class="main" data-fv="again" hidden>🎤 Again</button><button type="button" data-fv="close">Close</button></div>' +
+      '<label class="fv-auto"><input type="checkbox" data-fv-auto> Start here when the app opens</label>';
+    document.body.appendChild(vo);
+    vo.querySelector('[data-fv-auto]').checked = vonGet();
+    vo.addEventListener('change', function (e) { if (e.target.matches('[data-fv-auto]')) vonSet(e.target.checked); });
+    vo.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fv]'); if (!b) return; e.stopPropagation();
+      var k = b.dataset.fv;
+      if (k === 'stop') { if (vrec) try { vrec.stop(); } catch (x) {} }
+      else if (k === 'again') vlisten();
+      else if (k === 'undo') vundo();
+      else if (k === 'close') vclose();
+    });
+    return vo;
+  }
+  function vonGet() { try { return localStorage.getItem(VON) === '1'; } catch (e) { return false; } }
+  function vonSet(on) { try { if (on) localStorage.setItem(VON, '1'); else localStorage.removeItem(VON); } catch (e) {} }
+  function vshow(btns) { ['stop', 'undo', 'again'].forEach(function (k) { vo.querySelector('[data-fv="' + k + '"]').hidden = btns.indexOf(k) < 0; }); }
+  function vstate(st, tx, cls) {
+    var a = vo.querySelector('[data-fv-st]'), b = vo.querySelector('[data-fv-tx]');
+    a.textContent = st || ''; a.className = 'fv-st' + (cls === 'listen' ? ' listen' : '');
+    if (tx != null) { b.textContent = tx; b.className = 'fv-tx' + (cls === 'ok' ? ' ok' : cls === 'ask' ? ' ask' : ''); }
+  }
+  function vopen() { vbuild(); vo.classList.add('on'); window.__fwVoiceOpen = (window.__fwVoiceOpen || 0) + 1; vlisten(); }
+  function vclose() { if (vrec) try { vrec.abort ? vrec.abort() : vrec.stop(); } catch (e) {} vrec = null; clearTimeout(vundoT); if (vo) vo.classList.remove('on'); }
+  function vlisten() {
+    var R = VSR(); vlast = null; clearTimeout(vundoT);
+    if (!R) { vstate('No speech on this browser', 'Use the ＋ quick add instead', 'ask'); vshow([]); return; }
+    vheard = '';
+    try { vrec = new R(); } catch (e) { vrec = null; vstate('Couldn’t start the microphone', '', 'ask'); vshow(['again']); return; }
+    vrec.lang = 'en-US'; vrec.interimResults = true; vrec.continuous = false;
+    vrec.onresult = function (ev) { var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; vheard = t.replace(/\s+/g, ' ').trim(); vstate('Listening…', vheard, 'listen'); };
+    vrec.onerror = function (ev) {
+      var er = ev && ev.error;
+      if (er === 'not-allowed' || er === 'service-not-allowed') { vstate('Tap 🎤 to speak', 'Microphone needs a tap (or allow it in the browser)', 'ask'); vshow(['again']); }
+    };
+    vrec.onend = function () { vrec = null; if (vheard) vsend(vheard); else if (vo.querySelector('[data-fv-st]').textContent === 'Listening…') { vstate('Didn’t catch that', '', 'ask'); vshow(['again']); } };
+    vstate('Listening…', '', 'listen'); vshow(['stop']);
+    try { vrec.start(); } catch (e) { vrec = null; vstate('Tap 🎤 to speak', '', 'ask'); vshow(['again']); }
+  }
+  // "… track Career" / "… in the Career track" / "… to track Career" at the end → { task, track }.
+  function vtrack(t) {
+    var m = t.match(/^(.*?)[\s,.;]+(?:(?:in|on|to|under|for)\s+)?(?:the\s+)?track\s+(?:called\s+|named\s+)?([^,.;]{1,40})[.!]?$/i) ||
+      t.match(/^(.*?)[\s,.;]+(?:in|on|to|under|for)\s+(?:the\s+|my\s+)?([^,.;]{1,40}?)\s+track[.!]?$/i);
+    return m && m[1].trim() ? { task: m[1].trim(), track: m[2].trim() } : { task: t, track: '' };
+  }
+  function vtrackAdd(name, titles) {
+    var ed = document.querySelector('#kimScroll .kim-editor'); if (!ed || typeof window.fwKimAddTo !== 'function') return false;
+    var norm = function (x) { return String(x || '').replace(/^[^\w]+/, '').replace(/\s+/g, ' ').trim().toLowerCase(); }, want = norm(name);
+    var heads = [].slice.call(ed.querySelectorAll(':scope > [data-tl="1"]')), h = heads.filter(function (n) { return norm(n.textContent) === want; })[0] ||
+      heads.filter(function (n) { var x = norm(n.textContent); return x.indexOf(want) === 0 || want.indexOf(x) === 0; })[0];
+    if (!h) return false;
+    titles.forEach(function (ti) {
+      window.fwKimAddTo(h);
+      var sel = window.getSelection(), n = sel && sel.anchorNode, line = n && (n.nodeType === 1 ? n : n.parentElement);
+      line = line && line.closest ? line.closest('.check-line') : null;
+      if (line) { var tx = line.querySelector('.check-text') || line; tx.textContent = ti; ed.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    try { ed.blur(); window.getSelection().removeAllRanges(); } catch (e) {}
+    return true;
+  }
+  function vsend(text) {
+    var tr = vtrack(text), id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    vstate('Adding…', tr.task + (tr.track ? '\n→ ' + tr.track : ''), ''); vshow([]);
+    if (typeof window.fwAiRun !== 'function') { vstate('Can’t add here', 'Gaunt AI isn’t on this page', 'ask'); vshow(['again']); return; }
+    window.fwAiRun('aiCommand', [{ text: tr.task, id: id, defColor: 'yellow' }]).then(function (r) {
+      r = r || {};
+      if (r.clarify) { vstate('Say it again?', r.reply || '', 'ask'); vshow(['again']); return; }
+      var c = r.created || [];
+      if (!c.length) { vstate('Nothing added', r.reply || '', 'ask'); vshow(['again']); return; }
+      var tk = tr.track ? vtrackAdd(tr.track, c.map(function (e) { return e.title; })) : null;
+      vlast = c;
+      vstate('Added ✓' + (tr.track ? (tk ? ' · + ' + tr.track : ' · no Track "' + tr.track + '"') : ''), (r.reply || '').replace(/^✓ /gm, ''), 'ok');
+      try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+      vshow(['undo', 'again']); clearTimeout(vundoT); vundoT = setTimeout(function () { if (vo) vo.querySelector('[data-fv="undo"]').hidden = true; vlast = null; }, 5000);
+      refresh();
+    }, function (e) { vstate('Couldn’t add', (e && e.message) || 'Something went wrong', 'ask'); vheard = text; vshow(['again']); });
+  }
+  function vundo() {
+    var c = vlast; vlast = null; clearTimeout(vundoT); if (!c || !c.length) return;
+    vstate('Undoing…', null, ''); vshow([]);
+    var left = c.length, done = function () { if (--left) return; vstate('Undone', '', ''); vshow(['again']); refresh(); };
+    c.forEach(function (e) {
+      if (!(window.google && google.script && google.script.run)) return done();
+      google.script.run.withSuccessHandler(done).withFailureHandler(done).calPanelDeleteEvent({ eventId: e.eventId, startMs: e.startMs, calId: e.calId });
+    });
+  }
+  window.fwVoiceAdd = { open: vopen, close: vclose, send: vsend, track: vtrack, onOpen: vonGet };
+  // Hold the ＋ button = voice add (a tap is still the typed quick add).
+  (function () {
+    var t = 0, held = false;
+    fab.addEventListener('pointerdown', function () { held = false; clearTimeout(t); t = setTimeout(function () { held = true; vopen(); }, 500); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { fab.addEventListener(k, function () { clearTimeout(t); }); });
+    fab.addEventListener('click', function (e) { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    fab.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  })();
+  // ?voice=1 (shortcut) or "Start here when the app opens": open once the page is up.
+  (function () {
+    var q = false; try { q = new URLSearchParams(location.search).get('voice') === '1'; } catch (e) {}
+    if (!q && !vonGet()) return;
+    if (q) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    var n = 0; (function wait() { if (typeof window.fwAiRun === 'function' || ++n > 40) vopen(); else setTimeout(wait, 150); })();
+  })();
 })();

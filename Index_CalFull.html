@@ -395,7 +395,24 @@
   function micStop(save){ const m = mic; if(!m) return; m.save = save; try { m.rec.stop(); } catch (e) { micEnd(); } }
   function micEnd(){
     const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon');
-    if(m && m.save !== false){ const i = fadNew.querySelector('[data-fad-in]'); if(i && i.value.trim()){ window.__fwMicSaves = (window.__fwMicSaves || 0) + 1; fadAddSend(); } }
+    if(m && m.save !== false){ const i = fadNew.querySelector('[data-fad-in]'); if(i && i.value.trim()){ window.__fwMicSaves = (window.__fwMicSaves || 0) + 1;
+      if(micMany(i.value) && typeof window.fwAiRun === 'function') micAi(i); else fadAddSend(); } }
+  }
+  /* A ramble = several tasks (12/8, the row's "later" half: "take a rambling and parse it into separate tasks when it
+     sounds like several"): "and" / "then" / "also" / commas / a second sentence → Gaunt AI (aiCommand: one event per
+     task, times / dates it hears, undated = the day shown). One task → the plain quick add as before. PWA only (the AI
+     runs on the Cloud Function); elsewhere the whole text is one task. */
+  const micMany = t => /,|;|\.\s+\S|\b(and|then|also|plus)\b/i.test(String(t).trim());
+  function micAi(i){
+    const text = i.value.trim(), day = viewStart, id = 'mic' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    i.value = ''; flash('🎤 Splitting into tasks…'); window.__fwMicAi = (window.__fwMicAi || 0) + 1;
+    window.fwAiRun('aiCommand', [{text: text, id: id, day: day}]).then(r => {
+      r = r || {};
+      if(r.clarify){ if(!i.value) i.value = text; flash('🎤 ' + (r.reply || 'Say it again?')); return; }
+      const n = (r.created || []).length;
+      flash(n ? '✓ Added ' + n + ' task' + (n === 1 ? '' : 's') : (r.reply || 'Nothing added'));
+      if(n) refetchFresh();
+    }, err => { if(!i.value) i.value = text; moveFail('Couldn’t split — ' + ((err && err.message) || err) + ' · the text is back in the box'); });
   }
   function micStart(){
     const Rec = window.__fwMicFake || SR; if(!Rec) return;

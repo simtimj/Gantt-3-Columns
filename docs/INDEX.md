@@ -32,7 +32,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · Index_LateCssBatch.html:644 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · Index_LateCssBatch.html:644 ×2 |
 | All day box / reorder | `adPlace` | Index_CalFull.html:277 ×3 · Index_CalPlan.html:278 ×3 · Index_Calendar.html:243 ×3 |
-|  | `cp-adqa` | Index_CalFull.html:449 ×2 · Index_LateCssCal.html:129 ×2 |
+|  | `cp-adqa` | Index_CalFull.html:466 ×2 · Index_LateCssCal.html:129 ×2 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:171 ×4 |
 | Done group clear / archive | `calClearDone` | Code.gs:3326 · Index_CalFull.html:360 ×3 · functions/cal-core.mjs:777 ×3 · tools/pwa/shim.js.txt:150 ×2 |
@@ -40,7 +40,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_CalView.html:197 · Index_Calendar.html:224 ×2 · +1 |
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
-|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:968 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +10 |
+|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:985 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +10 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
 |  | `refArea` | tools/pwa/shim.js.txt:1157 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
@@ -68,7 +68,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalBacklog.html | 21 | 256 |
 | Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 41 | 560 |
-| Index_CalFull.html | 89 | 1070 |
+| Index_CalFull.html | 91 | 1087 |
 | Index_CalPlan.html | 35 | 432 |
 | Index_CalTaskLog.html | 52 | 609 |
 | Index_CalView.html | 80 | 922 |
@@ -101,10 +101,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Store.gs | 83 | 1601 |
 | StudyLog.gs | 18 | 328 |
 | Timer.gs | 3 | 57 |
-| functions/ai-core.mjs | 17 | 257 |
+| functions/ai-core.mjs | 18 | 264 |
 | functions/cal-core.mjs | 64 | 949 |
 | functions/index.mjs | 7 | 103 |
-| tools/pwa/ai.js.txt | 15 | 208 |
+| tools/pwa/ai.js.txt | 25 | 342 |
 | tools/pwa/shim.js.txt | 120 | 1879 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
@@ -113,7 +113,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 310 | 2874 |
+| tools/smoke/calendar.mjs | 311 | 2881 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 130 | 1403 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -122,7 +122,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 9 | 106 |
 | tools/smoke/pwa-hist.mjs | 19 | 189 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 11 | 127 |
+| tools/smoke/pwa.mjs | 14 | 150 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -403,6 +403,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 474 D2: Index_Extras + Index_Css split (2026-12-08 ~15:45, optimization run)
 - 478 Quick add mic (2026-12-08 14:32, Julius: "do all of those… keep it rolling" = wrap-up option D; New Tasks row 
 - 483 Timer groups, Toggl-style (2026-12-08 ~17:10, wrap-up option C "timer next step", unattended)
+- 487 Voice add (watch quick-add, phone step) + ramble split (2026-12-08 ~18:00, Julius: "everything else that you c
 
 ## Functions (one per line: name file:line)
 
@@ -912,79 +913,81 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - micOk Index_CalFull.html:393
 - micStop Index_CalFull.html:395
 - micEnd Index_CalFull.html:396
-- micStart Index_CalFull.html:400
-- fadAddOpen Index_CalFull.html:413
-- fadAddClose Index_CalFull.html:418
-- fadAddSend Index_CalFull.html:420
-- qaSend Index_CalFull.html:422
-- drop Index_CalFull.html:429
-- qaClose Index_CalFull.html:446
-- qaOpen Index_CalFull.html:447
-- qaTap Index_CalFull.html:460
-- qaCancel Index_CalFull.html:473
-- qaRefocus Index_CalFull.html:479
-- fadOver Index_CalFull.html:486
-- fadMove Index_CalFull.html:494
-- fadAdTarget Index_CalFull.html:502
-- fadEnd Index_CalFull.html:511
-- move Index_CalFull.html:530
-- up Index_CalFull.html:531
-- lkWhen Index_CalFull.html:549
-- lkIndex Index_CalFull.html:559
-- lkEnd Index_CalFull.html:568
-- lkNext Index_CalFull.html:570
-- lkPaint Index_CalFull.html:575
-- lkSync Index_CalFull.html:593
-- lkRun Index_CalFull.html:612
-- lkSoon Index_CalFull.html:613
-- fwLinkRefresh Index_CalFull.html:614
-- lkBadgeAt Index_CalFull.html:617
-- lkJump Index_CalFull.html:636
-- __fwLinkJumped Index_CalFull.html:656
-- fwLinkJump Index_CalFull.html:658
-- fwCalTaskTarget Index_CalFull.html:675
-- rect Index_CalFull.html:679
-- dayLab Index_CalFull.html:680
-- mins Index_CalFull.html:694
-- fwCalTaskDrop Index_CalFull.html:707
-- __fwLinkDrops Index_CalFull.html:735
-- fillMain Index_CalFull.html:750
-- fillBar Index_CalFull.html:751
-- fillBtn Index_CalFull.html:762
-- fillToggle Index_CalFull.html:763
-- fillStart Index_CalFull.html:764
-- fillCancel Index_CalFull.html:771
-- fillLanes Index_CalFull.html:773
-- fillCols Index_CalFull.html:776
-- fillAt Index_CalFull.html:777
-- fillY Index_CalFull.html:787
-- fillPaint Index_CalFull.html:792
-- fillTap Index_CalFull.html:808
-- fillPlan Index_CalFull.html:821
-- fillApply Index_CalFull.html:837
-- next Index_CalFull.html:842
-- inGrid Index_CalFull.html:860
-- block Index_CalFull.html:861
-- quickAdd Index_CalFull.html:873
-- fwCalendar Index_CalFull.html:880
-- reveal Index_CalFull.html:928
-- done Index_CalFull.html:933
-- poke Index_CalFull.html:935
-- go Index_CalFull.html:940
-- today Index_CalFull.html:956
-- esc Index_CalFull.html:957
-- say Index_CalFull.html:958
-- fwCardInfo Index_CalFull.html:961
-- liveLine Index_CalFull.html:974
-- view Index_CalFull.html:975
-- group Index_CalFull.html:986
-- render Index_CalFull.html:987
-- groupOf Index_CalFull.html:1014
-- load Index_CalFull.html:1015
-- op Index_CalFull.html:1020
-- add Index_CalFull.html:1028
-- remove Index_CalFull.html:1034
-- fwBig Index_CalFull.html:1038
+- micMany Index_CalFull.html:405
+- micAi Index_CalFull.html:406
+- micStart Index_CalFull.html:417
+- fadAddOpen Index_CalFull.html:430
+- fadAddClose Index_CalFull.html:435
+- fadAddSend Index_CalFull.html:437
+- qaSend Index_CalFull.html:439
+- drop Index_CalFull.html:446
+- qaClose Index_CalFull.html:463
+- qaOpen Index_CalFull.html:464
+- qaTap Index_CalFull.html:477
+- qaCancel Index_CalFull.html:490
+- qaRefocus Index_CalFull.html:496
+- fadOver Index_CalFull.html:503
+- fadMove Index_CalFull.html:511
+- fadAdTarget Index_CalFull.html:519
+- fadEnd Index_CalFull.html:528
+- move Index_CalFull.html:547
+- up Index_CalFull.html:548
+- lkWhen Index_CalFull.html:566
+- lkIndex Index_CalFull.html:576
+- lkEnd Index_CalFull.html:585
+- lkNext Index_CalFull.html:587
+- lkPaint Index_CalFull.html:592
+- lkSync Index_CalFull.html:610
+- lkRun Index_CalFull.html:629
+- lkSoon Index_CalFull.html:630
+- fwLinkRefresh Index_CalFull.html:631
+- lkBadgeAt Index_CalFull.html:634
+- lkJump Index_CalFull.html:653
+- __fwLinkJumped Index_CalFull.html:673
+- fwLinkJump Index_CalFull.html:675
+- fwCalTaskTarget Index_CalFull.html:692
+- rect Index_CalFull.html:696
+- dayLab Index_CalFull.html:697
+- mins Index_CalFull.html:711
+- fwCalTaskDrop Index_CalFull.html:724
+- __fwLinkDrops Index_CalFull.html:752
+- fillMain Index_CalFull.html:767
+- fillBar Index_CalFull.html:768
+- fillBtn Index_CalFull.html:779
+- fillToggle Index_CalFull.html:780
+- fillStart Index_CalFull.html:781
+- fillCancel Index_CalFull.html:788
+- fillLanes Index_CalFull.html:790
+- fillCols Index_CalFull.html:793
+- fillAt Index_CalFull.html:794
+- fillY Index_CalFull.html:804
+- fillPaint Index_CalFull.html:809
+- fillTap Index_CalFull.html:825
+- fillPlan Index_CalFull.html:838
+- fillApply Index_CalFull.html:854
+- next Index_CalFull.html:859
+- inGrid Index_CalFull.html:877
+- block Index_CalFull.html:878
+- quickAdd Index_CalFull.html:890
+- fwCalendar Index_CalFull.html:897
+- reveal Index_CalFull.html:945
+- done Index_CalFull.html:950
+- poke Index_CalFull.html:952
+- go Index_CalFull.html:957
+- today Index_CalFull.html:973
+- esc Index_CalFull.html:974
+- say Index_CalFull.html:975
+- fwCardInfo Index_CalFull.html:978
+- liveLine Index_CalFull.html:991
+- view Index_CalFull.html:992
+- group Index_CalFull.html:1003
+- render Index_CalFull.html:1004
+- groupOf Index_CalFull.html:1031
+- load Index_CalFull.html:1032
+- op Index_CalFull.html:1037
+- add Index_CalFull.html:1045
+- remove Index_CalFull.html:1051
+- fwBig Index_CalFull.html:1055
 
 ### Index_CalPlan.html
 
@@ -2589,15 +2592,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - nextWd functions/ai-core.mjs:19
 - tidy functions/ai-core.mjs:20
-- toMin functions/ai-core.mjs:110
-- hhmm functions/ai-core.mjs:111
-- tidyQ functions/ai-core.mjs:138
-- day functions/ai-core.mjs:142
-- time functions/ai-core.mjs:143
-- config functions/ai-core.mjs:156
-- readStats functions/ai-core.mjs:164
-- freshStats functions/ai-core.mjs:165
-- push functions/ai-core.mjs:171
+- toMin functions/ai-core.mjs:112
+- hhmm functions/ai-core.mjs:113
+- tidyQ functions/ai-core.mjs:140
+- day functions/ai-core.mjs:144
+- time functions/ai-core.mjs:145
+- config functions/ai-core.mjs:158
+- readStats functions/ai-core.mjs:166
+- freshStats functions/ai-core.mjs:167
+- push functions/ai-core.mjs:173
 
 ### functions/cal-core.mjs
 
@@ -2686,6 +2689,21 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwAiDock tools/pwa/ai.js.txt:190
 - fwAiUndock tools/pwa/ai.js.txt:198
 - fwAiSpark tools/pwa/ai.js.txt:205
+- VSR tools/pwa/ai.js.txt:214
+- vbuild tools/pwa/ai.js.txt:233
+- vonGet tools/pwa/ai.js.txt:253
+- vonSet tools/pwa/ai.js.txt:254
+- vshow tools/pwa/ai.js.txt:255
+- vstate tools/pwa/ai.js.txt:256
+- vopen tools/pwa/ai.js.txt:261
+- vclose tools/pwa/ai.js.txt:262
+- vlisten tools/pwa/ai.js.txt:263
+- vtrack tools/pwa/ai.js.txt:279
+- vtrackAdd tools/pwa/ai.js.txt:284
+- norm tools/pwa/ai.js.txt:286
+- vsend tools/pwa/ai.js.txt:299
+- vundo tools/pwa/ai.js.txt:316
+- fwVoiceAdd tools/pwa/ai.js.txt:325
 
 ### tools/pwa/shim.js.txt
 

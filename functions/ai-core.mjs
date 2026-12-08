@@ -59,11 +59,13 @@ export const SYSTEM = [
   'color only if he names urgency: red/urgent/must do, yellow/next/soon, blue/later; else "none".',
   'If the task itself or its date/time is unclear, action "clarify" with a short question and no events. Otherwise action "create", question "".'
 ].join('\n');
-export function userMsg(text, now) {
+export function userMsg(text, now, day) {
   const t = today(now), days = [];
   for (let i = 0; i < 8; i++) { const d = addDays(t, i); days.push(WD3[weekday(d)] + ' ' + d + (i === 0 ? ' (today)' : i === 1 ? ' (tomorrow)' : '')); }
   // No clock here: the 2026-11-29 benchmark showed the model copying the current time into all-day events.
-  return 'Dates: ' + days.join(', ') + '\nCommand: ' + String(text).slice(0, 600);
+  // day (12/8): the day on screen when he spoke from the quick add row; "no date given" = that day instead of today.
+  const dflt = day && day !== t ? '\nNo date given = ' + WD3[weekday(day)] + ' ' + day + ' (the day he is looking at).' : '';
+  return 'Dates: ' + days.join(', ') + dflt + '\nCommand: ' + String(text).slice(0, 600);
 }
 
 /* ---- Providers (OpenAI-compatible chat completions). New provider = one entry here. */
@@ -78,7 +80,7 @@ export async function interpret(text, cfg, opts = {}) {
   const key = opts.key || process.env[p.keyEnv];
   if (!key) throw new Error('AI key missing (' + p.keyEnv + ')');
   const body = Object.assign({ model: cfg.model, temperature: 0, max_completion_tokens: 700,
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: userMsg(text, now) }],
+    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: userMsg(text, now, opts.day) }],
     response_format: { type: 'json_schema', json_schema: { name: 'calendar_command', strict: true, schema: SCHEMA } } }, p.extra(cfg.model));
   let lastErr = null, tries = 0, usage = { in: 0, out: 0 };
   while (tries < 2) {
@@ -178,6 +180,10 @@ export function makeAi(ops, db, env = {}) {
       const id = String(r.id || '').replace(/[^\w-]/g, '').slice(0, 50);
       if (!text) throw new Error('Type a command first');
       const now = env.now ? env.now() : Date.now(), t = today(now);
+      /* 12/8: day = default day for undated tasks (the quick add row's day, today … +400); defColor = urgency color for
+         events with none named (voice add: yellow, Julius's watch quick-add pick). */
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(String(r.day || '')) && String(r.day) >= addDays(t, -1) && String(r.day) <= addDays(t, 400) ? String(r.day) : '';
+      const defColor = COLOR[String(r.defColor || '')] || '';
       const [cfg, st0] = await Promise.all([config(), readStats()]);
       const st = freshStats(st0, t);
       // Same command id again (retry / double tap): reuse the first reading, so the same opIds = no second events.
@@ -191,7 +197,7 @@ export function makeAi(ops, db, env = {}) {
         if (!parsed) {
           if ((st.dayReq || 0) >= (Number(cfg.dailyCap) || DEFAULTS.dailyCap)) throw new Error('Daily AI limit reached (' + cfg.dailyCap + '). Raise dailyCap in gantt/aiCfg, or use "CE today. …"');
           path = 'ai';
-          try { aiInfo = await interpret(text, cfg, { now, fetch: env.fetch, key: env.key }); }
+          try { aiInfo = await interpret(text, cfg, { now, fetch: env.fetch, key: env.key, day }); }
           catch (e) {
             st.req++; st.dayReq++; st.fails++; st.ai++;
             if (e.usage) { st.inTok += e.usage.in; st.outTok += e.usage.out; st.usd += cost(cfg.model, e.usage); }
@@ -202,6 +208,7 @@ export function makeAi(ops, db, env = {}) {
         }
       }
       const v = validate(parsed, t, cfg);
+      if (v.reqs && defColor) v.reqs.forEach(q => { if (!q.colorId) q.colorId = defColor; });
       const created = [], failed = [];
       let calMs = 0;
       if (v.reqs) {

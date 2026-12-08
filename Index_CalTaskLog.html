@@ -267,7 +267,25 @@
         if(xs.length){ xs[0].nodeValue = want; xs.slice(1).forEach(x => { x.nodeValue = ''; }); ch = true; }
       }
     });
+    if(focGoalsTop(p)) ch = true;
     if(ch && typeof window.odThoughtSave === 'function') window.odThoughtSave(p.dataset.date);
+  }
+  /* "Goals for Today" (12/2, Julius: "title line at the top by default, underlined, can add under it"): today's and later
+     pads get that title line on top once (fw.focGoals.<day>, so a deleted title stays deleted); an empty pad also gets an
+     empty task under it with the caret-ready line. Pads that already have a goal title (either wording) are left alone. */
+  function focGoalsTop(p){
+    const day = p.dataset.date || '', key = 'fw.focGoals.' + day;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < todayLA()) return false;
+    try { if(localStorage.getItem(key)) return false; } catch (e) { return false; }
+    const has = [...p.children].some(n => /^(goals for today|what do i want to do today\s*\??)$/i.test((n.textContent || '').replace(/\s+/g, ' ').trim()));
+    try { localStorage.setItem(key, '1'); } catch (e) {}
+    if(has) return false;
+    const empty = !(p.textContent || '').trim() && !p.querySelector('input,img');
+    if(empty) p.replaceChildren();
+    const t = document.createElement('div'); t.dataset.tl = '1'; t.dataset.focGoals = '1'; t.textContent = 'Goals for Today';
+    p.prepend(t);
+    if(empty) t.insertAdjacentHTML('afterend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text"><br></span></div>');
+    return true;
   }
   function focRender(){
     if(!full || !focTabOn()) return;

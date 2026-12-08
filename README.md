@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every push to `main` runs `clasp push`. The /dev link uses that pushed code; the workflow does not update a versioned /exec deployment.
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICIENCY_DATA_MAP.md). Operating guide: [efficiency handoff and resume steps](docs/EFFICIENCY_HANDOFF.md).
 
@@ -91,6 +91,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-12-05)
 - **Focus tab tidy**: "What do I want to do today" becomes an underlined Title Case title line; tighter task spacing (like Tracks); hold a task's checkbox = + Subtask / ← Outdent / Indent → on top of the menu. Every ↑ (Focus, Prev, new on BL rows) is 18 × 18 with its right edge 3 px from the box.
+- 🧪 **Focus: Goals for Today** (2026-12-08): today's and later Focus pads get an underlined "Goals for Today" title on top once (stays deleted if removed; an empty pad also gets an empty task under it); task lines in the Focus tab ~half the gap (19 px pitch).
 - **Focus / Thinking tab in the task log** (full calendar bottom-left box, left of Tracks, ring + dot icon): the day's Focus / Thinking pad, editable and saving as usual. Each open task gets an ↑ in a narrow right column: tap = all-day on the day on screen (linked, 10 s Undo), hold = pick an hour.
 - **Tracks ↑ column** (2026-12-05, 🧪): in the full calendar's Tracks tab, every open task line gets its own ↑ in a narrow right column (like the Focus tab), instead of one ↑ on the line you're typing in. Tap = all-day on the day on screen (linked, 10 s Undo); hold = pick an hour. Title lines and ticked lines get none.
 - **Tracks tidy + All day header** (2026-12-05 night, 🧪): numbers only on top-level categories; the count pill (e.g. 2/7) now minimizes an open list even right after typing in it; indents 6 px, then +7 per level; checkbox-to-text gap 4 px; no line above the first shown list; a line always under the task log tabs; subtask ▾ / ▸ bigger; counts and numbers are never underlined. All day box header = the date only, bigger (no "All day n", no +; the input row is always there).

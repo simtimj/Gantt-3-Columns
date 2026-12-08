@@ -1801,6 +1801,19 @@ let fails = 0;
                     pad.insertAdjacentHTML('afterbegin', '<div data-smoke-foc>what do i want to do today?</div>'); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
                     const gl = pad.querySelector('[data-smoke-foc]'); if (!gl || gl.dataset.tl !== '1' || gl.textContent.trim() !== 'What Do I Want to Do Today?') out.push('Focus goal line not a Title Case title: ' + (gl && gl.outerHTML));
                     else if (!/underline/.test(getComputedStyle(gl).textDecorationLine)) out.push('Focus goal title not underlined'); }
+                  { // "Goals for Today" (12/2 friction): an empty today pad gets the underlined title + an empty task once; 19 px line pitch
+                    const keep = pad.innerHTML, d = pad.dataset.date, k = 'fw.focGoals.' + d, k0 = localStorage.getItem(k);
+                    if (d && d >= luxon.DateTime.now().setZone('America/Los_Angeles').toISODate()) {
+                      pad.innerHTML = ''; localStorage.removeItem(k); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      const t = pad.firstElementChild;
+                      if (!t || t.dataset.tl !== '1' || t.textContent.trim() !== 'Goals for Today' || !/underline/.test(getComputedStyle(t).textDecorationLine)) out.push('Focus: no underlined Goals for Today title on top: ' + (t && t.outerHTML));
+                      else if (!t.nextElementSibling || !t.nextElementSibling.classList.contains('check-line')) out.push('Focus: no empty task under Goals for Today');
+                      t && t.remove(); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      if (pad.querySelector('[data-foc-goals]') || [...pad.children].some(n => n.textContent.trim() === 'Goals for Today')) out.push('Focus: deleted Goals for Today came back');
+                      pad.innerHTML = keep; if (k0) localStorage.setItem(k, k0); }
+                    pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch one</span></div><div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch two</span></div>');
+                    await w(40); const [l1, l2] = pad.querySelectorAll('[data-pitch]'), pt = Math.round(l2.getBoundingClientRect().top - l1.getBoundingClientRect().top);
+                    if (pt > 19) out.push('Focus line pitch ' + pt + ' px > 19'); }
                   { // Backspace on an emptied Focus task deletes the line (12/5 16:40, Julius), keydown + Android beforeinput
                     for (const kind of ['keydown', 'beforeinput']) {
                       pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-bs-keep><input type="checkbox"><span class="check-text">BS keep</span></div><div class="check-line" data-level="0" data-smoke-foc data-bs-empty><input type="checkbox"><span class="check-text"></span></div>');

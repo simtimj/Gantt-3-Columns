@@ -20,10 +20,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3374 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
 |  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3097 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
 |  | `kimItemMenu` | Index_Cards.html:3083 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:346 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×6 · +4 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×8 · +4 |
 |  | `focusDock` | Index_CalView.html:639 · Index_Cards.html:2453 |
-| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:432 ×11 |
-|  | `prevAnchor` | Index_CalTaskLog.html:413 ×3 |
+| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:450 ×11 |
+|  | `prevAnchor` | Index_CalTaskLog.html:431 ×3 |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Code.gs:3882 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:718 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
@@ -41,7 +41,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
 |  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:894 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +8 |
-| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:362 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
+| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
 |  | `refArea` | tools/pwa/shim.js.txt:1115 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
@@ -70,7 +70,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalEvents.html | 41 | 560 |
 | Index_CalFull.html | 82 | 996 |
 | Index_CalPlan.html | 35 | 432 |
-| Index_CalTaskLog.html | 46 | 545 |
+| Index_CalTaskLog.html | 47 | 563 |
 | Index_CalView.html | 76 | 873 |
 | Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 228 | 3398 |
@@ -78,7 +78,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 99 | 934 |
+| Index_LateCssBatch.html | 100 | 937 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -104,7 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 290 | 2701 |
+| tools/smoke/calendar.mjs | 292 | 2714 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 131 | 1407 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -379,6 +379,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 388 Tracks friction batch — main view (2026-12-07 22:49, Julius: "keep it rolling", 10 items, dark first, phone + 
 - 402 Tracks cells lit + title copies + Focus past ticks + drag "Invalid start time" (2026-12-08 00:01–00:05, Julius
 - 409 Tracks caret jumps (2026-12-08 07:37, Julius: "every time I try to click anywhere, I get put to the beginning…
+- 415 Focus "Goals for Today" + tighter lines (2026-12-08 08:10, Julius: New Tasks row "Goals for today", "keep it r
 
 ## Functions (one per line: name file:line)
 
@@ -1018,35 +1019,36 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - focFind Index_CalTaskLog.html:244
 - focSendHome Index_CalTaskLog.html:251
 - focGoalTitle Index_CalTaskLog.html:257
-- focRender Index_CalTaskLog.html:272
-- focDetach Index_CalTaskLog.html:292
-- focWatch Index_CalTaskLog.html:310
-- focLaySoon Index_CalTaskLog.html:317
-- focOpen Index_CalTaskLog.html:318
-- focLay Index_CalTaskLog.html:325
-- focSend Index_CalTaskLog.html:336
-- focBtnLine Index_CalTaskLog.html:350
-- buyTabOn Index_CalTaskLog.html:370
-- buyItem Index_CalTaskLog.html:371
-- key Index_CalTaskLog.html:373
-- buyMsg Index_CalTaskLog.html:376
-- buyRender Index_CalTaskLog.html:377
-- buyDetach Index_CalTaskLog.html:388
-- prevAnchor Index_CalTaskLog.html:413
-- prevDay Index_CalTaskLog.html:414
-- prevFrom Index_CalTaskLog.html:415
-- prevItems Index_CalTaskLog.html:419
-- prevTitle Index_CalTaskLog.html:427
-- prevLoad Index_CalTaskLog.html:430
-- prevSoon Index_CalTaskLog.html:438
-- prevRender Index_CalTaskLog.html:439
-- dowOf Index_CalTaskLog.html:449
-- row Index_CalTaskLog.html:450
-- set Index_CalTaskLog.html:485
-- prevSend Index_CalTaskLog.html:493
-- blWidth Index_CalTaskLog.html:505
-- blMode Index_CalTaskLog.html:506
-- blPlace Index_CalTaskLog.html:518
+- focGoalsTop Index_CalTaskLog.html:276
+- focRender Index_CalTaskLog.html:290
+- focDetach Index_CalTaskLog.html:310
+- focWatch Index_CalTaskLog.html:328
+- focLaySoon Index_CalTaskLog.html:335
+- focOpen Index_CalTaskLog.html:336
+- focLay Index_CalTaskLog.html:343
+- focSend Index_CalTaskLog.html:354
+- focBtnLine Index_CalTaskLog.html:368
+- buyTabOn Index_CalTaskLog.html:388
+- buyItem Index_CalTaskLog.html:389
+- key Index_CalTaskLog.html:391
+- buyMsg Index_CalTaskLog.html:394
+- buyRender Index_CalTaskLog.html:395
+- buyDetach Index_CalTaskLog.html:406
+- prevAnchor Index_CalTaskLog.html:431
+- prevDay Index_CalTaskLog.html:432
+- prevFrom Index_CalTaskLog.html:433
+- prevItems Index_CalTaskLog.html:437
+- prevTitle Index_CalTaskLog.html:445
+- prevLoad Index_CalTaskLog.html:448
+- prevSoon Index_CalTaskLog.html:456
+- prevRender Index_CalTaskLog.html:457
+- dowOf Index_CalTaskLog.html:467
+- row Index_CalTaskLog.html:468
+- set Index_CalTaskLog.html:503
+- prevSend Index_CalTaskLog.html:511
+- blWidth Index_CalTaskLog.html:523
+- blMode Index_CalTaskLog.html:524
+- blPlace Index_CalTaskLog.html:536
 
 ### Index_CalView.html
 
@@ -3154,6 +3156,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 916 6. Fold arrows (▾ open / ▸ closed) on lines with subtasks: full strength, bigger, on desktop and pho
 - 919 9. Task log box (every tab, Focus too): lighter gray, so white text is softer. Dark only.
 - 923 Tracks cells (12/8, Julius: "keep them all gray, and if they're clicked or activated, they still sta
+- 933 Focus tab: "Goals for Today" + half the line spacing (12/2 friction; 21 px → 19 px pitch: box margin
 
 ### Index_LateCssCal.html
 

@@ -24,3 +24,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-07 23:59 · Plan: B (functions deploy + speed batch phone test) parked by request; C (tap an Ember line) confirmed already done via the 12/7 edit card · — · notes/2026-12 "Timer edit card"
 2026-12-08 00:30 · Tracks cells gray / open lit + number; title copies from the phone's Enter fixed (+ old copies removed); Focus earlier-day ticks save to that day; drag "Invalid start time" → patch → Apps Script fallback · 🧪 · notes/2026-12 "Tracks cells lit + title copies…"
 2026-12-08 08:30 · Tracks caret jumps fixed (Completed layout self-move, pick mode off in Tracks, ticks keep the caret) · 🧪 · notes/2026-12 "Tracks caret jumps"
+2026-12-08 08:40 · Focus "Goals for Today" title on top (today + later, once per day) + Focus line pitch 21 → 19 px · 🧪 · notes/2026-12 "Focus Goals for Today"

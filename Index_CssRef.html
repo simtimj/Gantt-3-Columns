@@ -1,0 +1,560 @@
+    /* =========================================================
+       REFERENCE
+       ========================================================= */
+    #referenceScroll{
+      padding:6px 5px 40px;
+    }
+    #refTopScroll{padding:6px 5px 10px;}
+    #refTopScroll:empty{display:none;}
+    #refTopScroll{flex:var(--rs-a,1) 1 0;}
+    #referenceScroll{flex:var(--rs-b,1) 1 0;min-height:30px;} /* never fully hidden: the bar + a strip stay reachable (Julius, 2026-10-31) */
+    #refTopScroll:empty + #refSplitBar{display:none;}
+    /* Drag bar between the halves: 2px line in --divider, taller invisible grab area, grip pill. */
+    #refSplitBar{flex:0 0 2px;position:relative;background:var(--divider);cursor:row-resize;touch-action:none;z-index:5;}
+    #refSplitBar::before{content:"";position:absolute;left:0;right:0;top:-13px;bottom:-13px;}
+    #refSplitBar::after{content:"";position:absolute;left:50%;top:-.5px;width:22px;height:3px;margin-left:-11px;border-radius:0;background:var(--divider);}
+    /* Notes split (2026-10-31, Julius): Plan on top, Review on the bottom, same bar as Reference. */
+    #journalScroll{flex:var(--ns-a,1) 1 0;}
+    #reviewScroll{flex:var(--ns-b,1) 1 0;padding:6px 10px 24px;font-size:13px;line-height:1.4;}
+    /* Review hidden for now (Julius, 2026-10-31): Notes is one cell again. Remove these two lines to bring it back. */
+    #reviewScroll{display:none!important;}
+    /* Center Up / Down (phase 2, 2026-11-01, Julius): Center Up = tabbed (Notes | Weather) above the
+       Notes split bar, Center Down = empty cell below it (can shrink to a 30px strip). Review stays hidden. */
+    #journalScroll,#weatherScroll{flex:var(--ns-a,1) 1 0;}
+    #centerDownScroll{flex:var(--ns-b,1) 1 0;min-height:30px;}
+    #journalPane:is([data-ctab="weather"],[data-ctab="wxdaily"]) :is(#journalScroll,#journalTemplateButton),
+    #journalPane:not([data-ctab="weather"],[data-ctab="wxdaily"]) #weatherScroll{display:none!important;}
+    /* Keep In Mind tab (2026-11-03, Julius): 📋 shows the cell without that section, ⭐ shows only it.
+       View only: the section stays in the same Notes cell and saves the same way. */
+    #journalPane[data-ctab="notes"] .journal-editor > :is([data-nsec="focus"],[data-nsec="focus"] ~ :not(table,table ~ *)){display:none!important;}
+    /* Keep In Mind = one shared list (2026-11-13, Julius): ⭐ shows #kimScroll, the same on every day. The old per-day
+       Keep In Mind section inside Notes cells stays hidden (kept in the Sheet, never shown or copied forward). */
+    #journalPane .journal-editor > :is([data-nsec="focus"],[data-nsec="focus"] ~ :not(table,table ~ *)){display:none!important;}
+    #kimScroll{display:none;flex:var(--ns-a,1) 1 0;padding:3px 3px 10px;position:relative;}
+    #journalPane[data-ctab="focus"] #kimScroll{display:block;}
+    /* 2026-11-13 (Julius: "huge margins, too much empty space"): tight cards, small side room. */
+    #kimScroll > .kim-editor{position:relative;z-index:1;padding:0 3px!important;}
+    .kim-editor .check-line[data-tc^="f"]{margin-top:1px!important;padding-top:1px!important;}
+    .kim-editor .check-line[data-tc$="l"]{margin-bottom:1px!important;padding-bottom:1px!important;}
+    .kim-editor .check-line[data-tc]{padding-top:1px;padding-bottom:1px;}
+    /* Group borders (2026-11-13, Julius: "the bigger group has the border on by default"): a header line and
+       everything under it down to the next empty line = one bordered group. Drawn render-only behind the
+       editor (.kg-box in #kimScroll, never saved). */
+    #kimScroll .kg-box{position:absolute;z-index:0;pointer-events:none;border:.75px solid color-mix(in srgb,var(--text,#888) 28%,transparent);border-radius:7px;}
+    #journalPane[data-ctab="focus"] :is(#journalScroll,#journalTemplateButton){display:none!important;}
+    #kimScroll > .kim-editor{min-height:100%;outline:none;font-size:var(--paragraph-size);font-family:var(--paragraph-font);line-height:1.18;word-break:break-word;}
+    .kim-editor:empty::before{content:attr(data-placeholder);color:var(--muted,#999);pointer-events:none;font-style:italic;}
+    .center-tabs{display:inline-flex;gap:2px;margin-left:-6px;}
+    .center-tabs button:is([data-ctab="weather"],[data-ctab="wxdaily"]){opacity:.9;}
+    .center-tabs button{border:0;background:transparent;font-size:12px;line-height:1;width:20px;height:20px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;opacity:.45;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+    .center-tabs button.wx-chip{width:auto;padding:0 4px;font-size:11px;white-space:nowrap;opacity:.85;}
+    .center-tabs button.on{opacity:1;background:color-mix(in srgb,var(--divider) 45%,transparent);}
+    /* Reference tabs + daily Scratch Pad (2026-11-03, Julius). */
+    #dayReviewScroll{display:none;flex:var(--ns-a,1) 1 0;padding:4px 8px 12px;font-family:var(--paragraph-font);font-size:calc(var(--paragraph-size) * var(--workspace-scale,1));line-height:1.3;}
+    /* Urgent tab (2026-11-15, Julius: "a tab with the urgent stuff, I'll figure out the rest later"): the real Next
+       Steps panel moves in here while the tab is open (same ticks, hold menus, add line), showing only the red group. */
+    #urgTabScroll{display:none;}
+    #journalPane[data-ctab="urgent"] #urgTabScroll{display:block;padding:4px 2px;}
+    #journalPane[data-ctab="urgent"] :is(#journalScroll,#journalTemplateButton){display:none!important;}
+    #urgTabScroll #urgentPanel > :not(.urg-group[data-urg="1"]){display:none!important;}
+    #urgTabScroll #urgentPanel{border:0;background:transparent;margin:0;}
+    #urgTabScroll #urgentPanel > .urg-group[data-urg="1"] > .urg-row.urg-adder{display:flex!important;}
+    #journalPane[data-ctab="review"] #dayReviewScroll{display:block;}
+    #journalPane[data-ctab="review"] :is(#journalScroll,#journalTemplateButton){display:none!important;}
+    /* Done → Dailies matches (2026-11-05, Julius): render-only prompt above the Notes cell. */
+    #dailyMatch{flex:0 0 auto;padding:1px 6px;border-bottom:1px solid var(--divider);font-size:calc(var(--paragraph-size,14px) * .82);line-height:1.3;}
+    #journalPane:not([data-ctab="notes"]) #dailyMatch{display:none!important;}
+    .dm-row{display:flex;align-items:center;gap:6px;padding:0;}
+    .dm-row > span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
+    .dm-row small{color:var(--muted,#888);}
+    /* 2026-11-07 (Julius): ✓ / ✕ stacked in a thin column so the match text gets the width. */
+    .dm-btns{flex:0 0 auto;display:flex;flex-direction:column;gap:1px;}
+    .dm-row button{font:inherit;font-size:.72em;line-height:1;width:1.9em;padding:1px 0;min-height:0;text-align:center;border:1px solid var(--divider,#777);border-radius:4px;background:transparent;color:inherit;cursor:pointer;}
+    .dm-row button.dm-yes{border-color:#22c55e;}
+    /* Fun for later tab (2026-11-05, Julius): 🌴 its own list, not part of the Notes cell. */
+    #funScroll{display:none;flex:var(--ns-a,1) 1 0;padding:6px 8px 12px;font-family:var(--paragraph-font);font-size:calc(var(--paragraph-size) * var(--workspace-scale,1));line-height:1.3;}
+    #journalPane[data-ctab="fun"] #funScroll{display:block;}
+    /* Cleanup (2026-11-09): New things lives in the Fun tab too — a short box on top, Fun below. */
+    #journalPane[data-ctab="fun"] #newScroll{display:block;flex:0 1 auto;max-height:42%;border-bottom:2px solid var(--divider);}
+    #journalPane[data-ctab="fun"] :is(#journalScroll,#journalTemplateButton){display:none!important;}
+    /* New things (2026-11-07, Julius): ✨ tab = dated log of the last times he did something new. */
+    #newScroll{display:none;flex:var(--ns-a,1) 1 0;padding:6px 8px 12px;font-family:var(--paragraph-font);font-size:calc(var(--paragraph-size) * var(--workspace-scale,1));line-height:1.3;}
+    #journalPane[data-ctab="new"] #newScroll{display:block;}
+    #journalPane[data-ctab="new"] :is(#journalScroll,#journalTemplateButton){display:none!important;}
+    .nw-add{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}
+    .nw-add input{min-width:0;font:inherit;padding:5px 8px;border:1px solid var(--border,#ccc);border-radius:6px;background:transparent;color:inherit;}
+    .nw-add #newInput{flex:1 1 100%;order:-1;} /* text on its own line, type / date / + under it (narrow panes) */
+    .nw-add #newDate{flex:1 1 7.5em;min-width:0;font-size:.85em;padding:4px;}
+    /* Days-since line (2026-11-07, Julius: a small muted mention, not a cell; no red). */
+    .nw-timer{margin:0 0 6px;font-size:.8em;color:var(--muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .nw-timer b{font-weight:600;color:var(--text,inherit);}
+    .nw-add select{flex:1 1 6em;min-width:0;font:inherit;font-size:.85em;padding:4px 2px;border:1px solid var(--border,#ccc);border-radius:6px;background:var(--panel,transparent);color:inherit;}
+    .nw-chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;}
+    .nw-chip{font:inherit;font-size:.78em;padding:0 6px;line-height:1.6;border:1px solid var(--divider,#777);border-radius:10px;background:transparent;color:var(--muted,#888);cursor:pointer;}
+    .nw-chip.on{color:inherit;border-color:currentColor;}
+    .nw-view{display:flex;gap:2px;margin:0 0 4px;font-size:.78em;}
+    .nw-view button{font:inherit;border:0;background:transparent;color:var(--muted,#888);padding:0 4px;cursor:pointer;}
+    .nw-view button.on{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;}
+    .nw-cat{display:flex;align-items:baseline;gap:6px;}
+    .nw-cat small{font-weight:400;color:var(--muted,#888);}
+    .nw-cat-x{margin-left:auto;border:0;background:transparent;color:var(--muted,#888);cursor:pointer;font:inherit;padding:0 3px;}
+    .nw-item .nw-ic{flex:none;border:0;background:transparent;padding:0;cursor:pointer;font:inherit;line-height:1.3;}
+    .nw-month{margin:8px 0 4px;font-weight:700;font-size:.85em;border-bottom:1px solid var(--divider);padding-bottom:2px;}
+    .nw-item{display:flex;align-items:flex-start;gap:6px;padding:4px 6px;margin:0 0 4px;border:1px solid color-mix(in srgb,#e0b13b 50%,var(--border,#ccc));border-radius:7px;background:color-mix(in srgb,#e0b13b 7%,transparent);}
+    .nw-item .nw-t{flex:1;min-width:0;outline:none;word-break:break-word;}
+    .nw-item .nw-d{flex:0 0 auto;font-size:.8em;color:var(--muted,#888);white-space:nowrap;margin-top:2px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;}
+    .nw-item .nw-x{border:0;background:transparent;color:var(--muted,#888);cursor:pointer;padding:0 2px;font-size:.9em;}
+    .fun-head{margin:2px 0 6px;font-size:.85em;font-weight:700;color:var(--muted,#777);}
+    .fun-add{display:flex;gap:6px;margin:0 0 8px;}
+    .fun-add input{flex:1;min-width:0;font:inherit;padding:5px 8px;border:1px solid var(--border,#ccc);border-radius:6px;background:transparent;color:inherit;}
+    .fun-item{display:flex;align-items:flex-start;gap:6px;padding:4px 6px;margin:0 0 4px;border:1px solid var(--border,#ccc);border-radius:7px;background:var(--panel,#fff);} /* 2026-11-21 Julius: no purple, plain white */
+    .fun-item input[type=checkbox]{margin-top:3px;flex:none;}
+    .fun-item .fun-t{flex:1;min-width:0;outline:none;word-break:break-word;}
+    .fun-item.done .fun-t{text-decoration:line-through;color:var(--muted,#888);}
+    .fun-item .fun-date{flex:0 0 auto;margin-left:auto;margin-top:2px;font-size:.8em;color:var(--muted,#888);white-space:nowrap;} /* date added, far right (2026-11-05) */
+    .fun-item .fun-x{border:0;background:transparent;color:var(--muted,#888);cursor:pointer;padding:0 2px;font-size:.9em;}
+    .fun-add select{flex:0 1 auto;max-width:38%;min-width:0;font:inherit;font-size:.9em;padding:4px 2px;border:1px solid var(--border,#ccc);border-radius:6px;background:var(--panel,transparent);color:inherit;}
+    .fun-head{display:flex;align-items:center;gap:6px;}
+    .fun-newcat{margin-left:auto;font:inherit;font-weight:400;font-size:.95em;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;padding:1px 7px;cursor:pointer;}
+    .fun-cat{margin:8px 0 4px;}
+    .fun-cat-h{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-weight:700;font-size:.9em;border-bottom:1px solid var(--divider);padding-bottom:2px;}
+    .fun-cat-h small{font-weight:400;color:var(--muted,#888);}
+    .fun-cat-n{outline:none;min-width:2em;text-decoration:underline;text-underline-offset:2px;}
+    .fun-cat-h button{border:0;background:transparent;color:var(--muted,#888);cursor:pointer;font:inherit;padding:0 3px;}
+    .fun-cat-h .fun-cat-add{margin-left:auto;font-size:1.1em;}
+    .fun-cat-none .fun-cat-h{color:var(--muted,#888);font-weight:600;}
+    .fun-menu{position:fixed;z-index:9999;display:flex;flex-direction:column;min-width:150px;padding:4px;background:var(--panel,#222);color:var(--text,#eee);border:1px solid var(--border,#555);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:14px;}
+    .fun-menu-h{font-size:.8em;color:var(--muted,#888);padding:2px 6px 4px;}
+    .fun-menu button{text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:6px 8px;border-radius:5px;cursor:pointer;}
+    .fun-menu button.on{background:color-mix(in srgb,var(--divider) 45%,transparent);}
+    .fun-item{-webkit-touch-callout:none;}
+    .fun-item input[type=checkbox]{-webkit-user-select:none;user-select:none;}
+    .fun-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.92;box-shadow:0 6px 22px rgba(0,0,0,.3);margin:0;}
+    .fun-item.fun-dragging{opacity:.35;}
+    .fun-item.fun-drop-b{box-shadow:0 -3px 0 0 var(--accent,#1a73e8);} .fun-item.fun-drop-a{box-shadow:0 3px 0 0 var(--accent,#1a73e8);}
+    .fun-cat-h.fun-drop-in{outline:2px solid var(--accent,#1a73e8);outline-offset:1px;border-radius:5px;}
+    .fun-done-head{margin:10px 0 4px;font-size:.85em;color:var(--muted,#777);cursor:pointer;user-select:none;}
+    .dr-head{margin:2px 0 6px;font-size:.85em;font-weight:700;color:var(--muted,#777);display:flex;align-items:center;gap:8px;}
+    .dr-lv{display:inline-flex;gap:3px;margin-left:auto;}
+    .dr-sum{margin:0 0 8px;padding:2px 7px;border:1px dashed var(--divider,#999);border-radius:8px;font-size:.88em;}
+    .dr-sum > summary{cursor:pointer;font-weight:600;color:var(--muted,#777);padding:2px 0;list-style:none;user-select:none;-webkit-user-select:none;}
+    .dr-sum > summary::-webkit-details-marker{display:none;}
+    .dr-sum > summary::before{content:"▸ ";} .dr-sum[open] > summary::before{content:"▾ ";}
+    .dr-sum-body p{margin:1px 0 4px;line-height:1.35;}
+    .dr-sum-title{margin:3px 0 4px;font-size:1.05em;font-weight:700;}
+    .dr-sum-h{margin-top:4px;font-weight:600;text-decoration:underline;text-underline-offset:2px;}
+    .dr-lv button{font:inherit;font-size:.95em;line-height:1;min-width:22px;height:20px;padding:0 5px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
+    .dr-lv button:disabled{opacity:.35;cursor:default;}
+    /* Category and group cells, underlined category header (2026-11-04, Julius). */
+    .dr-cat{--dr-c:#8a8f98;margin:0 0 8px;padding:3px 7px 5px;border:1px solid color-mix(in srgb,var(--dr-c) 55%,var(--border));border-radius:8px;background:color-mix(in srgb,var(--dr-c) 7%,transparent);}
+    .dr-cat[open] > summary{margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--dr-c) 70%,var(--border));}
+    .dr-cat summary,.dr-group summary{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0;list-style:none;user-select:none;-webkit-user-select:none;}
+    .dr-cat summary::-webkit-details-marker,.dr-group summary::-webkit-details-marker{display:none;}
+    .dr-cat > summary{font-weight:700;}
+    .dr-cat > summary i{flex:0 0 auto;width:10px;height:10px;border-radius:3px;}
+    .dr-cat summary b,.dr-group summary b{margin-left:auto;font-variant-numeric:tabular-nums;}
+    .dr-group{margin:4px 0 0;padding:1px 6px;border:1px solid var(--border);border-radius:6px;}
+    .dr-type{margin:4px 0 1px;font-size:.85em;font-weight:600;opacity:.8;} /* History log types (2026-11-04) */
+    /* 2026-11-07 (Julius): group header = one title line (underlined name + count), New / Fixes / Tweaks on the line under it. */
+    .dr-group > summary{flex-wrap:wrap;row-gap:1px;}
+    .dr-gname{flex:1 1 0;min-width:0;font-weight:600;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;}
+    .dr-tcount{flex:0 0 100%;margin-left:0;font-weight:400;font-size:.85em;opacity:.75;}
+    /* Day Review lines as small cells (2026-11-04, Julius): bold main point, muted details, two lines max; tap to show all. */
+    /* 2026-11-07 (Julius): one column: the title is an underlined header, the details sit under it (2 lines, tap for all). */
+    .dr-line{display:block;margin:3px 0;padding:2px 6px;border:1px solid var(--border);border-radius:5px;font-size:.9em;line-height:1.25;overflow-wrap:anywhere;cursor:pointer;}
+    .dr-line > b{display:block;font-weight:700;text-decoration:underline;text-underline-offset:2px;}
+    .dr-line > span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--muted,#888);}
+    .dr-line.dr-full > span{display:block;}
+    .ref-tabs{margin-left:0;flex:0 0 auto;align-self:center;}
+    /* Reference toolbar scrolls sideways on narrow columns; search keeps a readable width. */
+    .ref-toolbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+    .ref-toolbar::-webkit-scrollbar{display:none;}
+    .ref-toolbar > *{flex-shrink:0;}
+    .ref-toolbar .ref-search{flex:1 0 7.5em;width:auto;min-width:7.5em;}
+    #scratchPad{display:none;min-height:40vh;padding:4px;outline:none;overflow-wrap:anywhere;font-family:var(--paragraph-font);font-size:calc(var(--paragraph-size) * var(--workspace-scale,1));line-height:1.3;}
+    #scratchPad:empty::before{content:attr(data-placeholder);color:var(--muted,#999);pointer-events:none;}
+    #referencePane[data-rtab="scratch"] #scratchPad{display:block;}
+    #referencePane .ref-tabs .sp-add{display:none;width:auto;font-size:12px;padding:0 7px;}
+    #referencePane[data-rtab="scratch"] .ref-tabs .sp-add{display:inline-block;}
+    #referencePane[data-rtab="scratch"] #referenceTree,
+    #referencePane[data-rtab="scratch"] #refOptions,
+    #referencePane[data-rtab="scratch"] .ref-search,
+    #referencePane[data-rtab="scratch"] .ref-toolbar .btn{display:none!important;}
+    .center-placeholder{padding:10px 12px;color:var(--muted,#888);font-size:13px;line-height:1.4;}
+    #notesSplitBar{flex:0 0 2px;position:relative;background:var(--divider);cursor:row-resize;touch-action:none;z-index:5;}
+    #notesSplitBar::before{content:"";position:absolute;left:0;right:0;top:-13px;bottom:-13px;}
+    #notesSplitBar::after{content:"";position:absolute;left:50%;top:-.5px;width:22px;height:3px;margin-left:-11px;border-radius:0;background:var(--divider);}
+    .rv-head{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#777);margin:0 0 4px;user-select:none;-webkit-user-select:none;}
+    .rv-sec{margin:8px 0 2px;font-weight:700;font-size:12px;color:var(--muted,#777);user-select:none;-webkit-user-select:none;}
+    .rv-count{font-weight:700;}
+    .rv-line{padding:1px 0 1px 10px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .rv-line[data-urg="1"]{color:#c0392b;}
+    .rv-line[data-urg="2"]{color:#b8860b;}
+    .rv-line[data-urg="3"]{color:#2f6fb5;}
+    .rv-done{opacity:.7;}
+    .rv-empty{padding-left:10px;opacity:.6;font-style:italic;}
+    .rv-more{padding-left:10px;opacity:.6;}
+    /* Phone (2026-10-26, Julius): Delete sits at the right end of the title
+       line instead of on its own row below, so tapping a cell doesn't make
+       it taller. The title makes room for it while the cell is active. */
+    @media(max-width:900px){
+      #referenceTree .ref-actions{
+        position:absolute;right:4px;margin:0;
+        top:calc(8px * var(--pad-y,1) * var(--ref-pad-y,1) - 3px);
+      }
+      #referenceTree .ref-actions .btn{
+        min-height:0;height:calc(var(--ref-line) + 6px);
+        padding:0 10px;display:inline-flex;align-items:center;
+      }
+      #referenceTree .ref-cell-wrapper:has(> .ref-cell:focus){padding-right:calc(72px * var(--mobile-scale,1))!important;}
+    }
+    #archiveOverlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:8vh 12px;}
+    .archive-box{background:#fff;border:1px solid var(--border);border-radius:10px;width:min(520px,100%);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.2);}
+    .archive-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);}
+    .archive-sub{color:var(--muted);font-size:12px;margin-right:auto;}
+    .archive-list{overflow:auto;padding:4px 12px 10px;}
+    .archive-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+    .archive-text{flex:1;min-width:0;}
+    .archive-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;}
+    .archive-meta,.archive-empty{color:var(--muted);font-size:12px;}
+    .ref-toolbar{
+      display:flex;
+      gap:6px;
+      margin-bottom:5px;
+      position:sticky;
+      top:0;
+      background:#fff;
+      padding-bottom:8px;
+      z-index:10;
+    }
+    .ref-search{
+      flex:1;
+      min-width:0;
+      border:1px solid #ccc;
+      border-radius:6px;
+      padding:7px 8px;
+    }
+    #referenceTree{
+      display:flex;
+      flex-direction:column;
+    }
+    .ref-cell-wrapper{
+      position:relative;
+      border-bottom:1px solid #eee;
+      padding:calc(8px * var(--pad-y,1) * var(--ref-pad-y,1)) 4px calc(10px * var(--pad-y,1) * var(--ref-pad-y,1));
+      min-height:38px;
+    }
+    .ref-cell-wrapper:hover{
+      background:#fafafa;
+    }
+    .ref-cell-wrapper:focus-within{
+      box-shadow:inset 2px 0 0 var(--accent);
+    }
+    /* Pin (2026-11-04, Julius): faint until pinned; pinned cards get a soft accent tint. */
+    .ref-pin{position:absolute;right:2px;top:calc(6px * var(--pad-y,1) * var(--ref-pad-y,1));border:0;background:transparent;padding:2px 3px;font-size:12px;line-height:1;cursor:pointer;z-index:4;opacity:.22;filter:grayscale(1);}
+    .ref-pinned > .ref-pin{opacity:1;filter:none;}
+    .ref-b3{position:absolute;right:20px;top:calc(5px * var(--pad-y,1) * var(--ref-pad-y,1));border:0;background:transparent;padding:2px 3px;font-size:12px;line-height:1;cursor:pointer;z-index:4;opacity:.22;color:#d99a00;}
+    .ref-b3.on{opacity:1;}
+    .ref-cell-wrapper:hover:not(:has(.ref-children .ref-cell-wrapper:hover)) > .ref-b3,.ref-cell-wrapper:has(> .ref-cell:focus) > .ref-b3{right:90px;}
+    .ref-cell-wrapper:hover:not(:has(.ref-children .ref-cell-wrapper:hover)) > .ref-pin,.ref-cell-wrapper:has(> .ref-cell:focus) > .ref-pin{right:72px;} /* clear of Delete */
+    #referenceTree .ref-cell-wrapper.ref-pinned{background:color-mix(in srgb,var(--accent,#1a73e8) 7%,transparent);}
+    .ref-cell-wrapper > .ref-cell > :first-child{padding-right:20px;}
+    .ref-drag{position:absolute;left:18px;top:8px;width:18px;height:27px;border:0;background:transparent;color:#777;cursor:grab;touch-action:none;z-index:4;font-size:18px;}
+    .ref-drag:active{cursor:grabbing;}
+    .ref-drop-before{box-shadow:inset 0 3px #1a73e8!important;}
+    .ref-drop-after{box-shadow:inset 0 -3px #1a73e8!important;}
+    .ref-dragging{opacity:.5;}
+    #referenceEdgeResize{width:9px;position:absolute;right:0;top:0;bottom:0;cursor:col-resize;touch-action:none;z-index:35;background:transparent;}
+    #referenceEdgeResize:hover,#referenceEdgeResize.dragging{background:#1a73e833;}
+    body.mobile-mode #referenceEdgeResize,body.mobile-split #referenceEdgeResize{display:none;}
+    #workspace{position:relative;}
+    /* Single-column swipe (2026-10-27): next column slides in; hold mid-way for a split prompt. */
+    #workspace .pane.swipe-next{position:absolute;top:0;bottom:0;z-index:5;}
+    #workspace .pane.swipe-cur,#workspace .pane.swipe-next{will-change:transform;}
+    #workspace.swipe-anim .pane.swipe-cur,#workspace.swipe-anim .pane.swipe-next,#workspace.swipe-anim #swipeSeam{transition:transform .18s ease-out;}
+    #swipeSeam{position:absolute;top:0;bottom:0;left:0;width:3px;margin-left:-1px;z-index:6;background:var(--border);pointer-events:none;}
+    #swipeSeam.mid{background:#1a73e8;}
+    #swipeSplitMenu{position:fixed;z-index:3000;min-width:210px;padding:6px;background:var(--panel,#fff);color:var(--text,#222);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:4px;font-size:14px;}
+    #swipeSplitMenu .ssm-h{font-size:11px;opacity:.7;padding:0 4px 2px;}
+    #swipeSplitMenu button{text-align:left;padding:9px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
+    .editor hr,.ref-cell hr{border:0;border-top:1px solid #aaa;margin:7px 0;}
+    .ref-disclosure{
+      position:absolute;
+      left:2px;
+      top:9px;
+      width:20px;
+      height:24px;
+      padding:0;
+      border:0;
+      background:transparent;
+      cursor:pointer;
+      font-size:14px;
+      line-height:24px;
+      color:#666;
+      z-index:2;
+    }
+    .ref-actions{
+      display:none;
+      position:absolute;
+      right:4px;
+      top:4px;
+      gap:3px;
+    }
+    /* Own Delete only (nested cells, 2026-10-26): a parent's button stays
+       hidden while you're in one of its children. */
+    .ref-cell-wrapper:hover:not(:has(.ref-children .ref-cell-wrapper:hover)) > .ref-actions,
+    .ref-cell-wrapper:has(> .ref-cell:focus) > .ref-actions{
+      display:flex;
+    }
+    .tiny{
+      font-size:11px;
+      padding:3px 6px;
+    }
+    .hidden{
+      display:none!important;
+    }
+    .empty{
+      padding:14px;
+      color:#777;
+      font-size:13px;
+    }
+    .type-settings{
+      position:fixed;
+      top:48px;
+      left:8px;
+      z-index:1000;
+      width:330px;
+      max-width:calc(100vw - 16px);
+      max-height:calc(100vh - 64px);
+      max-height:calc(100dvh - 64px);
+      overflow:auto;
+      padding:8px;
+      background:#fff;
+      border:1px solid #cfcfcf;
+      border-radius:7px;
+      box-shadow:0 4px 18px rgba(0,0,0,.16);
+      font-size:11px;
+    }
+    .type-settings label{
+      display:grid;
+      grid-template-columns:62px 1fr 48px 18px;
+      align-items:center;
+      gap:5px;
+      margin:4px 0;
+    }
+    .font-size-input{
+      width:48px;
+      padding:4px;
+      border:1px solid #c9c9c9;
+      border-radius:5px;
+    }
+    /* =========================================================
+       MOBILE / NARROW SCREENS
+       ========================================================= */
+    @media(max-width:900px){
+      /* Keep the desktop three-column geometry on small screens.
+         #workspace itself becomes the horizontal viewport. */
+      #workspace{
+        grid-template-columns:var(--col-today) 1px var(--col-journal) 1px var(--col-reference);
+      }
+      #workspace.view-single{
+        grid-template-columns:minmax(0,1fr);
+      }
+      .scroll{
+        overflow-y:auto;
+        overflow-x:hidden;
+      }
+    }
+    .day-row.today.day-pane-row{box-shadow:inset 0 1px 0 var(--today-border-adj),inset 0 -1px 0 var(--today-border-adj),inset 1px 0 0 var(--today-border-adj),inset -1px 0 0 var(--today-border-adj);}
+    .day-row.today.journal-pane-row{box-shadow:inset 0 1px 0 var(--today-border-adj),inset 0 -1px 0 var(--today-border-adj),inset -1px 0 0 var(--today-border-adj);}
+    #todayPane,#journalPane{border-right:0;}
+    .day-row.today .day-label{color:var(--note-line-adj);}
+    .editor.day-editor,.editor.journal-editor{min-height:5.9em;flex-shrink:0;flex-grow:1;}
+    .pane,.scroll{overscroll-behavior:contain;}
+    @media(max-width:900px){
+      html,body{height:100%;height:100dvh;}
+      #app{height:100%;}
+      #toolbar{flex-wrap:wrap;gap:calc(6px * var(--mobile-scale,1));padding:calc(6px * var(--mobile-scale,1)) calc(8px * var(--mobile-scale,1));font-size:calc(14px * var(--mobile-scale,1));}
+      #title{font-size:calc(14px * var(--mobile-scale,1));}
+      #toolbar .btn,#toolbar .top-select{min-height:calc(30px * var(--mobile-scale,1));}
+      #dateLabel{display:none;}
+      .status{font-size:calc(12px * var(--mobile-scale,1));}
+      .pane-header{flex:0 0 calc(42px * var(--mobile-scale,1));padding:0 calc(12px * var(--mobile-scale,1));font-size:calc(15px * var(--mobile-scale,1));}
+      .day-row{padding:calc(8px * var(--mobile-scale,1) * var(--pad-y,1)) calc(12px * var(--mobile-scale,1) * var(--pad-x,1) * var(--side-k,1)) calc(10px * var(--mobile-scale,1) * var(--pad-y,1));}
+      .day-label{font-size:calc(15px * var(--mobile-scale,1));line-height:1.35;margin-bottom:calc(6px * var(--mobile-scale,1));}
+      .editor.day-editor,.editor.journal-editor{min-height:6.75em;}
+      .check-line{gap:calc(8px * var(--mobile-scale,1));min-height:calc(28px * var(--mobile-scale,1));}
+      .check-line input[type=checkbox]{width:calc(22px * var(--mobile-scale,1));height:calc(22px * var(--mobile-scale,1));margin-top:calc(1px * var(--mobile-scale,1));}
+      .check-text{line-height:1.35;}
+      #workspace{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;}
+      #workspace .pane{scroll-snap-align:start;}
+      /* Column lines drag on phones too (Julius, 2026-10-31); wider invisible grab area for fingers. */
+      .column-resizer::before{left:-13px;right:-13px;}
+      #focusControls{position:static;flex:0 0 auto;padding:calc(6px * var(--mobile-scale,1)) calc(8px * var(--mobile-scale,1));flex-wrap:wrap;background:#fff;}
+      #focusControls .btn{min-height:calc(30px * var(--mobile-scale,1));font-size:calc(13px * var(--mobile-scale,1));}
+      #focusStatus{margin-right:auto;}
+      .view-menu-popup{position:fixed;top:calc(54px * var(--mobile-scale,1));left:calc(8px * var(--mobile-scale,1))!important;right:calc(8px * var(--mobile-scale,1))!important;width:auto;z-index:2500;}
+      .view-menu-row .btn{min-height:calc(32px * var(--mobile-scale,1));font-size:calc(14px * var(--mobile-scale,1));}
+      .type-settings{position:fixed;top:calc(54px * var(--mobile-scale,1));left:calc(8px * var(--mobile-scale,1));right:calc(8px * var(--mobile-scale,1));width:auto;z-index:2600;}
+      .type-settings label{grid-template-columns:calc(70px * var(--mobile-scale,1)) 1fr calc(54px * var(--mobile-scale,1)) calc(18px * var(--mobile-scale,1));font-size:calc(13px * var(--mobile-scale,1));}
+      .type-settings input,.type-settings select{min-height:calc(40px * var(--mobile-scale,1));font-size:calc(16px * var(--mobile-scale,1));}
+      .ref-search{font-size:calc(16px * var(--mobile-scale,1));min-height:calc(44px * var(--mobile-scale,1));}
+      .ref-toolbar .btn{min-height:calc(44px * var(--mobile-scale,1));}
+      .ref-actions{position:static;justify-content:flex-end;margin-top:calc(5px * var(--mobile-scale,1));}
+      .ref-actions .btn{min-height:calc(36px * var(--mobile-scale,1));}
+    }
+    /* 2026-10-26: dropdown only as wide/tall as its text. */
+    #mobileScale{width:100%;min-width:0;}
+    @media(max-width:900px){
+      #mobileScaleValue{font-size:13px;}
+    }
+
+    /* Mobile layout is an app state, not browser fullscreen. */
+    body.mobile-mode #workspace{scroll-snap-type:none!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;}
+    body.mobile-mode #workspace .pane{scroll-snap-align:start;}
+    body.mobile-mode .column-resizer{display:none!important;}
+    /* Phone: column lines are the pane edges; draw them in the divider color, 2px, without changing widths (2026-10-31). */
+    body.mobile-mode #workspace #todayPane,body.mobile-mode #workspace #journalPane{border-right:0;box-shadow:inset -2px 0 0 var(--divider);}
+    /* Split works in regular and Mobile mode (body class name kept from before). */
+    body:not(.mobile-split) #mobileSplitResizer{display:none!important;}
+    #mobileSplitResizer{display:none;background:var(--divider-on,var(--divider));height:2px;cursor:row-resize;touch-action:none;position:relative;z-index:40;}
+    #mobileSplitResizer::before{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px;}
+    #mobileSplitResizerThird[data-dir="row"]::before{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px;}
+    /* Square grips on the split column lines, same as the half-split bars (2026-10-31, Julius). */
+    #mobileSplitResizerThird{background:var(--divider-on,var(--divider));touch-action:none;position:relative;z-index:40;}
+    #mobileSplitResizer[data-dir="col"]::before,#mobileSplitResizerThird[data-dir="col"]::before{content:"";position:absolute;top:0;bottom:0;left:-10px;right:-10px;}
+    #mobileSplitResizer[data-dir]::after,#mobileSplitResizerThird[data-dir]::after{content:"";position:absolute;background:var(--divider-on,var(--divider));pointer-events:none;}
+    #mobileSplitResizer[data-dir="col"]::after,#mobileSplitResizerThird[data-dir="col"]::after{top:50%;left:50%;width:3px;height:22px;margin:-11px 0 0 -1.5px;filter:brightness(.6);}
+    #mobileSplitResizer[data-dir="row"]::after,#mobileSplitResizerThird[data-dir="row"]::after{left:50%;top:50%;width:22px;height:3px;margin:-1.5px 0 0 -11px;filter:brightness(.6);}
+    body.mobile-split #mobileSplitResizer{display:block;}
+    body.mobile-split #workspace{overflow:hidden;scroll-snap-type:none;}
+    /* Non-split mode must always permit horizontal overflow on both desktop and mobile. */
+    body:not(.mobile-split) #workspace:not(.view-single){overflow-x:auto!important;overflow-y:hidden;}
+    body:not(.mobile-split) #workspace .pane{min-width:0;}
+    body.mobile-split #workspace .pane{min-height:0;}
+    body.mobile-split #workspace .pane.view-hidden{display:none!important;}
+    body.mobile-split #mobileSplitResizer{touch-action:none;}
+    body.mobile-mode #toolbar{font-size:calc(14px * var(--mobile-scale,1));}
+    body.mobile-mode .pane-header{font-size:calc(15px * var(--mobile-scale,1));flex-basis:calc(42px * var(--mobile-scale,1));}
+    body.mobile-mode .day-label{font-size:calc(15px * var(--mobile-scale,1));}
+    body.mobile-mode .check-line input[type=checkbox]{width:calc(22px * var(--mobile-scale,1));height:calc(22px * var(--mobile-scale,1));}
+    body.mobile-mode .day-row{padding:calc(8px * var(--mobile-scale,1) * var(--pad-y,1)) calc(12px * var(--mobile-scale,1) * var(--pad-x,1) * var(--side-k,1));}
+    body.mobile-mode .btn{font-size:inherit;}
+
+    /* Unified editor sizes. Reference's first line (the title) differs by weight only. */
+    .editor h1,.editor h2,.editor h3,.ref-cell h1,.ref-cell h2,.ref-cell h3{font-size:var(--paragraph-size)!important;line-height:1.25!important;}
+    .ref-cell > :first-child{font-weight:700;}
+    body.mobile-mode .day-label{font-size:calc(14px * var(--mobile-scale,1))!important;line-height:1.25!important;}
+    body.mobile-mode .check-line{min-height:calc(18px * var(--mobile-scale,1));gap:calc(6px * var(--mobile-scale,1));}
+    body.mobile-mode .check-text{line-height:1.3!important;}
+    body.mobile-mode .ref-cell > :first-child{font-weight:700;}
+
+    body.mobile-split #workspace{display:grid!important;min-width:0!important;max-width:100%;overflow:hidden!important;scroll-snap-type:none!important;}
+    body.mobile-split #workspace .pane{box-sizing:border-box;min-width:0!important;width:100%!important;max-width:100%;height:100%;min-height:0;}
+    body.mobile-split #mobileSplitResizer{min-width:2px;min-height:2px;align-self:stretch;justify-self:stretch;}
+    /* Desktop horizontal scroll is available when fixed-size panes exceed viewport. */
+    body:not(.mobile-split) #workspace:not(.view-single){overflow-x:auto!important;min-width:0;}
+    body:not(.mobile-split) #workspace:not(.view-single) .pane{min-width:0;}
+
+    body.mobile-mode #workspace{scroll-snap-type:none!important;}
+    body.mobile-mode #workspace .pane{scroll-snap-align:none!important;}
+    [data-split-mirror] .scroll{overflow-y:auto;}
+    /* No scrollbar chrome in narrow or wide windows. Keep actual overflow
+       scrollable, so horizontal trackpad swipes and touch gestures still work. */
+    *,*::before,*::after{
+      scrollbar-width:none!important;
+      -ms-overflow-style:none!important;
+    }
+    #workspace,.scroll,html,body{
+      scrollbar-width:none!important;
+      scrollbar-gutter:auto!important;
+    }
+    *::-webkit-scrollbar,
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-thumb,
+    *::-webkit-scrollbar-corner{
+      width:0!important;
+      height:0!important;
+      display:none!important;
+      background:transparent!important;
+      border:0!important;
+    }
+    /* Final viewport isolation: prevent the PAGE from becoming the horizontal
+       scroller when the desktop browser window is narrowed. Only #workspace
+       is allowed to retain horizontal overflow and accept trackpad gestures. */
+    html, body {
+      width:100%!important;
+      max-width:100%!important;
+      overflow-x:clip!important;
+      overflow-y:hidden!important;
+      overscroll-behavior-x:none;
+    }
+    #app {
+      position:fixed;
+      inset:0;
+      width:100%;
+      max-width:100%;
+      min-width:0;
+      height:100%;
+      height:100dvh;
+      overflow:clip;
+    }
+    #workspace {
+      max-width:100%;
+      scrollbar-width:none!important;
+      -ms-overflow-style:none!important;
+    }
+    #workspace::-webkit-scrollbar,
+    #workspace::-webkit-scrollbar:horizontal,
+    #workspace::-webkit-scrollbar:vertical {
+      display:none!important;
+      width:0!important;
+      height:0!important;
+      background:transparent!important;
+    }
+
+    /* 2026-10-14: shared scale and typography, regardless of editing device. */
+    :root{--workspace-scale:1;}
+    #toolbar{min-height:calc(42px * var(--workspace-scale));gap:calc(7px * var(--workspace-scale));padding:calc(4px * var(--workspace-scale)) calc(8px * var(--workspace-scale));}
+    .btn,.top-select{min-height:calc(28px * var(--workspace-scale));padding:calc(4px * var(--workspace-scale)) calc(8px * var(--workspace-scale));font-size:calc(13px * var(--workspace-scale));}
+    #focusControls .btn{min-height:calc(34px * var(--workspace-scale));font-size:calc(13px * var(--workspace-scale));}
+    .pane-header{font-size:calc(14px * var(--workspace-scale));}
+    .day-label,body.mobile-mode .day-label{font-size:calc(17px * var(--workspace-scale))!important;line-height:1.3!important;}
+    .editor,.ref-cell,
+    .editor :is(p,div,h1,h2,h3,span,strong,b,em,i,u,s,strike,del,li),
+    .ref-cell :is(p,div,h1,h2,h3,span,strong,b,em,i,u,s,strike,del,li),
+    .check-text,.check-text *,
+    body.mobile-mode .editor,body.mobile-mode .ref-cell,
+    body.mobile-mode .editor :is(p,div,h1,h2,h3,span,strong,b,em,i,u,s,strike,del,li),
+    body.mobile-mode .ref-cell :is(p,div,h1,h2,h3,span,strong,b,em,i,u,s,strike,del,li),
+    body.mobile-mode .check-text,body.mobile-mode .check-text *{
+      font-family:var(--paragraph-font)!important;
+      font-size:calc(var(--paragraph-size) * var(--workspace-scale))!important;
+      line-height:1.3!important;
+    }
+    .check-line input[type=checkbox]{width:calc(17px * var(--workspace-scale));height:calc(17px * var(--workspace-scale));}
+    body.mobile-mode .check-line input[type=checkbox]{width:calc(17px * var(--workspace-scale))!important;height:calc(17px * var(--workspace-scale))!important;min-width:calc(17px * var(--workspace-scale))!important;}
+    /* 2026-10-26: Reference follows the left/right padding slider like Today. */
+    #referenceScroll,#refTopScroll{padding-left:calc(8px * var(--workspace-scale,1) * var(--pad-x,1) * var(--ref-pad-x,1) * var(--side-k,1));padding-right:calc(8px * var(--workspace-scale,1) * var(--pad-x,1) * var(--ref-pad-x,1) * var(--side-k,1));}
+    .type-settings{z-index:3100;}
+
+    /* 2026-10-15 */
+    /* Notes header: Template button sits at the far right of the header. */
+    #journalTemplateButton{margin-left:auto;min-height:calc(26px * var(--workspace-scale));padding:2px calc(9px * var(--workspace-scale));font-size:calc(12px * var(--workspace-scale));}
+    /* The save-status text must never change the toolbar's height (that shifted the
+       whole workspace, and its scroll position, every time "Saving…" changed). */
+    #status.status{flex:1 1 64px;min-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;}
+
+    /* Scale / Fonts panel: fixed-size controls that do not scale with the Scale
+       slider itself, always fits on screen and scrolls if it must. */
+    #typeSettings{left:8px;right:auto;width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow-x:hidden;overflow-y:auto;padding:10px 12px;font-size:13px;z-index:3100;}
+    #typeSettings .ts-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;}
+    #typeSettings .ts-row{display:grid;grid-template-columns:minmax(0,1fr) 46px auto;gap:4px 8px;align-items:center;margin:10px 0;}
+    #typeSettings .ts-row.ts-font{grid-template-columns:minmax(0,1fr) 64px auto;}
+    #typeSettings .ts-label{grid-column:1 / -1;font-weight:700;font-size:13px;}
+    #typeSettings input[type=range]{width:100%;min-width:0;min-height:28px;margin:0;}
+    #typeSettings output{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;}
+    #typeSettings .btn,#typeSettings .top-select,#typeSettings .font-size-input{min-height:34px;padding:4px 10px;font-size:13px;}
+    #typeSettings .top-select{min-width:0;width:100%;}
+    #typeSettings .font-size-input{width:100%;}
+

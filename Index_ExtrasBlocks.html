@@ -1,0 +1,553 @@
+<script>
+/* Block timer MVP (2026-11-05, Julius; design = Reference card "📜 Timer App", Nov 3 decisions).
+   - ▶ on a block title starts that block's timer; ▶ on a task in it starts that task's timer (and the block's).
+   - One block runs at a time (starting another pauses it); one task timer per block (starting another stops it).
+   - Ticking the running task stops its timer, the block keeps going. Pause pauses both; ▶ resumes both.
+   - ☕ Break is its own task in the block. Block time not on a task stays "unassigned", never spread out.
+   - Finish stops the block; unfinished tasks stay as they are.
+   - Every tap is an event with a unique op id (the timestamps are the record, not a ticking counter), so locking the
+     phone or closing the page never loses time. Events are saved on the device first, then sent to the "Timer Log"
+     tab (Timer.gs, skips op ids it already has). Totals are rebuilt from the events. Tap a time to correct it; the
+     measured time is kept, the correction is its own event. Blocks / tasks are tied to their lines by data-tmr. */
+(function(){
+  const KEY = 'fw.timer.v1', BREAK = 'break', KEEP_DAYS = 14, FORGOT_MS = 2 * 3600e3;
+  const run = () => (window.google && google.script && google.script.run) || null;
+  const today = () => (typeof state !== 'undefined' && state && state.today) || new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,10);
+  const status = s => { try{ setStatus(s); }catch(e){} };
+  const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  let dev = ''; try{ dev = localStorage.getItem('fw.dev') || ''; if(!dev){ dev = rid('d'); localStorage.setItem('fw.dev',dev); } }catch(e){ dev = 'nostore'; }
+
+  /* ---- event store (device first) ---- */
+  let events = [], sent = new Set();
+  try{ const s = JSON.parse(localStorage.getItem(KEY) || '{}'); events = Array.isArray(s.events) ? s.events : []; sent = new Set(s.sent || []); }catch(e){}
+  function persist(){
+    const cut = Date.now() - KEEP_DAYS * 864e5;
+    events = events.filter(e => e.at >= cut || !sent.has(e.op));
+    const ops = new Set(events.map(e => e.op));
+    sent = new Set([...sent].filter(o => ops.has(o)));
+    try{ localStorage.setItem(KEY, JSON.stringify({events, sent:[...sent]})); }catch(e){}
+  }
+  function merge(list, fromServer){
+    const have = new Set(events.map(e => e.op));
+    let added = 0;
+    (list || []).forEach(e => {
+      if(!e || !e.op) return;
+      if(fromServer) sent.add(e.op);
+      if(have.has(e.op)) return;
+      have.add(e.op); events.push({op:e.op,date:e.date,at:Number(e.at),act:e.act,blk:e.blk||'',item:e.item||'',name:e.name||'',value:e.value === undefined ? null : e.value,dev:e.dev||''});
+      added++;
+    });
+    if(added || fromServer) persist();
+    return added;
+  }
+
+  /* ---- replay: events -> state ---- */
+  function replay(now){
+    const B = {}, fix = {};
+    let cur = null;
+    const blk = id => B[id] || (B[id] = {run:false,since:0,ms:0,child:null,cs:0,items:{},paused:false,done:false,last:0,date:''});
+    const stopChild = (b,t) => { if(b.child && b.run) b.items[b.child] = (b.items[b.child] || 0) + Math.max(0,t - b.cs); };
+    const pause = (id,t) => { const b = B[id]; if(!b || !b.run) return; stopChild(b,t); b.ms += Math.max(0,t - b.since); b.run = false; b.paused = true; if(cur === id) cur = null; };
+    const start = (id,t) => { if(cur && cur !== id) pause(cur,t); const b = blk(id); if(b.run) return b; b.run = true; b.since = t; b.paused = false; b.done = false; if(b.child) b.cs = t; cur = id; return b; };
+    [...events].sort((a,b) => a.at - b.at || (a.op < b.op ? -1 : 1)).forEach(e => {
+      const t = e.at;
+      if(e.blk){ const b = blk(e.blk); b.last = t; b.date = b.date || e.date; }
+      if(e.act === 'start') start(e.blk,t);
+      else if(e.act === 'pause') pause(e.blk,t);
+      else if(e.act === 'finish'){ const b = B[e.blk]; if(b){ pause(e.blk,t); b.child = null; b.paused = false; b.done = true; } }
+      else if(e.act === 'istart'){ const b = start(e.blk,t); if(b.child === e.item) return; stopChild(b,t); b.child = e.item; b.cs = t; }
+      else if(e.act === 'istop'){ const b = B[e.blk]; if(b && b.child === e.item){ stopChild(b,t); b.child = null; } }
+      else if(e.act === 'fix') fix[e.blk + '|' + (e.item || '')] = e.value === null || e.value === '' ? null : Number(e.value);
+    });
+    const out = {cur, blocks:{}};
+    Object.keys(B).forEach(id => {
+      const b = B[id], items = {};
+      Object.keys(b.items).forEach(k => items[k] = b.items[k]);
+      if(b.run && b.child) items[b.child] = (items[b.child] || 0) + Math.max(0, now - b.cs);
+      const raw = b.ms + (b.run ? Math.max(0, now - b.since) : 0);
+      const shown = {}; Object.keys(items).forEach(k => { const f = fix[id + '|' + k]; shown[k] = f === null || f === undefined ? items[k] : f; });
+      const f = fix[id + '|'];
+      const assigned = Object.keys(items).reduce((s,k) => s + items[k], 0);
+      out.blocks[id] = {run:b.run, paused:b.paused, done:b.done, child:b.child, raw, ms: f === null || f === undefined ? raw : f, fixed: f !== null && f !== undefined,
+        items, shown, unassigned: Math.max(0, raw - assigned), since:b.run ? b.since : 0, last:b.last, date:b.date};
+    });
+    return out;
+  }
+
+  /* ---- send queue ---- */
+  let flushing = false, flushTimer = 0, backoff = 2000, lastSync = '';
+  function flush(){
+    clearTimeout(flushTimer);
+    const r = run(); if(!r || flushing) return;
+    const todo = events.filter(e => !sent.has(e.op));
+    if(!todo.length){ lastSync = 'saved'; return; }
+    flushing = true; lastSync = 'saving…';
+    r.withSuccessHandler(res => {
+      flushing = false; backoff = 2000;
+      ((res && res.saved) || todo.map(e => e.op)).forEach(o => sent.add(o));
+      persist(); lastSync = 'saved'; paintAll();
+      if(events.some(e => !sent.has(e.op))) flushTimer = setTimeout(flush, 300);
+    }).withFailureHandler(() => {
+      flushing = false; lastSync = 'offline · kept on this device';
+      flushTimer = setTimeout(flush, backoff); backoff = Math.min(backoff * 2, 60000); paintAll();
+    }).saveTimerEvents(todo);
+  }
+  let pulling = false, lastPull = 0;
+  function pull(){
+    const r = run(); if(!r || pulling) return;
+    pulling = true; lastPull = Date.now();
+    const since = new Date(Date.now() - 7 * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,10);
+    r.withSuccessHandler(list => { pulling = false; merge(Array.isArray(list) ? list : [], true); paintAll(); checkForgot(); flush(); })
+     .withFailureHandler(() => { pulling = false; }).getTimerEvents(since);
+  }
+
+  /* ---- lines <-> ids ---- */
+  const isTitle = n => n.hasAttribute('data-title');
+  const isBlank = n => !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img,hr');
+  function groups(pad){
+    const out = []; let cur = null;
+    for(const n of pad.children){
+      if(isTitle(n)){ cur = {title:n, items:[]}; out.push(cur); continue; }
+      if(!cur) continue;
+      if(isBlank(n)){ cur = null; continue; }
+      if(n.classList.contains('check-line')) cur.items.push(n);
+    }
+    return out;
+  }
+  const lineName = n => ((n.querySelector('.check-text') || n).textContent || '').replace(/\s+/g,' ').trim().slice(0,120);
+  const isDone = n => n.classList.contains('done') || !!(n.querySelector(':scope > input[type=checkbox]') || {}).checked;
+  function idFor(line, prefix, pad){
+    if(line.dataset.tmr) return line.dataset.tmr;
+    if(typeof captureBeforeEdit === 'function') captureBeforeEdit(pad);
+    line.dataset.tmr = rid(prefix);
+    pad.dispatchEvent(new Event('input',{bubbles:true}));
+    return line.dataset.tmr;
+  }
+  // Enter in a line copies its attributes to the new line: the first line keeps the id, copies lose it.
+  function dedupe(pad){
+    const seen = new Set(); let changed = false;
+    pad.querySelectorAll('[data-tmr]').forEach(n => { if(seen.has(n.dataset.tmr)){ n.removeAttribute('data-tmr'); changed = true; } else seen.add(n.dataset.tmr); });
+    if(changed && pad.isContentEditable) pad.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  function findLine(id){
+    if(!id) return null;
+    for(const pad of document.querySelectorAll('#todayScroll .plan-pad, #blocksScroll > .plan-pad')){ const n = pad.querySelector('[data-tmr="' + CSS.escape(id) + '"]'); if(n) return {pad, line:n}; }
+    return null;
+  }
+  const PLACEHOLDER = /^(?:Next Block(?:\s+\d+)?|Block name)$/i;
+
+  /* ---- actions ---- */
+  let lastTap = {k:'', el:null, t:0};
+  function record(act, blk, item, name, date, value){
+    const e = {op:rid('t'), date: date || today(), at: Date.now(), act, blk: blk || '', item: item || '', name: name || '', value: value === undefined ? null : value, dev};
+    events.push(e); persist();
+    return e;
+  }
+  function act(kind, pad, title, line){
+    const el = line || title; // same line + same button within 600 ms = one tap (names can change on start)
+    if(lastTap.k === kind && lastTap.el === el && Date.now() - lastTap.t < 600) return;
+    lastTap = {k:kind, el, t:Date.now()};
+    const date = pad.dataset.date || today();
+    const s = replay(Date.now());
+    if(kind === 'block' || kind === 'item' || kind === 'break'){
+      // Starting a Next Block placeholder names it after the start time; Blocks then adds a fresh Next Block.
+      const strong = title.querySelector(':scope > b,:scope > strong');
+      if(strong && PLACEHOLDER.test(strong.textContent.trim()) && pad.isContentEditable){
+        if(typeof captureBeforeEdit === 'function') captureBeforeEdit(pad);
+        strong.textContent = 'Block ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+        pad.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    }
+    const bid = idFor(title,'b-',pad), b = s.blocks[bid];
+    if(kind === 'block'){
+      if(b && b.run) record('pause', bid, '', lineName(title), date);
+      else record('start', bid, '', lineName(title), date);
+    } else if(kind === 'item'){
+      const iid = idFor(line,'i-',pad);
+      if(b && b.run && b.child === iid) record('istop', bid, iid, lineName(line), date);
+      else record('istart', bid, iid, lineName(line), date);
+    } else if(kind === 'break'){
+      if(b && b.run && b.child === BREAK) record('istop', bid, BREAK, 'Break', date);
+      else record('istart', bid, BREAK, 'Break', date);
+    } else if(kind === 'finish'){
+      record('finish', bid, '', lineName(title), date);
+    }
+    paintAll(); flush();
+  }
+  function parseDur(v){
+    v = String(v || '').trim().toLowerCase();
+    if(!v) return null;
+    let m = v.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+    if(m) return m[3] !== undefined ? ((+m[1]) * 3600 + (+m[2]) * 60 + (+m[3])) * 1e3 : ((+m[1]) * 3600 + (+m[2]) * 60) * 1e3;
+    m = v.match(/^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?$/);
+    if(m && (m[1] || m[2])) return Math.round(((+m[1] || 0) * 3600 + (+m[2] || 0) * 60) * 1e3);
+    if(/^\d+$/.test(v)) return (+v) * 60e3;
+    return undefined;
+  }
+  function correct(pad, title, line, itemId){
+    const bid = title.dataset.tmr; if(!bid) return;
+    const s = replay(Date.now()), b = s.blocks[bid]; if(!b) return;
+    const iid = itemId || (line && line.dataset.tmr) || '';
+    const measured = iid ? (b.items[iid] || 0) : b.raw;
+    const v = window.prompt('Correct the time for "' + (iid === BREAK ? 'Break' : lineName(line || title)) + '" (e.g. 45m, 1h 10m, 1:10).\nMeasured: ' + fmt(measured, true) + '. Leave empty to go back to the measured time.', iid ? fmt(b.shown[iid] || 0, true) : fmt(b.ms, true));
+    if(v === null) return;
+    const ms = parseDur(v);
+    if(ms === undefined){ status('Timer: could not read "' + v + '"'); return; }
+    record('fix', bid, iid, iid === BREAK ? 'Break' : lineName(line || title), pad.dataset.date, ms);
+    status(ms === null ? 'Timer: back to the measured time' : 'Timer: corrected to ' + fmt(ms, true));
+    paintAll(); flush();
+  }
+
+  /* ---- drawing ---- */
+  function fmt(ms, words){
+    const s = Math.max(0, Math.floor((ms || 0) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    if(words) return h ? h + 'h ' + m + 'm' : m ? m + 'm' : x + 's';
+    return h ? h + ':' + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0') : m + ':' + String(x).padStart(2,'0');
+  }
+  function attach(pad){
+    if(pad._tmr && pad._tmr.bar.isConnected && pad._tmr.layer.isConnected) return pad._tmr;
+    const bar = document.createElement('div'); bar.className = 'tmr-bar'; bar.setAttribute('contenteditable','false');
+    const layer = document.createElement('div'); layer.className = 'tmr-layer'; layer.setAttribute('contenteditable','false');
+    pad.insertAdjacentElement('beforebegin', bar);
+    pad.insertAdjacentElement('afterend', layer);
+    if(!pad._tmrWired){
+      pad._tmrWired = true;
+      wireTitleMenu(pad);
+      pad.addEventListener('scroll', () => paint(pad), {passive:true});
+      pad.addEventListener('input', () => requestAnimationFrame(() => paint(pad)));
+      // Ticking the running task stops its timer; the block keeps running.
+      pad.addEventListener('change', e => {
+        const line = e.target.closest && e.target.closest('.check-line');
+        if(!line || !line.dataset.tmr) return;
+        requestAnimationFrame(() => {
+          if(!isDone(line)) return;
+          const g = groups(pad).find(x => x.items.includes(line)); if(!g || !g.title.dataset.tmr) return;
+          const b = replay(Date.now()).blocks[g.title.dataset.tmr];
+          if(b && b.child === line.dataset.tmr){ record('istop', g.title.dataset.tmr, line.dataset.tmr, lineName(line), pad.dataset.date); paintAll(); flush(); }
+        });
+      });
+    }
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-tact]'); if(!btn) return;
+      e.preventDefault(); e.stopPropagation();
+      if(btn.dataset.tact === 'gaps'){ gapOpen(pad.dataset.date || today()); return; }
+      const hit = findLine(bar.dataset.blk); if(!hit) return;
+      const a = btn.dataset.tact;
+      if(a === 'qadd'){ qaOpen(hit.pad, bar); return; }
+      if(a === 'fix-blk') correct(hit.pad, hit.line, null, '');
+      else if(a === 'fix-item'){ const it = bar.dataset.item === BREAK ? null : findLine(bar.dataset.item); correct(hit.pad, hit.line, it && it.line, bar.dataset.item); }
+      else act(a, hit.pad, hit.line, null);
+    });
+    layer.addEventListener('click', e => {
+      const el = e.target.closest('[data-tact]'); if(!el) return;
+      e.preventDefault(); e.stopPropagation();
+      const chip = el.closest('.tmr-chip'), line = chip && chip._line, title = chip && chip._title;
+      if(!line || !line.isConnected) return;
+      if(el.dataset.tact === 'fix') correct(pad, title, line === title ? null : line, '');
+      else act(line === title ? 'block' : 'item', pad, title, line === title ? null : line);
+    });
+    // Keep taps on the overlay from moving the caret / starting a drag in the pad underneath.
+    ['pointerdown','mousedown','touchstart'].forEach(t => layer.addEventListener(t, e => { if(e.target.closest('.tmr-chip')) e.stopPropagation(); }, {passive:true}));
+    pad._tmr = {bar, layer};
+    return pad._tmr;
+  }
+  /* Quick Add while a block runs (2026-11-25, Julius: "add tasks to the current or Next Block without stopping the
+     timer; comma-separated input splits into separate task lines"). ＋ Add on the timer bar opens a row under it:
+     Enter / → Here = the running block, → Next = the Next Block. The timer is never touched. */
+  function qaLines(pad, title, text){
+    const parts = String(text || '').split(',').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if(!parts.length || !title || !title.isConnected || typeof createCheckboxLine !== 'function') return 0;
+    const g = groups(pad).find(x => x.title === title); if(!g) return 0;
+    if(typeof captureBeforeEdit === 'function') captureBeforeEdit(pad);
+    // Fill the block's trailing empty task cell first, then add after the last task.
+    let after = g.items.length ? g.items[g.items.length - 1] : title, k = 0;
+    const last = g.items[g.items.length - 1], lastTx = last && last.querySelector('.check-text');
+    if(last && lastTx && !lastTx.textContent.trim() && !isDone(last)){ lastTx.textContent = parts[k++]; }
+    for(; k < parts.length; k++){ const c = createCheckboxLine(0); c.querySelector('.check-text').textContent = parts[k]; after.insertAdjacentElement('afterend', c); after = c; }
+    pad.dispatchEvent(new Event('input', {bubbles:true}));
+    return parts.length;
+  }
+  function qaNext(pad){ return [...pad.children].find(n => isTitle(n) && PLACEHOLDER.test(((n.querySelector(':scope > b,:scope > strong') || n).textContent || '').trim())); }
+  function qaOpen(pad, bar){
+    let qa = bar.nextElementSibling && bar.nextElementSibling.classList.contains('tmr-qa') ? bar.nextElementSibling : null;
+    if(qa){ qa.querySelector('input').focus(); return; }
+    qa = document.createElement('div'); qa.className = 'tmr-qa'; qa.setAttribute('contenteditable', 'false');
+    qa.innerHTML = '<input type="text" placeholder="Task, another, …" enterkeyhint="send" autocomplete="off">' +
+      '<button type="button" data-qa="here" title="Add to the running block">→ Here</button><button type="button" data-qa="next" title="Add to Next Block">→ Next</button><button type="button" data-qa="x" aria-label="Close">✕</button>';
+    bar.after(qa);
+    const inp = qa.querySelector('input');
+    const go = where => {
+      const hit = findLine(bar.dataset.blk);
+      const title = where === 'next' ? qaNext(pad) : hit && hit.line;
+      if(!title){ status(where === 'next' ? 'No Next Block here' : 'No running block'); return; }
+      const n = qaLines(pad, title, inp.value);
+      if(n){ inp.value = ''; status(n + ' task' + (n > 1 ? 's' : '') + ' added to ' + (where === 'next' ? 'Next Block' : lineName(title)) + ' · timer still running'); paintAll(); }
+      inp.focus();
+    };
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); go('here'); } else if(e.key === 'Escape'){ e.preventDefault(); qa.remove(); } });
+    qa.addEventListener('click', e => { const b = e.target.closest('[data-qa]'); if(!b) return; e.preventDefault(); e.stopPropagation(); if(b.dataset.qa === 'x') qa.remove(); else go(b.dataset.qa); });
+    ['pointerdown','mousedown','touchstart','keydown','input'].forEach(t => qa.addEventListener(t, e => e.stopPropagation(), {passive: true}));
+    inp.focus();
+  }
+  window.fwTimerQuickAdd = (pad, title, text) => qaLines(pad, title, text);
+  /* Unaccounted time (2026-11-25, Julius: "nightly unaccounted-time view, passive timing step 1"): the day's covered
+     time = block timer runs + the moments tasks were ticked done (data-dt). Stretches with neither (20 min+) are gaps;
+     each gets a guess (the task ticked or the block started right after it) to confirm, change or skip. Answers are
+     'est' events in the timer record: their own kind, never added to measured time. Window 8 am – 10 pm (now, today). */
+  const GAP_MIN = 20 * 60e3;
+  const hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+  const at = (day, h) => { const [y,m,d] = day.split('-').map(Number), [H,M] = h.split(':').map(Number); return new Date(y, m - 1, d, H, M).getTime(); };
+  function gapData(day){
+    const ws = at(day, '08:00'), we0 = at(day, '22:00'), we = day === today() ? Math.min(we0, Date.now()) : we0;
+    const segs = [], marks = [];
+    // Timer runs: one block runs at a time; a start pauses the running one.
+    let cur = null, since = 0;
+    const names = {};
+    events.filter(e => e.date === day && e.blk && /^(start|pause|finish|istart)$/.test(e.act)).sort((a,b) => a.at - b.at).forEach(e => {
+      if(e.name && e.act !== 'istart') names[e.blk] = e.name;
+      if((e.act === 'start' || e.act === 'istart') && cur !== e.blk){ if(cur) segs.push([since, e.at, names[cur] || 'Block']); cur = e.blk; since = e.at; marks.push([e.at, names[e.blk] || 'Block']); }
+      else if((e.act === 'pause' || e.act === 'finish') && cur === e.blk){ segs.push([since, e.at, names[cur] || 'Block']); cur = null; }
+    });
+    if(cur) segs.push([since, day === today() ? Date.now() : we0, names[cur] || 'Block']);
+    // Ticks: when each task was checked today (time sections' data-dt).
+    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + day + '"]');
+    if(ed) ed.querySelectorAll('.check-line[data-dt]').forEach(l => { const t = l.dataset.dt; if(/^\d\d:\d\d$/.test(t) && (l.classList.contains('done') || (l.querySelector(':scope > input') || {}).checked)) marks.push([at(day, t), lineName(l)]); });
+    // Covered points: segments (start..end) and ticks (a point). Gaps = uncovered stretches between them.
+    const cov = segs.map(x => [x[0], x[1]]).concat(marks.map(m => [m[0], m[0]])).filter(x => x[1] >= ws && x[0] <= we).sort((a,b) => a[0] - b[0]);
+    const gaps = []; let edge = ws;
+    cov.forEach(([s0, e0]) => { if(s0 - edge >= GAP_MIN) gaps.push([edge, s0]); edge = Math.max(edge, e0); });
+    if(we - edge >= GAP_MIN && day !== today()) gaps.push([edge, we]); // today: the open end is still happening
+    const ans = {};
+    events.filter(e => e.date === day && e.act === 'est').sort((a,b) => a.at - b.at).forEach(e => { ans[e.item] = e; });
+    const measured = segs.reduce((n, x) => n + Math.max(0, Math.min(x[1], we) - Math.max(x[0], ws)), 0);
+    return {day, gaps: gaps.map(([a, b]) => {
+      const key = hm(a) + '-' + hm(b), next = marks.filter(m => m[0] >= b).sort((x, y) => x[0] - y[0])[0];
+      return {key, a, b, ms: b - a, guess: next && next[0] - b < 15 * 60e3 ? next[1] : '', ans: ans[key] || null};
+    }), measured};
+  }
+  let gapEl = null;
+  function gapClose(){ if(gapEl){ gapEl.remove(); gapEl = null; } }
+  function gapOpen(day){
+    day = day || today(); gapClose();
+    const d = gapData(day), dl = new Date(day + 'T12:00:00');
+    const est = d.gaps.reduce((n, g) => n + (g.ans && g.ans.name !== '(skip)' ? g.ms : 0), 0), open = d.gaps.filter(g => !g.ans);
+    gapEl = document.createElement('div'); gapEl.className = 'gap-view'; gapEl.setAttribute('role', 'dialog');
+    gapEl.innerHTML = '<div class="gap-card"><div class="gap-h"><b>Unaccounted time</b> · ' + esc(dl.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'})) +
+      '<button type="button" class="gap-x" data-gap="close" aria-label="Close">✕</button></div>' +
+      '<div class="gap-sum">⏱ measured ' + fmt(d.measured, true) + ' · ≈ estimated ' + fmt(est, true) + ' · ' + open.length + ' gap' + (open.length === 1 ? '' : 's') + ' left</div>' +
+      (d.gaps.length ? d.gaps.map((g, i) => '<div class="gap-row' + (g.ans ? ' gap-done' : '') + '" data-gi="' + i + '"><div class="gap-t">' + esc(hm(g.a)) + ' – ' + esc(hm(g.b)) + ' · ' + fmt(g.ms, true) + '</div>' +
+        (g.ans ? '<div class="gap-a">' + (g.ans.name === '(skip)' ? 'Skipped' : '≈ ' + esc(g.ans.name)) + ' <button type="button" data-gap="edit">Change</button></div>'
+          : '<div class="gap-f"><input type="text" value="' + esc(g.guess) + '" placeholder="What was it?" enterkeyhint="done"><button type="button" data-gap="ok">✓</button><button type="button" data-gap="skip">Skip</button></div>') +
+        '</div>').join('') : '<div class="gap-msg">No gaps of 20 min or more between 8 am and ' + (day === today() ? 'now' : '10 pm') + '.</div>') +
+      '<div class="gap-note">Covered = block timer runs + when tasks were ticked. Estimates are kept apart from measured time.</div></div>';
+    document.body.appendChild(gapEl);
+    const save = (g, name) => { record('est', '', g.key, name, day, g.ms); flush(); gapOpen(day); };
+    gapEl.addEventListener('click', e => {
+      if(e.target === gapEl){ gapClose(); return; }
+      const b = e.target.closest('[data-gap]'); if(!b) return; e.preventDefault();
+      if(b.dataset.gap === 'close'){ gapClose(); return; }
+      const row = b.closest('[data-gi]'), g = row && d.gaps[Number(row.dataset.gi)]; if(!g) return;
+      if(b.dataset.gap === 'ok'){ const v = row.querySelector('input').value.replace(/\s+/g, ' ').trim(); if(!v){ row.querySelector('input').focus(); return; } save(g, v.slice(0, 200)); }
+      else if(b.dataset.gap === 'skip') save(g, '(skip)');
+      else if(b.dataset.gap === 'edit'){ row.classList.remove('gap-done'); row.querySelector('.gap-a').outerHTML = '<div class="gap-f"><input type="text" value="' + esc(g.ans.name === '(skip)' ? g.guess : g.ans.name) + '" enterkeyhint="done"><button type="button" data-gap="ok">✓</button><button type="button" data-gap="skip">Skip</button></div>'; row.querySelector('input').focus(); }
+    });
+    gapEl.addEventListener('keydown', e => { if(e.key === 'Escape') gapClose(); else if(e.key === 'Enter' && e.target.matches('.gap-f input')){ e.preventDefault(); const ok = e.target.parentElement.querySelector('[data-gap="ok"]'); if(ok) ok.click(); } });
+    ['pointerdown','touchstart','keydown','input'].forEach(t => gapEl.addEventListener(t, e => e.stopPropagation(), {passive: true}));
+  }
+  window.fwGaps = {data: gapData, open: gapOpen, close: gapClose};
+  let snap = null;
+  function paint(pad, s){
+    if(!pad.isConnected) return;
+    s = s || snap || replay(Date.now());
+    dedupe(pad);
+    const {bar, layer} = attach(pad);
+    Object.assign(layer.style, {top: pad.offsetTop + 'px', left: pad.offsetLeft + 'px', width: pad.clientWidth + 'px', height: pad.clientHeight + 'px'});
+    const gs = groups(pad), want = [];
+    gs.forEach(g => {
+      const bid = g.title.dataset.tmr, b = bid && s.blocks[bid];
+      want.push({line:g.title, title:g.title, blk:true, on: !!(b && b.run), pz: !!(b && b.paused), ms: b ? b.ms : 0, has: !!b});
+      g.items.forEach(n => {
+        const iid = n.dataset.tmr, on = !!(b && b.run && iid && b.child === iid), ms = b && iid ? (b.shown[iid] || 0) : 0;
+        if(isDone(n) && !ms) return; // finished and never timed: nothing to show
+        want.push({line:n, title:g.title, blk:false, on, pz: !!(b && b.paused && iid && b.child === iid), ms, has: ms > 0 || on, done: isDone(n)});
+      });
+    });
+    const chips = [...layer.children];
+    const padR = pad.getBoundingClientRect().left + pad.clientLeft + pad.clientWidth;
+    while(chips.length > want.length) chips.pop().remove();
+    want.forEach((w,i) => {
+      let c = chips[i];
+      if(!c){ c = document.createElement('div'); c.innerHTML = '<span class="tmr-t" data-tact="fix"></span><button type="button" data-tact="go"></button>'; layer.appendChild(c); }
+      c._line = w.line; c._title = w.title;
+      c.className = 'tmr-chip' + (w.blk ? ' blk' : '') + (w.on ? ' on' : '') + (w.pz ? ' pz' : '');
+      const t = c.firstChild, btn = c.lastChild;
+      const txt = w.has ? fmt(w.ms) : '';
+      if(t.textContent !== txt) t.textContent = txt;
+      t.title = w.has ? 'Tap to correct this time' : '';
+      btn.style.display = w.done ? 'none' : '';
+      const sym = w.on ? '❚❚' : '▶';
+      if(btn.textContent !== sym) btn.textContent = sym;
+      btn.title = w.blk ? (w.on ? 'Pause this block (and its task)' : 'Start this block') : (w.on ? 'Stop this task’s timer' : 'Time this task');
+      btn.setAttribute('aria-label', btn.title);
+      c.style.top = (w.line.offsetTop - pad.scrollTop + Math.max(0, (Math.min(w.line.offsetHeight, 24) - 18) / 2)) + 'px';
+      // Inside the line's own box (its cell border), not at the pad edge (2026-11-05, Julius).
+      c.style.right = Math.max(4, padR - w.line.getBoundingClientRect().right + 6) + 'px';
+      c.style.visibility = w.line.offsetParent === null ? 'hidden' : '';
+    });
+    // Bar: the running (or last paused) block of this pad, else today's total.
+    const ids = new Set(gs.map(g => g.title.dataset.tmr).filter(Boolean));
+    let bid = s.cur && ids.has(s.cur) ? s.cur : null;
+    if(!bid){ let last = -1; ids.forEach(id => { const b = s.blocks[id]; if(b && b.paused && !b.done && b.last > last){ last = b.last; bid = id; } }); }
+    const total = [...ids].reduce((n,id) => n + (s.blocks[id] ? s.blocks[id].ms : 0), 0);
+    const brk = [...ids].reduce((n,id) => n + (s.blocks[id] ? (s.blocks[id].shown[BREAK] || 0) : 0), 0);
+    const pending = events.some(e => !sent.has(e.op));
+    const sync = pending ? (lastSync === 'offline · kept on this device' ? lastSync : 'saving…') : '';
+    let html = '', on = false;
+    if(bid){
+      const b = s.blocks[bid], hit = gs.find(g => g.title.dataset.tmr === bid);
+      const child = b.child, cl = child && child !== BREAK ? pad.querySelector('[data-tmr="' + CSS.escape(child) + '"]') : null;
+      const cname = child === BREAK ? '☕ Break' : cl ? lineName(cl) : child ? 'task' : '';
+      bar.dataset.blk = bid; bar.dataset.item = child || '';
+      const sub = (child ? '<span data-tact="fix-item" class="tmr-clock">' + esc(cname) + ' ' + fmt(b.shown[child] || 0) + '</span> · ' : '') +
+        (b.shown[BREAK] && child !== BREAK ? '☕ ' + fmt(b.shown[BREAK], true) + ' · ' : '') + 'unassigned ' + fmt(b.unassigned, true);
+      html = '<div class="tmr-main"><div class="tmr-name">' + (b.run ? '⏱ ' : '❚❚ ') + esc(hit ? lineName(hit.title) : 'Block') + ' <span class="tmr-clock" data-tact="fix-blk" title="Tap to correct">' + fmt(b.ms) + '</span></div>' +
+        '<div class="tmr-sub">' + sub + (sync ? ' <span class="tmr-sync">· ' + sync + '</span>' : '') + '</div></div>' +
+        '<span class="tmr-btns"><button type="button" data-tact="block" title="' + (b.run ? 'Pause' : 'Resume') + '">' + (b.run ? '❚❚<i> Pause</i>' : '▶<i> Resume</i>') + '</button>' +
+        '<button type="button" data-tact="break" title="' + (child === BREAK && b.run ? 'End break' : 'Break') + '">☕<i>' + (child === BREAK && b.run ? ' End break' : ' Break') + '</i></button>' +
+        '<button type="button" data-tact="finish" title="Finish">■<i> Finish</i></button>' +
+        '<button type="button" data-tact="qadd" title="Add tasks while the timer runs (commas = several)">＋<i> Add</i></button></span>';
+      on = true;
+      bar.classList.toggle('run', b.run);
+    } else if(total){
+      bar.dataset.blk = ''; bar.classList.remove('run');
+      html = '<div class="tmr-main"><div class="tmr-sub">⏱ ' + (pad.dataset.date === today() ? 'Today' : pad.dataset.date) + ': ' + fmt(total, true) + ' tracked' + (brk ? ' · ☕ ' + fmt(brk, true) : '') + (sync ? ' · ' + sync : '') + '</div></div>' +
+        '<span class="tmr-btns"><button type="button" data-tact="gaps" title="Unaccounted time: gaps the timer and ticks didn’t cover">🕳<i> Gaps</i></button></span>';
+      on = true;
+    }
+    if(bar._html !== html){ bar.innerHTML = html; bar._html = html; }
+    bar.classList.toggle('narrow', pad.clientWidth > 0 && pad.clientWidth < 300);
+    bar.classList.toggle('on', on);
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  function paintAll(){
+    snap = replay(Date.now());
+    document.querySelectorAll('#todayScroll .plan-pad, #blocksScroll > .plan-pad').forEach(p => { try{ paint(p, snap); }catch(e){ console.error(e); } });
+    snap = null;
+  }
+  // A timer left running for hours: say so once per block, so the time can be corrected (it's never trimmed).
+  const warned = new Set();
+  function checkForgot(){
+    const s = replay(Date.now());
+    Object.keys(s.blocks).forEach(id => {
+      const b = s.blocks[id];
+      if(b.run && Date.now() - b.since > FORGOT_MS && !warned.has(id)){
+        warned.add(id);
+        const hit = findLine(id);
+        const nm = hit ? lineName(hit.line) : ((events.filter(x => x.blk === id && x.name).pop() || {}).name || 'A block');
+        status('⏱ "' + nm + '" has been running ' + fmt(b.ms, true) + ' — tap its time to correct it if you forgot to stop');
+      }
+    });
+  }
+  /* Block title menu (2026-11-05, Julius): tap a block's title → Start / Pause, Finish, Rename, Remove block.
+     A tap while you're already typing in that title just edits it (so Rename, then typing, works as before). */
+  let menuEl = null;
+  function closeMenu(){ if(menuEl){ menuEl.remove(); menuEl = null; } }
+  document.addEventListener('pointerdown', e => { if(menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+  window.addEventListener('scroll', closeMenu, true);
+  function topOf(pad, node){ let n = node && (node.nodeType === 3 ? node.parentElement : node); while(n && n.parentElement !== pad) n = n.parentElement; return n && n.parentElement === pad ? n : null; }
+  function wireTitleMenu(pad){
+    let press = null;
+    pad.addEventListener('pointerdown', e => {
+      const t = topOf(pad, e.target);
+      if(!t || !isTitle(t) || e.button !== 0){ press = null; return; }
+      const sel = window.getSelection();
+      const editing = document.activeElement === pad && sel && sel.rangeCount && t.contains(sel.anchorNode);
+      press = {t, at:Date.now(), x:e.clientX, y:e.clientY, editing};
+    });
+    pad.addEventListener('click', e => {
+      const p = press; press = null;
+      if(!p || p.editing || topOf(pad, e.target) !== p.t) return;
+      if(Date.now() - p.at > 450 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 9) return; // a hold / drag, not a tap
+      openMenu(pad, p.t, e.clientX, e.clientY);
+    });
+  }
+  function openMenu(pad, title, x, y){
+    closeMenu();
+    if(document.activeElement === pad) pad.blur(); // no keyboard popping up on the phone
+    const b = title.dataset.tmr ? replay(Date.now()).blocks[title.dataset.tmr] : null;
+    const items = [[b && b.run ? '❚❚ Pause' : (b && b.paused ? '▶ Resume' : '▶ Start'), 'go']];
+    if(b && (b.run || b.paused)) items.push(['■ Finish', 'finish']);
+    items.push(['✎ Rename', 'rename'], ['🗑 Remove block', 'remove'], ['🕳 Unaccounted time', 'gaps']);
+    menuEl = document.createElement('div');
+    menuEl.className = 'tmr-menu';
+    menuEl.innerHTML = '<div class="tmr-menu-t">' + esc(lineName(title) || 'Block') + '</div>' + items.map(([l,a]) => '<button type="button" data-m="' + a + '">' + esc(l) + '</button>').join('');
+    document.body.appendChild(menuEl);
+    const r = menuEl.getBoundingClientRect();
+    menuEl.style.left = Math.max(8, Math.min(x - 20, innerWidth - r.width - 8)) + 'px';
+    menuEl.style.top = Math.max(8, Math.min(y + 10, innerHeight - r.height - 8)) + 'px';
+    menuEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-m]'); if(!btn) return;
+      const m = btn.dataset.m; closeMenu();
+      if(m === 'go') act('block', pad, title, null);
+      else if(m === 'finish') act('finish', pad, title, null);
+      else if(m === 'gaps') gapOpen(pad.dataset.date || today());
+      else if(m === 'rename'){
+        pad.focus({preventScroll:true});
+        const target = title.querySelector(':scope > b,:scope > strong') || title;
+        const r2 = document.createRange(); r2.selectNodeContents(target);
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r2);
+      } else if(m === 'remove' && typeof pad._blkRemove === 'function') pad._blkRemove(title);
+    });
+  }
+  /* Stopwatch on the main calendar (2026-12-06): an entry = a block with id `sw-…` and no line; same events, store
+     and rules (starting one pauses whatever runs, and the other way round). Drawn by the Stopwatch IIFE below. */
+  function swStart(name){
+    const id = rid('sw-');
+    record('start', id, '', String(name || '').replace(/\s+/g,' ').trim().slice(0,120) || '(no name)', today());
+    flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return id;
+  }
+  function swStop(){
+    const s = replay(Date.now()), id = s.cur;
+    if(!id || !id.startsWith('sw-')) return false;
+    record('finish', id, '', '', today()); flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return true;
+  }
+  /* Edit / delete an entry (2026-12-06, Timer tab): stored as `fix` events (item swname / swa / swb / swdel) on the
+     entry's id, so the server, Firestore shim and Timer Log need no change; the Stopwatch IIFE applies the newest one. */
+  function swFix(id, item, value, name){
+    if(!id || !String(id).startsWith('sw-')) return false;
+    record('fix', id, item, name || '', today(), value); return true;
+  }
+  function swDone(){ flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); }
+  function swEdit(id, ch){
+    ch = ch || {}; let n = 0;
+    if(ch.name != null) n += swFix(id, 'swname', null, String(ch.name).replace(/\s+/g,' ').trim().slice(0,120) || '(no name)');
+    if(ch.a > 0) n += swFix(id, 'swa', Math.round(ch.a));
+    if(ch.b > 0) n += swFix(id, 'swb', Math.round(ch.b));
+    if(n) swDone(); return n;
+  }
+  function swDel(id, on){
+    if(on !== false && replay(Date.now()).cur === id) record('finish', id, '', '', today());
+    if(swFix(id, 'swdel', on === false ? 0 : 1)) swDone();
+  }
+  /* Timer blocks (12/7): several records in one go (block items, ✓ / Next); `at` +1 ms each so their order is kept. */
+  function swRec(list){
+    const t0 = Date.now(); let n = 0;
+    (list || []).forEach(r => { if(!r || !r.id || !String(r.id).startsWith('sw-')) return;
+      const e = record(r.act, r.id, r.item || '', String(r.name == null ? '' : r.name).slice(0, 200), today(), r.value); e.at = t0 + n++; });
+    if(n){ persist(); swDone(); } return n;
+  }
+  window.fwTimer = {swStart, swStop, swEdit, swDel, swRec, rid, replay: () => replay(Date.now()), events: () => events.slice(), merge: l => { const n = merge(l, false); paintAll(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
+
+  setInterval(() => { if(document.visibilityState !== 'hidden') paintAll(); }, 1000);
+  window.addEventListener('resize', () => paintAll());
+  window.addEventListener('online', flush);
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState !== 'visible') return;
+    paintAll(); checkForgot(); flush(); // device-only + sending unsent: right away, never queued
+  });
+  window.fwResume && fwResume.add('timer', pull, () => lastPull); // Timer Log merge: calm-return queue
+  // After the page has drawn: show device events at once, then merge the Timer Log and send anything unsent.
+  setTimeout(() => { paintAll(); checkForgot(); }, 300);
+  setTimeout(pull, 1500);
+})();
+</script>

@@ -106,5 +106,5 @@ What well-run codebases do, applied here:
 | 2026-12-06 | Speed batch: Reference offline + Send to Backlog / Done clear on the function + 1-min calendar pickup | Julius |
 | 2026-12-06 | Next maintenance batch (next spare-usage session, behind calendar UI friction): D4 state diet + D1 index + D6 log, then D3 test split, then D2 Calendar / LateCss split (move-only, byte-identical) | Julius |
 | 2026-12-06 | 🧪 items older than 3 days count as working unless reported → archive them in D4 | Julius |
-| 2026-12-08 | Optimization run (Julius: "everything on the list, keep rolling" until 9 pm): S3 + S2 done; S4 parked with numbers; D2 continued: Index_Cards byte-split into Cards / CardsDrag / CardsPanes / CardsKim (joined page + PWA build byte-identical) | Claude |
+| 2026-12-08 | Optimization run (Julius: "everything on the list, keep rolling" until 9 pm): S3 + S2 done; S4 parked with numbers; D2 continued: Index_Cards, Index_Extras, Index_Css byte-split into 4 parts each (joined page + PWA build byte-identical) | Claude |
 | 2026-12-06 | **Done (14:00–)**: D4 state diet, D6 session log, D1 generated INDEX + stale check, D3 smoke split per suite, D2 Calendar ×7 / LateCss ×5 byte-split (joined page byte-identical; check.mjs parses the joined page). D5 / S-items still open | Claude (Julius's batch) |

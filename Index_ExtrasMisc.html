@@ -1,0 +1,293 @@
+<script>
+/* Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, but a swipe
+   that starts on the search box was taken by the box itself (it's the widest thing there), so the row never moved.
+   A sideways swipe starting on a text box that isn't being typed in now scrolls its row instead. */
+(function(){
+  let s = null;
+  const ROWS = '.ref-toolbar';
+  document.addEventListener('touchstart',e => {
+    s = null;
+    const t = e.target, row = t && t.closest ? t.closest(ROWS) : null;
+    if(!row || e.touches.length !== 1 || !t.matches('input,textarea') || document.activeElement === t) return;
+    if(row.scrollWidth <= row.clientWidth + 1) return;
+    s = {row,x:e.touches[0].clientX,y:e.touches[0].clientY,left:row.scrollLeft,on:false};
+  },{capture:true,passive:true});
+  document.addEventListener('touchmove',e => {
+    if(!s) return;
+    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if(!s.on){
+      if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ s = null; return; }
+      if(Math.abs(dx) < 8) return;
+      s.on = true;
+    }
+    s.row.scrollLeft = s.left - dx;
+    if(e.cancelable) e.preventDefault();
+  },{capture:true,passive:false});
+  document.addEventListener('touchend',() => { s = null; },true);
+  document.addEventListener('touchcancel',() => { s = null; },true);  // A soft fade on the side that has more, so it's clear the row slides.
+  function edge(row){
+    const more = row.scrollWidth > row.clientWidth + 1;
+    row.classList.toggle('hs-l',more && row.scrollLeft > 2);
+    row.classList.toggle('hs-r',more && row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+  }
+  function wire(){
+    document.querySelectorAll(ROWS).forEach(row => {
+      if(row._hs) return; row._hs = true;
+      row.addEventListener('scroll',() => edge(row),{passive:true});
+      if(typeof ResizeObserver !== 'undefined') new ResizeObserver(() => edge(row)).observe(row);
+      edge(row);
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded',wire); else wire();
+})();
+</script>
+<script>
+/* Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides its contents and
+   gets a small tab on the strip; tap it to bring that column / section back. The line itself still drags too. */
+(function initTucks(){
+  const TH = 40, tabs = new Map();
+  const shown = el => el && el.isConnected && el.getClientRects().length && getComputedStyle(el).display !== 'none';
+  function items(){
+    const out = [], ws = document.getElementById('workspace');
+    ['today','journal','reference'].forEach(n => { const el = document.getElementById(n === 'reference' ? 'calPane' : n + 'Pane'); /* 4-panel: the right column is Cal Events */ if(el && !el.classList.contains('view-hidden') && !(ws && ws.classList.contains('view-single'))) out.push({el, axis:'x', go:() => window.tuckRestorePane && window.tuckRestorePane(n)}); });
+    const bar = (el,key) => el && out.push({el, axis:'y', go:() => window.splitBarRestore && window.splitBarRestore(key)});
+    bar(document.getElementById('refTopScroll'),'fw.refSplit'); bar(document.getElementById('referenceScroll'),'fw.refSplit');
+    ['journalScroll','weatherScroll','dayReviewScroll','funScroll','newScroll','kimScroll'].forEach(id => { const el = document.getElementById(id); if(shown(el)) bar(el,'fw.notesSplit2'); });
+    // Fun tab (2026-11-29, Julius): the New things box there still tucks when thin, but with no ↕ bring-back tab.
+    out.forEach(it => { if(it.el.id === 'newScroll' && it.el.closest('#journalPane[data-ctab="fun"]')) it.noTab = true; });
+    bar(document.getElementById('blocksScroll'),'fw.notesSplit2');
+    const od = document.querySelector('body.one-day #todayScroll .od-on');
+    if(od){ bar(od.querySelector(':scope > .od-top'),'fw.odSplit'); bar(od.querySelector(':scope > .timer-slot'),'fw.odSplit'); }
+    return out;
+  }
+  function scan(){
+    if(document.body.classList.contains('fw-focus-on')) return;
+    const seen = new Set();
+    items().forEach(it => {
+      if(!shown(it.el)) return;
+      const r = it.el.getBoundingClientRect(), thin = it.axis === 'x' ? r.width < TH : r.height < TH;
+      it.el.classList.toggle('fw-tucked', thin);
+      if(!thin || it.noTab) return;
+      seen.add(it.el);
+      let t = tabs.get(it.el);
+      if(!t){ t = document.createElement('button'); t.type = 'button'; t.className = 'fw-tuck-tab'; t.setAttribute('aria-label','Bring this back'); t.title = 'Tap to bring it back (or drag the line)'; document.body.appendChild(t); tabs.set(it.el, t); }
+      t.onclick = e => { e.preventDefault(); e.stopPropagation(); it.go(); requestAnimationFrame(() => requestAnimationFrame(scan)); };
+      t.classList.toggle('y', it.axis === 'y');
+      t.textContent = it.axis === 'x' ? (r.left + r.width / 2 > innerWidth / 2 ? '‹' : '›') : '↕';
+      const w = it.axis === 'x' ? 16 : 46, h = it.axis === 'x' ? 46 : 16;
+      t.style.left = Math.round(Math.max(0, Math.min(innerWidth - w, r.left + r.width / 2 - w / 2))) + 'px';
+      t.style.top = Math.round(Math.max(0, Math.min(innerHeight - h, r.top + r.height / 2 - h / 2))) + 'px';
+    });
+    tabs.forEach((t, el) => { if(!seen.has(el)){ t.remove(); tabs.delete(el); el.classList.remove('fw-tucked'); } });
+  }
+  let q = 0; const later = () => { if(!q) q = requestAnimationFrame(() => { q = 0; scan(); }); };
+  window.tuckScan = later;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
+  const watch = () => { if(ro) items().forEach(it => ro.observe(it.el)); };
+  window.addEventListener('resize', later);
+  document.addEventListener('pointerup', () => setTimeout(() => { watch(); later(); }, 50), true);
+  document.addEventListener('scroll', later, true);
+  const start = () => { watch(); later(); setInterval(() => { watch(); later(); }, 4000); };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<script>
+/* Long-press section labels to expand the original pane; tap backdrop to restore. */
+(function(){
+  let focused=null, timer=0, startX=0, startY=0, suppressUntil=0;
+  const backdrop=document.createElement('div');backdrop.id='fwFocusBackdrop';
+  (document.getElementById('app') || document.body).appendChild(backdrop); // inside #app's stacking context, or it covers the expanded cell
+  let home=null, anim=null;
+  const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The color the cell shows right now: its own background, or the first solid one behind it.
+  function shownBg(el){
+    for(let n=el;n&&n.nodeType===1;n=n.parentElement){
+      const c=getComputedStyle(n).backgroundColor;
+      if(c && c!=='transparent' && !/rgba\([^)]*,\s*0?\.?\d*\)|\/\s*0?\.\d+\)|\/\s*0\)/.test(c))return c;
+    }
+    return '';
+  }
+  // Zoom between the cell's place and the window: scale + translate, so nothing re-wraps mid-way.
+  function zoom(el,rect,out){
+    const end=el.getBoundingClientRect();
+    if(still()||!rect||!rect.width||!rect.height||!end.width||!end.height)return null;
+    el.style.transformOrigin='0 0';
+    const from={translate:(rect.left-end.left)+'px '+(rect.top-end.top)+'px',scale:(rect.width/end.width)+' '+(rect.height/end.height)};
+    const to={translate:'0px 0px',scale:'1 1'};
+    const timing={duration:out?520:680,easing:'cubic-bezier(.22,.8,.3,1)'};
+    backdrop.animate([{opacity:out?1:0},{opacity:out?0:1}],{...timing,fill:out?'forwards':'none'});
+    return el.animate(out?[to,from]:[from,to],timing);
+  }
+  // While History is zoomed out of its row, Blocks keeps the height it had instead of filling the gap.
+  function padOf(el){ return el.classList.contains('od-top') && el.parentElement ? el.parentElement.querySelector(':scope > .timer-slot') : null; }
+  // Section outlines are drawn for the cell's size: redraw them for the zoomed / normal size.
+  function repaintSecs(el){ requestAnimationFrame(() => { const ed = el.matches('.day-editor') ? el : el.querySelector('.day-editor'); if(ed && typeof paintDaySecs === 'function') try{ paintDaySecs(ed); }catch(e){} }); }
+  // History zoomed out of its row: a same-height spacer keeps Blocks where it was (2026-11-05, Julius).
+  let spacer=null, frozen=[];
+  function settle(el){if(spacer){spacer.remove();spacer=null;}frozen.forEach(([n,f])=>{if(f)n.style.setProperty('flex',f);else n.style.removeProperty('flex');});frozen=[];repaintSecs(el);const pad=padOf(el);if(pad)pad.style.removeProperty('flex');backdrop.getAnimations().forEach(a => a.cancel());el.classList.remove('fw-focus-target');el.style.removeProperty('--fw-focus-bg');el.style.removeProperty('transform-origin');if(!focused)document.body.classList.remove('fw-focus-on');}
+  function close(){
+    if(!focused)return;
+    const el=focused;focused=null;
+    if(window.histZoom)window.histZoom(false);
+    if(anim)anim.cancel();
+    const a=anim=zoom(el,home,true);
+    if(a)a.onfinish=()=>{settle(el);anim=null;};else settle(el);
+  }
+  function open(el){
+    if(!el)return;
+    if(anim)anim.finish();
+    close();if(anim)anim.finish();
+    home=el.getBoundingClientRect();
+    const pad=padOf(el);if(pad)pad.style.setProperty('flex','0 0 '+Math.round(pad.getBoundingClientRect().height)+'px');
+    // Any cell in a flex column / row leaves a same-size spacer, so its neighbours don't stretch into the gap (2026-11-06, Julius: Blocks too).
+    const pd=el.parentElement&&getComputedStyle(el.parentElement).display;
+    if(pad||/flex/.test(pd||'')){const row=/row/.test(getComputedStyle(el.parentElement).flexDirection)&&!pad;
+      // Freeze the neighbours at their size too (flex-grow under 1 would shrink them into the freed space).
+      [...el.parentElement.children].forEach(n=>{if(n===el||n===pad||/absolute|fixed/.test(getComputedStyle(n).position))return;const r=n.getBoundingClientRect();frozen.push([n,n.style.getPropertyValue('flex')]);n.style.setProperty('flex','0 0 '+Math.round(row?r.width:r.height)+'px','important');});spacer=document.createElement('div');spacer.className='fw-focus-spacer';spacer.style.cssText=row?'flex:0 0 '+Math.round(home.width)+'px;width:'+Math.round(home.width)+'px':'flex:0 0 '+Math.round(home.height)+'px;height:'+Math.round(home.height)+'px';el.before(spacer);}
+    const bg=shownBg(el);if(bg)el.style.setProperty('--fw-focus-bg',bg);
+    focused=el;el.classList.add('fw-focus-target');document.body.classList.add('fw-focus-on');
+    if((el.classList.contains('od-top')||el.id==='todayPane')&&window.histZoom)window.histZoom(true); // History zoom = List, all open (2026-11-07)
+    const a=anim=zoom(el,home,false);
+    if(a)a.onfinish=()=>{if(anim===a)anim=null;repaintSecs(el);};else repaintSecs(el);
+  }
+  function resolve(node){
+    if(!node || !node.closest)return null;
+    if(node.closest('#refSearch'))return document.getElementById('referenceScroll');
+    // Cal Events (2026-11-11, Julius): holding its title, the ▾ Events bar or the timeline opens the big 📅 calendar.
+    if(node.closest('.ce-head strong,#centerCalendarList .ce-fold,#centerCalendarList .ce-day'))return document.getElementById('centerDownScroll');
+    if(node.closest('.urg-head'))return document.getElementById('urgentPanel');
+    // History only (2026-11-04, Julius): zooming the whole pane also stretched Blocks under it.
+    if(node.closest('.today-jump'))return (document.body.classList.contains('one-day') && document.querySelector('#todayScroll .od-on > .od-top')) || document.getElementById('todayPane');
+    if(node.closest('#blocksScroll .od-pad-head'))return document.querySelector('#blocksScroll > .thought-pad');
+    // Top-middle tab icons (2026-11-06, Julius): hold one → that tab opens, zoomed (tabs stay usable inside).
+    const tab=node.closest('#journalPane button[data-ctab]');if(tab)return document.getElementById('journalPane');
+    // Reference tab icons too (📚 Reference, 📝 Scratch Pad): the tabs live inside #referenceScroll.
+    if(node.closest('#referencePane button[data-rtab]'))return document.getElementById('referenceScroll');
+    if(node.closest('[data-nsec="must"]'))return document.getElementById('journalScroll');
+    return null;
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || focused)return;
+    const target=resolve(e.target);if(!target)return;
+    startX=e.clientX;startY=e.clientY;clearTimeout(timer);
+    const tab=e.target.closest&&e.target.closest('#journalPane button[data-ctab],#referencePane button[data-rtab]');
+    timer=setTimeout(()=>{timer=0;if(target.id==='centerDownScroll'&&window.fwCalendar){suppressUntil=Date.now()+650;window.fwCalendar.open();return;}if(tab&&!tab.classList.contains('on'))tab.click();if(target.id==='urgentPanel'&&window.urgEnsureOpen)window.urgEnsureOpen();suppressUntil=Date.now()+650;open(target);if(document.activeElement?.id==='refSearch')document.activeElement.blur();},550);
+  },true);
+  document.addEventListener('pointermove',e=>{if(timer&&(Math.abs(e.clientX-startX)>12||Math.abs(e.clientY-startY)>12)){clearTimeout(timer);timer=0;}},true);
+  ['pointerup','pointercancel'].forEach(name=>document.addEventListener(name,()=>{clearTimeout(timer);timer=0;},true));
+  document.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
+  backdrop.addEventListener('click',close);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focused){e.preventDefault();close();}});
+  window.addEventListener('popstate',close);
+})();
+</script>
+<script>
+/* Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Select. Tap lines to
+   pick them; tap a title / label (e.g. Weekend in Keep In Mind) to pick everything under it, the label stays. 🗑 deletes
+   the picked lines in one undoable edit. No hold-to-select-range (hold = drag). data-msel is render-only (stripped on save). */
+(function(){
+  let ed = null, bar = null;
+  const lines = () => ed ? [...ed.querySelectorAll(':scope > [data-msel]')] : [];
+  const lineOf = t => { let n = t && (t.nodeType === 1 ? t : t.parentElement); while(n && n.parentElement !== ed) n = n.parentElement; return n && n.parentElement === ed ? n : null; };
+  const isLabel = n => (typeof isTitleLine === 'function' && isTitleLine(n)) || (typeof isParentTask === 'function' && isParentTask(n));
+  function paint(){
+    if(!bar) return;
+    const n = lines().length;
+    bar.querySelector('[data-ms-n]').textContent = n ? n + ' picked' : 'Tap lines to pick';
+    bar.querySelector('[data-ms-del]').disabled = !n;
+  }
+  function pick(n){
+    if(!n || (ed.classList.contains('ref-cell') && n === ed.firstElementChild && n.tagName === 'H2')) return;
+    if(isLabel(n) && typeof titleCovered === 'function'){
+      const cov = titleCovered(n); if(!cov.length) return;
+      const all = cov.every(x => x.hasAttribute('data-msel'));
+      cov.forEach(x => all ? x.removeAttribute('data-msel') : x.setAttribute('data-msel', '1'));
+    } else if(n.hasAttribute('data-msel')) n.removeAttribute('data-msel'); else n.setAttribute('data-msel', '1');
+    paint();
+  }
+  function stop(){
+    lines().forEach(n => n.removeAttribute('data-msel'));
+    if(ed) ed.classList.remove('msel-on');
+    if(bar) bar.remove();
+    ed = null; bar = null;
+  }
+  function del(){
+    const ls = lines(); if(!ls.length || !ed) return;
+    const owner = ed;
+    if(typeof captureBeforeEdit === 'function') captureBeforeEdit(owner);
+    ls.forEach(n => n.remove());
+    if(!owner.firstElementChild){ const d = document.createElement(owner.classList.contains('ref-cell') ? 'p' : 'div'); d.innerHTML = '<br>'; owner.appendChild(d); }
+    stop();
+    if(typeof finishEditorEdit === 'function') finishEditorEdit(owner);
+    if(typeof urgChanged === 'function') try{ urgChanged(owner); }catch(e){}
+    else if(typeof saveEditorOwner === 'function') saveEditorOwner(owner);
+    if(typeof setStatus === 'function') setStatus(ls.length + ' line' + (ls.length > 1 ? 's' : '') + ' deleted · Undo to bring back');
+  }
+  function start(target){
+    if(ed) stop();
+    if(!target || !target.isConnected) return;
+    ed = target; ed.classList.add('msel-on');
+    try{ if(document.activeElement && ed.contains(document.activeElement)) document.activeElement.blur(); window.getSelection().removeAllRanges(); }catch(e){}
+    bar = document.createElement('div'); bar.className = 'msel-bar'; bar.setAttribute('role', 'toolbar');
+    bar.innerHTML = '<span data-ms-n></span><button type="button" class="btn" data-ms-del>🗑 Delete</button><button type="button" class="btn" data-ms-done>Done</button>';
+    bar.querySelector('[data-ms-del]').addEventListener('click', del);
+    bar.querySelector('[data-ms-done]').addEventListener('click', stop);
+    document.body.appendChild(bar); paint();
+    if(typeof setStatus === 'function') setStatus('Select: tap lines (a title picks what\'s under it)');
+  }
+  // While on: taps inside the cell pick lines instead of editing.
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(t => document.addEventListener(t, e => {
+    if(!ed || !ed.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+  }, {capture: true, passive: false}));
+  document.addEventListener('click', e => {
+    if(!ed) return;
+    if(bar && bar.contains(e.target)) return;
+    if(!ed.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    pick(lineOf(e.target));
+  }, true);
+  document.addEventListener('keydown', e => { if(ed && e.key === 'Escape'){ e.preventDefault(); stop(); } }, true);
+  window.fwMultiSel = {start, stop, pick: n => pick(n), active: () => !!ed};
+})();
+</script>
+<script>
+/* Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, just so I know
+   it's not frozen… same thing with the top, the little stretch thing. But just a subtle one"). Any pane scroller
+   (.scroll, incl. Tracks): at the top / bottom, pulling or wheeling further nudges it a few px (max 9) and it springs
+   back. Transform only, so nothing reflows; vertical drags only (side swipes between panes untouched). */
+(function(){
+  const MAX = 9;
+  const host = t => { const s = t && t.closest && t.closest('.scroll'); return s && s.scrollHeight > s.clientHeight + 1 ? s : null; };
+  const atTop = s => s.scrollTop <= 0, atBot = s => s.scrollTop + s.clientHeight >= s.scrollHeight - 1;
+  const set = (s, px, anim) => { s.style.transition = anim ? 'transform .22s cubic-bezier(.2,.8,.3,1)' : 'none'; s.style.transform = px ? 'translateY(' + px + 'px)' : ''; if(!px) s.dataset.ebOn = ''; else s.dataset.ebOn = '1'; };
+  const back = s => { set(s, 0, true); setTimeout(() => { if(!s.dataset.ebOn) s.style.transition = ''; }, 260); };
+  // Wheel / trackpad: one short nudge per burst.
+  const wt = new WeakMap();
+  document.addEventListener('wheel', e => {
+    if(Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    const s = host(e.target); if(!s) return;
+    const dir = e.deltaY > 0 ? (atBot(s) ? -1 : 0) : (atTop(s) ? 1 : 0); if(!dir) return;
+    if(wt.get(s)) return; wt.set(s, 1);
+    set(s, dir * 6, true); setTimeout(() => { back(s); setTimeout(() => wt.delete(s), 200); }, 140);
+  }, {passive: true});
+  // Touch: stretch follows the finger (with resistance) past the edge, springs back on release.
+  let T = null;
+  document.addEventListener('touchstart', e => {
+    if(e.touches.length !== 1) { T = null; return; }
+    const s = host(e.target); T = s ? {s, x: e.touches[0].clientX, y: e.touches[0].clientY, top: atTop(s), bot: atBot(s), on: false} : null;
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if(!T || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - T.x, dy = e.touches[0].clientY - T.y;
+    if(!T.on && Math.abs(dx) > Math.abs(dy)) { T = null; return; }
+    const pull = dy > 0 && T.top && atTop(T.s) ? dy : dy < 0 && T.bot && atBot(T.s) ? dy : 0;
+    if(!pull){ if(T.on){ T.on = false; back(T.s); } return; }
+    T.on = true; set(T.s, Math.sign(pull) * Math.min(MAX, Math.abs(pull) * 0.22), false);
+  }, {passive: true});
+  const end = () => { if(T && T.on) back(T.s); T = null; };
+  document.addEventListener('touchend', end, {passive: true});
+  document.addEventListener('touchcancel', end, {passive: true});
+  window.fwEdgeBounce = {MAX};
+})();
+</script>

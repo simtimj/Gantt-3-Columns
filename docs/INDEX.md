@@ -27,10 +27,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Code.gs:3904 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:741 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1435 · Index_LateCssBatch.html:671 ×5 |
-|  | `listPaint` | Index_Extras.html:1314 ×2 · Index_LateCssBatch.html:669 |
-|  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_Extras.html:953 ×5 · Index_LateCssBatch.html:644 |
-| Ember line (timer lane) | `Ember` | Index_Extras.html:1009 · Index_LateCssBatch.html:644 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_ExtrasTimer.html:431 · Index_LateCssBatch.html:671 ×5 |
+|  | `listPaint` | Index_ExtrasTimer.html:310 ×2 · Index_LateCssBatch.html:669 |
+|  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · Index_LateCssBatch.html:644 |
+| Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · Index_LateCssBatch.html:644 ×2 |
 | All day box / reorder | `adPlace` | Index_CalFull.html:277 ×3 · Index_CalPlan.html:278 ×3 · Index_Calendar.html:243 ×3 |
 |  | `cp-adqa` | Index_CalFull.html:423 ×2 · Index_LateCssCal.html:129 ×2 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
@@ -40,7 +40,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_CalView.html:197 · Index_Calendar.html:224 ×2 · +1 |
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
-|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:942 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +8 |
+|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:942 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +10 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
 |  | `refArea` | tools/pwa/shim.js.txt:1157 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
@@ -64,7 +64,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |---|---|---|
 | Code.gs | 214 | 3956 |
 | Drafts.html | 4 | 62 |
-| Index.html | 30 | 401 |
+| Index.html | 31 | 401 |
 | Index_CalBacklog.html | 21 | 256 |
 | Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 41 | 560 |
@@ -77,9 +77,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CardsDrag.html | 26 | 445 |
 | Index_CardsKim.html | 61 | 773 |
 | Index_CardsPanes.html | 36 | 614 |
-| Index_Css.html | 173 | 2213 |
+| Index_Css.html | 20 | 518 |
+| Index_CssDark.html | 72 | 686 |
+| Index_CssMisc.html | 40 | 451 |
+| Index_CssRef.html | 41 | 561 |
 | Index_Editors.html | 74 | 1796 |
-| Index_Extras.html | 127 | 1838 |
+| Index_Extras.html | 28 | 452 |
+| Index_ExtrasBlocks.html | 37 | 554 |
+| Index_ExtrasMisc.html | 20 | 294 |
+| Index_ExtrasTimer.html | 42 | 541 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssBatch.html | 104 | 977 |
 | Index_LateCssCal.html | 48 | 456 |
@@ -394,6 +400,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 462 S2: Send to a day on the database (2026-12-08 ~14:10, optimization run)
 - 465 D2: Index_Cards split (2026-12-08 ~14:40, optimization run)
 - 469 Scheduled calendars + one day per trackpad swipe (2026-12-08 13:48, Julius: "when I do one scroll… it's always
+- 474 D2: Index_Extras + Index_Css split (2026-12-08 ~15:45, optimization run)
 
 ## Functions (one per line: name file:line)
 
@@ -1698,143 +1705,152 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - schedule Index_Extras.html:434
 - tboxPaint Index_Extras.html:440
 - tboxTitle Index_Extras.html:448
-- run Index_Extras.html:465
-- today Index_Extras.html:466
-- status Index_Extras.html:467
-- rid Index_Extras.html:468
-- persist Index_Extras.html:474
-- merge Index_Extras.html:481
-- replay Index_Extras.html:496
-- blk Index_Extras.html:499
-- stopChild Index_Extras.html:500
-- pause Index_Extras.html:501
-- start Index_Extras.html:502
-- flush Index_Extras.html:530
-- pull Index_Extras.html:547
-- isTitle Index_Extras.html:556
-- isBlank Index_Extras.html:557
-- groups Index_Extras.html:558
-- lineName Index_Extras.html:568
-- isDone Index_Extras.html:569
-- idFor Index_Extras.html:570
-- dedupe Index_Extras.html:578
-- findLine Index_Extras.html:583
-- record Index_Extras.html:592
-- act Index_Extras.html:597
-- parseDur Index_Extras.html:628
-- correct Index_Extras.html:638
-- fmt Index_Extras.html:653
-- attach Index_Extras.html:658
-- qaLines Index_Extras.html:708
-- qaNext Index_Extras.html:721
-- qaOpen Index_Extras.html:722
-- go Index_Extras.html:730
-- fwTimerQuickAdd Index_Extras.html:743
-- hm Index_Extras.html:749
-- at Index_Extras.html:750
-- gapData Index_Extras.html:751
-- gapClose Index_Extras.html:780
-- gapOpen Index_Extras.html:781
-- save Index_Extras.html:795
-- fwGaps Index_Extras.html:808
-- paint Index_Extras.html:810
-- esc Index_Extras.html:882
-- paintAll Index_Extras.html:883
-- checkForgot Index_Extras.html:890
-- closeMenu Index_Extras.html:905
-- topOf Index_Extras.html:908
-- wireTitleMenu Index_Extras.html:909
-- openMenu Index_Extras.html:925
-- swStart Index_Extras.html:955
-- swStop Index_Extras.html:960
-- swFix Index_Extras.html:967
-- swDone Index_Extras.html:971
-- swEdit Index_Extras.html:972
-- swDel Index_Extras.html:979
-- swRec Index_Extras.html:984
-- fwTimer Index_Extras.html:990
-- laParts Index_Extras.html:1015
-- esc Index_Extras.html:1016
-- fmt Index_Extras.html:1018
-- renameSoon Index_Extras.html:1024
-- renameNow Index_Extras.html:1025
-- holdMenuClose Index_Extras.html:1032
-- holdMenu Index_Extras.html:1034
-- delEntry Index_Extras.html:1051
-- holdWire Index_Extras.html:1060
-- laneTap Index_Extras.html:1090
-- swShow Index_Extras.html:1093
-- swShowSet Index_Extras.html:1094
-- entries Index_Extras.html:1098
-- close Index_Extras.html:1103
-- num Index_Extras.html:1117
-- blocks Index_Extras.html:1136
-- blkOf Index_Extras.html:1153
-- blkSplit Index_Extras.html:1154
-- blkStart Index_Extras.html:1156
-- blkNext Index_Extras.html:1167
-- itemGo Index_Extras.html:1177
-- itemAdd Index_Extras.html:1180
-- itemName Index_Extras.html:1187
-- itemDrop Index_Extras.html:1188
-- fwSwBlock Index_Extras.html:1189
-- pieces Index_Extras.html:1191
-- yAt Index_Extras.html:1199
-- setCss Index_Extras.html:1207
-- ctl Index_Extras.html:1214
-- wire Index_Extras.html:1230
-- go Index_Extras.html:1253
-- paint Index_Extras.html:1263
-- hm Index_Extras.html:1320
-- hhmm Index_Extras.html:1322
-- laMs Index_Extras.html:1323
-- durIn Index_Extras.html:1333
-- closeCard Index_Extras.html:1343
-- openCard Index_Extras.html:1344
-- q Index_Extras.html:1361
-- cardB Index_Extras.html:1380
-- cardOk Index_Extras.html:1381
-- cardFill Index_Extras.html:1382
-- set Index_Extras.html:1384
-- cardChange Index_Extras.html:1393
-- cardSave Index_Extras.html:1408
-- cardTick Index_Extras.html:1420
-- iinSave Index_Extras.html:1428
-- listPaint Index_Extras.html:1434
-- fwSwPaint Index_Extras.html:1538
-- edge Index_Extras.html:1572
-- wire Index_Extras.html:1577
-- shown Index_Extras.html:1593
-- items Index_Extras.html:1594
-- bar Index_Extras.html:1597
-- scan Index_Extras.html:1607
-- tuckScan Index_Extras.html:1628
-- watch Index_Extras.html:1630
-- start Index_Extras.html:1634
-- still Index_Extras.html:1645
-- shownBg Index_Extras.html:1647
-- zoom Index_Extras.html:1655
-- padOf Index_Extras.html:1666
-- repaintSecs Index_Extras.html:1668
-- settle Index_Extras.html:1671
-- close Index_Extras.html:1672
-- open Index_Extras.html:1680
-- resolve Index_Extras.html:1697
-- lines Index_Extras.html:1734
-- lineOf Index_Extras.html:1735
-- isLabel Index_Extras.html:1736
-- paint Index_Extras.html:1737
-- pick Index_Extras.html:1743
-- stop Index_Extras.html:1752
-- del Index_Extras.html:1758
-- start Index_Extras.html:1770
-- fwMultiSel Index_Extras.html:1795
-- host Index_Extras.html:1805
-- atTop Index_Extras.html:1806
-- set Index_Extras.html:1807
-- back Index_Extras.html:1808
-- end Index_Extras.html:1832
-- fwEdgeBounce Index_Extras.html:1835
+
+### Index_ExtrasBlocks.html
+
+- run Index_ExtrasBlocks.html:14
+- today Index_ExtrasBlocks.html:15
+- status Index_ExtrasBlocks.html:16
+- rid Index_ExtrasBlocks.html:17
+- persist Index_ExtrasBlocks.html:23
+- merge Index_ExtrasBlocks.html:30
+- replay Index_ExtrasBlocks.html:45
+- blk Index_ExtrasBlocks.html:48
+- stopChild Index_ExtrasBlocks.html:49
+- pause Index_ExtrasBlocks.html:50
+- start Index_ExtrasBlocks.html:51
+- flush Index_ExtrasBlocks.html:79
+- pull Index_ExtrasBlocks.html:96
+- isTitle Index_ExtrasBlocks.html:105
+- isBlank Index_ExtrasBlocks.html:106
+- groups Index_ExtrasBlocks.html:107
+- lineName Index_ExtrasBlocks.html:117
+- isDone Index_ExtrasBlocks.html:118
+- idFor Index_ExtrasBlocks.html:119
+- dedupe Index_ExtrasBlocks.html:127
+- findLine Index_ExtrasBlocks.html:132
+- record Index_ExtrasBlocks.html:141
+- act Index_ExtrasBlocks.html:146
+- parseDur Index_ExtrasBlocks.html:177
+- correct Index_ExtrasBlocks.html:187
+- fmt Index_ExtrasBlocks.html:202
+- attach Index_ExtrasBlocks.html:207
+- qaLines Index_ExtrasBlocks.html:257
+- qaNext Index_ExtrasBlocks.html:270
+- qaOpen Index_ExtrasBlocks.html:271
+- go Index_ExtrasBlocks.html:279
+- fwTimerQuickAdd Index_ExtrasBlocks.html:292
+- hm Index_ExtrasBlocks.html:298
+- at Index_ExtrasBlocks.html:299
+- gapData Index_ExtrasBlocks.html:300
+- gapClose Index_ExtrasBlocks.html:329
+- gapOpen Index_ExtrasBlocks.html:330
+- save Index_ExtrasBlocks.html:344
+- fwGaps Index_ExtrasBlocks.html:357
+- paint Index_ExtrasBlocks.html:359
+- esc Index_ExtrasBlocks.html:431
+- paintAll Index_ExtrasBlocks.html:432
+- checkForgot Index_ExtrasBlocks.html:439
+- closeMenu Index_ExtrasBlocks.html:454
+- topOf Index_ExtrasBlocks.html:457
+- wireTitleMenu Index_ExtrasBlocks.html:458
+- openMenu Index_ExtrasBlocks.html:474
+- swStart Index_ExtrasBlocks.html:504
+- swStop Index_ExtrasBlocks.html:509
+- swFix Index_ExtrasBlocks.html:516
+- swDone Index_ExtrasBlocks.html:520
+- swEdit Index_ExtrasBlocks.html:521
+- swDel Index_ExtrasBlocks.html:528
+- swRec Index_ExtrasBlocks.html:533
+- fwTimer Index_ExtrasBlocks.html:539
+
+### Index_ExtrasMisc.html
+
+- edge Index_ExtrasMisc.html:28
+- wire Index_ExtrasMisc.html:33
+- shown Index_ExtrasMisc.html:49
+- items Index_ExtrasMisc.html:50
+- bar Index_ExtrasMisc.html:53
+- scan Index_ExtrasMisc.html:63
+- tuckScan Index_ExtrasMisc.html:84
+- watch Index_ExtrasMisc.html:86
+- start Index_ExtrasMisc.html:90
+- still Index_ExtrasMisc.html:101
+- shownBg Index_ExtrasMisc.html:103
+- zoom Index_ExtrasMisc.html:111
+- padOf Index_ExtrasMisc.html:122
+- repaintSecs Index_ExtrasMisc.html:124
+- settle Index_ExtrasMisc.html:127
+- close Index_ExtrasMisc.html:128
+- open Index_ExtrasMisc.html:136
+- resolve Index_ExtrasMisc.html:153
+- lines Index_ExtrasMisc.html:190
+- lineOf Index_ExtrasMisc.html:191
+- isLabel Index_ExtrasMisc.html:192
+- paint Index_ExtrasMisc.html:193
+- pick Index_ExtrasMisc.html:199
+- stop Index_ExtrasMisc.html:208
+- del Index_ExtrasMisc.html:214
+- start Index_ExtrasMisc.html:226
+- fwMultiSel Index_ExtrasMisc.html:251
+- host Index_ExtrasMisc.html:261
+- atTop Index_ExtrasMisc.html:262
+- set Index_ExtrasMisc.html:263
+- back Index_ExtrasMisc.html:264
+- end Index_ExtrasMisc.html:288
+- fwEdgeBounce Index_ExtrasMisc.html:291
+
+### Index_ExtrasTimer.html
+
+- laParts Index_ExtrasTimer.html:11
+- esc Index_ExtrasTimer.html:12
+- fmt Index_ExtrasTimer.html:14
+- renameSoon Index_ExtrasTimer.html:20
+- renameNow Index_ExtrasTimer.html:21
+- holdMenuClose Index_ExtrasTimer.html:28
+- holdMenu Index_ExtrasTimer.html:30
+- delEntry Index_ExtrasTimer.html:47
+- holdWire Index_ExtrasTimer.html:56
+- laneTap Index_ExtrasTimer.html:86
+- swShow Index_ExtrasTimer.html:89
+- swShowSet Index_ExtrasTimer.html:90
+- entries Index_ExtrasTimer.html:94
+- close Index_ExtrasTimer.html:99
+- num Index_ExtrasTimer.html:113
+- blocks Index_ExtrasTimer.html:132
+- blkOf Index_ExtrasTimer.html:149
+- blkSplit Index_ExtrasTimer.html:150
+- blkStart Index_ExtrasTimer.html:152
+- blkNext Index_ExtrasTimer.html:163
+- itemGo Index_ExtrasTimer.html:173
+- itemAdd Index_ExtrasTimer.html:176
+- itemName Index_ExtrasTimer.html:183
+- itemDrop Index_ExtrasTimer.html:184
+- fwSwBlock Index_ExtrasTimer.html:185
+- pieces Index_ExtrasTimer.html:187
+- yAt Index_ExtrasTimer.html:195
+- setCss Index_ExtrasTimer.html:203
+- ctl Index_ExtrasTimer.html:210
+- wire Index_ExtrasTimer.html:226
+- go Index_ExtrasTimer.html:249
+- paint Index_ExtrasTimer.html:259
+- hm Index_ExtrasTimer.html:316
+- hhmm Index_ExtrasTimer.html:318
+- laMs Index_ExtrasTimer.html:319
+- durIn Index_ExtrasTimer.html:329
+- closeCard Index_ExtrasTimer.html:339
+- openCard Index_ExtrasTimer.html:340
+- q Index_ExtrasTimer.html:357
+- cardB Index_ExtrasTimer.html:376
+- cardOk Index_ExtrasTimer.html:377
+- cardFill Index_ExtrasTimer.html:378
+- set Index_ExtrasTimer.html:380
+- cardChange Index_ExtrasTimer.html:389
+- cardSave Index_ExtrasTimer.html:404
+- cardTick Index_ExtrasTimer.html:416
+- iinSave Index_ExtrasTimer.html:424
+- listPaint Index_ExtrasTimer.html:430
+- fwSwPaint Index_ExtrasTimer.html:534
 
 ### Index_Layout.html
 
@@ -3012,54 +3028,49 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 360 Filled in by Apps Script (Code.gs doGet), so the first screen needs no
 - 367 Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25 as /dev-only bloat):
 
-### Index_Css.html
+### Index_CssDark.html
 
-- 1987 Floating Focus View: retain the live editor DOM and its autosave listeners.
-- 1988 Held-open cell (2026-11-04, Julius): same color as the cell it came from (set when it opens), a ligh
-- 1991 Tucked strip + pull tab (2026-11-06, Julius).
-- 2001 Zoomed cell on top of everything (2026-11-05): a parent with its own z-index (the day row has z-inde
-- 2013 Calendar rows take urgency + subject like task lines (2026-11-03, Julius).
-- 2018 Cal Events follow Options → Task subject color (2026-11-03, Julius): checkbox / whole card / subtle 
-- 2028 Tight Cal Events (2026-11-03, Julius): small margins, text runs under the checkbox like the history 
-- 2030 Tighter cells (2026-11-04, Julius): normal text spacing and a smaller checkbox. Holding the row open
-- 2035 Cal Events groups (2026-11-03, Julius): more room and a line between them.
-- 2039 Cats urgency boxes (2026-11-06, Julius): red → yellow → blue → grey (not set) → done.
-- 2045 Cal Events subjects + title editing (2026-11-04, Julius): app-side sorting only, nothing goes to Goo
-- 2050 + Task in All-Day Tasks (2026-11-04, Julius).
-- 2052 Cal Events search (2026-11-06, Julius): a box on the title line filters the events as you type (titl
-- 2058 Mini day view in Cal Events (2026-11-11, Julius).
-- 2064 Sub-hour cells (2026-11-12, Julius): the 30- / 15-minute guides are smaller tiles too — fainter fill
-- 2072 Hour cells (2026-11-12, Julius: "like Google Calendar"): each hour is a soft rounded tile with a sma
-- 2079 Zoomed in, the hour tile shrinks to its first section and the sub tiles fill the rest of the hour.
-- 2095 History / Log time-of-day containers: visual grouping without wrapping editable task DOM.
-- 2103 History / Log: long task text runs under the checkbox at any pane width, not only under 420px (2026-
-- 2107 Folded lines stay hidden (2026-11-04): the display:flow-root!important above (ID selector) beat [dat
-- 2117 Compact folded look (2026-11-15): every task name, flowing into columns when there's room.
-- 2126 History detail button (2026-11-04): small, next to the HISTORY / LOG title; narrow panes drop "/ LOG
-- 2129 2026-11-06 (Julius): three fixed buttons side by side instead of one cycling button; the current one
-- 2138 History readability (2026-11-05, Julius): a line + room between Morn / After / Night, smaller count 
-- 2154 Full time windows (2026-11-05, Julius): label = render-only .ts-lab ("Morn 6–2"; was "Morn 8–2 (6a–2
-- 2158 Too narrow for one line: the count moves under the label as one piece (2 lines, never 4).
-- 2164 Small and inside the DAILIES lines (2026-11-03, Julius): flow-root keeps the floated button within t
-- 2166 DAILIES starts right at the header line, so its text and Options sit midway between the two lines.
+- 460 Floating Focus View: retain the live editor DOM and its autosave listeners.
+- 461 Held-open cell (2026-11-04, Julius): same color as the cell it came from (set when it opens), a ligh
+- 464 Tucked strip + pull tab (2026-11-06, Julius).
+- 474 Zoomed cell on top of everything (2026-11-05): a parent with its own z-index (the day row has z-inde
+- 486 Calendar rows take urgency + subject like task lines (2026-11-03, Julius).
+- 491 Cal Events follow Options → Task subject color (2026-11-03, Julius): checkbox / whole card / subtle 
+- 501 Tight Cal Events (2026-11-03, Julius): small margins, text runs under the checkbox like the history 
+- 503 Tighter cells (2026-11-04, Julius): normal text spacing and a smaller checkbox. Holding the row open
+- 508 Cal Events groups (2026-11-03, Julius): more room and a line between them.
+- 512 Cats urgency boxes (2026-11-06, Julius): red → yellow → blue → grey (not set) → done.
+- 518 Cal Events subjects + title editing (2026-11-04, Julius): app-side sorting only, nothing goes to Goo
+- 523 + Task in All-Day Tasks (2026-11-04, Julius).
+- 525 Cal Events search (2026-11-06, Julius): a box on the title line filters the events as you type (titl
+- 531 Mini day view in Cal Events (2026-11-11, Julius).
+- 537 Sub-hour cells (2026-11-12, Julius): the 30- / 15-minute guides are smaller tiles too — fainter fill
+- 545 Hour cells (2026-11-12, Julius: "like Google Calendar"): each hour is a soft rounded tile with a sma
+- 552 Zoomed in, the hour tile shrinks to its first section and the sub tiles fill the rest of the hour.
+- 568 History / Log time-of-day containers: visual grouping without wrapping editable task DOM.
+- 576 History / Log: long task text runs under the checkbox at any pane width, not only under 420px (2026-
+- 580 Folded lines stay hidden (2026-11-04): the display:flow-root!important above (ID selector) beat [dat
+- 590 Compact folded look (2026-11-15): every task name, flowing into columns when there's room.
+- 599 History detail button (2026-11-04): small, next to the HISTORY / LOG title; narrow panes drop "/ LOG
+- 602 2026-11-06 (Julius): three fixed buttons side by side instead of one cycling button; the current one
+- 611 History readability (2026-11-05, Julius): a line + room between Morn / After / Night, smaller count 
+- 627 Full time windows (2026-11-05, Julius): label = render-only .ts-lab ("Morn 6–2"; was "Morn 8–2 (6a–2
+- 631 Too narrow for one line: the count moves under the label as one piece (2 lines, never 4).
+- 637 Small and inside the DAILIES lines (2026-11-03, Julius): flow-root keeps the floated button within t
+- 639 DAILIES starts right at the header line, so its text and Options sit midway between the two lines.
 
-### Index_Extras.html
+### Index_ExtrasTimer.html
 
-- 1017 Durations m:ss / h:mm:ss (12/6 23:35, Julius: back to the colon format; words "19m 25s" tried 22:00–
-- 1022 Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after 
-- 1028 Hold → 🗑 Delete button (12/6 22:00, Julius: "when I hold it, I want a button to pop up that says de
-- 1087 Tap a lane box (12/7, Julius: Toggl-style edit card; was a name · time chip + the Timer tab, 12/6 "C
-- 1091 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
-- 1131 ---- Timer blocks from comma lists (2026-12-07, Julius; NOTES "Timer blocks from comma lists") ----
-- 1212 ---- control: ⏱ → input + ▶; running = ■ name time ----
-- 1260 ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
-- 1317 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
-- 1329 ---- Timer edit card (12/7, Julius: "Toggl Track style"): tap a Timer tab row or a calendar lane box
-- 1546 Header rows slide left / right on the phone (2026-11-04, Julius): the rows already scroll sideways, 
-- 1589 Pull tabs (2026-11-06, Julius): a column or section squeezed to a thin strip (see tuckFrac) hides it
-- 1639 Long-press section labels to expand the original pane; tap backdrop to restore.
-- 1729 Multi-select (2026-11-25, Julius: "Select mode to pick and delete many lines"): hold a line → ☑ Sele
-- 1799 Edge bounce (2026-12-06, Julius: "give an indicator when I scroll to the bottom and I scroll again, 
+- 13 Durations m:ss / h:mm:ss (12/6 23:35, Julius: back to the colon format; words "19m 25s" tried 22:00–
+- 18 Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after 
+- 24 Hold → 🗑 Delete button (12/6 22:00, Julius: "when I hold it, I want a button to pop up that says de
+- 83 Tap a lane box (12/7, Julius: Toggl-style edit card; was a name · time chip + the Timer tab, 12/6 "C
+- 87 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
+- 127 ---- Timer blocks from comma lists (2026-12-07, Julius; NOTES "Timer blocks from comma lists") ----
+- 208 ---- control: ⏱ → input + ▶; running = ■ name time ----
+- 256 ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
+- 313 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
+- 325 ---- Timer edit card (12/7, Julius: "Toggl Track style"): tap a Timer tab row or a calendar lane box
 
 ### Index_LateCss.html
 

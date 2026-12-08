@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Gaunt">
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<?!= HtmlService.createHtmlOutputFromFile('Index_Css').getContent() ?>
+<?!= HtmlService.createHtmlOutputFromFile('Index_Css').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CssRef').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CssMisc').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CssDark').getContent() ?>
 <script>
   /* ===== Light / dark toggle, saved per device (Julius, 2026-10-27) =====
      Default by device: MacBook/desktop → light; phone and tablet → dark.
@@ -388,7 +388,7 @@
 <?!= HtmlService.createHtmlOutputFromFile('Index_CalEvents').getContent() ?>
 <?!= HtmlService.createHtmlOutputFromFile('Index_RefOptions').getContent() ?>
 <?!= HtmlService.createHtmlOutputFromFile('Index_Cards').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CardsDrag').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CardsPanes').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CardsKim').getContent() ?>
-<?!= HtmlService.createHtmlOutputFromFile('Index_Extras').getContent() ?>
+<?!= HtmlService.createHtmlOutputFromFile('Index_Extras').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_ExtrasBlocks').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_ExtrasTimer').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_ExtrasMisc').getContent() ?>
 <?!= HtmlService.createHtmlOutputFromFile('Index_Calendar').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalCard').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalPlan').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalBacklog').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalView').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalTaskLog').getContent() ?><?!= HtmlService.createHtmlOutputFromFile('Index_CalFull').getContent() ?>
 <?!= HtmlService.createHtmlOutputFromFile('Index_Layout').getContent() ?>
 </body>

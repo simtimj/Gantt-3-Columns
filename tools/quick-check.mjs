@@ -29,7 +29,7 @@ const MAP = [
   [/^Code\.gs$/, ['main', 'resume', 'calendar']],
   [/^Index_Cal(endar|Card|Plan|Backlog|View|TaskLog|Full)\.html$/, ['calendar', 'calcache', 'pwa-cal']],
   [/^Index_(Main|Editors|Sync|Reference|Search|NextSteps|CalEvents|RefOptions)\.html$/, ['main', 'snap', 'resume', 'calcache']],
-  [/^(Index\.html|Index_(Css|LateCss\w*|Cards\w*|Extras|Layout)\.html|WeekdayIcons\.html)$/, ['main', 'pwa']],
+  [/^(Index\.html|Index_(Css\w*|LateCss\w*|Cards\w*|Extras\w*|Layout)\.html|WeekdayIcons\.html)$/, ['main', 'pwa']],
   [/^Drafts\.html$/, ['drafts', 'pwa-days']],
   [/^tracker\//, ['tracker']],
   [/^functions\//, ['pwa-d2']],

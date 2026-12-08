@@ -494,7 +494,7 @@ function cellHash_(s) {
 }
 
 // The page's parts, pulled into Index.html with createHtmlOutputFromFile (keep in step with tools/index-html.mjs).
-const INDEX_PARTS_ = ['Index_Css', 'Index_LateCss', 'Index_LateCssCal', 'Index_LateCssGcal', 'Index_LateCssLayout', 'Index_LateCssBatch', 'Index_Main', 'Index_Editors', 'Index_Sync', 'Index_Reference', 'Index_Search', 'Index_NextSteps', 'Index_CalEvents', 'Index_RefOptions', 'Index_Cards', 'Index_CardsDrag', 'Index_CardsPanes', 'Index_CardsKim', 'Index_Extras', 'Index_Calendar', 'Index_CalCard', 'Index_CalPlan', 'Index_CalBacklog', 'Index_CalView', 'Index_CalTaskLog', 'Index_CalFull', 'Index_Layout'];
+const INDEX_PARTS_ = ['Index_Css', 'Index_CssRef', 'Index_CssMisc', 'Index_CssDark', 'Index_LateCss', 'Index_LateCssCal', 'Index_LateCssGcal', 'Index_LateCssLayout', 'Index_LateCssBatch', 'Index_Main', 'Index_Editors', 'Index_Sync', 'Index_Reference', 'Index_Search', 'Index_NextSteps', 'Index_CalEvents', 'Index_RefOptions', 'Index_Cards', 'Index_CardsDrag', 'Index_CardsPanes', 'Index_CardsKim', 'Index_Extras', 'Index_ExtrasBlocks', 'Index_ExtrasTimer', 'Index_ExtrasMisc', 'Index_Calendar', 'Index_CalCard', 'Index_CalPlan', 'Index_CalBacklog', 'Index_CalView', 'Index_CalTaskLog', 'Index_CalFull', 'Index_Layout'];
 
 // Version of the app's page code, so an open tab can tell a newer version was pushed.
 function appBuild_(fresh) {

@@ -2858,7 +2858,8 @@
         // 12/5 (Julius): count pill right after the title text, ＋ after the pill with a little space (row keeps 20 px right padding for it).
         const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
         // A wrapped plain title fills the row up to the count (its text box is wider than its glyphs): the count ends at the padding (12/5).
-        add.style.left = (wrapped && pillW ? r.right - padR + 1 : Math.min(tr.right + (pillW ? 4 + pillW + 2 : 4), r.right - padR + 1)) - sr.left + scroller.scrollLeft + 'px';
+        // 12/7 (Julius: "space the buttons out, too easy to mis-tap"): 8 px title → count, 8 px count → ＋.
+        add.style.left = (wrapped && pillW ? r.right - padR + 1 : Math.min(tr.right + (pillW ? 8 + pillW + 8 : 8), r.right - padR + 1)) - sr.left + scroller.scrollLeft + 'px';
         add.style.top = (tr.top + (Math.min(tr.height, 22) - 18) / 2) - sr.top + scroller.scrollTop + 'px'; // centred on the row like the stacked count (12/5)
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
@@ -2871,13 +2872,13 @@
           if(pillW && a.dataset.tlv){
             const c = document.createElement('span'); c.className = 'kg-cnt'; c.textContent = (a.dataset.tlon === 'c' ? '+ ' : '') + a.dataset.tlv;
             if(a.dataset.tlok === '1') c.dataset.ok = '1';
-            const cx = wrapped ? r.right - padR - pillW + 2 : tr.right + 4;
+            const cx = wrapped ? r.right - padR - pillW - 6 : tr.right + 8;
             c.style.left = (cx - sr.left + scroller.scrollLeft) + 'px'; c.style.top = midY + 'px';
             scroller.appendChild(c);
           }
           const num = kcNumOf(a);
           if(num){ const nb = document.createElement('span'); nb.className = 'kg-num'; nb.textContent = String(num);
-            nb.style.left = (tr.left - 4 - sr.left + scroller.scrollLeft) + 'px'; nb.style.top = midY + 'px'; scroller.appendChild(nb); }
+            nb.style.left = (tr.left - 6 - sr.left + scroller.scrollLeft) + 'px'; nb.style.top = midY + 'px'; scroller.appendChild(nb); }
         }
       });
       kgMeas.remove();
@@ -3225,15 +3226,17 @@
         ed.querySelectorAll(':scope > [data-kchiphid]').forEach(n => { if(!hidden.has(n)) n.removeAttribute('data-kchiphid'); });
         hidden.forEach(n => { if(!n.hasAttribute('data-kchiphid')) n.setAttribute('data-kchiphid', ''); });
         chips.sort((a, b) => b.at - a.at);
-        const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col).join('\u0002');
+        const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col).join('\u0002') + '\u0002+';
         if(kcRow.dataset.sig !== sig){
           kcRow.dataset.sig = sig; kcRow.replaceChildren();
           chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.title = 'Open ' + c.title + ' · ' + c.cnt + ' done · hold = color'; if(c.col){ b.style.setProperty('--kc', c.col); b.dataset.col = '1'; }
             const t = document.createElement('span'); t.className = 'kim-chip-t'; t.textContent = c.title;
             const n = document.createElement('span'); n.className = 'kim-chip-c'; n.textContent = c.cnt; if(c.ok) n.dataset.ok = '1';
             b.append(t, n); kcRow.appendChild(b); });
+          // ＋ Track (12/7, Julius: "easier to add more categories"): always the last cell; tap = a new track title, open, caret in it.
+          { const a = document.createElement('button'); a.type = 'button'; a.className = 'kim-chip kim-chip-add'; a.dataset.kcAdd = '1'; a.title = 'Add a track'; a.textContent = '＋ Track'; kcRow.appendChild(a); }
         }
-        kcRow.hidden = !chips.length;
+        kcRow.hidden = false;
         // First shown line: no separator line above it (12/5 21:38, Julius: "remove that top line there in the tracks").
         { const vis = [...ed.children].find(n => !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-tlhid') && !n.hasAttribute('data-kdhid') && (n.textContent || '').trim());
           ed.querySelectorAll(':scope > [data-kcfirst]').forEach(n => { if(n !== vis) n.removeAttribute('data-kcfirst'); });
@@ -3251,6 +3254,7 @@
     const kcHoldOff = () => { clearTimeout(kcHoldT); kcHoldT = 0; };
     kcRow.addEventListener('pointerdown', e => {
       const b = e.target.closest('.kim-chip'); if(!b) return;
+      if(b.dataset.kcAdd){ e.preventDefault(); return; } // keeps the caret / keyboard; no color hold on ＋ Track
       e.preventDefault(); kcHeld = null; kcAt = {x: e.clientX, y: e.clientY}; kcHoldOff();
       kcHoldT = setTimeout(() => { kcHoldT = 0; kcHeld = b;
         const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
@@ -3264,6 +3268,7 @@
     kcRow.addEventListener('click', e => {
       const b = e.target.closest('.kim-chip'); if(!b) return;
       e.preventDefault(); e.stopPropagation();
+      if(b.dataset.kcAdd){ kimNewTrack(); return; }
       if(kcHeld === b){ kcHeld = null; return; } // that press was a hold (color), not a tap
       const st = kcOpen(); st.add(b.dataset.kcKey); kcSave(st); kcLayout();
       const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
@@ -3279,6 +3284,23 @@
       kcLayout(); repaint(); return true;
     };
     window.fwKimChipLayout = kcLayout;
+    /* New track (12/7): a title line at the end (after a blank line), stamped now so it starts open above the chips; caret
+       in it. Enter at its end then starts its first task (titleEnter, Index_Editors). */
+    function kimNewTrack(){
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      let last = ed.lastElementChild;
+      while(last && last.hasAttribute('data-render-kd')) last = last.previousElementSibling;
+      if(last && !isBlankK(last)){ const gap = document.createElement('div'); gap.innerHTML = '<br>'; ed.appendChild(gap); }
+      const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.innerHTML = '<br>';
+      const key = String(Date.now()); t.setAttribute('data-tcr', key);
+      const st = kcOpen(); st.add(key); kcSave(st);
+      ed.appendChild(t);
+      try { ed.focus({preventScroll: true}); const r = document.createRange(); r.setStart(t, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (err) {}
+      kAfterEdit(); kcLayout();
+      try { t.scrollIntoView({block: 'nearest'}); } catch (err) {}
+      return t;
+    }
+    window.fwKimNewTrack = kimNewTrack;
     let kdBusy = false;
     const kdRun = () => { if(kdBusy) return; kdBusy = true; try { kdLayout(); } finally { setTimeout(() => { kdBusy = false; }, 0); } };
     let kdT = 0;

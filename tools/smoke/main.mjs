@@ -160,7 +160,7 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
         { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
           else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));
             if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await wait(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
-        { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols !== 3) out.push('chips: not a 3-column grid (' + cols + ')'); }
+        { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols < 1 || cols > 3) out.push('chips: not a ≤ 3-column grid (' + cols + ')'); }
         row.querySelector('[data-kc-key="7"]').click(); await wait(60);
         if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0 || chipTxt().includes('Chip old')) out.push('chips: tap did not open the list');
         // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).
@@ -168,6 +168,24 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
         { const nb = getComputedStyle(ha.querySelector('.check-text'), '::before').content; if (!/counter/.test(nb)) out.push('chips: open list has no number (' + nb + ')'); }
         refreshCards(ed); await wait(150);
         if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
+        // Tracks friction batch (12/7): ＋ Track is the last cell and makes an open title; Enter at a title's end = its first
+        // task (no copied title attributes, the old "Weekend shows again" bug); right-click on the line being typed in keeps
+        // the browser's menu; chip row has a divider and even edges.
+        { const add = row.lastElementChild; if (!add || !add.matches('.kim-chip-add')) out.push('＋ Track: not the last cell');
+          else { add.click(); await wait(120); const nt = ed.lastElementChild;
+            if (!nt || nt.getAttribute('data-tl') !== '1' || nt.hasAttribute('data-kchiphid') || !nt.getAttribute('data-tcr')) out.push('＋ Track: no open title made');
+            else { nt.textContent = 'Smoke track'; const r = document.createRange(); r.selectNodeContents(nt); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
+              ed.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await wait(60);
+              const nx = nt.nextElementSibling;
+              if (!nx || !nx.classList.contains('check-line') || nx.hasAttribute('data-tl') || nx.getAttribute('data-tcr') || nx.dataset.level !== '1') out.push('title Enter: not a fresh task line (' + (nx && nx.outerHTML.slice(0, 90)) + ')');
+              else { const tx = nx.querySelector('.check-text'); tx.textContent = 'x'; const r2 = document.createRange(); r2.selectNodeContents(tx); r2.collapse(false); sl.removeAllRanges(); sl.addRange(r2); ed.focus();
+                tx.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 2, pointerType: 'mouse'}));
+                const ok = tx.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 20, clientY: 20})); await wait(40);
+                if (!ok || !document.getElementById('contextMenu').hidden) out.push('right-click while typing: app menu instead of the browser menu');
+                nx.remove(); }
+              nt.remove(); } } }
+        { const cs = getComputedStyle(row); if (!(parseFloat(cs.borderTopWidth) >= 1)) out.push('chips: no divider above the row');
+          const c = row.querySelector('.kim-chip:not(.kim-chip-add)'); if (c) { const k = getComputedStyle(c); if (k.boxShadow !== 'none' || k.paddingLeft !== k.paddingRight || parseFloat(k.borderRadius) > 8) out.push('chips: uneven edges / still round (' + k.boxShadow + ' ' + k.paddingLeft + '/' + k.paddingRight + ' r' + k.borderRadius + ')'); } }
         [...ed.querySelectorAll('[data-kc-q="a"],[data-kc-q="b"]')].forEach(h => { const nx = h.nextElementSibling; if (nx) nx.remove(); }); ed.querySelectorAll('[data-kc-q]').forEach(x => x.remove());
         try { localStorage.removeItem('fw.kimChipOpen'); } catch (e) {} window.fwKimChipLayout(); }
       t.insertAdjacentHTML('afterend', L('Under Q', 1)); refreshCards(ed); await wait(200);

@@ -1736,7 +1736,13 @@ let fails = 0;
             { const kt = p.querySelector('[data-bl-tab="kim"]'); kt.click(); await w(120); // the real Keep In Mind moves in, editable
               const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
               if (!sc || !sc.closest('.cp-kimv') || !ed || ed.getAttribute('contenteditable') !== 'true' || !sc.offsetParent) out.push('KIM tab: the real Keep In Mind is not in the task log');
-              if (p.classList.contains('cp-blmin')) out.push('KIM tab tap minimized'); }
+              if (p.classList.contains('cp-blmin')) out.push('KIM tab tap minimized');
+              // Tracks friction batch (12/7): chip row (with ＋ Track) at the bottom of the box; task log box lighter gray in dark.
+              { const row = sc && sc.querySelector('.kim-chips'), v = sc && sc.closest('.cp-kimv');
+                if (!row || !row.dataset.sig) { /* Tracks not loaded in this page (no getKim answer): chip layout never ran */ }
+                else if (row.hidden || !row.querySelector('.kim-chip-add')) out.push('Tracks tab: no chip row with ＋ Track');
+                else if (v && v.scrollHeight <= v.clientHeight + 1 && Math.abs(row.getBoundingClientRect().bottom - v.getBoundingClientRect().bottom) > 12) out.push('Tracks tab: chips not at the bottom (' + Math.round(row.getBoundingClientRect().bottom) + ' / ' + Math.round(v.getBoundingClientRect().bottom) + ')');
+                const bg = getComputedStyle(p.querySelector('.cp-bl')).backgroundColor; if (document.documentElement.dataset.theme !== 'light' && bg !== 'rgb(42, 43, 46)') out.push('task log not the lighter gray: ' + bg); } }
             { // Focus / Thinking tab (12/5, Julius): the docked pad moves in, editable; ↑ per open task in a narrow right column; goes home on switch.
               const ft = p.querySelector('[data-bl-tab="focus"]');
               if (!ft || !ft.offsetParent) out.push('no Focus tab');

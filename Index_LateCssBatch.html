@@ -880,4 +880,44 @@
   html[data-theme=light] #calPanel :is(.cp-tm-it.done .cp-tm-ck,.cp-tm-bdone){color:#188038;}
   /* ↑ promote in the full calendar's All day box (12/7): Unordered row → end of Ordered; same look as Prev / Focus ↑ */
   #calPanel .cp-fai .cp-faup{align-self:center;margin-left:auto;}
+  /* Tracks friction batch (12/7, Julius; notes/2026-12 "Tracks friction batch — main view"). Dark first, phone + desktop. */
+  /* 5. Chips (cells) sit at the bottom of the box: the list area grows, the chip grid goes under it. */
+  #journalPane[data-ctab="focus"] #kimScroll{display:flex;flex-direction:column;}
+  #calPanel .cp-kimv > #kimScroll{display:flex!important;flex-direction:column;min-height:100%;box-sizing:border-box;}
+  #kimScroll > .kim-editor{flex:1 0 auto;min-height:0!important;}
+  #kimScroll > .kim-chips{flex:0 0 auto;margin-top:auto;}
+  /* 2. Divider between the open track lists and the chip row; the tab row keeps its line on phone too. */
+  #kimScroll > .kim-chips{border-top:1px solid var(--cp-line,#3c4043);margin-top:6px;padding:6px 0 2px!important;gap:4px!important;}
+  html[data-theme=light] #kimScroll > .kim-chips{border-top-color:#dadce0;}
+  #calPanel.cp-full .cp-blh{border-bottom:1px solid var(--cp-line,#3c4043)!important;padding-bottom:3px!important;}
+  /* 3. Rounded squares, not pills (tabs + chips), less margin. 4. Even edges: a colored chip gets an even 1 px colored
+     border, no thicker left stripe; same padding both sides. */
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){border-radius:5px!important;}
+  #calPanel.cp-full .cp-blh{gap:2px!important;padding-left:3px!important;padding-right:3px!important;}
+  #kimScroll .kim-chip{border-radius:6px;padding:3px 6px;box-shadow:none!important;line-height:16px;}
+  #kimScroll .kim-chip[data-col]{box-shadow:none!important;border-width:1px;}
+  #kimScroll .kim-chip-t{overflow-wrap:break-word;word-break:normal;hyphens:auto;}
+  /* Up to 3 columns, but never narrower than ~84 px (the phone's half-width task log gets 2, so words aren't cut). */
+  #kimScroll > .kim-chips{grid-template-columns:repeat(auto-fill,minmax(max(84px,calc((100% - 8px) / 3)),1fr))!important;}
+  /* 1. ＋ Track cell (always last) + category titles a bit bigger. */
+  #kimScroll .kim-chip.kim-chip-add{border-style:dashed;background:transparent;color:var(--cp-muted,#9aa0a6);text-align:center;}
+  #kimScroll .kim-chip.kim-chip-add:hover{color:#8ab4f8;border-color:#8ab4f8;}
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]):not(.check-line){font-size:13.5px;font-weight:700;}
+  #kimScroll .kim-editor > [data-tl="1"].check-line:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]) > .check-text{font-size:13.5px;font-weight:700;}
+  /* 7. Title header spaced out: number · 6 px · title · 8 px · count · 8 px · ＋ (paintGroups places the overlays to match). */
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{margin-right:6px!important;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:8px!important;}
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon]{column-gap:8px!important;}
+  #kimScroll .kim-editor > [data-tlon][data-tl="1"]{padding-right:26px!important;}
+  #kimScroll .kg-add{width:20px!important;height:18px!important;line-height:16px!important;border-radius:5px!important;}
+  #kimScroll .kg-add::after{content:'';position:absolute;inset:-4px -4px -4px -3px;}
+  /* 6. Fold arrows (▾ open / ▸ closed) on lines with subtasks: full strength, bigger, on desktop and phone. */
+  #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{font-size:15px!important;opacity:1!important;padding:0 4px!important;color:#8ab4f8!important;cursor:pointer;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{color:#1a73e8!important;}
+  /* 9. Task log box (every tab, Focus too): lighter gray, so white text is softer. Dark only. */
+  html:not([data-theme=light]) #calPanel .cp-bl{background:#2a2b2e!important;}
+  html:not([data-theme=light]) #calPanel .cp-bl :is(.cp-kimv,.cp-focv,.cp-buyv,.cp-tmrv,.cp-blb,.thought-pad,.thought-editor,.cp-buyhost,.ref-cell){background-color:transparent!important;}
+  html:not([data-theme=light]) #calPanel .cp-bl .kim-chip:not([data-col]):not(.kim-chip-add){background:#35363a;border-color:#4a4d51;}
 </style>

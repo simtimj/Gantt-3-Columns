@@ -306,6 +306,7 @@
     // Android keyboards often emit beforeinput rather than an Enter keydown.
     el.addEventListener('beforeinput',event => {
       if(!event.isComposing && (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') && handleCodeEnter(el)) event.preventDefault();
+      else if(!event.isComposing && event.inputType === 'insertParagraph' && titleEnter(el, event)) event.preventDefault();
     });
     el.addEventListener('input',() => syncCompletionAppearance(el));
   }
@@ -728,6 +729,7 @@
       }
       const line =
         getCurrentLine(el);
+      if(titleEnter(el, e)){ e.preventDefault(); return; }
       if(
         line &&
         line.classList.contains('check-line')
@@ -789,6 +791,44 @@
         0
       );
     }
+  }
+  /* Enter on a plain title line (data-tl="1", no checkbox) (2026-12-07, Julius: "task in Weekend, then a subtask → Weekend
+     shows again"): the browser's own Enter cloned the title's attributes (data-tl, data-tcr, the count) onto the new line,
+     so it became a second copy of the title. In Tracks, Enter at the end of a title = a new task right under it (one level
+     in); everywhere else the browser splits as before and the new line loses the title attributes. Returns true when it
+     made the line itself (caller prevents the default). */
+  const TITLE_ATTRS = ['data-tl','data-tcr','data-tlon','data-tlinfo','data-tlcnt','data-tlv','data-tlok','data-tlsum','data-tbf','data-tbc','data-kpin','data-kfocus','data-kfocusend','data-kcfirst','data-fold','data-title'];
+  function titleEnter(el, e){
+    if(e.shiftKey) return false;
+    const line = getCurrentLine(el);
+    if(!line || line.classList.contains('check-line') || line.parentElement !== el || line.getAttribute('data-tl') !== '1') return false;
+    const sel = window.getSelection();
+    let atEnd = false;
+    if(sel && sel.rangeCount && sel.isCollapsed){ const r = document.createRange(); r.selectNodeContents(line); try{ r.setStart(sel.anchorNode, sel.anchorOffset); atEnd = !r.toString().trim(); }catch(err){} }
+    if(atEnd && el.classList.contains('kim-editor') && (line.textContent || '').trim()){
+      captureBeforeEdit(el);
+      const n = createCheckboxLine(Math.min(6, (Number(line.dataset.level) || 0) + 1));
+      line.insertAdjacentElement('afterend', n);
+      el.focus({preventScroll:true});
+      placeCaretInsideCheckbox(n.querySelector('.check-text'));
+      finishEditorEdit(el);
+      saveEditorOwner(el);
+      return true;
+    }
+    const before = line.nextElementSibling;
+    setTimeout(() => {
+      const nx = line.nextElementSibling;
+      if(!nx || nx === before || !line.isConnected) return;
+      // Of the two halves the browser left, the empty one (or the second, on a split) is the new line.
+      const empty = n => !(n.textContent || '').trim();
+      const fresh = empty(line) && !empty(nx) ? line : nx;
+      if(fresh.getAttribute('data-tl') !== '1') return;
+      TITLE_ATTRS.forEach(a => fresh.removeAttribute(a));
+      fresh.classList.remove('urg-flash');
+      if(!fresh.getAttribute('class')) fresh.removeAttribute('class');
+      if(typeof saveEditorOwner === 'function') saveEditorOwner(el);
+    }, 0);
+    return false;
   }
   function getCurrentLine(root){
     const sel =
@@ -1671,6 +1711,30 @@
   }
   function initContextMenu(){
     document.addEventListener('pointerdown',e => { lastPointerType = e.pointerType || 'mouse'; },true);
+    /* Text mode right-click (2026-12-07, Julius: "when a cell shows the blinking cursor, right-click opens the browser's
+       normal menu (fix typos, copy/paste)"): a mouse right-click on the text of an editable cell that already has the
+       caret (or a selection) gets the browser's own menu (spelling fixes, copy / paste). Runs on window capture, before
+       every app menu (format menu, Tracks item menu, Next Steps text menu); checkboxes keep the urgency picker. A
+       right-click on a cell that isn't being typed in still opens the app menu. */
+    let ctxTyping; // the cell that had the caret when the right button went down (the press itself can focus a cell)
+    window.addEventListener('pointerdown',e => {
+      if(e.button !== 2){ ctxTyping = undefined; return; }
+      const a = document.activeElement;
+      ctxTyping = a && a.isContentEditable && a.contains(e.target) ? a : null;
+    },true);
+    window.addEventListener('contextmenu',e => {
+      const type = e.pointerType || lastPointerType;
+      if(type === 'touch' || type === 'pen' || e.shiftKey) return;
+      const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      if(!t || !t.isContentEditable || (t.closest && t.closest('input,[contenteditable="false"]'))) return;
+      const a = document.activeElement;
+      if(!a || !a.isContentEditable || !(a === t || a.contains(t)) || (ctxTyping !== undefined && ctxTyping !== a)) return;
+      ctxTyping = undefined;
+      const sel = window.getSelection();
+      if(!sel || !sel.rangeCount || !a.contains(sel.anchorNode)) return;
+      e.stopImmediatePropagation(); // no preventDefault: the browser's menu opens
+      cancelLongPress();
+    },true);
     // Hold-to-expand labels open the zoomed cell, not the format menu (2026-11-04, Julius).
     const expandLabel = n => !!n?.closest?.('.ce-head strong,.urg-head,.today-jump,.od-pad-head,[data-nsec="must"],#journalPane button[data-ctab],#referencePane button[data-rtab]');
     document.addEventListener('contextmenu',e => {

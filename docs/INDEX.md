@@ -9,7 +9,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |---|---|---|
 | main calendar (docked right-side) | `calMount` | Index_CalFull.html:89 · Index_Calendar.html:26 ×2 · Index_LateCssBatch.html:246 ×4 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · +1 |
 |  | `eventContent` | Index_CalView.html:585 |
-| big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:255 ×3 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×68 · Index_LateCssCal.html:59 ×160 · +1 |
+| big / full calendar (pop-out, home) | `cp-full` | Index_CalFull.html:16 ×3 · Index_CalView.html:255 ×3 · Index_LateCss.html:211 · Index_LateCssBatch.html:25 ×71 · Index_LateCssCal.html:59 ×160 · +1 |
 |  | `fullStep` | Index_CalFull.html:60 ×5 · Index_CalView.html:283 |
 | 3D view (full screen) | `cp-full3` | Index_CalFull.html:16 ×2 · Index_CalView.html:255 ×3 · Index_LateCssBatch.html:321 · Index_LateCssCal.html:165 ×15 |
 |  | `fullWkSync` | Index_CalFull.html:8 ×2 · Index_CalView.html:639 |
@@ -17,10 +17,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-equick` | Index_CalCard.html:135 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3289 · Index_Editors.html:1386 · Index_LateCssBatch.html:411 ×2 |
-|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3092 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×15 · Index_LateCssCal.html:212 ×5 |
-|  | `kimItemMenu` | Index_Cards.html:3078 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:331 · Index_Cards.html:357 ×11 · Index_Editors.html:857 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×5 · +4 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Cards.html:3311 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
+|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_Cards.html:3093 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
+|  | `kimItemMenu` | Index_Cards.html:3079 ×2 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:331 · Index_Cards.html:357 ×11 · Index_Editors.html:897 · Index_Extras.html:10 · Index_LateCssBatch.html:539 ×6 · +4 |
 |  | `focusDock` | Index_CalView.html:639 · Index_Cards.html:2453 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:417 ×11 |
 |  | `prevAnchor` | Index_CalTaskLog.html:398 ×3 |
@@ -73,12 +73,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalTaskLog.html | 45 | 530 |
 | Index_CalView.html | 76 | 873 |
 | Index_Calendar.html | 33 | 425 |
-| Index_Cards.html | 220 | 3313 |
+| Index_Cards.html | 222 | 3335 |
 | Index_Css.html | 173 | 2213 |
-| Index_Editors.html | 70 | 1732 |
+| Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 94 | 884 |
+| Index_LateCssBatch.html | 98 | 924 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -104,9 +104,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 288 | 2685 |
+| tools/smoke/calendar.mjs | 288 | 2690 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 126 | 1372 |
+| tools/smoke/main.mjs | 129 | 1390 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
 | tools/smoke/pwa-d2.mjs | 24 | 263 |
 | tools/smoke/pwa-days.mjs | 14 | 162 |
@@ -376,6 +376,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 371 Timer blocks from comma lists (2026-12-07 07:18, Julius; built 07:45, "keep it rolling")
 - 379 Event list view: comma titles as a vertical list (2026-12-07 08:24, Julius; decided, not built — own session)
 - 384 ↑ Promote Unordered → Ordered (2026-12-07 08:38, Julius)
+- 388 Tracks friction batch — main view (2026-12-07 22:49, Julius: "keep it rolling", 10 items, dark first, phone + 
 
 ## Functions (one per line: name file:line)
 
@@ -1442,64 +1443,66 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - paintGroups Index_Cards.html:2815
 - blank Index_Cards.html:2819
 - kcNumOf Index_Cards.html:2847
-- kdFold Index_Cards.html:2905
-- kdKey Index_Cards.html:2906
-- kdLayout Index_Cards.html:2907
-- isHead Index_Cards.html:2909
-- blank Index_Cards.html:2910
-- kdFoldFlip Index_Cards.html:2956
-- kdMenu Index_Cards.html:2961
-- item Index_Cards.html:2964
-- kdDeleteAll Index_Cards.html:2974
-- put Index_Cards.html:2982
-- kimRecurring Index_Cards.html:2990
+- kdFold Index_Cards.html:2906
+- kdKey Index_Cards.html:2907
+- kdLayout Index_Cards.html:2908
+- isHead Index_Cards.html:2910
+- blank Index_Cards.html:2911
+- kdFoldFlip Index_Cards.html:2957
+- kdMenu Index_Cards.html:2962
+- item Index_Cards.html:2965
+- kdDeleteAll Index_Cards.html:2975
+- put Index_Cards.html:2983
 - kimRecurring Index_Cards.html:2991
-- recurGroup Index_Cards.html:2992
-- recurReset Index_Cards.html:2995
-- set Index_Cards.html:2999
-- kLv Index_Cards.html:3010
-- kUnit Index_Cards.html:3011
-- kName Index_Cards.html:3012
-- kAfterEdit Index_Cards.html:3013
-- kUndo Index_Cards.html:3014
-- kTakeOut Index_Cards.html:3018
-- kimItemIndent Index_Cards.html:3023
-- kimItemDelete Index_Cards.html:3032
-- kArchHead Index_Cards.html:3039
-- kimItemArchive Index_Cards.html:3040
-- kimItemEdit Index_Cards.html:3057
-- fwKimAddTo Index_Cards.html:3061
-- kimItemMenu Index_Cards.html:3078
-- item Index_Cards.html:3083
-- inArch Index_Cards.html:3085
-- fwKimHold Index_Cards.html:3104
-- isBlankK Index_Cards.html:3142
-- kfGroups Index_Cards.html:3143
-- kfLayout Index_Cards.html:3145
-- isTaskOnly Index_Cards.html:3173
-- kfSoon Index_Cards.html:3175
-- fwKimFocusLayout Index_Cards.html:3177
-- kcOpen Index_Cards.html:3187
-- kcSave Index_Cards.html:3188
-- kcTitle Index_Cards.html:3191
-- kcIsList Index_Cards.html:3192
-- kcStamp Index_Cards.html:3194
-- kcLayout Index_Cards.html:3204
-- kcSoon Index_Cards.html:3244
-- kcHoldOff Index_Cards.html:3251
-- fwKimChipColor Index_Cards.html:3263
-- fwKimMinimize Index_Cards.html:3274
-- fwKimChipLayout Index_Cards.html:3281
-- kdRun Index_Cards.html:3283
-- kdSoon Index_Cards.html:3285
-- fwKimDoneLayout Index_Cards.html:3287
-- repaint Index_Cards.html:3288
-- kimRepaintGroups Index_Cards.html:3289
-- squeezeBlanks Index_Cards.html:3295
-- kimSave Index_Cards.html:3306
-- kimUnsaved Index_Cards.html:3307
-- kimFlush Index_Cards.html:3308
-- start Index_Cards.html:3310
+- kimRecurring Index_Cards.html:2992
+- recurGroup Index_Cards.html:2993
+- recurReset Index_Cards.html:2996
+- set Index_Cards.html:3000
+- kLv Index_Cards.html:3011
+- kUnit Index_Cards.html:3012
+- kName Index_Cards.html:3013
+- kAfterEdit Index_Cards.html:3014
+- kUndo Index_Cards.html:3015
+- kTakeOut Index_Cards.html:3019
+- kimItemIndent Index_Cards.html:3024
+- kimItemDelete Index_Cards.html:3033
+- kArchHead Index_Cards.html:3040
+- kimItemArchive Index_Cards.html:3041
+- kimItemEdit Index_Cards.html:3058
+- fwKimAddTo Index_Cards.html:3062
+- kimItemMenu Index_Cards.html:3079
+- item Index_Cards.html:3084
+- inArch Index_Cards.html:3086
+- fwKimHold Index_Cards.html:3105
+- isBlankK Index_Cards.html:3143
+- kfGroups Index_Cards.html:3144
+- kfLayout Index_Cards.html:3146
+- isTaskOnly Index_Cards.html:3174
+- kfSoon Index_Cards.html:3176
+- fwKimFocusLayout Index_Cards.html:3178
+- kcOpen Index_Cards.html:3188
+- kcSave Index_Cards.html:3189
+- kcTitle Index_Cards.html:3192
+- kcIsList Index_Cards.html:3193
+- kcStamp Index_Cards.html:3195
+- kcLayout Index_Cards.html:3205
+- kcSoon Index_Cards.html:3247
+- kcHoldOff Index_Cards.html:3254
+- fwKimChipColor Index_Cards.html:3267
+- fwKimMinimize Index_Cards.html:3279
+- fwKimChipLayout Index_Cards.html:3286
+- kimNewTrack Index_Cards.html:3289
+- fwKimNewTrack Index_Cards.html:3303
+- kdRun Index_Cards.html:3305
+- kdSoon Index_Cards.html:3307
+- fwKimDoneLayout Index_Cards.html:3309
+- repaint Index_Cards.html:3310
+- kimRepaintGroups Index_Cards.html:3311
+- squeezeBlanks Index_Cards.html:3317
+- kimSave Index_Cards.html:3328
+- kimUnsaved Index_Cards.html:3329
+- kimFlush Index_Cards.html:3330
+- start Index_Cards.html:3332
 
 ### Index_Editors.html
 
@@ -1519,59 +1522,61 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - handleCodeEnter Index_Editors.html:246
 - handleCodeKey Index_Editors.html:285
 - wireCodeBlocks Index_Editors.html:304
-- escapeHtml Index_Editors.html:313
-- structuredClipboardTextFromRange Index_Editors.html:321
-- copyStructuredText Index_Editors.html:362
-- removeClipboardCellBackgrounds Index_Editors.html:437
-- sanitizeClipboardHtml Index_Editors.html:448
-- safeUrl Index_Editors.html:454
-- pasteRichClipboard Index_Editors.html:525
-- insertClipboardHtml Index_Editors.html:555
-- inside Index_Editors.html:558
-- meaningful Index_Editors.html:590
-- pasteStructuredText Index_Editors.html:613
-- flushCode Index_Editors.html:621
-- handleEditorKey Index_Editors.html:643
-- getCurrentLine Index_Editors.html:793
-- selectionAtStartOfCheckboxText Index_Editors.html:810
-- changeIndent Index_Editors.html:821
-- saveEditorOwner Index_Editors.html:851
-- autoFormat Index_Editors.html:880
-- createCheckboxLine Index_Editors.html:1018
-- exitEmptyCheckbox Index_Editors.html:1045
-- insertCheckboxAfter Index_Editors.html:1088
-- checkCharOffset Index_Editors.html:1136
-- checkRangeAt Index_Editors.html:1142
-- placeCaretInsideCheckbox Index_Editors.html:1157
-- setCaret Index_Editors.html:1163
-- fwPlaceCaretInCheck Index_Editors.html:1179
-- lineOf Index_Editors.html:1184
-- editable Index_Editors.html:1185
-- fixCaret Index_Editors.html:1189
-- fixStray Index_Editors.html:1206
-- fwCheckCaretFix Index_Editors.html:1233
-- placeEnd Index_Editors.html:1235
-- wireCheckbox Index_Editors.html:1260
-- kimPinUnit Index_Editors.html:1318
-- kimPinnedBlockEnd Index_Editors.html:1334
-- kimUnpinHead Index_Editors.html:1344
-- kimTogglePin Index_Editors.html:1345
-- kimColorPicker Index_Editors.html:1369
-- apply Index_Editors.html:1382
-- close Index_Editors.html:1389
-- outside Index_Editors.html:1390
-- fwKimColor Index_Editors.html:1403
-- kimColorTarget Index_Editors.html:1408
-- runEditAction Index_Editors.html:1418
-- editorFromTarget Index_Editors.html:1574
-- visibleBox Index_Editors.html:1587
-- positionContextMenu Index_Editors.html:1594
-- selectionRect Index_Editors.html:1622
-- showContextMenu Index_Editors.html:1637
-- hideContextMenu Index_Editors.html:1660
-- cancelLongPress Index_Editors.html:1666
-- initContextMenu Index_Editors.html:1672
-- expandLabel Index_Editors.html:1675
+- escapeHtml Index_Editors.html:314
+- structuredClipboardTextFromRange Index_Editors.html:322
+- copyStructuredText Index_Editors.html:363
+- removeClipboardCellBackgrounds Index_Editors.html:438
+- sanitizeClipboardHtml Index_Editors.html:449
+- safeUrl Index_Editors.html:455
+- pasteRichClipboard Index_Editors.html:526
+- insertClipboardHtml Index_Editors.html:556
+- inside Index_Editors.html:559
+- meaningful Index_Editors.html:591
+- pasteStructuredText Index_Editors.html:614
+- flushCode Index_Editors.html:622
+- handleEditorKey Index_Editors.html:644
+- titleEnter Index_Editors.html:801
+- empty Index_Editors.html:823
+- getCurrentLine Index_Editors.html:833
+- selectionAtStartOfCheckboxText Index_Editors.html:850
+- changeIndent Index_Editors.html:861
+- saveEditorOwner Index_Editors.html:891
+- autoFormat Index_Editors.html:920
+- createCheckboxLine Index_Editors.html:1058
+- exitEmptyCheckbox Index_Editors.html:1085
+- insertCheckboxAfter Index_Editors.html:1128
+- checkCharOffset Index_Editors.html:1176
+- checkRangeAt Index_Editors.html:1182
+- placeCaretInsideCheckbox Index_Editors.html:1197
+- setCaret Index_Editors.html:1203
+- fwPlaceCaretInCheck Index_Editors.html:1219
+- lineOf Index_Editors.html:1224
+- editable Index_Editors.html:1225
+- fixCaret Index_Editors.html:1229
+- fixStray Index_Editors.html:1246
+- fwCheckCaretFix Index_Editors.html:1273
+- placeEnd Index_Editors.html:1275
+- wireCheckbox Index_Editors.html:1300
+- kimPinUnit Index_Editors.html:1358
+- kimPinnedBlockEnd Index_Editors.html:1374
+- kimUnpinHead Index_Editors.html:1384
+- kimTogglePin Index_Editors.html:1385
+- kimColorPicker Index_Editors.html:1409
+- apply Index_Editors.html:1422
+- close Index_Editors.html:1429
+- outside Index_Editors.html:1430
+- fwKimColor Index_Editors.html:1443
+- kimColorTarget Index_Editors.html:1448
+- runEditAction Index_Editors.html:1458
+- editorFromTarget Index_Editors.html:1614
+- visibleBox Index_Editors.html:1627
+- positionContextMenu Index_Editors.html:1634
+- selectionRect Index_Editors.html:1662
+- showContextMenu Index_Editors.html:1677
+- hideContextMenu Index_Editors.html:1700
+- cancelLongPress Index_Editors.html:1706
+- initContextMenu Index_Editors.html:1712
+- expandLabel Index_Editors.html:1739
 
 ### Index_Extras.html
 
@@ -3131,6 +3136,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 820 12/7 07:20, Julius: "fit to the size of the text… a lot of empty space" → width = content (the Start
 - 856 Timer blocks from comma lists (12/7, Julius): block = title + total, one item per line (✓ done · ● r
 - 881 ↑ promote in the full calendar's All day box (12/7): Unordered row → end of Ordered; same look as Pr
+- 883 Tracks friction batch (12/7, Julius; notes/2026-12 "Tracks friction batch — main view"). Dark first,
+- 884 5. Chips (cells) sit at the bottom of the box: the list area grows, the chip grid goes under it.
+- 889 2. Divider between the open track lists and the chip row; the tab row keeps its line on phone too.
+- 893 3. Rounded squares, not pills (tabs + chips), less margin. 4. Even edges: a colored chip gets an eve
+- 900 Up to 3 columns, but never narrower than ~84 px (the phone's half-width task log gets 2, so words ar
+- 902 1. ＋ Track cell (always last) + category titles a bit bigger.
+- 907 7. Title header spaced out: number · 6 px · title · 8 px · count · 8 px · ＋ (paintGroups places the 
+- 916 6. Fold arrows (▾ open / ▸ closed) on lines with subtasks: full strength, bigger, on desktop and pho
+- 919 9. Task log box (every tab, Focus too): lighter gray, so white text is softer. Dark only.
 
 ### Index_LateCssCal.html
 

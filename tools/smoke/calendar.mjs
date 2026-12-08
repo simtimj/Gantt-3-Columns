@@ -2038,7 +2038,19 @@ let fails = 0;
                     const fb = p.querySelector('[data-prev-more="-1"]'); if (fb) { fb.click(); await w(150); } } }
                 // ↻ right of the date in the All day header (12/8)
                 { const fd = p.querySelector('.cp-fadh [data-fad-date]'), rb = p.querySelector('.cp-fadh .cp-fadref[data-cal-refresh]');
-                  if (!rb || !rb.offsetParent) out.push('All day header: no ↻'); else if (fd && fd.textContent && rb.getBoundingClientRect().left < fd.getBoundingClientRect().right - 1) out.push('All day header: ↻ not right of the date'); }
+                  if (!rb || !rb.offsetParent) out.push('All day header: no ↻'); else if (fd && fd.textContent && rb.getBoundingClientRect().left < fd.getBoundingClientRect().right - 1) out.push('All day header: ↻ not right of the date');
+                  // Today button right of ↻ (12/8): goes to today; timed events (not app-scheduled) listed in Scheduled.
+                  const tb = p.querySelector('.cp-fadh [data-fad-today]'), api = window.fwCalendar.api();
+                  if (!tb || !tb.offsetParent) out.push('All day header: no Today button');
+                  else { if (rb && tb.getBoundingClientRect().left < rb.getBoundingClientRect().right - 1) out.push('All day header: Today not right of ↻');
+                    api.incrementDate({ days: 2 }); await w(150); tb.click(); await w(250);
+                    const td = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+                    if (api.view.currentStart.toISOString().slice(0, 10) > td || api.view.currentEnd.toISOString().slice(0, 10) <= td) out.push('Today button: view does not show today'); }
+                  window.fwCalendar.fadRender(); await w(50);
+                  const vs = api.view.currentStart.toISOString().slice(0, 10), ve = api.view.currentEnd.toISOString().slice(0, 10);
+                  const tmN = api.getEvents().filter(e => { const x = e.extendedProps || {}, d = String(x.start || '').slice(0, 10); return !e.allDay && !x.sched && !x.schCopy && !x.blTmp && !x.fqTmp && d >= vs && d < ve; }).length;
+                  const rows = p.querySelectorAll('.cp-fadb .cp-fatm').length;
+                  if (rows !== tmN) out.push('All day box: timed events listed ' + rows + ' of ' + tmN); }
                 // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
                 window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
                 window.fwCalendar.blReload(); await w(300);
@@ -2273,7 +2285,7 @@ let fails = 0;
                 const st = api.view.currentStart, at = h => new Date(st.getTime() + h * 3600e3), mk = (h, k) => api.addEvent({ title: 'Dishes, laundry,  vacuum', start: at(h), end: at(h + 1), extendedProps: { eventId: 'evListZ', startMs: at(h).getTime(), calId: 'main', editable: true, recurring: true, k } });
                 const e1 = mk(10, 1), e2 = mk(16, 2), plain = api.addEvent({ title: 'No commas here', start: at(12), end: at(13), extendedProps: { eventId: 'evListP', startMs: at(12).getTime(), calId: 'main', editable: true } });
                 await w(150);
-                const cardOf = id => [...document.querySelectorAll('#calPanel .cp-ev')].filter(v => v.dataset.ceId === id);
+                const cardOf = id => [...document.querySelectorAll('#calPanel .cp-ev')].filter(v => v.dataset.ceId === id && !v.closest('.cp-fadb')); // calendar cards, not the All day box's Scheduled rows (12/8)
                 const line = cardOf('evListZ')[0];
                 if (!line) { out.push('test event not drawn'); }
                 else {
@@ -2438,7 +2450,7 @@ let fails = 0;
                 for (let k = 0, prev = ''; k < 10; k++) { g = await pt(); const cur = JSON.stringify(g); if (g.sch && cur === prev) break; prev = cur; await pg.waitForTimeout(300); }
                 if (!g.sch) errs.push('scheduled: not listed under Scheduled in the All day box');
                 else {
-                  if (!(await pg.evaluate(() => /Scheduled · 1/.test(document.querySelector('#calPanel .cp-fasg')?.textContent || '')))) errs.push('scheduled: group header missing');
+                  if (!(await pg.evaluate(() => /Scheduled · \d/.test(document.querySelector('#calPanel .cp-fasg')?.textContent || '')))) errs.push('scheduled: group header missing');
                   await drag(g.sch, g.head);
                   let e2; for (let k = 0; k < 10; k++) { e2 = await pg.evaluate(d => window.__cal.ev['a-' + d], day); if (e2 && e2.allDay && !e2.sched) break; await pg.waitForTimeout(300); }
                   if (!e2 || !e2.allDay || e2.sched) errs.push('scheduled: dragging back to all day gave ' + JSON.stringify(e2 && { allDay: e2.allDay, sched: e2.sched }));

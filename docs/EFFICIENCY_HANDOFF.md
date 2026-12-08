@@ -299,3 +299,8 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 - Speed Log 12/1: the 5-min imports run took 2–8 s (one 27.8 s rpc); the Done Log step alone ~4 s (whole-tab read 0.4 s, rows + id hashes 1 s, today check 0.9 s), To Confirm 1.5 s, New Tasks 0.5 s.
 - Code.gs `importGate_`: Done Log and New Tasks compare a cheap signature (last row no. + last 5 rows' shown text + in-code list size + today) with the one saved after the last full pass (CacheService, 30 min) → same = skip. `importEvery_`: To Confirm card sync (feature dropped 11/21) at most every 6 h. Speed Log steps `done.sig` / `done.skip`, `tasks.skip`, `confirm.skip` show it.
 - Re-check: next Speed Log imports rows should be well under 1 s most of the time, with a full pass about every 30 min.
+
+## S3: calendar save touches one month (2026-12-08, implemented + tested in functions-test, not yet tested live)
+- Speed Log 12/7-12/8: `calSave` 2.5-3.7 s (plan said 1.2-1.3 s on 12/3). On the function a tick did: find (list), Google update, `oldEntry` (every month doc, one after another), `intoCopy` (a transaction on every month doc).
+- cal-core: `oldEntry` reads the month of the id's start first, others only on a miss (side by side); what it found is kept per request (`seenOld`), so `intoCopyMany` / `patchCopy` touch only that entry's months + the new entry's months. Tick and move run the copy lookup alongside the Google save.
+- functions-test: a tick never reads the other month. Re-check: next Speed Log `calSave` rows vs 2.5-3.7 s (want <= 1.5 s).

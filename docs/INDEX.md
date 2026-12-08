@@ -387,6 +387,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 439 Event list view — built (2026-12-08 ~12:30, Julius picked it over the stale STATE "Timer C", which was built 1
 - 446 Outside timed events in the All day box + Today button (2026-12-08 12:35–12:40, Julius: "tasks added via AI to
 - 452 Tracks: one container + tapped-task cell (2026-12-08 12:44, Julius: "the only cell that should be showing is t
+- 458 S3: calendar saves touch one month (2026-12-08 ~13:50, Julius: "everything on the list for the optimizations… 
 
 ## Functions (one per line: name file:line)
 

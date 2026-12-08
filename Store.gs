@@ -1186,7 +1186,7 @@ const Store = {
      (one Firestore list per run, memoized). Writes go to both. gantt/kvMeta.seeded = the docs exist (seeded once by
      the mirror). Focus, Inbox, calendar picks, Plan + Cal Backlog stay on the server (merge / calendar side effects). */
   kv: {
-    KEYS: { refPinned: 'script', cardCats: 'user', funData: 'script', newData: 'script', ceHide: 'script', archiveAuto: 'script', evList: 'script' },
+    KEYS: { refPinned: 'script', cardCats: 'user', funData: 'script', newData: 'script', ceHide: 'script', archiveAuto: 'script', evList: 'script', fadCals: 'script' },
     SEED_KEY: 'kvSeeded',
     docs__: null,
     db_() { return storeBackend_('kv') === 'db'; },

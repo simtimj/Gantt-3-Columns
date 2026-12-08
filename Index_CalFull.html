@@ -46,7 +46,7 @@
     return true;
   }
   // Leave full screen: a swipe that starts at the left edge and goes right, or a sideways wheel (not over the grid).
-  let fsw = null, fwAcc = 0, fwAt = 0, fullAt = 0;
+  let fsw = null, fwAcc = 0, fwAt = 0, fullAt = 0, fwUsed = false; // fwUsed: this wheel gesture already stepped once
   // 2026-11-14 night (Julius): a sideways swipe right anywhere on the left column (all-day / backlog) goes back too;
   // up / down still scrolls the lists (needs dx > 60 and 1.5× more sideways than vertical).
   const fswLeft = t => t && t.closest && t.closest('.cp-fad, .cp-bl') && !t.closest('.cp-fadgrip, .cp-flgrip');
@@ -85,14 +85,18 @@
     const sp = e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX), a = sp ? e.deltaY : e.deltaX;
     if(Math.abs(a) < Math.abs(sp ? 0 : e.deltaY) || Math.abs(a) < .01) return;
     e.preventDefault();
-    const now = Date.now(); if(now - fwAt > 250) fwAcc = 0; fwAt = now; fwAcc += a;
+    /* One step per gesture (12/8, Julius: "the scroll continues even when I let go… 3 days forward when I'm trying to go
+       1"): a trackpad keeps sending wheel events (momentum) after the fingers lift. A gesture = wheel events less than
+       200 ms apart; once it has stepped, the rest of it (the coasting) is swallowed. */
+    const now = Date.now(); if(now - fwAt > 200){ fwAcc = 0; fwUsed = false; } fwAt = now;
+    if(fwUsed) return; fwAcc += a; window.__fwWheelSteps = window.__fwWheelSteps || 0;
     if(e.target.closest && e.target.closest('#calMount .fc-view-harness')){
       // Trackpad = phone (2026-12-03, Julius on his Mac): in 3D, scrolling left on day 1 (or the hour labels) steps back
       // exactly like the phone's slide right there (full3Back); anywhere else it changes days.
-      if(fwAcc < -60 && full3Back(e.clientX)){ fwAcc = 0; fullStep(-1); fullAt = Date.now(); return; }
-      if(Math.abs(fwAcc) > 60){ swDay(fwAcc > 0 ? 1 : -1); fwAcc = 0; } return; }
-    if(fwAcc < -150){ fwAcc = 0; fullStep(-1); fullAt = Date.now(); }
-    else if(fwAcc > 150){ fwAcc = 0; if(fullStep(1)) fullAt = Date.now(); }
+      if(fwAcc < -60 && full3Back(e.clientX)){ fwAcc = 0; fwUsed = true; fullStep(-1); fullAt = Date.now(); return; }
+      if(Math.abs(fwAcc) > 60){ swDay(fwAcc > 0 ? 1 : -1); fwAcc = 0; fwUsed = true; window.__fwWheelSteps++; } return; }
+    if(fwAcc < -150){ fwAcc = 0; fwUsed = true; fullStep(-1); fullAt = Date.now(); }
+    else if(fwAcc > 150){ fwAcc = 0; fwUsed = true; if(fullStep(1)) fullAt = Date.now(); }
   }, {passive: false});
   // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
   const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
@@ -203,7 +207,45 @@
       td.style.setProperty('--sky', 'linear-gradient(to bottom,' + rgba(a) + ',' + rgba(b > a ? b : 1440) + ')'); });
   }
   let fadHeld = false, fadDoneBy = {};
+  /* Scheduled: which calendars (12/8 13:48, Julius: "meditate, sleep, wake… I want to set which calendars appear on that
+     event area… the main calendar is fine… the nap, which is in the sleep calendar, I want that turned off"). Outside
+     timed events show only from the picked calendars; default = the main calendar. kv key fadCals (getFadCals /
+     setFadCals, synced), device copy fw.fadCals. Tap "Scheduled · n" → a menu with a ✓ per calendar. */
+  let fadCals = null, fadCalsLoaded = false; // null = default (main only)
+  try{ const v = JSON.parse(localStorage.getItem('fw.fadCals') || 'null'); if(Array.isArray(v)) fadCals = v.map(String); }catch(e){}
+  const fadMain = () => (typeof calsMainId === 'function' && calsMainId()) || (cal && cal.getEvents().map(e => (e.extendedProps || {})).find(x => x.calId && x.editable && x.calId.indexOf('@group.') < 0) || {}).calId || '';
+  const fadCalOn = id => { if(fadCals) return fadCals.indexOf(String(id)) >= 0; const m = fadMain(); return !m || String(id) === m; };
+  function fadCalsLoad(){
+    if(fadCalsLoaded || !canRun()) return; fadCalsLoaded = true;
+    google.script.run.withSuccessHandler(l => { if(!Array.isArray(l)) return; const n = l.map(String); if(JSON.stringify(n) === JSON.stringify(fadCals)) return; fadCals = n; try{ localStorage.setItem('fw.fadCals', JSON.stringify(n)); }catch(e){} fadSoon(); })
+      .withFailureHandler(() => { fadCalsLoaded = false; }).getFadCals();
+  }
+  function fadCalsSet(list){
+    fadCals = list ? list.map(String) : null; try{ if(fadCals) localStorage.setItem('fw.fadCals', JSON.stringify(fadCals)); else localStorage.removeItem('fw.fadCals'); }catch(e){} fadSoon(); window.__fwFadCalsSaves = (window.__fwFadCalsSaves || 0) + 1;
+    if(fadCals && canRun()) google.script.run.withFailureHandler(err => { if(typeof setStatus === 'function') setStatus('Couldn’t save the calendar choice — ' + errText(err)); }).setFadCals(fadCals);
+  }
+  function fadCalsMenu(x, y){
+    if(typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function') return;
+    hideUrgencyPicker();
+    const seen = new Map(), m0 = fadMain();
+    if(m0) seen.set(m0, 'Main');
+    for(const e of cal.getEvents()){ const x = e.extendedProps || {}; if(!e.allDay && x.calId && !x.schCopy && !seen.has(x.calId)) seen.set(x.calId, x.cal || x.calId); }
+    (fadCals || []).forEach(id => { if(!seen.has(id)) seen.set(id, id); });
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-cals', '');
+    const hd = document.createElement('div'); hd.className = 'cp-fcmh'; hd.textContent = 'Show in Scheduled'; m.appendChild(hd);
+    for(const [id, name] of seen){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.dataset.fadCal = id;
+      b.textContent = (fadCalOn(id) ? '✓ ' : '　 ') + name;
+      b.addEventListener('pointerdown', ev => ev.preventDefault());
+      b.addEventListener('click', ev => { ev.stopPropagation(); const cur = [...seen.keys()].filter(fadCalOn), on = cur.indexOf(id) >= 0;
+        fadCalsSet(on ? cur.filter(c => c !== id) : cur.concat(id)); b.textContent = (fadCalOn(id) ? '✓ ' : '　 ') + name; });
+      m.appendChild(b);
+    }
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
+  }
+  window.fwFadCals = { on: id => fadCalOn(id), set: l => fadCalsSet(l), menu: (x, y) => fadCalsMenu(x, y), list: () => fadCals };
   function fadRender(){
+    fadCalsLoad();
     if(!full || !cal) return;
     // A finger / mouse is down on a row of the box: redraw after it lets go. Replacing the row mid-drag loses the
     // touchend (it goes to the removed node), so the drop would never finish (2026-11-15).
@@ -224,7 +266,7 @@
       if(days.length > 1) h += '<div class="cp-fadd' + (day === today ? ' cp-today' : '') + '">' + esc(luxon.DateTime.fromISO(day).toFormat('ccc M/d')) + (list.length ? ' · ' + list.length : '') + '</div>';
       // Timed events made outside Gaunt (AI, Google Calendar, 12/8 Julius: "make sure those also show up") join the
       // Scheduled group: real events (tap = card, tick = done), no drag from the box; app-scheduled ones keep their copy.
-      const tms = cal.getEvents().filter(e => { const x = e.extendedProps || {}; return !e.allDay && !x.sched && !x.schCopy && !x.blTmp && !x.fqTmp && String(x.start || e.startStr || '').slice(0, 10) === day; });
+      const tms = cal.getEvents().filter(e => { const x = e.extendedProps || {}; return !e.allDay && !x.sched && !x.schCopy && !x.blTmp && !x.fqTmp && fadCalOn(x.calId) && String(x.start || e.startStr || '').slice(0, 10) === day; });
       const sl = schs.filter(e => (e.startStr || '').slice(0, 10) === day).concat(tms).sort((a, b) => String((a.extendedProps || {}).start).localeCompare(String((b.extendedProps || {}).start)));
       if(!list.length && !sl.length && days.length > 1) return;
       // Ordered (numbered, arranged by hand) → Unordered → Scheduled → Done (2026-11-22, Julius). Both group headers show
@@ -256,7 +298,7 @@
       // The day's archive ("✅ Completed Tasks — date", holds what was archived): one small row, tap = its details.
       arc.forEach(e => { const i = fadList.push(e) - 1; total++;
         h += '<div class="cp-ev cp-fai cp-done cp-faarc" data-fa="' + i + '"' + cpEvAttrs(e) + ' title="Archived tasks (tap to see them)"><span class="cp-ev-t">🗄 Archived</span></div>'; });
-      if(sl.length){ h += '<div class="cp-fads cp-fasg" data-fa-sch>Scheduled · ' + sl.length + '</div>';
+      if(sl.length){ h += '<div class="cp-fads cp-fasg" data-fa-sch role="button" title="Choose which calendars show here">Scheduled · ' + sl.length + ' <span class="cp-fasgc">⚙</span></div>';
         sl.forEach(e => { const x = e.extendedProps || {}, i = fadList.push(e) - 1, t = L().fromISO(String(x.start || '')).setZone(TZ); total++;
           h += '<div class="cp-ev cp-fai cp-fasch' + (x.done ? ' cp-done' : '') + (x.schCopy ? '' : ' cp-fatm') + '" data-fa="' + i + '" data-fa-sch' + (x.schCopy && x.editable && !x.recurring ? ' data-fa-drag' : '') + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + '">' +
             cpChk(e) + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + (t.isValid ? '<span class="cp-scht"> · ' + esc(t.toFormat('h:mm a').replace(':00', '')) + '</span>' : '') + '</span></div>'; }); }
@@ -267,6 +309,7 @@
   fadEl.addEventListener('click', e => {
     // Today (12/8, Julius): right of ↻ in the All day header.
     if(e.target.closest('[data-fad-today]')){ e.stopPropagation(); if(cal) cal.today(); return; }
+    { const sg = e.target.closest('[data-fa-sch]:not([data-fa])'); if(sg){ e.stopPropagation(); fadCalsMenu(e.clientX, e.clientY); return; } }
     const dh = e.target.closest('[data-fad-done]');
     if(dh){ e.stopPropagation(); fadDoneMenu(dh.dataset.fadDone, e.clientX, e.clientY); return; }
     const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;

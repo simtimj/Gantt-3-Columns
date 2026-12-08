@@ -35,3 +35,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 13:55 · S3: function calendar saves read / write only the event's month(s); tick + move look up the copy alongside the Google save · 🧪 · notes/2026-12 "S3: calendar saves touch one month"
 2026-12-08 14:15 · S2: Send to a day (not on screen) writes the day doc in the PWA (instant, works offline) · 🧪 · notes/2026-12 "S2: Send to a day on the database"
 2026-12-08 14:45 · D2: Index_Cards byte-split into 4 parts (Tracks = Index_CardsKim), joined page identical; S4 parked with numbers · — · notes/2026-12 "D2: Index_Cards split"
+2026-12-08 15:10 · Scheduled group: pick which calendars show (default main only, synced); desktop trackpad swipe = exactly one day · 🧪 · notes/2026-12 "Scheduled calendars + one day per trackpad swipe"

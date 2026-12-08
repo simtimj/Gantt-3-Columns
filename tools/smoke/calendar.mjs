@@ -2048,9 +2048,22 @@ let fails = 0;
                     if (api.view.currentStart.toISOString().slice(0, 10) > td || api.view.currentEnd.toISOString().slice(0, 10) <= td) out.push('Today button: view does not show today'); }
                   window.fwCalendar.fadRender(); await w(50);
                   const vs = api.view.currentStart.toISOString().slice(0, 10), ve = api.view.currentEnd.toISOString().slice(0, 10);
-                  const tmN = api.getEvents().filter(e => { const x = e.extendedProps || {}, d = String(x.start || '').slice(0, 10); return !e.allDay && !x.sched && !x.schCopy && !x.blTmp && !x.fqTmp && d >= vs && d < ve; }).length;
-                  const rows = p.querySelectorAll('.cp-fadb .cp-fatm').length;
-                  if (rows !== tmN) out.push('All day box: timed events listed ' + rows + ' of ' + tmN); }
+                  const tms = () => api.getEvents().filter(e => { const x = e.extendedProps || {}, d = String(x.start || '').slice(0, 10); return !e.allDay && !x.sched && !x.schCopy && !x.blTmp && !x.fqTmp && d >= vs && d < ve; });
+                  const tmN = tms().filter(e => window.fwFadCals.on((e.extendedProps || {}).calId)).length;
+                  const rows = () => p.querySelectorAll('.cp-fadb .cp-fatm').length;
+                  if (rows() !== tmN) out.push('All day box: timed events listed ' + rows() + ' of ' + tmN);
+                  // Scheduled calendars (12/8): pick none → no outside rows; pick every calendar → all; tap the header → menu.
+                  { const prev = window.fwFadCals.list(), ids = [...new Set(tms().map(e => (e.extendedProps || {}).calId))];
+                    window.fwFadCals.set([]); window.fwCalendar.fadRender(); await w(50);
+                    if (rows()) out.push('Scheduled calendars: rows shown with no calendar picked (' + rows() + ')');
+                    window.fwFadCals.set(ids); window.fwCalendar.fadRender(); await w(50);
+                    if (rows() !== tms().length) out.push('Scheduled calendars: all picked shows ' + rows() + ' of ' + tms().length);
+                    const sh = p.querySelector('.cp-fadb [data-fa-sch]:not([data-fa])');
+                    if (sh) { sh.click(); await w(80); const mn = document.querySelector('.urg-picker[data-fad-cals]');
+                      if (!mn || !mn.querySelector('[data-fad-cal]')) out.push('Scheduled calendars: header tap did not open the menu');
+                      if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); }
+                    if (!window.__calls.some(c => c[0] === 'setFadCals')) out.push('Scheduled calendars: choice not saved (setFadCals)');
+                    window.fwFadCals.set(prev); } }
                 // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
                 window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
                 window.fwCalendar.blReload(); await w(300);
@@ -2586,6 +2599,14 @@ let fails = 0;
               const t3 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.api().view.activeStart.toISOString()]);
               if (t3[0] !== 'timeGrid3') errs.push('trackpad 3D: scroll left on day 3 left 3D (' + t3[0] + ')');
               else if (t3[1] === tc.s0) errs.push('trackpad 3D: scroll left on day 3 did not change the days');
+              // One step per gesture (12/8): a long swipe with momentum (30 events, 16 ms apart) moves exactly one day.
+              { const a0 = await pg.evaluate(() => window.fwCalendar.api().view.activeStart.getTime());
+                await pg.mouse.move(tc.d3, tc.y); for (let i = 0; i < 30; i++) { await pg.mouse.wheel(40, 0); await pg.waitForTimeout(16); } await pg.waitForTimeout(700);
+                const a1 = await pg.evaluate(() => window.fwCalendar.api().view.activeStart.getTime()), days = Math.round((a1 - a0) / 864e5);
+                if (days !== 1) errs.push('trackpad 3D: one long swipe moved ' + days + ' days (want 1)');
+                for (let i = 0; i < 4; i++) { await pg.mouse.wheel(40, 0); await pg.waitForTimeout(20); } await pg.waitForTimeout(700); // a new gesture after a pause = one more
+                const a2 = await pg.evaluate(() => window.fwCalendar.api().view.activeStart.getTime());
+                if (Math.round((a2 - a1) / 864e5) !== 1) errs.push('trackpad 3D: second gesture after a pause did not move one day'); }
               await wh(tc.d1);
               const t1 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
               if (t1[0] !== 'timeGridDay' || !t1[1]) errs.push('trackpad 3D: scroll left on day 1 did not go back to Day (' + t1 + ')');

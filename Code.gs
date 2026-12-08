@@ -2407,6 +2407,15 @@ function setEvList(id, on) {
   return list;
 }
 
+// Scheduled group calendars (2026-12-08, Julius): calendar ids whose timed events the full calendar's All day box lists
+// under Scheduled. Empty / unset = the main calendar only (client default). kv key fadCals = JSON list (max 40).
+function getFadCals() { try { const v = JSON.parse(Store.kv.get('fadCals') || 'null'); return Array.isArray(v) ? v.map(String) : null; } catch (e) { return null; } }
+function setFadCals(list) {
+  const out = (Array.isArray(list) ? list : []).map(x => String(x || '').slice(0, 200)).filter(Boolean).slice(0, 40);
+  Store.kv.set('fadCals', JSON.stringify(out));
+  return out;
+}
+
 // Center-bottom list: main calendar only (no archive path).
 function getMainCalendarEvents(dateString) {
   const date = String(dateString || todayString_());

@@ -963,4 +963,10 @@
   #calPanel .fc-daygrid-event .cp-evlist,#calPanel .fc-daygrid-event .cp-evlist .cp-evb{height:auto!important;max-height:none!important;overflow:visible!important;}
   #calPanel .cp-elist{margin:2px 0 6px 22px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:18px;}
   #calPanel .cp-elist .cp-eli{padding-left:9px;border-left:2px solid rgba(138,180,248,.45);overflow-wrap:anywhere;}
+  /* Tracks cells (12/8 12:44, Julius): one container (the list area), no per-list / title boxes; the tapped task + its
+     subtasks get one box (.kim-tcell, Index_Cards). */
+  #kimScroll#kimScroll .kim-editor{background-image:none!important;border:1px solid var(--cp-line,rgba(128,128,128,.35));border-radius:6px;padding:4px 6px!important;box-sizing:border-box;}
+  #kimScroll#kimScroll .kg-box{display:none!important;}
+  #kimScroll .kim-tcell{position:absolute;z-index:0;pointer-events:none;border:1px solid #8ab4f8;border-radius:5px;background:rgba(138,180,248,.06);}
+  html[data-theme=light] #kimScroll .kim-tcell{border-color:#1a73e8;background:rgba(26,115,232,.05);}
 </style>

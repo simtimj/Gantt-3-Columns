@@ -31,3 +31,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 11:10 · Tracks back to simple: plain titles (number + count box kept), cells grid off, lists fold in place with −/+ · 🧪 · notes/2026-12 "Tracks back to simple"
 2026-12-08 12:30 · Event list view: hold an event with commas → ☰ List = one item per line (calendar + event card), per series, synced (kv evList) · 🧪 · notes/2026-12 "Event list view — built"
 2026-12-08 13:20 · All day box: outside timed events (AI / Google Calendar) listed under Scheduled; Today button right of ↻ · 🧪 · notes/2026-12 "Outside timed events in the All day box + Today button"
+2026-12-08 13:45 · Tracks: per-list / title boxes off, one container border, tapped task + subtasks get a blue cell · 🧪 · notes/2026-12 "Tracks: one container + tapped-task cell"

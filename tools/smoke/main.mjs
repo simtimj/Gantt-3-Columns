@@ -144,6 +144,18 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
         { const tx = ha.querySelector('.check-text'), cs = getComputedStyle(tx);
           if (parseInt(cs.fontWeight) > 400 || /underline/.test(cs.textDecorationLine)) out.push('plain Tracks: title still styled (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
           const nb = getComputedStyle(tx, '::before').content; if (!/counter/.test(nb)) out.push('plain Tracks: title number gone (' + nb + ')'); }
+        // Tracks cells (12/8 12:44): one container, no per-list boxes; caret in a task → one box over it + its subtasks.
+        { const sc = document.getElementById('kimScroll');
+          if ([...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent)) out.push('Tracks cells: a per-list box still shows');
+          if (getComputedStyle(ed).backgroundImage !== 'none') out.push('Tracks cells: title boxes still drawn');
+          if (!(parseFloat(getComputedStyle(ed).borderTopWidth) > 0)) out.push('Tracks cells: no container border');
+          const tk = ha.nextElementSibling; ed.focus(); const r = document.createRange(); r.selectNodeContents(ha.querySelector('.check-text')); r.collapse(false);
+          getSelection().removeAllRanges(); getSelection().addRange(r); window.fwKimCellPaint();
+          const c = sc.querySelector('.kim-tcell'), k = window.__fwKimCell;
+          if (!c || !c.offsetHeight) out.push('Tracks cells: no box on the tapped task');
+          else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
+          else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }
+          ed.blur(); window.fwKimCellPaint(); if (sc.querySelector('.kim-tcell')) out.push('Tracks cells: box stays after leaving Tracks'); }
         // Edge bounce: a wheel past the top of a scroller nudges it, then it springs back.
         { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
           else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));

@@ -25,7 +25,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
-|  | `calBacklogSend` | Code.gs:3895 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:718 ×2 · tools/pwa/shim.js.txt:150 ×2 |
+|  | `calBacklogSend` | Code.gs:3895 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:741 ×2 · tools/pwa/shim.js.txt:150 ×2 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
 | Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_Extras.html:1435 · Index_LateCssBatch.html:671 ×5 |
 |  | `listPaint` | Index_Extras.html:1314 ×2 · Index_LateCssBatch.html:669 |
@@ -35,8 +35,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-adqa` | Index_CalFull.html:380 ×2 · Index_LateCssCal.html:129 ×2 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:171 ×4 |
-| Done group clear / archive | `calClearDone` | Code.gs:3317 · Index_CalFull.html:317 ×3 · functions/cal-core.mjs:754 ×3 · tools/pwa/shim.js.txt:150 ×2 |
-|  | `archiveIntoDay_` | Code.gs:3251 ×3 · functions/cal-core.mjs:754 |
+| Done group clear / archive | `calClearDone` | Code.gs:3317 · Index_CalFull.html:317 ×3 · functions/cal-core.mjs:777 ×3 · tools/pwa/shim.js.txt:150 ×2 |
+|  | `archiveIntoDay_` | Code.gs:3251 ×3 · functions/cal-core.mjs:777 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_CalView.html:197 · Index_Calendar.html:224 ×2 · +1 |
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
@@ -48,7 +48,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:98 |
 |  | `pullSoon` | tools/pwa/shim.js.txt:187 ×3 |
 | Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:273 ×2 |
-|  | `calSave` | Index_Calendar.html:156 ×3 |
+|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 |
 | open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:862 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1246 · Store.gs:227 |
 |  | `storeMirror` | Store.gs:14 ×5 |
@@ -73,12 +73,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalTaskLog.html | 52 | 609 |
 | Index_CalView.html | 80 | 922 |
 | Index_Calendar.html | 33 | 425 |
-| Index_Cards.html | 228 | 3402 |
+| Index_Cards.html | 231 | 3440 |
 | Index_Css.html | 173 | 2213 |
 | Index_Editors.html | 74 | 1796 |
 | Index_Extras.html | 127 | 1838 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 103 | 967 |
+| Index_LateCssBatch.html | 104 | 973 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -93,7 +93,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | StudyLog.gs | 18 | 328 |
 | Timer.gs | 3 | 57 |
 | functions/ai-core.mjs | 17 | 257 |
-| functions/cal-core.mjs | 62 | 926 |
+| functions/cal-core.mjs | 64 | 949 |
 | functions/index.mjs | 7 | 103 |
 | tools/pwa/ai.js.txt | 15 | 208 |
 | tools/pwa/shim.js.txt | 117 | 1846 |
@@ -106,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/calendar.mjs | 306 | 2830 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 129 | 1391 |
+| tools/smoke/main.mjs | 130 | 1403 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
 | tools/smoke/pwa-d2.mjs | 24 | 263 |
 | tools/smoke/pwa-days.mjs | 14 | 162 |
@@ -386,6 +386,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 433 Tracks back to simple (2026-12-08 10:13, Julius: "forget about the styling of the title… number to the left… o
 - 439 Event list view — built (2026-12-08 ~12:30, Julius picked it over the stale STATE "Timer C", which was built 1
 - 446 Outside timed events in the All day box + Today button (2026-12-08 12:35–12:40, Julius: "tasks added via AI to
+- 452 Tracks: one container + tapped-task cell (2026-12-08 12:44, Julius: "the only cell that should be showing is t
 
 ## Functions (one per line: name file:line)
 
@@ -1541,6 +1542,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimUnsaved Index_Cards.html:3396
 - kimFlush Index_Cards.html:3397
 - start Index_Cards.html:3399
+- lvl Index_Cards.html:3407
+- lineAt Index_Cards.html:3409
+- paint Index_Cards.html:3415
+- __fwKimCell Index_Cards.html:3431
+- soon Index_Cards.html:3433
+- fwKimCellPaint Index_Cards.html:3438
 
 ### Index_Editors.html
 
@@ -2556,48 +2563,51 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - copyMeta functions/cal-core.mjs:105
 - list functions/cal-core.mjs:110
 - writable functions/cal-core.mjs:112
-- oldEntry functions/cal-core.mjs:118
-- panel functions/cal-core.mjs:129
-- editMonth functions/cal-core.mjs:151
-- intoCopy functions/cal-core.mjs:159
-- intoCopyMany functions/cal-core.mjs:161
-- hits functions/cal-core.mjs:166
-- patchCopy functions/cal-core.mjs:182
-- pool functions/cal-core.mjs:198
-- metaKey functions/cal-core.mjs:207
-- editMeta functions/cal-core.mjs:208
-- urgColor functions/cal-core.mjs:220
-- withCopy functions/cal-core.mjs:227
-- timeRefused functions/cal-core.mjs:231
-- recurringEdit functions/cal-core.mjs:232
-- recurringEdit0 functions/cal-core.mjs:235
-- planOn functions/cal-core.mjs:259
-- linkOf functions/cal-core.mjs:260
-- linkParts functions/cal-core.mjs:261
-- rowsWhere functions/cal-core.mjs:262
-- stamp functions/cal-core.mjs:267
-- writeRow functions/cal-core.mjs:268
-- editMap functions/cal-core.mjs:273
-- relink functions/cal-core.mjs:284
-- relinkOut functions/cal-core.mjs:296
-- shiftTo functions/cal-core.mjs:302
-- mv functions/cal-core.mjs:308
-- notFound functions/cal-core.mjs:311
-- opKey functions/cal-core.mjs:318
-- blItems functions/cal-core.mjs:319
-- blPending functions/cal-core.mjs:328
-- blMark functions/cal-core.mjs:329
-- blTakeOut functions/cal-core.mjs:335
-- blUid functions/cal-core.mjs:346
-- blEvId functions/cal-core.mjs:347
-- sameEvent functions/cal-core.mjs:348
-- blPlace functions/cal-core.mjs:350
-- one functions/cal-core.mjs:677
-- fail functions/cal-core.mjs:683
-- del functions/cal-core.mjs:774
-- marker functions/cal-core.mjs:785
-- pull functions/cal-core.mjs:868
-- drop functions/cal-core.mjs:901
+- monthOfId functions/cal-core.mjs:122
+- oldEntry functions/cal-core.mjs:123
+- look functions/cal-core.mjs:127
+- idMonths functions/cal-core.mjs:134
+- panel functions/cal-core.mjs:142
+- editMonth functions/cal-core.mjs:164
+- intoCopy functions/cal-core.mjs:172
+- intoCopyMany functions/cal-core.mjs:174
+- hits functions/cal-core.mjs:179
+- patchCopy functions/cal-core.mjs:200
+- pool functions/cal-core.mjs:220
+- metaKey functions/cal-core.mjs:229
+- editMeta functions/cal-core.mjs:230
+- urgColor functions/cal-core.mjs:242
+- withCopy functions/cal-core.mjs:249
+- timeRefused functions/cal-core.mjs:253
+- recurringEdit functions/cal-core.mjs:254
+- recurringEdit0 functions/cal-core.mjs:257
+- planOn functions/cal-core.mjs:281
+- linkOf functions/cal-core.mjs:282
+- linkParts functions/cal-core.mjs:283
+- rowsWhere functions/cal-core.mjs:284
+- stamp functions/cal-core.mjs:289
+- writeRow functions/cal-core.mjs:290
+- editMap functions/cal-core.mjs:295
+- relink functions/cal-core.mjs:306
+- relinkOut functions/cal-core.mjs:318
+- shiftTo functions/cal-core.mjs:324
+- mv functions/cal-core.mjs:330
+- notFound functions/cal-core.mjs:333
+- opKey functions/cal-core.mjs:340
+- blItems functions/cal-core.mjs:341
+- blPending functions/cal-core.mjs:350
+- blMark functions/cal-core.mjs:351
+- blTakeOut functions/cal-core.mjs:357
+- blUid functions/cal-core.mjs:368
+- blEvId functions/cal-core.mjs:369
+- sameEvent functions/cal-core.mjs:370
+- blPlace functions/cal-core.mjs:372
+- one functions/cal-core.mjs:700
+- fail functions/cal-core.mjs:706
+- del functions/cal-core.mjs:797
+- marker functions/cal-core.mjs:808
+- pull functions/cal-core.mjs:891
+- drop functions/cal-core.mjs:924
 
 ### functions/index.mjs
 
@@ -3192,6 +3202,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 948 3D edge flip glow (12/8): an event held at the days' left / right edge flips a day
 - 953 Tracks plain titles (12/8 10:13, Julius: "forget about the styling of the title… number to the left…
 - 959 Event list view (2026-12-08, Julius; NOTES "Event list view"): a listed event's comma items = one pe
+- 966 Tracks cells (12/8 12:44, Julius): one container (the list area), no per-list / title boxes; the tap
 
 ### Index_LateCssCal.html
 

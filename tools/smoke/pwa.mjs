@@ -127,6 +127,8 @@ if (only('pwa')) {
     out.added = /Added ✓/.test(v.textContent) && !v.querySelector('[data-fv="undo"]').hidden && !v.querySelector('[data-fv="again"]').hidden;
     out.track = JSON.stringify(window.fwVoiceAdd.track('wash the car in the Weekend track')) === JSON.stringify({ task: 'wash the car', track: 'Weekend' })
       && window.fwVoiceAdd.track('just a task').track === '';
+    window.fwAiRun = (fn) => fn === 'watchPairStart' ? Promise.resolve({ code: '123456', minutes: 10 }) : Promise.resolve({ left: 0 });
+    v.querySelector('[data-fv="pair"]').click(); await w(60); out.pairCode = /123 456/.test(v.querySelector('[data-fv-tx]').textContent);
     v.querySelector('[data-fv="close"]').click(); out.closed = !v.classList.contains('on');
     const fab = document.getElementById('aiFab'); fab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await w(650);
     fab.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); out.hold = v.classList.contains('on'); window.fwVoiceAdd.close();

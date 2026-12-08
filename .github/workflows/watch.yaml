@@ -1,0 +1,33 @@
+name: Build watch app
+
+# Gaunt watch quick-add (2026-12-08, docs/notes/2026-12.md "Watch app"): builds the Wear OS APK when watch/ changes
+# (or by hand). Download it from the run's "gaunt-watch-apk" artifact, then install over Wi-Fi:
+#   adb connect <watch-ip>:<port>   (Watch: Settings → Developer options → Wireless debugging)
+#   adb install -r app-debug.apk
+on:
+  push:
+    branches: [main]
+    paths: ['watch/**', '.github/workflows/watch.yaml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build APK
+        working-directory: watch
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gaunt-watch-apk
+          path: watch/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

@@ -11,6 +11,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { google } from 'googleapis';
 import { makeCal, Fallback, MAIN, EVENTS_CAL } from './cal-core.mjs';
 import { makeAi } from './ai-core.mjs';
+import { makeWatch } from './watch-core.mjs';
 
 initializeApp();
 const OWNER = 'juliussimtim@gmail.com';
@@ -57,6 +58,27 @@ export const cal = onRequest({ region: REGION, serviceAccount: SA, memory: '256M
     return res.json(out);
   }
   if (req.method !== 'POST') return res.status(405).json({ ok: false, e: 'POST only' });
+  /* Watch (2026-12-08, functions/watch-core.mjs): no Firebase sign-in on the watch — a paired device key (header
+     X-Gaunt-Watch) that can only add by voice and undo its own last add. Pairing needs a code the owner made. */
+  const body0 = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } })() : req.body || {};
+  if (body0.fn === 'watchPair' || body0.fn === 'watchAdd' || body0.fn === 'watchUndo') {
+    const w = makeWatch(getFirestore());
+    try {
+      if (body0.fn === 'watchPair') return res.json({ ok: true, r: await w.watchPair(body0) });
+      const k = await w.check(req.get('x-gaunt-watch') || body0.key);
+      if (!k) return res.status(401).json({ ok: false, e: 'Watch not paired — pair it again in Gaunt' });
+      const ops = makeCal(calendar(), getFirestore()).OPS;
+      if (body0.fn === 'watchAdd') {
+        const id = 'w' + (String(body0.id || '').replace(/[^\w-]/g, '').slice(0, 40) || Date.now().toString(36));
+        const r = await ai(ops).aiCommand({ text: body0.text, id, defColor: 'yellow' });
+        await w.remember(id, k.h, r.created);
+        return res.json({ ok: true, r: { reply: r.reply, clarify: !!r.clarify, n: (r.created || []).length, id } });
+      }
+      const ev = await w.undoList(body0.id, k.h); let n = 0;
+      for (const e of ev) { try { await ops.calPanelDeleteEvent(e); n++; } catch (x) { console.warn('watch undo: ' + x.message); } }
+      return res.json({ ok: true, r: { undone: n } });
+    } catch (e) { return res.json({ ok: false, e: e.message || String(e) }); }
+  }
   try {
     const tok = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
     const who = await getAuth().verifyIdToken(tok);
@@ -65,6 +87,10 @@ export const cal = onRequest({ region: REGION, serviceAccount: SA, memory: '256M
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const ops = makeCal(calendar(), getFirestore()).OPS;
   // Gaunt AI (2026-11-29, NOTES "Gaunt AI"): aiCommand / aiStats. Never falls back to Apps Script (it has no AI).
+  if (body.fn === 'watchPairStart' || body.fn === 'watchList' || body.fn === 'watchUnpair') {
+    try { return res.json({ ok: true, r: await makeWatch(getFirestore())[body.fn](...(Array.isArray(body.a) ? body.a : [])) }); }
+    catch (e) { return res.json({ ok: false, e: e.message || String(e) }); }
+  }
   if (body.fn === 'aiCommand' || body.fn === 'aiStats') {
     try { return res.json({ ok: true, r: await ai(ops)[body.fn](...(Array.isArray(body.a) ? body.a : [])) }); }
     catch (e) { return res.json({ ok: false, e: e.message || String(e) }); }

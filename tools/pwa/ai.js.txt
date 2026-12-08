@@ -227,7 +227,8 @@
     '#fwVoice .fv-b button{width:100%;min-height:56px;border-radius:14px;border:1px solid var(--border,#3a3f48);background:var(--panel,#1b1e24);color:inherit;font:600 18px system-ui,sans-serif;cursor:pointer}',
     '#fwVoice .fv-b button.main{background:#1a73e8;border-color:#1a73e8;color:#fff}',
     '#fwVoice .fv-auto{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--muted,#9aa0a6)}',
-    '#fwVoice .fv-auto input{width:20px;height:20px}'
+    '#fwVoice .fv-auto input{width:20px;height:20px}',
+    '#fwVoice .fv-link{border:0;background:none;color:var(--muted,#9aa0a6);text-decoration:underline;font:14px system-ui,sans-serif;padding:6px 8px;cursor:pointer}'
   ].join('\n');
   document.head.appendChild(vcss);
   function vbuild() {
@@ -236,7 +237,8 @@
     vo.innerHTML = '<div class="fv-st" data-fv-st></div><div class="fv-tx" data-fv-tx aria-live="polite"></div><div class="fv-b">' +
       '<button type="button" class="main" data-fv="stop">Done</button><button type="button" data-fv="undo" hidden>↩ Undo</button>' +
       '<button type="button" class="main" data-fv="again" hidden>🎤 Again</button><button type="button" data-fv="close">Close</button></div>' +
-      '<label class="fv-auto"><input type="checkbox" data-fv-auto> Start here when the app opens</label>';
+      '<label class="fv-auto"><input type="checkbox" data-fv-auto> Start here when the app opens</label>' +
+      '<div class="fv-auto"><button type="button" class="fv-link" data-fv="pair">⌚ Pair a watch</button><button type="button" class="fv-link" data-fv="unpair">Unpair watches</button></div>';
     document.body.appendChild(vo);
     vo.querySelector('[data-fv-auto]').checked = vonGet();
     vo.addEventListener('change', function (e) { if (e.target.matches('[data-fv-auto]')) vonSet(e.target.checked); });
@@ -247,6 +249,7 @@
       else if (k === 'again') vlisten();
       else if (k === 'undo') vundo();
       else if (k === 'close') vclose();
+      else if (k === 'pair' || k === 'unpair') vpair(k);
     });
     return vo;
   }
@@ -312,6 +315,17 @@
       vshow(['undo', 'again']); clearTimeout(vundoT); vundoT = setTimeout(function () { if (vo) vo.querySelector('[data-fv="undo"]').hidden = true; vlast = null; }, 5000);
       refresh();
     }, function (e) { vstate('Couldn’t add', (e && e.message) || 'Something went wrong', 'ask'); vheard = text; vshow(['again']); });
+  }
+  // Watch pairing (12/8, functions/watch-core.mjs): a 6-digit code for the Gaunt watch app (10 min) / unpair all.
+  function vpair(k) {
+    if (vrec) try { vrec.abort ? vrec.abort() : vrec.stop(); } catch (e) {} vrec = null;
+    if (typeof window.fwAiRun !== 'function') { vstate('Can’t pair here', 'Needs the Gaunt app (PWA)', 'ask'); return; }
+    vstate(k === 'pair' ? 'Making a code…' : 'Unpairing…', '', ''); vshow([]);
+    window.fwAiRun(k === 'pair' ? 'watchPairStart' : 'watchUnpair', k === 'pair' ? [] : ['all']).then(function (r) {
+      if (k === 'pair') { vstate('Type this in the Gaunt watch app (' + ((r && r.minutes) || 10) + ' min)', String(r && r.code || '').replace(/(\d{3})(\d{3})/, '$1 $2'), 'ok'); }
+      else vstate('Watches unpaired', 'Pair again any time', 'ok');
+      vshow(['again']);
+    }, function (e) { vstate('Couldn’t ' + (k === 'pair' ? 'pair' : 'unpair'), (e && e.message) || '', 'ask'); vshow(['again']); });
   }
   function vundo() {
     var c = vlast; vlast = null; clearTimeout(vundoT); if (!c || !c.length) return;

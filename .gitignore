@@ -4,3 +4,7 @@ node_modules/esbuild/
 node_modules/@esbuild/
 functions/.env
 ai-bench.json
+watch/.gradle/
+watch/build/
+watch/app/build/
+watch/local.properties

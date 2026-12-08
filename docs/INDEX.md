@@ -45,7 +45,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `refArea` | tools/pwa/shim.js.txt:1157 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
-| calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:98 |
+| calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | tools/pwa/shim.js.txt:187 ×3 |
 | Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:273 ×2 |
 |  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 |
@@ -103,8 +103,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Timer.gs | 3 | 57 |
 | functions/ai-core.mjs | 18 | 264 |
 | functions/cal-core.mjs | 64 | 949 |
-| functions/index.mjs | 7 | 103 |
-| tools/pwa/ai.js.txt | 25 | 342 |
+| functions/index.mjs | 9 | 129 |
+| functions/watch-core.mjs | 4 | 66 |
+| tools/pwa/ai.js.txt | 26 | 356 |
 | tools/pwa/shim.js.txt | 120 | 1879 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
@@ -122,7 +123,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 9 | 106 |
 | tools/smoke/pwa-hist.mjs | 19 | 189 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 14 | 150 |
+| tools/smoke/pwa.mjs | 14 | 152 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -405,6 +406,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 483 Timer groups, Toggl-style (2026-12-08 ~17:10, wrap-up option C "timer next step", unattended)
 - 487 Voice add (watch quick-add, phone step) + ramble split (2026-12-08 ~18:00, Julius: "everything else that you c
 - 495 Timer: untracked gaps (2026-12-08 ~18:40, timer next step 2; New Tasks "nightly unaccounted-time view (passive
+- 500 Watch app (watch quick-add, watch step) (2026-12-08 ~19:20, unattended run; plan = "Watch quick-add route" 12/
 
 ## Functions (one per line: name file:line)
 
@@ -2668,8 +2670,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### functions/index.mjs
 
-- ai functions/index.mjs:23
-- calendar functions/index.mjs:28
+- ai functions/index.mjs:24
+- calendar functions/index.mjs:29
+
+### functions/watch-core.mjs
+
+- sha functions/watch-core.mjs:8
+- now functions/watch-core.mjs:13
+- rand functions/watch-core.mjs:14
+- keys functions/watch-core.mjs:15
 
 ### tools/pwa/ai.js.txt
 
@@ -2696,20 +2705,21 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwAiUndock tools/pwa/ai.js.txt:198
 - fwAiSpark tools/pwa/ai.js.txt:205
 - VSR tools/pwa/ai.js.txt:214
-- vbuild tools/pwa/ai.js.txt:233
-- vonGet tools/pwa/ai.js.txt:253
-- vonSet tools/pwa/ai.js.txt:254
-- vshow tools/pwa/ai.js.txt:255
-- vstate tools/pwa/ai.js.txt:256
-- vopen tools/pwa/ai.js.txt:261
-- vclose tools/pwa/ai.js.txt:262
-- vlisten tools/pwa/ai.js.txt:263
-- vtrack tools/pwa/ai.js.txt:279
-- vtrackAdd tools/pwa/ai.js.txt:284
-- norm tools/pwa/ai.js.txt:286
-- vsend tools/pwa/ai.js.txt:299
-- vundo tools/pwa/ai.js.txt:316
-- fwVoiceAdd tools/pwa/ai.js.txt:325
+- vbuild tools/pwa/ai.js.txt:234
+- vonGet tools/pwa/ai.js.txt:256
+- vonSet tools/pwa/ai.js.txt:257
+- vshow tools/pwa/ai.js.txt:258
+- vstate tools/pwa/ai.js.txt:259
+- vopen tools/pwa/ai.js.txt:264
+- vclose tools/pwa/ai.js.txt:265
+- vlisten tools/pwa/ai.js.txt:266
+- vtrack tools/pwa/ai.js.txt:282
+- vtrackAdd tools/pwa/ai.js.txt:287
+- norm tools/pwa/ai.js.txt:289
+- vsend tools/pwa/ai.js.txt:302
+- vpair tools/pwa/ai.js.txt:320
+- vundo tools/pwa/ai.js.txt:330
+- fwVoiceAdd tools/pwa/ai.js.txt:339
 
 ### tools/pwa/shim.js.txt
 

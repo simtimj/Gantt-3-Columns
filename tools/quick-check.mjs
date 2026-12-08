@@ -32,6 +32,7 @@ const MAP = [
   [/^(Index\.html|Index_(Css\w*|LateCss\w*|Cards\w*|Extras\w*|Layout)\.html|WeekdayIcons\.html)$/, ['main', 'pwa']],
   [/^Drafts\.html$/, ['drafts', 'pwa-days']],
   [/^tracker\//, ['tracker']],
+  [/^(watch\/|\.github\/workflows\/watch\.yaml$)/, []], // Wear OS app: built by its own workflow
   [/^functions\//, ['pwa-d2']],
   [/^tools\/(quick-check|gen-index|check)\.mjs$/, []],
   [/^(tools\/ai-bench\.mjs|tools\/functions-test\.mjs|\.github\/workflows\/(functions|ai-bench|deploy)\.yaml)$/, []]

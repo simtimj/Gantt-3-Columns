@@ -556,3 +556,32 @@ console.log('✓ functions AI: fast path, AI path, validation, color, no duplica
     assert.equal(ai.fastParse(s, '2026-11-29'), null, 'goes to AI: ' + s);
   assert.equal(ai.fastParse('CE tomorrow. Email landlord about the leak', '2026-11-29').events[0].title, 'Email landlord about the leak');
 }
+
+// ---- Watch route (12/8): pairing code → key once, wrong code / expiry / tries, check, undo window, unpair
+{
+  const { makeWatch } = await import('../functions/watch-core.mjs');
+  let t = 1e12; const db = fakeDb({});
+  const w = makeWatch(db, { now: () => t });
+  await assert.rejects(w.watchPair({ code: '123456' }), /No pairing code/);
+  const { code } = await w.watchPairStart();
+  assert.match(code, /^\d{6}$/);
+  assert.ok(!JSON.stringify(db.D).includes(code), 'code stored in clear');
+  await assert.rejects(w.watchPair({ code: code === '000000' ? '111111' : '000000' }), /Wrong code/);
+  const { key } = await w.watchPair({ code, name: 'Galaxy' });
+  assert.ok(key.length >= 40 && !JSON.stringify(db.D).includes(key), 'key stored in clear');
+  await assert.rejects(w.watchPair({ code }), /No pairing code/); // used up
+  const k = await w.check(key); assert.equal(k.name, 'Galaxy'); assert.equal(await w.check('x'.repeat(48)), null);
+  await w.remember('w1', k.h, [{ eventId: 'e@google.com', startMs: 5, calId: 'c' }]);
+  await assert.rejects(w.undoList('w1', 'other'), /Nothing to undo/);
+  assert.deepEqual(await w.undoList('w1', k.h), [{ eventId: 'e@google.com', startMs: 5, calId: 'c' }]);
+  assert.deepEqual(await w.undoList('w1', k.h), []); // once
+  await w.remember('w2', k.h, []); t += 3 * 60000; await assert.rejects(w.undoList('w2', k.h), /Too late/);
+  // tries + expiry
+  const c2 = (await w.watchPairStart()).code, bad = c2 === '000000' ? '111111' : '000000';
+  for (let i = 0; i < 5; i++) await assert.rejects(w.watchPair({ code: bad }), /Wrong code/);
+  await assert.rejects(w.watchPair({ code: c2 }), /Too many tries/);
+  const c3 = (await w.watchPairStart()).code; t += 11 * 60000; await assert.rejects(w.watchPair({ code: c3 }), /No pairing code/);
+  assert.equal((await w.watchList()).length, 1); await w.watchUnpair('all'); assert.equal(await w.check(key), null);
+}
+console.log('✓ functions watch: pair code → key once (hashes only), wrong / expired / 5 tries, check, undo own add within 2 min, unpair');
+

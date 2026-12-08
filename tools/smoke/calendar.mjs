@@ -2023,7 +2023,19 @@ let fails = 0;
                     window.__sendCap = []; window.fwPrevDrop.drop(id, to); await w(200);
                     const mv = window.__sendCap[0]; if (!mv || !mv.allDay || mv.start !== to) out.push('Prev drag between days: move not saved for ' + to + ': ' + JSON.stringify(mv));
                     await w(1200); }
-                  else if (!r) out.push('Prev: no draggable row for the drag test'); }
+                  else if (!r) out.push('Prev: no draggable row for the drag test');
+                  { // edge scroll while dragging (12/8, D): mouse drag of a row held at the bottom edge scrolls the list
+                    const pv = p.querySelector('.cp-prevv'); p.querySelector('[data-prev-more="1"]') && p.querySelector('[data-prev-more="1"]').click(); await w(150);
+                    const rr = pv.querySelector('.cp-prevr[data-prev-drag]'), vr = pv.getBoundingClientRect();
+                    if (window.fwPrevDrop.edge(vr.top + 2) >= 0 || window.fwPrevDrop.edge(vr.bottom - 2) <= 0 || window.fwPrevDrop.edge(vr.top + vr.height / 2) !== 0) out.push('Prev edge speeds wrong');
+                    if (rr && pv.scrollHeight > pv.clientHeight + 20) { pv.scrollTop = 0; const b0 = rr.getBoundingClientRect(), x = b0.left + 10;
+                      const fire = (type, y, tg) => (tg || document).dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true }));
+                      fire('mousedown', b0.top + 4, rr.querySelector('.cp-prevt')); fire('mousemove', b0.top + 30); fire('mousemove', vr.bottom - 3); await w(300);
+                      const moved = pv.scrollTop; document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: vr.bottom - 3, bubbles: true })); await w(100);
+                      const after = pv.scrollTop; await w(150);
+                      if (moved < 10) out.push('Prev edge scroll: list did not scroll (' + moved + ')');
+                      if (pv.scrollTop !== after) out.push('Prev edge scroll: kept scrolling after release'); pv.scrollTop = 0; }
+                    const fb = p.querySelector('[data-prev-more="-1"]'); if (fb) { fb.click(); await w(150); } } }
                 // ↻ right of the date in the All day header (12/8)
                 { const fd = p.querySelector('.cp-fadh [data-fad-date]'), rb = p.querySelector('.cp-fadh .cp-fadref[data-cal-refresh]');
                   if (!rb || !rb.offsetParent) out.push('All day header: no ↻'); else if (fd && fd.textContent && rb.getBoundingClientRect().left < fd.getBoundingClientRect().right - 1) out.push('All day header: ↻ not right of the date'); }

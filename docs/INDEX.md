@@ -70,7 +70,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalEvents.html | 41 | 560 |
 | Index_CalFull.html | 82 | 996 |
 | Index_CalPlan.html | 35 | 432 |
-| Index_CalTaskLog.html | 50 | 586 |
+| Index_CalTaskLog.html | 52 | 609 |
 | Index_CalView.html | 76 | 874 |
 | Index_Calendar.html | 33 | 425 |
 | Index_Cards.html | 228 | 3398 |
@@ -104,7 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 1 | 16 |
 | tools/smoke/_harness.mjs | 6 | 62 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 295 | 2736 |
+| tools/smoke/calendar.mjs | 296 | 2748 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 131 | 1407 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |
@@ -381,6 +381,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 409 Tracks caret jumps (2026-12-08 07:37, Julius: "every time I try to click anywhere, I get put to the beginning…
 - 415 Focus "Goals for Today" + tighter lines (2026-12-08 08:10, Julius: New Tasks row "Goals for today", "keep it r
 - 420 Prev: Upcoming days + drag between days; ↻ by the date (2026-12-08 08:29–08:30, Julius: "do B" = the 12/6 09:4
+- 426 Prev: edge scroll while dragging (2026-12-08 09:03, Julius: "D")
 
 ## Functions (one per line: name file:line)
 
@@ -1052,10 +1053,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - prevSend Index_CalTaskLog.html:526
 - prevDayAt Index_CalTaskLog.html:538
 - prevDropDay Index_CalTaskLog.html:540
-- fwPrevDrop Index_CalTaskLog.html:544
-- blWidth Index_CalTaskLog.html:546
-- blMode Index_CalTaskLog.html:547
-- blPlace Index_CalTaskLog.html:559
+- peSpeed Index_CalTaskLog.html:549
+- peTick Index_CalTaskLog.html:553
+- peStart Index_CalTaskLog.html:555
+- peMove Index_CalTaskLog.html:556
+- peEnd Index_CalTaskLog.html:559
+- fwPrevDrop Index_CalTaskLog.html:567
+- blWidth Index_CalTaskLog.html:569
+- blMode Index_CalTaskLog.html:570
+- blPlace Index_CalTaskLog.html:582
 
 ### Index_CalView.html
 

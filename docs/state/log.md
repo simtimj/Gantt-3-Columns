@@ -26,3 +26,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 08:30 · Tracks caret jumps fixed (Completed layout self-move, pick mode off in Tracks, ticks keep the caret) · 🧪 · notes/2026-12 "Tracks caret jumps"
 2026-12-08 08:40 · Focus "Goals for Today" title on top (today + later, once per day) + Focus line pitch 21 → 19 px · 🧪 · notes/2026-12 "Focus Goals for Today"
 2026-12-08 09:00 · Prev: Upcoming (today + 6, +7 more / Fewer) above Earlier, drag a task to another day in the list; ↻ right of the date in the All day header · 🧪 · notes/2026-12 "Prev: Upcoming days…"
+2026-12-08 09:15 · Prev: list auto-scrolls while dragging a task near its top / bottom edge · 🧪 · notes/2026-12 "Prev: edge scroll while dragging"

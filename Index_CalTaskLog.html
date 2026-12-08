@@ -541,7 +541,30 @@
     const x = r && evById.get(r.dataset.prevId); if(!x || !day || String(x.start || '').slice(0, 10) === day) return;
     prevMove(x, slotReq(true, day, '', 0), 'Moved to ' + dayLbl(day) + ' ✓');
   }
-  window.fwPrevDrop = {at: prevDayAt, drop: (id, day) => prevDropDay(prevView.querySelector('[data-prev-id="' + CSS.escape(id) + '"]'), day)}; // smoke hook
+  /* Edge scroll while dragging (12/8, Julius: D): a held Prev row near the list's top / bottom edge (40 px band) scrolls
+     the list, faster closer to the edge (max ~14 px a frame), so far days can be reached without folding. Same start rule
+     as the drop: mouse moved > 10 px; touch held (fwHoldMs) then moved. Stops on release or leaving the band. */
+  const PREV_EDGE = 40, PREV_EDGE_MAX = 14;
+  let peCur = null, peRaf = 0;
+  const peSpeed = (y) => { const r = prevView.getBoundingClientRect(); if(!r.height) return 0;
+    if(y < r.top + PREV_EDGE) return -Math.ceil(PREV_EDGE_MAX * Math.min(1, (r.top + PREV_EDGE - y) / PREV_EDGE));
+    if(y > r.bottom - PREV_EDGE) return Math.ceil(PREV_EDGE_MAX * Math.min(1, (y - (r.bottom - PREV_EDGE)) / PREV_EDGE));
+    return 0; };
+  const peTick = () => { peRaf = 0; const c = peCur; if(!c || !c.on) return; const v = peSpeed(c.y); if(!v) return;
+    const t0 = prevView.scrollTop; prevView.scrollTop = t0 + v; if(prevView.scrollTop !== t0) peRaf = requestAnimationFrame(peTick); };
+  const peStart = (x, y, t, touch) => { const r = t && t.closest && t.closest('[data-prev-drag]'); peCur = r && prevView.contains(r) ? {x0: x, y0: y, y, at: Date.now(), touch, on: false} : null; };
+  const peMove = (x, y) => { const c = peCur; if(!c) return; c.y = y;
+    if(!c.on && Math.hypot(x - c.x0, y - c.y0) > 10){ if(!c.touch || Date.now() - c.at >= window.fwHoldMs()) c.on = true; else peCur = null; }
+    if(c.on && !peRaf && peSpeed(y)) peRaf = requestAnimationFrame(peTick); };
+  const peEnd = () => { peCur = null; if(peRaf){ cancelAnimationFrame(peRaf); peRaf = 0; } };
+  prevView.addEventListener('mousedown', e => { if(e.button === 0) peStart(e.clientX, e.clientY, e.target, false); }, true);
+  prevView.addEventListener('touchstart', e => { const t = e.touches[0]; if(e.touches.length === 1) peStart(t.clientX, t.clientY, e.target, true); else peEnd(); }, {capture: true, passive: true});
+  document.addEventListener('mousemove', e => peMove(e.clientX, e.clientY), true);
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if(t) peMove(t.clientX, t.clientY); }, {capture: true, passive: true});
+  document.addEventListener('mouseup', peEnd, true);
+  document.addEventListener('touchend', peEnd, {capture: true, passive: true});
+  document.addEventListener('touchcancel', peEnd, {capture: true, passive: true});
+  window.fwPrevDrop = {at: prevDayAt, edge: peSpeed, drop: (id, day) => prevDropDay(prevView.querySelector('[data-prev-id="' + CSS.escape(id) + '"]'), day)}; // smoke hook
   window.fwSendToDay.prev = id => { const x = evById.get(id); if(x) prevSend(x); };
   const blWidth = () => blCol ? (blCol.getBoundingClientRect().width || 260) : 260;
   function blMode(){

@@ -62,3 +62,4 @@ if (todo.length) { if (unknown && todo.length === ALL.length) { console.log('Ful
 else if (want.length) console.log('All needed suites already passed on this code.');
 else console.log('Docs only: no smoke needed.');
 console.log('✓ quick-check passed (' + files.length + ' files)');
+try { const e = (await import('./clock.mjs')).elapsed(); if (e) console.log('⏱ ' + e.what + ': ' + e.min + ' min so far'); } catch (e) {}

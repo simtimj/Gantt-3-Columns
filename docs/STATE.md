@@ -2,6 +2,8 @@
 
 Gaunt = PWA on GitHub Pages (main app) over Firestore + Cloud Function `cal`; Apps Script /dev = emergency backup + fallback, imports, Sheet mirror. Older STATE → `docs/notes/2026-12.md` "STATE.md before the D4 diet".
 
+**Start: `node tools/start.mjs`** (this file + last log lines + top backlog + git + CI in one call; turns on the commit hook). Find code: `node tools/where.mjs <word>`.
+
 **Sessions don't edit this file.** Append one line to `docs/state/log.md` instead (no merge conflicts). This file changes only in maintenance batches.
 
 ## Focus
@@ -20,7 +22,7 @@ Gaunt = PWA on GitHub Pages (main app) over Firestore + Cloud Function `cal`; Ap
 9. Event list view; Tracks back to simple; 3D edge flip; Prev Upcoming + drag (12/8)
 10. Focus "Goals for Today"; Tracks caret fix; Timer edit card / comma blocks (12/7–12/8)
 
-Older 🧪 (≤ 12/7) count as working unless reported (`docs/README_ARCHIVE.md`).
+Older 🧪 (≤ 12/7) count as working unless reported (`docs/archive/README_ARCHIVE.md`).
 
 ## Next 3
 - A. Phone test of the list above → friction lines.

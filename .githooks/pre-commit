@@ -1,0 +1,6 @@
+#!/bin/sh
+# P11 (2026-12-08): keep docs/INDEX.md fresh and run the static checks on every commit (12/8 CI failed once on a stale
+# INDEX). Turned on by `node tools/start.mjs` (git config core.hooksPath .githooks). Skip once: git commit --no-verify.
+node tools/gen-index.mjs >/dev/null || exit 1
+git add docs/INDEX.md
+node tools/check.mjs >/tmp/gaunt-check.txt 2>&1 || { cat /tmp/gaunt-check.txt; echo "✗ pre-commit: tools/check.mjs failed"; exit 1; }

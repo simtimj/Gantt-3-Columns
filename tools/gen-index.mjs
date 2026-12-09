@@ -54,11 +54,11 @@ export function codeFiles() {
     ...ls('tracker').filter(f => /\.(js|html|gs)$/.test(f)),
   ].map(f => f.replace(/^\.\//, ''));
 }
-const smokeFiles = () => [...(exists('tools/smoke.mjs') ? ['tools/smoke.mjs'] : []), ...ls('tools/smoke').filter(f => /\.mjs$/.test(f))];
-const noteFiles = () => ls('docs/notes').filter(f => /\.md$/.test(f));
+export const smokeFiles = () => [...(exists('tools/smoke.mjs') ? ['tools/smoke.mjs'] : []), ...ls('tools/smoke').filter(f => /\.mjs$/.test(f))];
+export const noteFiles = () => ls('docs/notes').filter(f => /\.md$/.test(f));
 
-const FN = /^\s*(?:async\s+)?function\s+([\w$]+)|^\s*(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)|^\s{0,4}([\w$]+)\s*\([^)]*\)\s*\{\s*$|^\s*(?:window|fw)\.([\w$]+)\s*=(?!=)/;
-const KW = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'with']);
+export const FN = /^\s*(?:async\s+)?function\s+([\w$]+)|^\s*(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)|^\s{0,4}([\w$]+)\s*\([^)]*\)\s*\{\s*$|^\s*(?:window|fw)\.([\w$]+)\s*=(?!=)/;
+export const KW = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'with']);
 
 export function build() {
   const files = codeFiles();

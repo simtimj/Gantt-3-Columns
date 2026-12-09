@@ -20,17 +20,17 @@ notes 2026-11 273 KB / 2026-12 115 KB, README 43 KB (edited every feature commit
 
 | ID | Item | Gain (estimate) | Effort · risk | Status |
 |---|---|---|---|---|
-| P1 | Measure first: log per-request time (first read → push) + reads count in docs/state/log.md lines for a week | real baseline for everything below | tiny · none | open |
-| P2 | `node tools/where.mjs <word>`: Julius's word / function / CSS / feature → file:line ranges + smoke tests + notes sections, ~20 lines out | finding code: several 150 KB greps → 1 call | small · none | open |
-| P3 | `node tools/start.mjs`: session start in one call — STATE.md, last 5 log lines, top 3 open backlog items, git status, CI result of last push | 4–6 reads → 1 at every session start | tiny · none | open |
+| P1 | Measure first: log per-request time (first read → push) + reads count in docs/state/log.md lines for a week | real baseline for everything below | tiny · none | done 2026-12-08: tools/clock.mjs start / stop → docs/state/timing.md; quick-check prints minutes so far |
+| P2 | `node tools/where.mjs <word>`: Julius's word / function / CSS / feature → file:line ranges + smoke tests + notes sections, ~20 lines out | finding code: several 150 KB greps → 1 call | small · none | done 2026-12-08: tools/where.mjs (words + @feature + functions with brace-matched ranges + CSS + text + smoke + notes newest first), 0.4 s |
+| P3 | `node tools/start.mjs`: session start in one call — STATE.md, last 5 log lines, top 3 open backlog items, git status, CI result of last push | 4–6 reads → 1 at every session start | tiny · none | done 2026-12-08: tools/start.mjs (~1 s; also sets core.hooksPath) |
 | P4 | Feature tags `// @feature tracks` (CSS `/* @feature */`) on every block; gen-index groups by feature; check.mjs warns on untagged new blocks | one feature = one exact list across all files; no missed CSS | medium (tagging pass) · low | open |
 | P5 | Feature cards docs/map/<feature>.md, 1–2 KB: what it does, entry points, data keys, tests, gotchas, latest notes (generated skeleton + hand lines); Words table links them | new session learns a feature in one small read | medium · low | open (after P4) |
 | P6 | Split smoke calendar.mjs (320 KB) and main.mjs (132 KB) into per-feature files (calendar/tracks, calendar/full, main/ref…); quick-check runs only the feature files a change touches | smaller test reads; calendar check ~6.5 min → ~1–2 min for most changes | medium · low–med (shared setup → _harness) | open |
-| P7 | Docs cleanup: move stale CODE_MAP, NEXT_SESSION, REQUEST_REVIEW, NOTES stub, SPEED_MEASUREMENTS, EFFICIENCY_DATA_MAP, README_ARCHIVE into docs/archive/ (links kept) | docs greps stop hitting ~250 KB of old text | tiny · none | open |
+| P7 | Docs cleanup: move stale CODE_MAP, NEXT_SESSION, REQUEST_REVIEW, NOTES stub, SPEED_MEASUREMENTS, EFFICIENCY_DATA_MAP, README_ARCHIVE into docs/archive/ (links kept) | docs greps stop hitting ~250 KB of old text | tiny · none | done 2026-12-08: 7 old docs → docs/archive/ (NOTES.md stub kept: referenced from code comments) |
 | P8 | README slim: one line per feature grouped by area; dated 🧪 sections folded in; old detail → archive | 43 KB → ~10 KB; cheaper edit every commit | small · none | open |
 | P9 | Notes by feature: gen-index tags each notes section with its feature; where.mjs lists them; keep monthly files but cap a section ~15 lines | one feature's history in one call | small · none | open |
-| P10 | Call graph in where.mjs: "called by / calls" per function (static, by name) | safe edits without hand-reading callers | small · low | open |
-| P11 | Pre-commit hook: gen-index + check run automatically (12/8 CI failed once on a stale INDEX) | no failed pushes from forgotten steps | tiny · none | open |
+| P10 | Call graph in where.mjs: "called by / calls" per function (static, by name) | safe edits without hand-reading callers | small · low | done 2026-12-08: where.mjs --callers <fn> (callers by enclosing function + the known functions it calls) |
+| P11 | Pre-commit hook: gen-index + check run automatically (12/8 CI failed once on a stale INDEX) | no failed pushes from forgotten steps | tiny · none | done 2026-12-08: .githooks/pre-commit (gen-index + git add INDEX + check.mjs), enabled by start.mjs |
 | P12 | Fast node unit tests for logic (sync, queue, dates, parsing); Chrome smoke only for screens; one Chrome reused per run | logic changes checked in seconds | medium · low | open |
 | P13 | Real modules (E7): source as 10–30 KB JS / CSS files per feature, joined by the build; ends byte-split rules; Code.gs by area (D12) | biggest long-term gain | large · high — confirm with Julius, one area per session | open |
 

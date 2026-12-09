@@ -529,7 +529,7 @@ Details: [engineering handoff](docs/EFFICIENCY_HANDOFF.md). Product requirements
 - **Keep In Mind labels:** Category → Task → Subtask; **+ Task** replaces **+ Project**, **+ Subtask** replaces the nested **+ Task**. Why focus stays. Existing saved project/task keys and IDs are preserved.
 - **Automatic deployed-code history:** GitHub builds a commit ledger from code changes on main after enablement. On the next app load, each unrecorded commit is appended once to Done Log before History intake. It catches up across multiple deployments, uses Pacific commit dates, retries safely, and does not log failed/unpushed local work as shipped. This covers deployed repo code, not every outside-chat activity or unfinished plan.
 - **Schedule parser:** time-section headers remain in History and stop subtask collection when timed tasks move to Notes; fixes an undefined-variable exception from the previous history change.
-- **Request review:** current implementation and remaining planning/device checks are tracked in `docs/REQUEST_REVIEW.md`.
+- **Request review:** current implementation and remaining planning/device checks are tracked in `docs/archive/REQUEST_REVIEW.md`.
 
 - **Dailies:** right-side lock marks daily recurrence while items remain editable. Health routines use pink, including water, hygiene, medicine, supplements and strength training. Read 10+ pages (Study) and Meditate (Health) are added once to Nov 3 and carry forward; both are included in new starter lists.
 
@@ -846,7 +846,7 @@ Details: [engineering handoff](docs/EFFICIENCY_HANDOFF.md). Product requirements
 
 ## 🧪 Offline Focus recovery drill — 2026-11-08
 
-- `tools/focus-recovery.mjs` extracts a selected Focus list from a local Script Properties JSON snapshot, verifies the generation length/hash, and supports legacy single/numbered chunks. It refuses corrupt selected data instead of using stale legacy copies; backups are created privately and existing files are never overwritten. The integration drill uses the actual Apps Script writer and MD5/UTF-8 hash implementation with synthetic data. No live backup or live rollback is claimed. See [Focus recovery procedure](docs/FOCUS_RECOVERY.md); keep the compatible generation reader when rolling back app code.
+- `tools/focus-recovery.mjs` extracts a selected Focus list from a local Script Properties JSON snapshot, verifies the generation length/hash, and supports legacy single/numbered chunks. It refuses corrupt selected data instead of using stale legacy copies; backups are created privately and existing files are never overwritten. The integration drill uses the actual Apps Script writer and MD5/UTF-8 hash implementation with synthetic data. No live backup or live rollback is claimed. See [Focus recovery procedure](docs/archive/FOCUS_RECOVERY.md); keep the compatible generation reader when rolling back app code.
 
 ## 🧪 Skip distant startup date formatting — 2026-11-08
 
@@ -866,7 +866,7 @@ Details: [engineering handoff](docs/EFFICIENCY_HANDOFF.md). Product requirements
 
 ## 🧪 Repeatable offline speed summaries — 2026-11-08
 
-- `tools/speed-summary.mjs` summarizes exported Speed Log range JSON with true medians and counts, separating release/build, viewport and visibility contexts. Repeated `reportId` values are removed only when the measured payload matches; conflicting IDs and possible identical legacy records are flagged and retained. Server, RPC, immediate draw and nested substeps remain separate. No Google calls, new logging requests, automatic baseline replacement or causal speedup claims. See [measurement procedure](docs/SPEED_MEASUREMENTS.md).
+- `tools/speed-summary.mjs` summarizes exported Speed Log range JSON with true medians and counts, separating release/build, viewport and visibility contexts. Repeated `reportId` values are removed only when the measured payload matches; conflicting IDs and possible identical legacy records are flagged and retained. Server, RPC, immediate draw and nested substeps remain separate. No Google calls, new logging requests, automatic baseline replacement or causal speedup claims. See [measurement procedure](docs/archive/SPEED_MEASUREMENTS.md).
 
 ## 🧪 Skip unused schedule hashes — 2026-11-09
 

@@ -47,12 +47,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
-| Speed Log | `logSpeed` | src/main/02-narrow-panes-use-sat.js.txt:110 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
+| Speed Log | `logSpeed` | Store.gs:1324 · src/main/02-narrow-panes-use-sat.js.txt:110 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
 |  | `calSave` | Index_Calendar.html:159 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-part.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
-|  | `archiveTick_` | Store.gs:1321 · src/server/17-move-to-date-for.gs.txt:100 |
+|  | `archiveTick_` | Store.gs:1330 · src/server/17-move-to-date-for.gs.txt:100 |
 | storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 ×2 · src/server/03-part.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×2 · +3 |
 |  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:104 |
 | PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
@@ -236,6 +236,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - tools/pwa/ai.js.txt ×2: vsend vpair
 - **speed-log** (logSpeed, __fwFnMs, fwSpeedContext)
   - Index_Calendar.html ×2: sendSaveMs
+  - Store.gs ×1: storeMirror
   - src/sync/07-newer-app-version-pushed.js.txt ×1: fwSync
   - src/main/02-narrow-panes-use-sat.js.txt ×5: __fwInit fwObserveSave fwSpeedFlush fwSendSpeed fwSpeedContext
   - src/main/03-one-calm-return.js.txt ×2: __FW_RESUME_LAST fwUpdTapInfo
@@ -268,7 +269,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
-| Store.gs | 83 | 1601 |
+| Store.gs | 83 | 1610 |
 | StudyLog.gs | 18 | 328 |
 | Timer.gs | 3 | 57 |
 | functions/ai-core.mjs | 18 | 264 |
@@ -1592,17 +1593,17 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - events Store.gs:1285
 - mirror Store.gs:1295
 - storeMirror Store.gs:1315
-- firebaseSetup Store.gs:1328
-- ss_ Store.gs:1346
-- setupWorkspace Store.gs:1349
-- ensureSetup_ Store.gs:1375
-- ensureDayRange_ Store.gs:1404
-- hasDate Store.gs:1434
-- getOrCreateSheet_ Store.gs:1499
-- findDayRow_ Store.gs:1523
-- readDoneToday_ Store.gs:1552
-- referenceRowMap_ Store.gs:1569
-- readConfirmCard_ Store.gs:1587
+- firebaseSetup Store.gs:1337
+- ss_ Store.gs:1355
+- setupWorkspace Store.gs:1358
+- ensureSetup_ Store.gs:1384
+- ensureDayRange_ Store.gs:1413
+- hasDate Store.gs:1443
+- getOrCreateSheet_ Store.gs:1508
+- findDayRow_ Store.gs:1532
+- readDoneToday_ Store.gs:1561
+- referenceRowMap_ Store.gs:1578
+- readConfirmCard_ Store.gs:1596
 
 ### StudyLog.gs
 

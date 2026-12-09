@@ -1313,7 +1313,16 @@ const Store = {
 
 // Trigger target (installed by firebaseSetup). Never throws, so the trigger keeps running.
 function storeMirror() {
-  try { console.log(JSON.stringify(Store.mirror())); } catch (e) { console.error('storeMirror: ' + e.message); }
+  /* C6 (2026-12-08): a failing mirror area used to show only in the Apps Script log. Now it also writes one Speed Log
+     row (kind 'mirror', the failing areas) at most once an hour, so the Speed Log read catches a Sheet backup that
+     stopped updating. */
+  let mres = null;
+  try { mres = Store.mirror(); console.log(JSON.stringify(mres)); } catch (e) { mres = { mirror: 'error: ' + e.message }; console.error('storeMirror: ' + e.message); }
+  try {
+    const bad = {}; Object.keys(mres || {}).forEach(k => { const v = mres[k]; if (typeof v === 'string' && /^error/.test(v)) bad[k] = v.slice(0, 160); });
+    const cache = CacheService.getScriptCache();
+    if (Object.keys(bad).length && !cache.get('mirrorErrLogged') && typeof logSpeed === 'function') { cache.put('mirrorErrLogged', '1', 3600); logSpeed('mirror', { total: 0, steps: bad }, { areas: Object.keys(bad) }); }
+  } catch (e) { console.error('mirror check: ' + e.message); }
   // Calendar copy (H5 B2): outside the script lock (a calendar read takes a few seconds; saves shouldn't wait).
   try { if (typeof calCopySync_ === 'function') console.log(JSON.stringify({ cal: calCopySync_() })); } catch (e) { console.error('calendar copy: ' + e.message); }
   // D2: Cal Backlog sweep + roll run here (not on opening) and publish the list; Plan rows get their event info.

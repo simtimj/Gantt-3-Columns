@@ -20,6 +20,7 @@ out.push('', `## Spare-usage backlog: ${open.length} open (top 5)`, ...open.slic
 out.push('', '## Git', sh('git status --short | head -10') || '(clean)', sh('git log --oneline -3'));
 const runs = sh('gh run list -L 4 --json workflowName,conclusion,status,displayTitle --jq ".[] | \\"\\(.workflowName): \\(.conclusion // .status) — \\(.displayTitle[0:50])\\""');
 if (runs) out.push('', '## Last runs', runs);
+if (new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }) === 'Mon') out.push('', '## Monday: weekly health check → docs/map/health.md (~2 min)');
 out.push('', '## Tools', '- where: `node tools/where.mjs <word>` · `--callers <fn>` · `--fn <name>`',
   '- clock: `node tools/clock.mjs start "<request>"` → … → `node tools/clock.mjs stop` after the push',
   '- checks: `node tools/quick-check.mjs` before push (commit hook keeps INDEX fresh)');

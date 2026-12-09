@@ -433,9 +433,9 @@ export function makeCal(api, db) {
       return withCopy(await relinkOut(out, r, calId), at);
     },
     async calPanelMoveEvent(req) {
-      const r = req || {}, calId = String(r.calId || MAIN);
+      const r = req || {}, calId = String(r.calId || MAIN), t0 = Date.now();
       await writable(calId);
-      const it = await find(calId, r.eventId, r.startMs);
+      const it = await find(calId, r.eventId, r.startMs), t1 = Date.now();
       if (String(it.colorId || '') === '8') throw new Error('Done events stay where they are');
       const w = when(Object.assign({}, r, { title: it.summary || 'Event' }));
       if (it.recurringEventId) { w.title = ''; return recurringEdit(calId, it, w, r.scope); }
@@ -456,9 +456,9 @@ export function makeCal(api, db) {
         try { res = (await ev.patch({ calendarId: calId, eventId: it.id, requestBody: Object.assign({}, t, { extendedProperties: { private: Object.assign({}, p, (w.allDay && !p[SCHED_TAG] && priv(it)[SCHED_TAG]) ? { [SCHED_TAG]: null } : {}) } }) })).data; }
         catch (e2) { if (Number(e2.code) === 400) throw new Fallback('Google refused the move: ' + e2.message); throw e2; }
       }
-      const out = await panel(res, calId, await oldP);
+      const t2 = Date.now(), out = await panel(res, calId, await oldP);
       const at = await intoCopy([String(r.eventId) + '|' + startOf(it)], out);
-      return withCopy(await relinkOut(out, res, calId), at);
+      return Object.assign(withCopy(await relinkOut(out, res, calId), at), { _t: { find: t1 - t0, gup: t2 - t1, copy: Date.now() - t2 } });
     },
     async calPanelDeleteEvent(req) {
       const r = req || {}, calId = String(r.calId || MAIN);
@@ -605,8 +605,9 @@ export function makeCal(api, db) {
     // Graphite = done; the color it had is kept in private tag fwPrev (Apps Script writes the same tag), "not done" puts it back.
     async setCalendarEventDone(calId, eventId, start, done) {
       calId = String(calId || MAIN);
+      const t0 = Date.now();
       await writable(calId);
-      const it = await find(calId, eventId, start), p = Object.assign({}, priv(it)), body = Object.assign({}, it);
+      const it = await find(calId, eventId, start), p = Object.assign({}, priv(it)), body = Object.assign({}, it), t1 = Date.now();
       if (done) {
         const cur = String(it.colorId || '');
         if (cur !== '8') p[PREV_TAG] = cur || 'default';
@@ -621,9 +622,11 @@ export function makeCal(api, db) {
       const id = String(eventId) + '|' + startOf(it);
       // S3: the copy lookup runs while Google saves (was after).
       const [r0, old] = await Promise.all([ev.update({ calendarId: calId, eventId: it.id, requestBody: body }), it.recurringEventId ? null : oldEntry(id)]);
-      const res = r0.data, out = { done: !!done, color: String(res.colorId || '') };
+      const res = r0.data, out = { done: !!done, color: String(res.colorId || '') }, t2 = Date.now();
       if (it.recurringEventId) return out;
-      return withCopy(out, await intoCopy([id], await panel(res, calId, old)));
+      const at = await intoCopy([id], await panel(res, calId, old));
+      // S5 split (12/8): find (list call) / Google save (+ copy lookup alongside) / copy write, ms.
+      return Object.assign(withCopy(out, at), { _t: { find: t1 - t0, gup: t2 - t1, copy: Date.now() - t2 } });
     },
     /* Schedule… (Code.gs planSchedule): one event per Gantt task on the main calendar (reminders off, tag ganttTid);
        again = move that event (to r.date, or to the r.start / r.end slot). Its rows + Schedule link follow. */

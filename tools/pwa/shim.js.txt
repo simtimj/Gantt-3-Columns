@@ -1540,8 +1540,9 @@
         if (j && j.fallback) { console.warn('Calendar → Apps Script: ' + j.fallback); return null; }
         if (!j || !j.ok) throw Object.assign(new Error((j && j.e) || 'Calendar error'), { shown: true });
         // Where a save's time goes (12/8, S5): sign-in token / function work / whole trip, for the calSave Speed Log row.
-        try { var q = window.__fwFnMs = window.__fwFnMs || []; q.push({ tok: tTok - t0, fn: Number(j.ms) || 0, all: Date.now() - t0 }); if (q.length > 50) q.shift(); } catch (x) {}
-        var r = j.r;
+        var r = j.r, ph = r && typeof r === 'object' ? r._t : null;
+        try { var q = window.__fwFnMs = window.__fwFnMs || []; q.push({ tok: tTok - t0, fn: Number(j.ms) || 0, all: Date.now() - t0, find: ph && ph.find, gup: ph && ph.gup, copy: ph && ph.copy }); if (q.length > 50) q.shift(); } catch (x) {}
+        if (ph) delete r._t;
         if (r && typeof r === 'object') {
           if (r.copyAt) cal.settle(r.copyAt); else cal.touch(); // repeating events: the server re-copies, as before
           if (r.relink) call('planRelinkEvent', [r.calId, r.eventId, r.startMs]).catch(function () {});

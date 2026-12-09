@@ -45,3 +45,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 19:25 · Watch app (Wear OS, watch/) + function watch route (pair code → key, add, undo) + Pair a watch in Voice add · 🧪 needs install · notes/2026-12 "Watch app"
 2026-12-08 19:50 · Maintenance: STATE.md untested list + next refreshed after the evening run · — · —
 2026-12-08 20:05 · Speed: in-window syncs from the live day listener; Reference sync keeps card order (no re-append); apply + calSave split timings in the Speed Log · 🧪 · notes/2026-12 "Evening speed batch"
+2026-12-08 20:30 · calSave Speed Log rows: function split find / Google save / copy write · — · EFFICIENCY_HANDOFF "Evening speed batch"

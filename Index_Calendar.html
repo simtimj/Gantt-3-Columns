@@ -170,7 +170,8 @@
     if(!saveMs.length || typeof fwSendSpeed !== 'function') return; const a = saveMs; saveMs = [];
     // + the function's split (12/8, S5): avg sign-in token ms, function work ms, network trip ms (PWA shim __fwFnMs).
     const f = (window.__fwFnMs || []).splice(0), avg = k => f.length ? Math.round(f.reduce((x, y) => x + (y[k] || 0), 0) / f.length) : undefined;
-    const st = {n: a.length, max: Math.max.apply(null, a)}; if(f.length){ st.tok = avg('tok'); st.fn = avg('fn'); st.net = Math.max(0, avg('all') - avg('fn') - avg('tok')); }
+    const st = {n: a.length, max: Math.max.apply(null, a)}; if(f.length){ st.tok = avg('tok'); st.fn = avg('fn'); st.net = Math.max(0, avg('all') - avg('fn') - avg('tok'));
+      const g = f.filter(x => x.find != null); if(g.length){ ['find', 'gup', 'copy'].forEach(k => { st[k] = Math.round(g.reduce((x, y) => x + (y[k] || 0), 0) / g.length); }); } }
     try { fwSendSpeed('calSave', {total: Math.round(a.reduce((x, y) => x + y, 0) / a.length), steps: st}, {}); } catch (e) {}
   }
   // Speed Log read 12/3 23:40: no calSave rows yet. The row only went out after the 4 s settle, so closing / switching

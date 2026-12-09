@@ -1848,6 +1848,42 @@ let fails = 0;
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80);
                 if (wrap.querySelector(':scope > .ref-cell') !== ed0 || ed0.closest('#calPanel')) out.push('Buy card editor did not go back to its Reference card');
                 wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); } }
+            { // One main view (12/9, Julius): 🌴 Fun · 🔴 Urgent · 📁 Ref move the old view's real boxes in; they go home on switch.
+              const homes = { fun: ['newScroll', 'funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll'] };
+              const before = {}; Object.values(homes).flat().forEach(id => { const el = document.getElementById(id); before[id] = el && el.parentNode; });
+              for (const k of ['fun', 'urg', 'ref']) {
+                const tb = p.querySelector('[data-bl-tab="' + k + '"]');
+                if (!tb) { out.push('no ' + k + ' tab in the task log'); continue; }
+                tb.click(); await w(150);
+                if (!p.classList.contains('cp-mvtab') || p.dataset.mvtab !== k) out.push(k + ' tab did not open');
+                for (const id of homes[k]) { const el = document.getElementById(id);
+                  if (!el || el.parentNode !== p.querySelector('.cp-mvv')) out.push(k + ' tab: #' + id + ' not moved in');
+                  else if (!el.offsetParent || el.getBoundingClientRect().height < 10) out.push(k + ' tab: #' + id + ' not shown'); }
+                if (k === 'urg') { const up = document.getElementById('urgentPanel'); if (!up || !up.closest('.cp-mvv')) out.push('urg tab: #urgentPanel not in the task log'); }
+                if (k === 'ref') {
+                  const item = { id: 'smoke-mvref', parentId: '', type: 'item', title: '', content: '<h2>Smoke ref card</h2><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Deep zebra line</span></div>', expanded: true, sort: 98 };
+                  state.reference.push(item); const wrap = createReferenceCell(item); filterReference(); await w(30);
+                  if (!wrap.classList.contains('ref-collapsed')) out.push('ref tab: card not collapsed');
+                  const ed = wrap.querySelector(':scope > .ref-cell');
+                  ed.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); await w(30);
+                  if (wrap.classList.contains('ref-collapsed') || !wrap.classList.contains('cp-refopen')) out.push('ref tab: tap did not open the card');
+                  if (item.expanded !== true) out.push('ref tab: opening changed the saved state');
+                  wrap.classList.remove('cp-refopen'); filterReference();
+                  const s = document.getElementById('refSearch'); s.value = 'zebra'; s.dispatchEvent(new Event('input', { bubbles: true })); await w(30);
+                  if (wrap.classList.contains('hidden') || wrap.classList.contains('ref-collapsed')) out.push('ref tab: search did not find a collapsed card line');
+                  s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); await w(30);
+                  p.querySelector('[data-bl-tab="kim"]').click(); await w(80);
+                  if (wrap.classList.contains('ref-collapsed')) out.push('ref tab: saved open state not back after leaving');
+                  wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); }
+              }
+              p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
+              Object.keys(before).forEach(id => { const el = document.getElementById(id); if (el && el.parentNode !== before[id]) out.push('#' + id + ' did not go back home'); });
+              { const up = document.getElementById('urgentPanel'); if (up && up.closest('#calPanel .cp-mvv')) out.push('#urgentPanel stayed in the task log'); }
+              { const bar = p.querySelector('.cp-blh'); // tab bar: one line, scrolls sideways when narrow
+                if (bar) { const cs = getComputedStyle(bar); if (cs.overflowX !== 'auto' || cs.flexWrap !== 'nowrap') out.push('task log tab bar does not scroll sideways (' + cs.overflowX + ', ' + cs.flexWrap + ')');
+                  const tops = [...bar.querySelectorAll('[data-bl-tab]')].filter(b => b.offsetParent).map(b => Math.round(b.getBoundingClientRect().top));
+                  if (new Set(tops).size > 1) out.push('task log tabs wrap onto two lines'); } }
+            }
             { // Timer tab (12/6, Julius): stopwatch entries as a vertical list; name + ▶ starts, ■ stops, row ▶ starts again.
               const tt = p.querySelector('[data-bl-tab="tmr"]');
               if (!tt || !tt.offsetParent) out.push('no Timer tab');
@@ -1972,7 +2008,7 @@ let fails = 0;
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
               { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
-                if (order !== 'focus kim prev bl buy tmr') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5; Timer 12/6
+                if (order !== 'focus kim prev bl buy tmr fun urg ref') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5; Timer 12/6; 🌴 🔴 📁 12/9
                 if (!p.querySelector('[data-bl-tab="buy"] svg.cp-buyi')) out.push('Buy tab: no drawn cart icon');
                 if (!p.querySelector('[data-bl-tab="focus"] svg.cp-foci')) out.push('Focus tab: no drawn ring icon');
                 if (p.querySelector('[data-bl-tab="ai"]')) out.push('✦ AI tab still in the task log');
@@ -2695,7 +2731,7 @@ let fails = 0;
               const v2 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
               if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on day 1 did not go back to Day (' + v2 + ')');
               else { // Day → half view (2026-12-01 20:54, Julius): calendar column at the right edge, not the far left
-                const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20 }; });
+                const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: Math.min(r.top + 50, r.bottom - 8) }; }); // below the tab bar (it swipes itself since 12/9)
                 await sw(br.x, br.y, 100); await pg.waitForTimeout(800);
                 const half = () => pg.evaluate(() => { const w = document.getElementById('workspace'), c = document.getElementById('calPane');
                   return [window.fwCalendar.isFull(), Math.round(c.getBoundingClientRect().right - w.getBoundingClientRect().right), w.scrollLeft]; });

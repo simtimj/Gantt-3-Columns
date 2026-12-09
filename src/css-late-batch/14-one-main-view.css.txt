@@ -1,0 +1,19 @@
+  /* ── One main view (2026-12-09, Julius; notes "One main view") ──
+     Task log tab bar: one line that swipes / scrolls sideways when the tabs don't fit (no scrollbar). */
+  #calPanel.cp-full .cp-blh{overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch;}
+  #calPanel.cp-full .cp-blh::-webkit-scrollbar{display:none;}
+  #calPanel.cp-full .cp-blh > *{flex:0 0 auto!important;}
+  #calPanel.cp-full .cp-blh .cp-mvtabb{font-size:var(--g-fs-md)!important;line-height:1;}
+  /* 🌴 Fun · 🔴 Urgent · 📁 Ref: the old view's real boxes, moved in while the tab is open (mvRender, Index_CalTaskLog) */
+  #calPanel .cp-mvv{display:none;position:relative;}
+  #calPanel.cp-full.cp-mvtab:not(.cp-blmin) .cp-mvv{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:auto;font-size:var(--g-fs-md);}
+  #calPanel.cp-full.cp-mvtab :is(.cp-blb,.cp-blbar,.cp-blhint,[data-bl-selmode],[data-bl-sort],.cp-kimv,.cp-prevv,.cp-focv,.cp-buyv,.cp-tmrv,.cp-aiv){display:none!important;}
+  #calPanel.cp-full.cp-mvtab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full[data-mvtab="fun"] .cp-blh [data-bl-tab="fun"],#calPanel.cp-full[data-mvtab="urg"] .cp-blh [data-bl-tab="urg"],#calPanel.cp-full[data-mvtab="ref"] .cp-blh [data-bl-tab="ref"]{background:var(--g-blue-dk)!important;color:#0b1a33!important;border-color:var(--g-blue-dk)!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full[data-mvtab="fun"] .cp-blh [data-bl-tab="fun"],html[data-theme=light] #calPanel.cp-full[data-mvtab="urg"] .cp-blh [data-bl-tab="urg"],html[data-theme=light] #calPanel.cp-full[data-mvtab="ref"] .cp-blh [data-bl-tab="ref"]{background:var(--g-blue)!important;color:#fff!important;border-color:var(--g-blue)!important;}
+  #calPanel .cp-mvv > :is(#funScroll,#newScroll,#urgTabScroll,#referenceScroll){display:block!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:var(--g-gap-1) var(--g-gap-2) var(--g-gap-3)!important;margin:0!important;border:0!important;}
+  #calPanel .cp-mvv > #newScroll{border-bottom:1px solid var(--cp-line,var(--border))!important;padding-bottom:var(--g-gap-3)!important;}
+  #calPanel .cp-mvv > #referenceScroll > #refOptions{display:none!important;}
+  #calPanel .cp-mvv .ref-cell-wrapper.ref-collapsed > .ref-cell{cursor:pointer;}
+  html:not([data-theme=light]) #calPanel .cp-mvv :is(#funScroll,#newScroll,#urgTabScroll,#referenceScroll,#urgentPanel,.ref-toolbar){background-color:transparent!important;}
+</style>

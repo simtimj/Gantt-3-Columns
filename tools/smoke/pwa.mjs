@@ -19,7 +19,7 @@ if (only('pwa')) {
     if (icons.length < 7 || Math.max(...icons.map(q => q.length)) > 8000) throw new Error('pwa: weekday icons not the small copies');
     let hasEsb = true; try { (await import('module')).createRequire(path.resolve('tools/build-pwa.mjs'))('esbuild'); } catch (e) { hasEsb = false; }
     if (hasEsb && html.length > 480000) /* 480 KB since 12/8 21:40 (Tracks category CSS put it at 450.2 KB; the big scripts are MBs) */ throw new Error('pwa: index.html still carries the big scripts (' + html.length + ' bytes)');
-    if (hasEsb && page.length > 1450000) /* raised 2026-12-06: stopwatch put the minified page at 1.307 MB; unminified is ~1.8 MB */ throw new Error('pwa: page not minified (' + page.length + ' bytes)');
+    if (hasEsb && page.length > 1500000) /* raised 2026-12-06: stopwatch put the minified page at 1.307 MB; 12/9 one main view tabs → 1.45 MB; unminified is ~1.8 MB */ throw new Error('pwa: page not minified (' + page.length + ' bytes)');
   }
   const types = { html: 'text/html', js: 'text/javascript', webmanifest: 'application/manifest+json', png: 'image/png' };
   const srv = http.createServer((q, r) => {

@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Task log: more tabs, swipe the bar** (2026-12-09, one main view): new tabs after Timer — 🌴 **Fun** (New things on top, Fun list below), 🔴 **Urgent** (red Next Steps, add / tick there), 📁 **Ref** (Reference cards collapsed; tap a card to open it, search finds lines inside cards; opening there doesn't change a card's saved open / closed state). When the tabs don't fit, swipe the tab bar sideways (mouse wheel scrolls it on desktop); the open tab scrolls into view.
 - 🧪 **Tracks always-open line** (2026-12-09): every list keeps at least one empty task line under its title (above Completed), so a list with only completed work still has a spot to type; not saved or counted until you type in it.
 - **Tracks caret fixes** (2026-12-08 07:37, 🧪): tapping in Tracks puts the cursor where you tap (no "pick first" tap there); the cursor no longer jumps to the start of a …
 - 🧪 **Instant ticks** (2026-12-08 23:15, PWA): ticking an event done / renaming it shows at once and saves in the background (it was a 2.5–3.7 s wait); the database also starts in parallel with the page on open.

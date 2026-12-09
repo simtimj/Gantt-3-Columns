@@ -112,7 +112,9 @@
   }
   // Urgent tab (2026-11-15, Julius): while the middle column's 🔴 tab is open, #urgentPanel lives in #urgTabScroll
   // (a placeholder marks its home in Reference); leaving the tab puts it back. Always unfolded there.
-  const urgInTab = () => { const p = document.getElementById('journalPane'); return !!(p && p.dataset.ctab === 'urgent'); };
+  // 2026-12-09 (one main view): also while the task log's 🔴 tab holds #urgTabScroll (calPanel data-mvtab="urg").
+  const urgInTab = () => { const p = document.getElementById('journalPane'), c = document.getElementById('calPanel');
+    return !!((p && p.dataset.ctab === 'urgent') || (c && c.dataset.mvtab === 'urg' && c.classList.contains('cp-full'))); };
   let urgHome = null;
   window.urgTabSync = function(){
     const panel = document.getElementById('urgentPanel'), host = document.getElementById('urgTabScroll');

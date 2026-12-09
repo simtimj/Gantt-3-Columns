@@ -18,7 +18,8 @@
       .forEach(w => {
         const matches =
           !q ||
-          w.innerText
+          // innerText skips collapsed cards' hidden lines; textContent finds them too (2026-12-09, 📁 Ref tab = all collapsed)
+          (w.innerText + '\n' + w.textContent)
             .toLowerCase()
             .includes(q);
         w.classList.toggle(
@@ -38,7 +39,9 @@
           const item = state.reference.find(
             ref => String(ref.id) === String(w.dataset.id)
           );
-          const expanded = !item || item.expanded !== false;
+          // Task log 📁 Ref tab (2026-12-09): cards stay collapsed there unless tapped open (render-only).
+          const inTab = !!w.closest('.cp-mvv');
+          const expanded = inTab ? w.classList.contains('cp-refopen') : (!item || item.expanded !== false);
           w.classList.toggle(
             'ref-collapsed',
             !expanded

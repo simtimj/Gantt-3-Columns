@@ -55,7 +55,7 @@
               const v2 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
               if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on day 1 did not go back to Day (' + v2 + ')');
               else { // Day → half view (2026-12-01 20:54, Julius): calendar column at the right edge, not the far left
-                const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20 }; });
+                const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: Math.min(r.top + 50, r.bottom - 8) }; }); // below the tab bar (it swipes itself since 12/9)
                 await sw(br.x, br.y, 100); await pg.waitForTimeout(800);
                 const half = () => pg.evaluate(() => { const w = document.getElementById('workspace'), c = document.getElementById('calPane');
                   return [window.fwCalendar.isFull(), Math.round(c.getBoundingClientRect().right - w.getBoundingClientRect().right), w.scrollLeft]; });

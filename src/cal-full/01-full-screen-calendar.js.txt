@@ -49,8 +49,8 @@
   let fsw = null, fwAcc = 0, fwAt = 0, fullAt = 0, fwUsed = false; // fwUsed: this wheel gesture already stepped once
   // 2026-11-14 night (Julius): a sideways swipe right anywhere on the left column (all-day / backlog) goes back too;
   // up / down still scrolls the lists (needs dx > 60 and 1.5× more sideways than vertical).
-  const fswLeft = t => t && t.closest && t.closest('.cp-fad, .cp-bl') && !t.closest('.cp-fadgrip, .cp-flgrip');
-  panel.addEventListener('touchstart', e => { fsw = full && e.touches.length === 1 && (e.touches[0].clientX < 30 || fswLeft(e.target)) ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), drag: false} : null; }, {passive: true, capture: true});
+  const fswLeft = t => t && t.closest && t.closest('.cp-fad, .cp-bl') && !t.closest('.cp-fadgrip, .cp-flgrip, .cp-blh'); // 12/9: the task log tab bar swipes itself
+  panel.addEventListener('touchstart', e => { fsw = full && e.touches.length === 1 && !(e.target.closest && e.target.closest('.cp-blh')) && (e.touches[0].clientX < 30 || fswLeft(e.target)) ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), drag: false} : null; }, {passive: true, capture: true});
   // Held before moving = a drag (backlog / All day row onto the timeline, 2026-11-15), not the slide-back swipe.
   panel.addEventListener('touchmove', e => { const p = fsw, t = e.touches[0]; if(p && t && !p.moved && Math.hypot(t.clientX - p.x, t.clientY - p.y) > 10){ p.moved = true; p.drag = Date.now() - p.t >= window.fwHoldMs(); } }, {passive: true, capture: true});
   /* Day ⇄ 3D slide (2026-11-30 night, Julius; NOTES "Idea: full calendar as home"): on the left boxes (All day / task

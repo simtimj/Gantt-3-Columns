@@ -84,6 +84,7 @@
       if(typeof kimDetach === 'function') kimDetach(); // Keep In Mind back to its own pane
       if(typeof focDetach === 'function') focDetach(); // Focus / Thinking pad back to its dock
       if(typeof buyDetach === 'function') buyDetach(); // Buy card editor back to its Reference card
+      if(typeof mvDetach === 'function') mvDetach(); // 🌴 🔴 📁 boxes back to the old view (2026-12-09)
       if(typeof aiDetach === 'function') aiDetach(); // AI panel back to its floating spot
       try { if(cal) cal.setOption('allDaySlot', true); } catch (e) {}
       blEl.hidden = fullBlWas; panel.querySelector('.cp-body').classList.toggle('bl-open', !blEl.hidden);

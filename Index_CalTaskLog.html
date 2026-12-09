@@ -22,6 +22,12 @@
     if(bh && !bh.querySelector('[data-bl-tab="buy"]')){ const bb = bh.querySelector(':scope > b'); if(bb) bb.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab" data-bl-tab="buy" title="Buy list" aria-label="Buy list"><svg class="cp-trk cp-buyi" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h2l1.6 7.2h7.4l1.5-5.2H4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.3" cy="12.9" r="1.2" fill="currentColor"/><circle cx="11.6" cy="12.9" r="1.2" fill="currentColor"/></svg></button>'); }
     // Timer tab (2026-12-06, Julius: "a vertical list… as another tab" in the bottom left): stopwatch entries, Toggl-style. Far right, after Buy.
     if(bh && !bh.querySelector('[data-bl-tab="tmr"]')){ const by = bh.querySelector('[data-bl-tab="buy"]'); if(by) by.insertAdjacentHTML('afterend', '<button type="button" class="cp-bltab" data-bl-tab="tmr" title="Timer entries" aria-label="Timer entries"><svg class="cp-trk cp-tmri" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 9V6.2M6.3 1.5h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>'); }
+    /* One main view (2026-12-09, Julius; notes "One main view"): the old view's tabs move into the task log, after Timer:
+       🌴 Fun (+ New things) · 🔴 Urgent (red Next Steps) · 📁 Ref (Reference cards). The bar swipes sideways when they don't fit. */
+    if(bh && !bh.querySelector('[data-bl-tab="fun"]')){ let at = bh.querySelector('[data-bl-tab="tmr"]') || bh.querySelector('[data-bl-tab="buy"]');
+      [['fun', '🌴', 'Fun + New things'], ['urg', '🔴', 'Urgent (red Next Steps)'], ['ref', '📁', 'Reference cards']].forEach(([k, ic, tl]) => {
+        const h = '<button type="button" class="cp-bltab cp-mvtabb" data-bl-tab="' + k + '" title="' + tl + '" aria-label="' + tl + '">' + ic + '</button>';
+        if(at){ at.insertAdjacentHTML('afterend', h); at = at.nextElementSibling; } else bh.insertAdjacentHTML('beforeend', h); }); }
     // Prev tab (2026-11-26, Julius): order KIM · Prev · BL.
     if(bh && !bh.querySelector('[data-bl-tab="prev"]')){ const c0 = bh.querySelector(':scope > b'); if(c0) c0.insertAdjacentHTML('beforebegin', '<button type="button" class="cp-bltab" data-bl-tab="prev" title="Unfinished all-day tasks from the last 7 days">Prev <span data-prev-n></span></button>'); }
     blEl.addEventListener('click', e => {
@@ -52,11 +58,18 @@
   const kimCol = document.createElement('div'); kimCol.className = 'cp-kimgo-col'; // Tracks ↑ column (below)
   let kimLines = [], kimLayT = 0, kimObs = null;
   let kimHome = null;
+  // Move-in tabs 🌴 🔴 📁 (2026-12-09): see mvRender below.
+  const MV_TABS = {fun: ['newScroll', 'funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll']};
+  const mvView = document.createElement('div'); mvView.className = 'cp-mvv'; mvView.setAttribute('data-bl-mv', '');
+  if(blEl && blBody) blBody.after(mvView);
+  let mvHomes = [], mvKey = '';
   function kimTabOn(){ return panel.classList.contains('cp-kimtab'); }
-  function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-focustab') ? 'focus' : panel.classList.contains('cp-buytab') ? 'buy' : panel.classList.contains('cp-tmrtab') ? 'tmr' : panel.classList.contains('cp-prevtab') ? 'prev' : panel.classList.contains('cp-aitab') ? 'ai' : 'bl'; }
+  function fullTab(){ return kimTabOn() ? 'kim' : panel.classList.contains('cp-focustab') ? 'focus' : panel.classList.contains('cp-buytab') ? 'buy' : panel.classList.contains('cp-tmrtab') ? 'tmr' : panel.classList.contains('cp-prevtab') ? 'prev' : panel.classList.contains('cp-aitab') ? 'ai' : panel.classList.contains('cp-mvtab') ? panel.dataset.mvtab : 'bl'; }
   function fullTabSet(t){
     aiTabEnsure();
-    t = t === 'kim' || t === 'focus' || t === 'buy' || t === 'tmr' || t === 'prev' || (t === 'ai' && typeof window.fwAiDock === 'function') ? t : 'bl';
+    t = t === 'kim' || t === 'focus' || t === 'buy' || t === 'tmr' || t === 'prev' || MV_TABS[t] || (t === 'ai' && typeof window.fwAiDock === 'function') ? t : 'bl';
+    if(!MV_TABS[t]) mvDetach(); // before the other tabs' renders (Buy takes its card out of #referenceTree, which Ref may hold)
+    panel.classList.toggle('cp-mvtab', !!MV_TABS[t]); if(MV_TABS[t]) panel.dataset.mvtab = t; else delete panel.dataset.mvtab;
     panel.classList.toggle('cp-focustab', t === 'focus');
     panel.classList.toggle('cp-buytab', t === 'buy');
     panel.classList.toggle('cp-tmrtab', t === 'tmr');
@@ -70,7 +83,67 @@
     if(t === 'prev') prevLoad();
     if(t === 'bl') blRender(); // 12/2 23:18 (Julius: tapping BL after Prev sometimes looked minimized): redraw the list on switch
     if(t === 'ai') window.fwAiDock(aiView); else aiDetach();
+    if(MV_TABS[t]) mvRender(t);
+    { const on = blEl && blEl.querySelector('[data-bl-tab="' + t + '"]') || (t === 'bl' && blEl && blEl.querySelector('.cp-blh > b')), bar = on && on.parentNode; // swiped-off tab → into view
+      if(bar && bar.scrollWidth > bar.clientWidth){ const r = on.getBoundingClientRect(), br = bar.getBoundingClientRect();
+        if(r.left < br.left || r.right > br.right) bar.scrollLeft += r.left < br.left ? r.left - br.left - 6 : r.right - br.right + 6; } }
   }
+  /* Move-in tabs (2026-12-09, Julius: "one main view"). Same idea as Buy / Tracks: the REAL old-view boxes (their
+     listeners, saving and live redraws stay theirs) move into the task log while the tab is open; a comment marks each
+     one's home and they go back when the tab changes or the full calendar closes.
+       🌴 fun = New things (#newScroll, on top) + Fun list (#funScroll) · 🔴 urg = #urgTabScroll (#urgentPanel follows it,
+       red only; urgTabSync sees data-mvtab="urg") · 📁 ref = #referenceScroll (search + cards; cards show collapsed in here,
+       tap a card to open it — render-only, the saved collapse state is untouched). */
+  function mvRefFold(){ // 📁: every card collapsed (render-only) unless opened here or matched by the search
+    const q = ((document.getElementById('refSearch') || {}).value || '').trim();
+    document.querySelectorAll('#referenceTree .ref-cell-wrapper').forEach(w => {
+      if(q) return; const open = w.classList.contains('cp-refopen');
+      w.classList.toggle('ref-collapsed', !open);
+      const a = w.querySelector(':scope > [data-toggle]'); if(a) a.textContent = open ? '▾' : '▸'; });
+  }
+  function mvRender(t){
+    if(!full || !MV_TABS[t]) return;
+    if(mvKey !== t) mvDetach();
+    if(mvKey === t && mvHomes.length && mvHomes.every(h => h.el.parentNode === mvView)){ if(t === 'ref') mvRefFold(); return; }
+    mvKey = t; const els = MV_TABS[t].map(id => document.getElementById(id)).filter(Boolean);
+    if(!els.length){ mvView.replaceChildren(); mvView.insertAdjacentHTML('afterbegin', '<div class="cp-blmsg">Not loaded yet.</div>'); return; }
+    mvView.replaceChildren();
+    els.forEach(el => { const home = document.createComment('mv-home ' + el.id); el.before(home); mvHomes.push({el, home}); mvView.appendChild(el); });
+    if(t === 'urg' && typeof window.urgTabSync === 'function') try { window.urgTabSync(); } catch (e) { console.error(e); }
+    if(t === 'fun' && window.fwFun && window.fwFun.render) try { window.fwFun.render(); } catch (e) {}
+    if(t === 'ref') mvRefFold();
+  }
+  function mvDetach(){
+    const was = mvKey; mvKey = '';
+    if(!mvHomes.length){ if(mvView.firstChild) mvView.replaceChildren(); return; }
+    const a = document.activeElement; if(a && mvView.contains(a)) a.blur();
+    const hs = mvHomes; mvHomes = [];
+    if(was === 'ref') document.querySelectorAll('#referenceTree .ref-cell-wrapper.cp-refopen').forEach(w => w.classList.remove('cp-refopen'));
+    hs.forEach(({el, home}) => { if(home.isConnected) home.replaceWith(el); else if(el.parentNode === mvView) el.remove(); });
+    mvView.replaceChildren();
+    if(was === 'urg' && typeof window.urgTabSync === 'function') try { window.urgTabSync(); } catch (e) { console.error(e); } // #urgentPanel back to Reference
+    if(was === 'ref'){ try { if(typeof filterReference === 'function') filterReference(); else if(typeof applyReferenceCollapseState === 'function') applyReferenceCollapseState(); } catch (e) {} } // saved collapse state back
+  }
+  // 📁: a tap on a collapsed card opens it (the first tap only opens; the next one edits).
+  mvView.addEventListener('pointerdown', e => {
+    if(mvKey !== 'ref') return;
+    const w = e.target.closest('.ref-cell-wrapper.ref-collapsed'); if(!w || e.target.closest('button')) return;
+    if(w.querySelector(':scope > .ref-children') && w.querySelector(':scope > .ref-children').contains(e.target)) return;
+    e.preventDefault(); w.classList.add('cp-refopen'); w.classList.remove('ref-collapsed');
+    const a = w.querySelector(':scope > [data-toggle]'); if(a) a.textContent = '▾';
+  }, true);
+  // 📁: the card's own ▾ / ▸ in here = open / close in this tab only (doesn't change the saved state).
+  mvView.addEventListener('click', e => {
+    if(mvKey !== 'ref') return;
+    const tg = e.target.closest('.ref-cell-wrapper > [data-toggle]'); if(!tg) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const w = tg.parentNode, open = !w.classList.contains('cp-refopen');
+    w.classList.toggle('cp-refopen', open); w.classList.toggle('ref-collapsed', !open); tg.textContent = open ? '▾' : '▸';
+  }, true);
+  // The tab bar scrolls sideways (swipe; a mouse wheel scrolls it too) and never hands the gesture to the day / 3D slide.
+  { const bar = blEl && blEl.querySelector('.cp-blh');
+    if(bar) bar.addEventListener('wheel', e => { if(!full || bar.scrollWidth <= bar.clientWidth) return; e.stopPropagation();
+      if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); bar.scrollLeft += e.deltaY; } }, {passive: false}); }
   /* ✦ AI tab (2026-11-30, Julius: "the new AI feature fits into the bottom-left box, after Backlog, as the
      4-pointed star"). Full screen only, PWA only (shown once the Gaunt AI panel script is on the page). The real AI
      panel (same chat, history, mic) moves into the box while the tab is open and goes back when it changes. */

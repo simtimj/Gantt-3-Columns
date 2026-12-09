@@ -412,6 +412,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 515 Whole-app ↻ + function fallback drill (2026-12-08 17:25, Julius: "the refresh button… upper left… should be a 
 - 519 C1: offline calendar ticks + new tasks (2026-12-08 ~19:00, "keep going… usage")
 - 526 Tracks: no container, wider indents, bold titles (2026-12-08 19:19, Julius: "unless it is clicked and activate
+- 530 Queued after optimizations: Tracks number + count spacing (2026-12-08 21:13, Julius: "hold those for now until
 
 ## Functions (one per line: name file:line)
 

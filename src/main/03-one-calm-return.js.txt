@@ -1,0 +1,112 @@
+  /* ONE CALM RETURN (2026-11-21, speed item M). Coming back to the page used to fire ~12 refreshers at the same moment.
+     Each module now registers fwResume.add(name, run, last) and this one queue runs them in ORDER, one every GAP ms,
+     skipping any refreshed < 60 s ago (last() = the module's own last-refresh time; without it, or while it is 0, when
+     the queue last ran it, starting at page load). Stops when the page is hidden again. Saves on hide stay in each module (never queued).
+     Speed Log kind 'resume' (only when something ran): ran, skipped, awaySec, stopped, ms. Details: docs/NOTES.md → "One calm return". */
+  /* Batched calls (speed plan E, 2026-11-23). fwBatchStart() swaps google.script.run for a recorder; calls to the
+     read-only getters in FW_BATCH_OK (same list as Code.gs BATCH_OK_) are held, anything else goes straight out.
+     fwBatchFlush() puts the real runner back and sends the held calls as one batchCalls request (one call alone
+     goes as itself); each answer goes to its own success / failure handler. */
+  const FW_BATCH_OK = {getSyncState:1,getFocus:1,getFun:1,getNewThings:1,getInbox:1,getCalendarEvents:1,getMainCalendarEvents:1,getTimerEvents:1,getPlan:1};
+  function fwBatchStart(){
+    const b = {calls: [], real: null, sent: 0};
+    if(!(window.google && google.script && google.script.run) || typeof Proxy !== 'function') return b;
+    const real = b.real = google.script.run;
+    const rec = (ok, bad, user) => new Proxy({}, {get: (_, name) => {
+      if(name === 'withSuccessHandler') return f => rec(f, bad, user);
+      if(name === 'withFailureHandler') return f => rec(ok, f, user);
+      if(name === 'withUserObject') return u => rec(ok, bad, u);
+      if(typeof name !== 'string') return undefined;
+      return (...args) => {
+        if(FW_BATCH_OK[name]) { b.calls.push({name, args, ok, bad, user}); return; }
+        let r = real; if(ok) r = r.withSuccessHandler(ok); if(bad) r = r.withFailureHandler(bad); if(user !== undefined) r = r.withUserObject(user);
+        r[name](...args);
+      };
+    }});
+    try{ google.script.run = rec(null, null, undefined); }catch(e){ b.real = null; }
+    if(google.script.run === real) b.real = null; // read-only in this host: nothing recorded
+    return b;
+  }
+  function fwBatchFlush(b){
+    if(!b.real) return;
+    google.script.run = b.real;
+    const calls = b.calls; b.sent = calls.length;
+    const hand = (c, r) => { if(c.ok) try{ c.ok(r, c.user); }catch(e){ console.error(e); } };
+    const fail = (c, e) => { if(c.bad) try{ c.bad(e, c.user); }catch(_){} else console.error(c.name + ': ' + (e && e.message || e)); };
+    const one = c => { let r = b.real; if(c.ok) r = r.withSuccessHandler(c.ok); if(c.bad) r = r.withFailureHandler(c.bad); if(c.user !== undefined) r = r.withUserObject(c.user); r[c.name](...c.args); };
+    if(calls.length === 1) return one(calls[0]);
+    if(!calls.length) return;
+    b.real.withSuccessHandler(out => {
+      calls.forEach((c, i) => { const o = Array.isArray(out) && out[i]; if(o && o.ok) hand(c, o.r); else if(o) fail(c, new Error(o.e)); else one(c); });
+    }).withFailureHandler(() => calls.forEach(one)) // batch failed (e.g. old server): send them one by one
+      .batchCalls(calls.map(c => [c.name, c.args]));
+  }
+  window.fwResume = (() => {
+    const ORDER = ['sync','calendar','timer','blocks','nextSteps','kim','reference','newThings','fun','weather'];
+    const GAP = 350, FRESH = 60000, jobs = {};
+    let timer = 0, running = false, hiddenAt = 0, finish = null, r_batch = 0;
+    const pos = n => { const i = ORDER.indexOf(n); return i < 0 ? ORDER.length : i; };
+    function add(name, run, last){ jobs[name] = {run, last, ranAt: Date.now()}; }
+    function stop(){ clearTimeout(timer); if(running && finish) finish(true); running = false; }
+    function start(){
+      if(running) return;
+      running = true; r_batch = 0;
+      const list = Object.keys(jobs).sort((a,b) => pos(a) - pos(b)), ran = [], skipped = [], t0 = performance.now();
+      const awaySec = hiddenAt ? Math.round((Date.now() - hiddenAt) / 1000) : null;
+      const done = finish = stopped => {
+        running = false; finish = null;
+        const r = {ran, skipped, awaySec, stopped, batched: r_batch, ms: Math.round(performance.now() - t0), at: Date.now()};
+        window.__FW_RESUME_LAST = r;
+        if(ran.length && typeof fwSendSpeed === 'function' && window.google && google.script) try{ fwSendSpeed('resume', {total: r.ms, steps: {}}, fwSpeedContext(r)); }catch(e){}
+      };
+      // Speed plan E (2026-11-23): due jobs run together and their read calls leave as ONE batchCalls request.
+      if(document.visibilityState !== 'visible') return done(true);
+      const due = [];
+      list.forEach(n => {
+        const j = jobs[n];
+        let at = j.ranAt; if(j.last) try{ at = Number(j.last()) || j.ranAt; }catch(e){} // 0 = never loaded → queue time
+        if(Date.now() - at < FRESH) skipped.push(n); else due.push(n);
+      });
+      const batch = fwBatchStart();
+      due.forEach(n => { jobs[n].ranAt = Date.now(); ran.push(n); try{ jobs[n].run(); }catch(e){ try{ console.error('fwResume ' + n, e); }catch(_){} } });
+      fwBatchFlush(batch);
+      r_batch = batch.sent;
+      done(false);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'visible') setTimeout(start, 0); else { hiddenAt = Date.now(); stop(); }
+    });
+    return {add, start, stop, ORDER, GAP, FRESH, get jobs(){ return Object.keys(jobs); }};
+  })();
+  /* Load numbers for the Speed Log, ms since the page started opening: reqMs (data asked early), dataMs (arrived),
+     liveMs / screen (live draw; the saved-picture fields went with the instant screen, 2026-11-25). */
+  function fwSnapInfo(liveMs){
+    const S = window.__FW_SNAP || {};
+    return { snap: S.state || 'none', reqMs: S.reqAt != null ? S.reqAt : null,
+      dataMs: S.dataAt != null ? S.dataAt : null, liveMs: liveMs, screen: liveMs };
+  }
+  function fwSpeedLog(kind,timing,t0){
+    if(!timing) return;
+    const render = Math.round(performance.now() - t0);
+    function fwUpdTapInfo(){ try { const t = +sessionStorage.getItem('fw.updTap'); if(!t) return {}; sessionStorage.removeItem('fw.updTap'); return { updTapMs: Date.now() - t }; } catch(e){ return {}; } }
+    setTimeout(() => {
+      const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+      const client = fwSpeedContext({ render: render, drawEnd:Math.round(t0 + render), frameFirstByte: Math.round(nav.responseStart || 0), frameDone: Math.round(nav.responseEnd || 0), workerStart: Math.round(nav.workerStart || 0), fetchStart: Math.round(nav.fetchStart || 0), // worker / fetch start split the reload first-byte wait (2026-11-26)
+        ...(kind === 'load' ? fwUpdTapInfo() : {}), // update tap → this page (2026-11-27)
+        
+        dom: Math.round(nav.domContentLoadedEventEnd || 0), ready: Math.round(performance.now()),
+        navType: nav.type || '', ...(window.__fwInit ? { init: window.__fwInit } : {}), ...(timing.source ? { source: timing.source, pwa: 1 } : {}), ...(kind === 'load' ? fwStartInfo : {}), ...(kind === 'load' ? fwSnapInfo(Math.round(t0 + render)) : {}) });
+      setStatus('Ready · screen ' + (client.screen != null ? (client.screen / 1000).toFixed(1) + 's · ' : '') + (timing.source === 'device' ? 'from device · draw ' : 'server ' + (timing.total / 1000).toFixed(1) + 's · draw ') + (render / 1000).toFixed(1) + 's');
+      fwSendSpeed(kind,timing,client);
+    },1500);
+  }
+  function loadWorkspace(){
+    const initial = window.__FW_INITIAL__;
+    window.__FW_INITIAL__ = null;
+    if(initial && Array.isArray(initial.days) && initial.today){
+      const t0 = performance.now();
+      applyWorkspaceData(initial);
+      // PWA opening from the phone's saved copy has no server timing (2026-11-25: so no load row was ever logged); log it as cache.
+      fwSpeedLog('load',initial.timing || (window.__PWA__ ? {total:0,steps:{},source:'device'} : null),t0);
+      return;
+    }

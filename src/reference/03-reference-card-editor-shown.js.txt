@@ -1,0 +1,196 @@
+  // A Reference card editor shown elsewhere (Buy tab in the task log, 2026-12-05): its host has data-ref-away + data-id.
+  // While it's away it is the live copy, so it wins over anything in the card wrapper.
+  function refCellAway(id){
+    const h = document.querySelector('[data-ref-away][data-id="' + CSS.escape(String(id)) + '"]');
+    return h ? h.querySelector(':scope > .ref-cell') : null;
+  }
+  function saveRefFromDom(id){
+    const wrap =
+      document.querySelector(
+        `#referenceTree .ref-cell-wrapper[data-id="${CSS.escape(id)}"]`
+      );
+    const item =
+      state.reference.find(
+        x => x.id === id
+      );
+    if(!wrap || !item){
+      return;
+    }
+    const refCell = refCellAway(id) || wrap.querySelector(':scope > .ref-cell');
+    refCell?.querySelectorAll('input[data-wired]').forEach(cb=>cb.removeAttribute('data-wired'));
+    item.content = writeReferenceMetadata(refCell ? cardCleanHtml(refCell) : '',Date.now());
+    fwDraftCaptureRef(item);
+    if(refCell && isBacklogItem(item)) noteUrgentDay('backlog',refCell.innerHTML,true,'backlog');
+    clearTimeout(
+      item._timer
+    );
+    setStatus(
+      'Unsaved reference…'
+    );
+    item._timer =
+      setTimeout(
+        () => {
+          item._timer = 0;
+          sendRefItem(item,() => setStatus('Saved'),err => {
+            setStatus('Save error: ' + err.message + ' — retrying');
+            item._timer = setTimeout(() => saveRefFromDom(item.id),5000); // never drop an edit
+          });
+        },
+        700
+      );
+  }
+  function ensureReferenceTitle(editor){
+    if(editor.firstElementChild?.tagName === 'H2') return;
+    // Tasks and code blocks are content, never title wrappers.
+    if(editor.firstElementChild?.matches('.check-line,pre') || editor.firstElementChild?.querySelector('input[type=checkbox]')){
+      const title = document.createElement('h2'); title.innerHTML = '<br>';
+      editor.prepend(title); return;
+    }
+    const heading = document.createElement('h2');
+    const first = editor.firstChild;
+    if(first?.nodeType === Node.ELEMENT_NODE){
+      while(first.firstChild) heading.appendChild(first.firstChild);
+      first.replaceWith(heading);
+    }else if(first?.nodeType === Node.TEXT_NODE){
+      heading.textContent = first.textContent;
+      first.remove();
+      if(editor.firstChild?.nodeName === 'BR') editor.firstChild.remove();
+      editor.prepend(heading);
+    }else{
+      heading.appendChild(document.createElement('br'));
+      editor.prepend(heading);
+    }
+  }
+  function addReferenceCell(afterId){
+    fwRefStructureStart();
+    google.script.run
+      .withSuccessHandler(id => {
+        fwRefStructureEnd();
+        const item = {
+          id:id,
+          parentId:'',
+          type:'item',
+          title:'',
+          content:'<h2><br></h2>',
+          expanded:true,
+          sort:Date.now()
+        };
+        item._b = {c:item.content,h:null}; // base = what the server holds (2026-10-31)
+        refBase(item);
+        state.reference.push(
+          item
+        );
+        document.querySelector('#referenceTree > .empty')?.remove();
+        createReferenceCell(
+          item
+        );
+        const ed =
+          document.querySelector(
+            `#referenceTree .ref-cell-wrapper[data-id="${CSS.escape(id)}"] .ref-cell`
+          );
+        ed.focus();
+        activeRefId =
+          id;
+        activeEditor =
+          ed;
+        placeEnd(ed);
+      })
+      .withFailureHandler(err => { fwRefStructureEnd(); setStatus('Could not add card: ' + err.message); })
+      .addReferenceItem(
+        '',
+        '',
+        '<h2><br></h2>'
+      );
+  }
+  /* =========================================================
+     ARCHIVE — deleted Reference cells (2026-10-26)
+     ========================================================= */
+  function closeArchive(){
+    document.getElementById('archiveOverlay')?.remove();
+  }
+  function openArchive(){
+    closeArchive();
+    const overlay = document.createElement('div');
+    overlay.id = 'archiveOverlay';
+    overlay.innerHTML = '<div class="archive-box"><div class="archive-head"><strong>Archive</strong>'
+      + '<span class="archive-sub">deleted Reference cells</span>'
+      + '<button class="btn" type="button" data-close>✕</button></div>'
+      + '<div class="archive-list"><p class="archive-empty">Loading…</p></div></div>';
+    overlay.addEventListener('click', e => {
+      if(e.target === overlay || e.target.closest('[data-close]')) closeArchive();
+    });
+    document.body.appendChild(overlay);
+    const list = overlay.querySelector('.archive-list');
+    google.script.run
+      .withSuccessHandler(items => {
+        if(!items || !items.length){
+          list.innerHTML = '<p class="archive-empty">Nothing here yet. Cells you delete from now on land here.</p>';
+          return;
+        }
+        list.innerHTML = '';
+        items.forEach(it => {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = it.title || it.content || '';
+          const text = (tmp.textContent || '').trim() || '(empty cell)';
+          const when = it.deletedAt ? new Date(it.deletedAt).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+          const row = document.createElement('div');
+          row.className = 'archive-row';
+          row.innerHTML = '<div class="archive-text"><div class="archive-title"></div><div class="archive-meta"></div></div>'
+            + '<button class="btn" type="button">Restore</button>';
+          row.querySelector('.archive-title').textContent = text.slice(0, 140);
+          row.querySelector('.archive-meta').textContent = 'Deleted ' + when
+            + (it.children ? ' · +' + it.children + ' inside' : '');
+          row.querySelector('button').addEventListener('click', ev => {
+            ev.target.disabled = true;
+            ev.target.textContent = 'Restoring…';
+            google.script.run
+              .withSuccessHandler(reference => {
+                fwRefEpoch++;
+                state.refManifestHash = '';
+                state.reference = reference;
+                state.reference.forEach(refBase);
+                renderReference();
+                row.remove();
+                if(!list.children.length) list.innerHTML = '<p class="archive-empty">Archive is empty.</p>';
+              })
+              .withFailureHandler(err => {
+                ev.target.disabled = false;
+                ev.target.textContent = 'Restore';
+                alert(err.message || err);
+              })
+              .restoreArchivedItem(it.id, it.deletedAt);
+          });
+          list.appendChild(row);
+        });
+      })
+      .withFailureHandler(err => { list.innerHTML = '<p class="archive-empty"></p>'; list.firstChild.textContent = 'Error: ' + (err.message || err); })
+      .getArchive();
+  }
+  function deleteReference(id, opt){
+    const archive = !!(opt && opt.archive);
+    // Confirm first (2026-10-26, Julius: too easy to delete by accident). Archive (2026-11-21, hold menu) skips the
+    // question: it is the same move into the Archive list, restorable from Arc.
+    const item = (state.reference || []).find(x => x.id === id) || {};
+    const tmp = document.createElement('div');
+    tmp.innerHTML = stripReferenceMetadata(item.content || item.title || '');
+    const name = ((tmp.firstElementChild || tmp).textContent || '').trim().slice(0, 60) || 'this cell';
+    const kids = (function count(pid){ return (state.reference || []).filter(x => String(x.parentId) === String(pid)).reduce((n,x) => n + 1 + count(x.id),0); })(id);
+    if(!archive && !confirm('Delete "' + name + '"' + (kids ? ' and the ' + kids + ' cell' + (kids === 1 ? '' : 's') + ' inside it' : '')
+      + '?\n\nIt goes to the Archive, so you can restore it.')) return;
+    fwRefStructureStart();
+    google.script.run
+      .withSuccessHandler(() => {
+        fwRefStructureEnd();
+        const gone = new Set([String(id)]);
+        let more = true;
+        while(more){
+          more = false;
+          state.reference.forEach(x => { if(gone.has(String(x.parentId)) && !gone.has(String(x.id))){ gone.add(String(x.id)); more = true; } });
+        }
+        state.reference = state.reference.filter(x => !gone.has(String(x.id)));
+        renderReference();
+        if(archive) setStatus('Archived "' + name + '"' + (kids ? ' + ' + kids + ' inside' : '') + ' · restore from Arc');
+      })
+      .withFailureHandler(err => { fwRefStructureEnd(); setStatus('Could not ' + (archive ? 'archive' : 'delete') + ' card: ' + err.message); })
+      .deleteReferenceItem(id);
+  }

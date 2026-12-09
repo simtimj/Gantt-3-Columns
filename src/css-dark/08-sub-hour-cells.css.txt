@@ -1,0 +1,74 @@
+/* Sub-hour cells (2026-11-12, Julius): the 30- / 15-minute guides are smaller tiles too — fainter fill, tighter
+   radius — so zoomed in, each hour splits into little section cells instead of lines. */
+#centerCalendarList .ce-day-hr.ce-day-sub{border-top:0;margin-top:0;border-radius:5px;background:color-mix(in srgb,var(--muted) 5%,transparent);} /* no top margin: 1px gaps inside the hour, 2px at the hour break (2026-11-12) */
+#centerCalendarList .ce-day-in[data-step="0"] .ce-day-sub{display:none;}
+#centerCalendarList .ce-day-in[data-step="30"] .ce-day-s15{display:none;}
+#centerCalendarList .ce-day-hr.ce-day-sub span{font-size:8.5px;opacity:.85;}
+#centerCalendarList .ce-day-hr{position:absolute;left:0;right:0;border-top:1px solid var(--divider);height:0;}
+#centerCalendarList .ce-day-hr span{position:absolute;left:3px;top:1px;font-size:9.5px;color:var(--muted);}
+/* Hour cells (2026-11-12, Julius: "like Google Calendar"): each hour is a soft rounded tile with a small gap, no
+   hour line; labels sit in the gutter. Sub-hour guides stay faint lines inside the tiles. */
+#centerCalendarList .ce-day-in::before{display:none;}
+#centerCalendarList .ce-day-hr:not(.ce-day-sub){border-top:0;left:22px;right:2px;height:calc(var(--ce-h,48px) - 2px);margin-top:1px;border-radius:6px;background:color-mix(in srgb,var(--muted) 9%,transparent);}
+#centerCalendarList .ce-day-hr:not(.ce-day-sub) span{left:-21px;top:-1px;width:19px;text-align:right;}
+#centerCalendarList .ce-day-hr.ce-day-sub span{left:-21px;width:19px;text-align:right;}
+#centerCalendarList .ce-day-hr.ce-day-sub{left:22px;right:2px;}
+/* Zoomed in, the hour tile shrinks to its first section and the sub tiles fill the rest of the hour. */
+#centerCalendarList .ce-day-in[data-step="30"] .ce-day-hr:not(.ce-day-sub){height:calc(var(--ce-h,48px) / 2 - 2px);}
+#centerCalendarList .ce-day-in[data-step="30"] .ce-day-hr.ce-day-sub{height:calc(var(--ce-h,48px) / 2 - 1px);}
+#centerCalendarList .ce-day-in[data-step="15"] .ce-day-hr:not(.ce-day-sub){height:calc(var(--ce-h,48px) / 4 - 2px);}
+#centerCalendarList .ce-day-in[data-step="15"] .ce-day-hr.ce-day-sub{height:calc(var(--ce-h,48px) / 4 - 1px);}
+#centerCalendarList .ce-day-now{position:absolute;left:22px;right:0;border-top:2px solid #ea4335;z-index:2;}
+#centerCalendarList .ce-day-ev{position:absolute;box-sizing:border-box;border-radius:4px;padding:1px 5px;font-size:12px;line-height:1.25;font-family:Roboto,'Segoe UI',system-ui,sans-serif;color:#1f1f1f;overflow:hidden;z-index:1;}
+#centerCalendarList .ce-day-ev b{font-weight:500;} /* Google Calendar look: medium weight, not bold (2026-11-11) */
+#centerCalendarList .ce-day-ev b{font-weight:600;}
+#centerCalendarList .ce-day-ev span{opacity:.8;font-size:10px;}
+#centerCalendarList .ce-day-ev.done b{text-decoration:line-through;}
+#centerCalendarList .ce-add-btn{flex:0 0 auto;min-width:0;min-height:26px;padding:1px 7px;font-size:.85em;font-weight:600;line-height:1.2;}
+#centerCalendarList .ce-add{display:flex;align-items:center;gap:4px;margin:3px 0 5px;}
+#centerCalendarList .ce-add input{flex:1 1 auto;min-width:0;box-sizing:border-box;height:30px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;}
+#centerCalendarList .ce-add .btn{flex:0 0 auto;min-width:0;min-height:30px;padding:2px 7px;font-size:.85em;}
+
+/* History / Log time-of-day containers: visual grouping without wrapping editable task DOM. */
+#todayScroll .day-editor > :is([data-tsec="morning"],[data-tsec="afternoon"],[data-tsec="evening"]){display:flex;align-items:flex-start;white-space:normal;margin:10px var(--sec-mr,0px) 3px var(--sec-ml,0px)!important;padding:1px var(--sec-pr,3px) 2px var(--sec-pl,3px)!important;}
+#todayScroll .day-editor > [data-tsec] > br{display:none;}
+#todayScroll .day-editor > [data-tsf]{flex-wrap:wrap;}
+#todayScroll .day-editor > [data-tsec] > .ts-sum{order:3;flex:0 0 100%;min-width:0;margin-top:3px;font-size:calc(var(--paragraph-size,14px) * .8);font-weight:400;line-height:1.3;text-transform:none;letter-spacing:0;white-space:normal;}
+#todayScroll .ts-row{margin:3px 0;}
+#todayScroll .ts-row > .ts-tc{margin:0 6px;color:var(--muted);font-size:.95em;white-space:normal;} /* Types view counts (2026-11-11) */
+#todayScroll .day-label .day-dash{cursor:pointer;} /* tap = Mini → Types → Full (2026-11-11) */
+/* History / Log: long task text runs under the checkbox at any pane width, not only under 420px (2026-11-04, Julius). */
+#todayScroll .day-editor .check-line:not([data-tlon]){display:flow-root!important;}
+#todayScroll .day-editor .check-line:not([data-tlon]) > input[type=checkbox]{float:left;margin:1px 5px -12px 0;}
+#todayScroll .day-editor .check-line:not([data-tlon]) > .check-text{display:block;}
+/* Folded lines stay hidden (2026-11-04): the display:flow-root!important above (ID selector) beat [data-tlhid]{display:none},
+   so folded Morn / After / Night sections and groups still showed every task. */
+#todayScroll .day-editor > [data-tlhid][data-tlhid][data-tlhid]{display:none!important;} /* repeated attr = higher specificity than the rule above */
+#todayScroll .sec-host > .day-editor.sec-painted{margin-left:0!important;margin-right:0!important;padding-left:calc(15px * var(--side-k,1) + 4px)!important;}
+#todayScroll .ts-count{font:inherit;margin-left:6px;padding:1px 7px;min-height:24px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
+#todayScroll .ts-items{margin-top:2px;opacity:.85;overflow-wrap:anywhere;min-width:0;}
+#todayScroll .ts-it{padding-left:.9em;text-indent:-.9em;overflow-wrap:anywhere;} /* one item per line; wraps under itself */
+#todayScroll .ts-it::before{content:"• ";}
+#todayScroll .ts-type > b{display:block;}
+[data-tlon="c"][data-tlsum]:not([data-due-label])::after{white-space:pre-line;overflow-wrap:anywhere;min-width:0;max-width:100%;box-sizing:border-box;}
+/* Compact folded look (2026-11-15): every task name, flowing into columns when there's room. */
+[data-tlmode="c"][data-tlon="c"][data-tlsum]:not([data-due-label])::after{column-width:9.5em;column-gap:14px;column-fill:balance;}
+[data-tlmode="c"] > .tl-sum .hx-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));column-gap:14px;}
+#todayScroll [data-tlmode="c"] > .tl-sum .ts-it::before{content:none;}
+.tl-mode-menu{position:fixed;z-index:10050;min-width:180px;padding:6px;border-radius:10px;background:var(--panel,#fff);color:var(--text,#222);border:1px solid var(--border,#ccc);box-shadow:0 6px 22px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:4px;}
+.tl-mode-head{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#777);padding:2px 6px;}
+.tl-mode-opt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;}
+.tl-mode-opt span{font-size:11px;color:var(--muted,#777);}
+.tl-mode-opt.on{border-color:var(--border,#ccc);background:color-mix(in srgb,var(--text,#222) 6%,transparent);}
+/* History detail button (2026-11-04): small, next to the HISTORY / LOG title; narrow panes drop "/ LOG" so it stays one line. */
+#todayPane.pane-narrow .hl-log{display:none;}
+#todayPane .pane-header .today-jump{white-space:nowrap;}
+/* 2026-11-06 (Julius): three fixed buttons side by side instead of one cycling button; the current one is filled. */
+#todayPane .hist-modes{display:none!important;} /* cleanup 2026-11-09: tap the day's date to cycle */
+#todayScroll .day-label .day-date{cursor:pointer;}
+#todayPane.pane-narrow .hist-modes{gap:1px;margin-left:3px;}
+#todayPane.pane-narrow .hist-mode{min-width:17px;padding:2px 2px;font-size:.8em;}
+#todayPane .hist-mode[aria-pressed="true"]{background:var(--divider,#777);color:var(--bg,#fff);}
+#todayPane .hist-mode{font:inherit;font-size:.85em;font-weight:700;line-height:1;margin-left:0;padding:2px 5px;min-width:22px;min-height:22px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;flex:0 0 auto;}
+#todayScroll .ts-type > b{margin-right:5px;font-weight:600;} /* History log types (2026-11-04) */
+#todayScroll .day-editor > [data-tsec]:not([data-tsf="o"]){border-bottom:0!important;}

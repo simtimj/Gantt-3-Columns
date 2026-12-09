@@ -11,6 +11,19 @@ import path from 'path';
 
 export const SRC_PARTS = [
   ['Index_CardsKim', 'src/tracks'],
+  ['Index_Cards', 'src/cards'],
+  ['Index_LateCssBatch', 'src/css-late-batch'], // "last block" CSS = the last file here (latest rules win)
+  ['Index_CalFull', 'src/cal-full'],
+  ['Index_Search', 'src/search'],
+  ['Index_CalView', 'src/cal-view'],
+  ['Index_Editors', 'src/editors'],
+  ['Index_CssDark', 'src/css-dark'],
+  ['Index_Sync', 'src/sync'],
+  ['Index_RefOptions', 'src/ref-options'],
+  ['Index_Reference', 'src/reference'],
+  ['Index_Main', 'src/main'],
+  ['Index_NextSteps', 'src/next-steps'],
+  ['Index_LateCssGcal', 'src/css-late-gcal'],
 ];
 
 export const srcFiles = dir => fs.readdirSync(dir).filter(f => /\.(js|css|html)\.txt$/.test(f)).sort().map(f => path.posix.join(dir, f));

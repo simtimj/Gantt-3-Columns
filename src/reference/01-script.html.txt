@@ -1,0 +1,176 @@
+<script>
+  /* =========================================================
+     REFERENCE
+     ========================================================= */
+  const REF_SORT_KEY = 'focusWorkspaceReferenceSortV1';
+  let referenceSortMode = localStorage.getItem(REF_SORT_KEY) || 'original';
+  const referenceCollator = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+  function stripReferenceMetadata(html){
+    return String(html || '').replace(/<!--fw-modified:\d+-->/g,'');
+  }
+  function referenceModified(item){
+    const match = String(item.content || '').match(/<!--fw-modified:(\d+)-->/);
+    return match ? Number(match[1]) : 0;
+  }
+  function writeReferenceMetadata(html,time){
+    return `<!--fw-modified:${time}-->` + stripReferenceMetadata(html);
+  }
+  function referenceTitle(item){
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = storedToHtml(stripReferenceMetadata(item.content || item.title || ''));
+    const title = wrapper.querySelector('h2,h1,h3,p,div') || wrapper;
+    return (title.textContent || item.title || '').trim();
+  }
+  // Pinned cards first in every sort mode (2026-11-04, Julius); ids come from the server (getRefPins_).
+  let refPins = new Set();
+  function sortedReferenceItems(){
+    return [...state.reference].sort((a,b) => {
+      const pa = refPins.has(String(a.id)), pb = refPins.has(String(b.id));
+      if(pa !== pb) return pa ? -1 : 1;
+      if(referenceSortMode === 'title'){
+        const order = referenceCollator.compare(referenceTitle(a),referenceTitle(b));
+        if(order) return order;
+      }else if(referenceSortMode === 'modified'){
+        const order = referenceModified(b) - referenceModified(a);
+        if(order) return order;
+      }
+      return (Number(a.sort) || 0) - (Number(b.sort) || 0) || String(a.id).localeCompare(String(b.id));
+    });
+  }
+  function applyReferenceSort(){
+    if(document.activeElement?.closest?.('.ref-cell')) return;
+    const tree = document.getElementById('referenceTree');
+    sortedReferenceItems().forEach(item => {
+      const node = tree.querySelector(`.ref-cell-wrapper[data-id="${CSS.escape(String(item.id))}"]`);
+      if(node) node.parentNode.appendChild(node); // Re-orders among its siblings only.
+    });
+  }
+  function initReferenceSort(){
+    const select = document.getElementById('referenceSort');
+    if(!['original','title','modified'].includes(referenceSortMode)) referenceSortMode = 'original';
+    select.value = referenceSortMode;
+    select.addEventListener('change',() => {
+      referenceSortMode = select.value;
+      localStorage.setItem(REF_SORT_KEY,referenceSortMode);
+      applyReferenceSort();
+    });
+  }
+  const MOBILE_SCALE_KEY = 'focusWorkspaceMobileScaleV1';
+  function normalizeMobileScale(value){
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? Math.max(50,Math.min(200,Math.round(number/10)*10)) : 100;
+  }
+  function setMobileScale(value){
+    const percent = normalizeMobileScale(value);
+    document.documentElement.style.setProperty('--mobile-scale',String(percent / 100));
+    document.documentElement.style.setProperty('--workspace-scale',String(percent / 100));
+    document.getElementById('mobileScale').value = String(percent);
+    document.getElementById('mobileScaleValue').textContent = percent + '%';
+    localStorage.setItem(MOBILE_SCALE_KEY,String(percent));
+    requestAnimationFrame(() => { updateWorkspaceLayout(); syncDayHeights(); positionTypeSettings(); });
+  }
+  function initMobileScale(){
+    document.getElementById('mobileScale').addEventListener('input',event => setMobileScale(event.target.value));
+    document.getElementById('resetMobileScale').addEventListener('click',() => setMobileScale(100));
+    setMobileScale(localStorage.getItem(MOBILE_SCALE_KEY) || 100);
+  }
+  /* Padding: the extra space around the content of each day cell and Reference
+     cell. Left/right and top/bottom are separate. 100% is the original spacing,
+     0% removes it, 300% triples it. */
+  const PAD_X_KEY = 'focusWorkspacePadXV1';
+  const PAD_Y_KEY = 'focusWorkspacePadYV1';
+  const PAD_SCALE_KEY = 'focusWorkspacePadScaleV1'; // older single slider, used only to migrate
+  function normalizePadScale(value){
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0,Math.min(300,Math.round(number/10)*10)) : 100;
+  }
+  function setPad(axis,value,save = true){
+    const percent = normalizePadScale(value);
+    const upper = axis.toUpperCase();
+    document.documentElement.style.setProperty('--pad-' + axis,String(percent / 100));
+    const input = document.getElementById('pad' + upper);
+    const output = document.getElementById('pad' + upper + 'Value');
+    if(input) input.value = String(percent);
+    if(output) output.textContent = percent + '%';
+    if(save){ try{ localStorage.setItem(axis === 'x' ? PAD_X_KEY : PAD_Y_KEY,String(percent)); }catch(e){} }
+    requestAnimationFrame(() => syncDayHeights());
+  }
+  function initPadScale(){
+    ['x','y'].forEach(axis => {
+      const upper = axis.toUpperCase();
+      document.getElementById('pad' + upper).addEventListener('input',event => setPad(axis,event.target.value));
+      document.getElementById('resetPad' + upper).addEventListener('click',() => setPad(axis,100));
+      let saved = null;
+      try{
+        saved = localStorage.getItem(axis === 'x' ? PAD_X_KEY : PAD_Y_KEY);
+        if(saved === null) saved = localStorage.getItem(PAD_SCALE_KEY);
+      }catch(e){}
+      setPad(axis,saved === null ? 100 : saved,false);
+    });
+    document.getElementById('closeTypeSettings').addEventListener('click',() => {
+      document.getElementById('typeSettings').classList.add('hidden');
+    });
+  }
+  /* =========================================================
+     MOBILE MODE / SPLIT
+     ========================================================= */
+  const MOBILE_SPLIT_KEY = 'focusWorkspaceMobileSplitV1';
+  const MOBILE_SPLIT_SIZE_KEY = 'focusWorkspaceMobileSplitSizeV1';
+  const MOBILE_SPLIT_OPTIONS_KEY = 'focusWorkspaceMobileSplitOptionsV1';
+  let splitOptions = {first:'journal',second:'reference',third:'none',orientation:'vertical'};
+  try{splitOptions={...splitOptions,...JSON.parse(localStorage.getItem(MOBILE_SPLIT_OPTIONS_KEY)||'{}')};}catch(e){}
+  function normalizeSplitOptions(){
+    if(!VIEW_PANES.includes(splitOptions.first)) splitOptions.first='journal';
+    if(!VIEW_PANES.includes(splitOptions.second)) splitOptions.second='reference';
+    if(splitOptions.third!=='none' && !VIEW_PANES.includes(splitOptions.third)) splitOptions.third='none';
+    if(!['vertical','horizontal','top','bottom'].includes(splitOptions.orientation)) splitOptions.orientation='vertical';
+    // Row + 2 columns layouts always use three panes: fill an empty third with the pane not picked yet.
+    if(isRowLayout() && splitOptions.third==='none') splitOptions.third=VIEW_PANES.find(n=>n!==splitOptions.first && n!==splitOptions.second) || splitOptions.first;
+  }
+  // Row + 2 columns (Julius, 2026-10-27): 'top' = First is a full-width row on top,
+  // Second | Third side by side below; 'bottom' = First | Second on top, Third as a row below.
+  function isRowLayout(){ return splitOptions.orientation==='top' || splitOptions.orientation==='bottom'; }
+  const SPLIT_COLS_KEY = 'fw.splitColsRatio';
+  let splitColsRatio = .5;
+  try{ splitColsRatio = Math.max(.003,Math.min(.997,Number(localStorage.getItem(SPLIT_COLS_KEY)) || .5)); }catch(e){}
+  function saveSplitOptions(){ try{ localStorage.setItem(MOBILE_SPLIT_OPTIONS_KEY,JSON.stringify(splitOptions)); }catch(e){} }
+  let mobileSplitRatio = Math.max(.003,Math.min(.997,Number(localStorage.getItem(MOBILE_SPLIT_SIZE_KEY)) || .5));
+  /* Three panes side by side (Julius, 2026-10-31): both column lines drag, like the half-split bars.
+     split3 = the three widths as fractions (sum 1); double-tap a line to reset to equal. */
+  /* Tuck (2026-11-06, Julius: "expand as much as I want, but never lose a line"): a column / section can shrink
+     to a TUCK px strip (snaps there once it's under TUCK_SNAP px). A tucked strip shows a pull tab (initTucks) and
+     the line stays on screen, so it can always be dragged back. tuckFrac clamps a line at fraction p between the
+     neighbouring lines lo / hi of a box `size` px long. */
+  const TUCK = 14, TUCK_SNAP = 48;
+  function tuckFrac(p,lo,hi,size){
+    size = Math.max(1,size); const m = TUCK / size;
+    p = Math.max(lo + m,Math.min(hi - m,p));
+    if((p - lo) * size < TUCK_SNAP) p = lo + m; else if((hi - p) * size < TUCK_SNAP) p = hi - m;
+    return p;
+  }
+  window.tuckFrac = tuckFrac;
+  const SPLIT3_KEY = 'fw.split3';
+  let split3 = [1/3,1/3,1/3];
+  try{ const v = JSON.parse(localStorage.getItem(SPLIT3_KEY)); if(Array.isArray(v) && v.length === 3 && v.every(x => x > .001)) split3 = v; }catch(e){}
+  function isTriSplit(){ try{ return isSplitActive() && !isRowLayout() && splitOptions.third !== 'none'; }catch(e){ return false; } }
+  function triDrag(handle,idx,event){
+    event.preventDefault(); try{ handle.setPointerCapture(event.pointerId); }catch(e){}
+    const now = Date.now();
+    if(now - (handle._lastTap || 0) < 350){ handle._lastTap = 0; split3 = [1/3,1/3,1/3]; try{ localStorage.setItem(SPLIT3_KEY,JSON.stringify(split3)); }catch(e){} updateWorkspaceLayout(); return; }
+    handle._lastTap = now;
+    const workspace = document.getElementById('workspace');
+    const rect = workspace.getBoundingClientRect();
+    const horizontal = splitOptions.orientation === 'horizontal';
+    const size = horizontal ? rect.width : rect.height;
+    const move = e => {
+      const p = horizontal ? (e.clientX - rect.left) / Math.max(1,rect.width) : (e.clientY - rect.top) / Math.max(1,rect.height);
+      const b0 = split3[0], b1 = split3[0] + split3[1];
+      if(idx === 0){ const n = tuckFrac(p,0,b1,size); split3 = [n,b1 - n,1 - b1]; }
+      else { const n = tuckFrac(p,b0,1,size); split3 = [b0,n - b0,1 - n]; }
+      handle._lastTap = 0;
+      updateWorkspaceLayout();
+    };
+    const up = () => { try{ localStorage.setItem(SPLIT3_KEY,JSON.stringify(split3)); }catch(e){} handle.removeEventListener('pointermove',move); handle.removeEventListener('pointerup',up); handle.removeEventListener('pointercancel',up); };
+    handle.addEventListener('pointermove',move); handle.addEventListener('pointerup',up); handle.addEventListener('pointercancel',up);
+  }
+  function isActualMobileDevice(){

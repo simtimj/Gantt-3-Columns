@@ -1,0 +1,170 @@
+<script>
+  /* =========================================================
+     STATE
+     ========================================================= */
+  let state = {
+    days: [],
+    reference: [],
+    today: ''
+  };
+  let syncing = false;
+  let loadingPrev = false;
+  let loadingNext = false;
+  let saveTimers = {};
+  const daySaveState = new Map();
+  let activeRefId = null;
+  /*
+   * Scroll bookkeeping. Lazy week-loading only reacts to scrolling the person
+   * actually did (wheel / touch / page keys). Scroll events caused by typing,
+   * layout changes or code never load more days, so typing can no longer
+   * trigger a prepend that shifts the view.
+   */
+  let lastUserScrollAt = 0;
+  let lastDayTop = 0;
+  let prevBlockedUntil = 0;
+  let nextBlockedUntil = 0;
+  /*
+   * The editor that formatting actions currently control.
+   */
+  let activeEditor = null;
+  /*
+   * The last known text selection inside activeEditor, so a menu or button
+   * can restore it after it receives the press.
+   */
+  let savedRange = null;
+  const TYPOGRAPHY_STORAGE_KEY = 'focusWorkspaceTypographyV1';
+  const VIEW_STORAGE_KEY = 'focusWorkspaceViewV1';
+  const VIEW_PANES = ['journal','reference']; // History column removed 2026-12-06 (#todayPane = hidden day-data host)
+  // 4-panel layout (2026-11-11): the 'reference' column on screen is Cal Events (#calPane); #referencePane is the drawer.
+  function colPaneEl(n){ return (n === 'reference' && document.getElementById('calPane')) || document.getElementById(n + 'Pane'); }
+  const PANE_LABELS = {today:'Today / Tasks',journal:'Notes',reference:'Cal Events'};
+  let visiblePanes = [...VIEW_PANES];
+  // Swipe to the hidden third column in 2-column view — paused (Julius, 2026-10-27):
+  // it broke things in 2-column mode. Set PEEK_ENABLED true to bring it back.
+  var PEEK_ENABLED=false, PEEK_SIDE_KEY='fw.peekSide', lastPeekKey='', peekRevealing=false;
+  var lastHalfW=0, halfFirst=true; // 2026-11-16 (Julius): opens on the middle column + calendar half
+  /* Computer slide (2026-11-13): the one-swipe-flips-all handler was replaced the same day (Julius: magnetize only when
+     close) — sideways trackpad / Shift + wheel pans freely (the pan below) and proximity snap pulls in near a half. */
+  function halvesOn(){ try{ return localStorage.getItem('fw.halves')!=='0'; }catch(e){ return true; } }
+  // Options → "Columns (this device)" (2026-11-13, Julius): half view or 3 columns, saved per device.
+  document.addEventListener('DOMContentLoaded',()=>{
+    const sel=document.getElementById('halvesMode'); if(!sel)return;
+    sel.value=halvesOn()?'1':'0';
+    sel.addEventListener('change',()=>{ try{ localStorage.setItem('fw.halves',sel.value); }catch(e){} lastHalfW=0; const ws=document.getElementById('workspace'); if(ws)ws.scrollLeft=0; halfFirst=true; updateWorkspaceLayout(); });
+  });
+  const COLUMN_STORAGE_KEY = 'focusWorkspaceColumnsV1';
+  const FOCUS_STORAGE_KEY = 'focusWorkspaceFocusV1';
+  const REF_COLLAPSE_STORAGE_KEY = 'focusWorkspaceRefCollapsedV1';
+  // Load-time read of the saved column widths (moved here from COLUMN RESIZING in the 2026-11-25 split:
+  // it runs while this file loads, before the later script parts exist).
+  function loadColumnWidths(){
+    let v={today:420,journal:420,reference:399};
+    try{v={...v,...JSON.parse(localStorage.getItem(COLUMN_STORAGE_KEY)||'{}')};}catch(e){}
+    return v;
+  }
+  let columnWidths = loadColumnWidths();
+  let referenceCollapsed = localStorage.getItem(REF_COLLAPSE_STORAGE_KEY) === '1';
+  const FONT_OPTIONS = [
+    ['Arial','Arial,Helvetica,sans-serif'],
+    ['Roboto','Roboto,Arial,sans-serif'],
+    ['Verdana','Verdana,Geneva,sans-serif'],
+    ['Tahoma','Tahoma,Geneva,sans-serif'],
+    ['Trebuchet','"Trebuchet MS",Arial,sans-serif'],
+    ['Georgia','Georgia,"Times New Roman",serif'],
+    ['Times New Roman','"Times New Roman",Times,serif'],
+    ['Monospace','ui-monospace,SFMono-Regular,Menlo,monospace']
+  ];
+  const DEFAULT_TYPOGRAPHY = {
+    paragraphFont:'Arial,Helvetica,sans-serif', paragraphSize:14,
+    subtitleFont:'Arial,Helvetica,sans-serif', subtitleSize:18,
+    titleFont:'Arial,Helvetica,sans-serif', titleSize:28
+  };
+  function loadTypographySettings(){
+    let saved = {};
+    try{ saved = JSON.parse(localStorage.getItem(TYPOGRAPHY_STORAGE_KEY) || '{}'); }catch(e){}
+    if(saved.paragraphSize === 10) saved.paragraphSize = 14;
+    if(saved.subtitleSize === 14) saved.subtitleSize = 18;
+    if(saved.titleSize === 20) saved.titleSize = 28;
+    return {...DEFAULT_TYPOGRAPHY,...saved};
+  }
+  let typographySettings = loadTypographySettings();
+  function applyTypographySettings(){
+    const root = document.documentElement;
+    root.style.setProperty('--paragraph-font', typographySettings.paragraphFont);
+    root.style.setProperty('--paragraph-size', typographySettings.paragraphSize + 'px');
+    root.style.setProperty('--subtitle-font', typographySettings.subtitleFont);
+    root.style.setProperty('--subtitle-size', typographySettings.paragraphSize + 'px');
+    root.style.setProperty('--title-font', typographySettings.titleFont);
+    root.style.setProperty('--title-size', typographySettings.paragraphSize + 'px');
+    document.querySelectorAll('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor').forEach(el => {
+      if(!el.style.fontFamily || el.style.fontFamily.includes('var(')) el.style.fontFamily = 'var(--paragraph-font)';
+      if(!el.style.fontSize || el.style.fontSize.includes('var(')) el.style.fontSize = 'var(--paragraph-size)';
+      el.style.lineHeight = '1.18';
+    });
+    requestAnimationFrame(syncDayHeights);
+  }
+  function populateFontSelect(select, value){
+    select.innerHTML = '';
+    FONT_OPTIONS.forEach(([label,css]) => {
+      const o=document.createElement('option'); o.textContent=label; o.value=css; o.selected=css===value; select.appendChild(o);
+    });
+  }
+  function initTypographyControls(){
+    ['paragraph'].forEach(kind => {
+      const font=document.getElementById(kind+'Font');
+      const size=document.getElementById(kind+'Size');
+      populateFontSelect(font, typographySettings[kind+'Font']);
+      size.value=typographySettings[kind+'Size'];
+      font.onchange=()=>{ typographySettings[kind+'Font']=font.value; saveTypographySettings(); };
+      size.onchange=()=>{ typographySettings[kind+'Size']=Math.max(8,Number(size.value)||DEFAULT_TYPOGRAPHY[kind+'Size']); saveTypographySettings(); };
+    });
+    applyTypographySettings();
+  }
+  function saveTypographySettings(){
+    localStorage.setItem(TYPOGRAPHY_STORAGE_KEY, JSON.stringify(typographySettings));
+    applyTypographySettings();
+  }
+  function resetTypographySettings(){
+    typographySettings={...DEFAULT_TYPOGRAPHY};
+    localStorage.removeItem(TYPOGRAPHY_STORAGE_KEY);
+    initTypographyControls();
+  }
+  function toggleTypeSettings(){
+    document.getElementById('typeSettings').classList.toggle('hidden');
+    positionTypeSettings();
+  }
+  /* Place the panel just under whichever top bar is showing and cap its height to
+     the visible app, so nothing is cut off at any scale or on a small screen. */
+  function positionTypeSettings(){
+    const panel = document.getElementById('typeSettings');
+    if(!panel || panel.classList.contains('hidden')) return;
+    const bar = document.body.classList.contains('focus-mode')
+      ? document.getElementById('focusControls') : document.getElementById('toolbar');
+    const barBottom = bar && bar.getClientRects().length ? bar.getBoundingClientRect().bottom : 0;
+    const top = Math.max(8, Math.round(barBottom + 6));
+    const appBox = document.getElementById('app').getBoundingClientRect();
+    const bottom = (appBox.height ? appBox.bottom : window.innerHeight) - 8;
+    panel.style.top = top + 'px';
+    panel.style.maxHeight = Math.max(160, Math.round(bottom - top)) + 'px';
+  }
+  /* =========================================================
+     BASIC HELPERS
+     ========================================================= */
+  const esc = s =>
+    String(s ?? '').replace(
+      /[&<>"']/g,
+      c => ({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+      }[c])
+    );
+  function formatDate(s,yy){
+    // "Sunday November 1, 2026" — no comma after the weekday (Julius, 2026-10-29). yy: "…, 26" (History, 2026-11-07).
+    const d = new Date(s + 'T00:00:00');
+    const wk = d.toLocaleDateString('en-US',{weekday:'long'});
+    const mon = d.toLocaleDateString('en-US',{month:'long'});
+    return wk + ' ' + mon + ' ' + d.getDate() + ', ' + (yy ? String(d.getFullYear()).slice(-2) : d.getFullYear());
+  }

@@ -1,0 +1,181 @@
+    // A fresh editor may contain only a text node, with no paragraph yet.
+    const text = line.textContent || '';
+    const fence = text.match(/^\s*```([\w+-]*)\s*$/);
+    if(!fence) return false;
+    captureBeforeEdit(el);
+    const block = document.createElement('pre'); block.className = 'code-block';
+    if(fence[1]) block.dataset.language = fence[1];
+    block.appendChild(document.createElement('br'));
+    if(line === el) el.replaceChildren(block); else line.replaceWith(block);
+    const caret = document.createRange(); caret.setStart(block,0); caret.collapse(true);
+    sel.removeAllRanges(); sel.addRange(caret);
+    el.focus({preventScroll:true}); rememberSelection(el);
+    finishEditorEdit(el); saveEditorOwner(el);
+    return true;
+  }
+
+  function handleCodeKey(e,el){
+    if(e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false;
+    const pre=currentCodeBlock(el);
+    if((e.key === 'Backspace' || e.key === 'Delete') && pre && !pre.textContent.trim()){
+      e.preventDefault(); captureBeforeEdit(el);
+      const paragraph=document.createElement('p'); paragraph.innerHTML='<br>';
+      pre.replaceWith(paragraph); placeEnd(paragraph);
+      finishEditorEdit(el); saveEditorOwner(el);
+      return true;
+    }
+    if(e.key === 'Enter' && handleCodeEnter(el)){e.preventDefault();return true;}
+    if(e.key === 'Tab' && currentCodeBlock(el)){
+      e.preventDefault();
+      if(!e.shiftKey) insertCodeText(el,'  ');
+      return true;
+    }
+    return false;
+  }
+
+  function wireCodeBlocks(el){
+    el.querySelectorAll('pre').forEach(pre => pre.classList.add('code-block'));
+    // Android keyboards often emit beforeinput rather than an Enter keydown.
+    el.addEventListener('beforeinput',event => {
+      if(!event.isComposing && (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') && handleCodeEnter(el)) event.preventDefault();
+      else if(!event.isComposing && event.inputType === 'insertParagraph' && titleEnter(el, event)) event.preventDefault();
+    });
+    el.addEventListener('input',() => syncCompletionAppearance(el));
+  }
+
+  function escapeHtml(text){
+    return String(text)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;')
+      .replace(/'/g,'&#39;');
+  }
+  function structuredClipboardTextFromRange(range){
+    const fragment = range.cloneContents();
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(fragment);
+    const codeTokens = new Map();
+    wrapper.querySelectorAll('pre').forEach((pre,index) => {
+      const token = '\uE000FWCODE' + index + '\uE001';
+      codeTokens.set(token,'```' + (pre.dataset.language || '') + '\n' + pre.textContent + '\n```');
+      const row = document.createElement('div'); row.textContent = token; pre.replaceWith(row);
+    });
+
+    /* Convert visual checkbox rows into portable text before reading textContent.
+       Native <input type=checkbox> elements contribute no [ ]/[x] text by themselves. */
+    wrapper.querySelectorAll('.check-line').forEach(line => {
+      const level = Math.max(0, Math.min(6, Number(line.dataset.level || 0)));
+      const checkbox = line.querySelector('input[type=checkbox]');
+      const text = line.querySelector('.check-text');
+      const prefix = '    '.repeat(level) + (checkbox?.checked ? '[x] ' : '[ ] ');
+      /* Keep the replacement as a block-level row so copied tasks keep their own lines. */
+      const replacement = document.createElement('div');
+      replacement.textContent = prefix + (text?.textContent || '');
+      line.replaceWith(replacement);
+    });
+
+    /* Preserve line boundaries for the block-level elements used by the editor. */
+    wrapper.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    wrapper.querySelectorAll('p,h1,h2,h3,blockquote,li,div').forEach(node => {
+      if(node !== wrapper && node.parentNode){
+        node.appendChild(document.createTextNode('\n'));
+      }
+    });
+
+    let result = (wrapper.textContent || '')
+      .replace(/\r\n?/g, '\n')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{2,}/g, '\n')
+      .replace(/^\n+|\n+$/g, '');
+    for(const [token,code] of codeTokens) result = result.replace(token,() => code);
+    return result;
+  }
+
+  function copyStructuredText(e, el, cutting = false){
+    const sel = window.getSelection();
+    if(!sel || !sel.rangeCount || !el.contains(sel.anchorNode) || !el.contains(sel.focusNode) || sel.isCollapsed){
+      return;
+    }
+
+    const range = sel.getRangeAt(0);
+    let text = structuredClipboardTextFromRange(range);
+    if(!text){
+      return;
+    }
+
+    if(!e.clipboardData) return;
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(range.cloneContents());
+    const ancestor = range.commonAncestorContainer.nodeType === 3
+      ? range.commonAncestorContainer.parentElement : range.commonAncestorContainer;
+    const task = ancestor.closest?.('.check-line');
+    // A Range inside a task omits its outer row. Restore that row if the
+    // checkbox was selected, so it cannot become a separate pasted line.
+    if(task && wrapper.querySelector('input[type=checkbox]') && !wrapper.querySelector('.check-line')){
+      const row = task.cloneNode(false);
+      while(wrapper.firstChild) row.appendChild(wrapper.firstChild);
+      wrapper.appendChild(row);
+    }
+    normalizeEditorTasks(wrapper, false);
+    const textRange = document.createRange();
+    textRange.selectNodeContents(wrapper);
+    text = structuredClipboardTextFromRange(textRange);
+    // A partial selection can omit its surrounding <b>, <u>, or styled span.
+    // Carry those inherited text styles in a wrapper as well as the selected HTML.
+    const source = range.commonAncestorContainer.nodeType === 3
+      ? range.commonAncestorContainer.parentElement : range.commonAncestorContainer;
+    if(source && el.contains(source)){
+      const styles = getComputedStyle(source);
+      ['font-family','font-size','font-weight','font-style','color',
+       'text-decoration-line','text-decoration-color','text-decoration-style',
+       'letter-spacing','white-space'].forEach(name => {
+        if(name === 'color' && source.closest('.check-line.done,.check-text')) return;
+        wrapper.style.setProperty(name, styles.getPropertyValue(name));
+      });
+      // Underline and strike-through propagate from ancestors without inheritance.
+      const decorations = new Set();
+      for(let node=source; node && el.contains(node); node=node.parentElement){
+        getComputedStyle(node).textDecorationLine.split(/\s+/).forEach(value => {
+          if(value === 'underline' || value === 'line-through') decorations.add(value);
+        });
+      }
+      if(decorations.size) wrapper.style.textDecorationLine = [...decorations].join(' ');
+    }
+    wrapper.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.toggleAttribute('checked', cb.checked);
+      cb.removeAttribute('data-wired');
+    });
+    // Use an inline wrapper so copying part of a sentence does not create a row.
+    const span = document.createElement('span');
+    span.style.cssText = wrapper.style.cssText;
+    while(wrapper.firstChild) span.appendChild(wrapper.firstChild);
+    removeClipboardCellBackgrounds(span);
+    const html = sanitizeClipboardHtml(span.outerHTML);
+    e.clipboardData.setData('text/plain', text);
+    e.clipboardData.setData('text/html', html);
+    e.preventDefault();
+    if(cutting){
+      captureBeforeEdit(el);
+      range.deleteContents();
+      range.collapse(true);
+      sel.removeAllRanges(); sel.addRange(range);
+      normalizeEditorTasks(el);
+      finishEditorEdit(el);
+      rememberSelection(el);
+      saveEditorOwner(el);
+    }
+  }
+
+  function removeClipboardCellBackgrounds(wrapper){
+    [wrapper,...wrapper.querySelectorAll('*')].forEach(node => {
+      const color = node.style.backgroundColor.replace(/\s/g,'').toLowerCase();
+      const block = /^(DIV|P|H[1-6]|BLOCKQUOTE|UL|OL|LI|TABLE|TR|TD|TH)$/.test(node.tagName);
+      if(block || color === 'white' || color === '#fff' || color === '#ffffff' || color === 'rgb(255,255,255)' || color === 'rgba(255,255,255,1)'){
+        node.style.removeProperty('background');
+        node.style.removeProperty('background-color');
+      }
+      if(block || (node.getAttribute('bgcolor') || '').toLowerCase() === 'white' || /^#?fff(?:fff)?$/i.test(node.getAttribute('bgcolor') || '')) node.removeAttribute('bgcolor');
+    });
+  }
+  function sanitizeClipboardHtml(html){

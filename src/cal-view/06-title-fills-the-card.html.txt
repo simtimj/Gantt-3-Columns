@@ -1,0 +1,154 @@
+  /* Title fills the card (2026-11-25, Julius: "it sticks to 1 or 2 lines; use as much of the block as possible"): the title
+     wraps onto as many whole lines as the card's height leaves above the time line (was a fixed 3 / 2 / 1 by height),
+     re-measured whenever a card changes size (zoom, resize, drag). Ellipsis only on the last line that fits. */
+  const cpFitRO = window.ResizeObserver ? new ResizeObserver(list => list.forEach(e => cpFit(e.target))) : null;
+  function cpFitWatch(el, on){ if(!el || !el.classList.contains('fc-timegrid-event')) return; if(cpFitRO) { if(on) cpFitRO.observe(el); else cpFitRO.unobserve(el); } if(on) cpFit(el); }
+  function cpFit(el){
+    try {
+      const t = el.querySelector('.cp-evc .cp-ev-t'), m = el.querySelector('.cp-evc .cp-ev-m'), main = el.querySelector('.fc-event-main');
+      if(!t || !main) return;
+      if(m){ // drop optional bits of the time line only when it doesn't fit (weekday first, then am / pm)
+        el.classList.remove('cp-tight1', 'cp-tight2');
+        const over = () => m.scrollWidth > m.clientWidth + 1;
+        if(m.clientWidth && over()){ el.classList.add('cp-tight1'); if(over()) el.classList.add('cp-tight2'); }
+      }
+      const cs = getComputedStyle(main), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const lh = parseFloat(getComputedStyle(t).lineHeight) || 16;
+      const stacked = m && m.offsetHeight && m.offsetTop > t.offsetTop; // time on its own line under the title
+      const room = el.clientHeight - pad - (stacked ? m.offsetHeight : 0) - 1;
+      const n = Math.max(1, Math.floor(room / lh));
+      if(t.style.getPropertyValue('--cp-tl') !== String(n)) t.style.setProperty('--cp-tl', String(n));
+    } catch (e) {}
+  }
+  function build(){
+    const phone = window.matchMedia('(max-width:720px)').matches;
+    const saved = cpvFix(lsGet('fw.calView'));
+    cal = new FullCalendar.Calendar(mount, {
+      // The luxon3 plugin registers itself globally on load (gives the real America/Los_Angeles zone).
+      timeZone: TZ,
+      eventOrder: 'lifeK,done,cpSch,start,ordKey,urgRank,ord,-duration,allDay,title', // completed events last (2026-11-10), then by urgency (2026-11-11, Julius)
+      // 2026-11-21 (job N): layout by real times only; the min height for text is CSS (see "Back-to-back"), so a short
+      // event never makes the one after it look like an overlap.
+      // 2026-11-25 (Julius: "a lot of overlap… one on the left side and the other on the right"): real overlaps sit
+      // side by side in their own columns instead of stacking over each other (every calendar: docked, half, full).
+      // 2026-11-30 (Julius: "2–2:10 then 2:10–2:30 cut into each other… make sure that doesn't happen, even block left,
+      // block right"): layout uses the drawn minimum height (22 px, = CSS .fc-timegrid-event-short), so a short event that
+      // would cover the next one sits beside it instead; cpOvl marks those (no real time overlap) cp-next = link line.
+      slotEventOverlap: false,
+      eventMinHeight: 22,
+      initialView: CP_VIEWS.includes(saved) ? saved : (phone ? 'timeGridDay' : 'timeGridWeek'),
+      // Google Calendar look (2026-11-08, Julius): [Today] ‹ › November 2026 … [Day|Week].
+      // One toolbar line (2026-11-08, Julius): Today · date · ‹ › … Plan · Day|Week · ↻ · ✕. The old header row and
+      // + New are gone (hold / drag on the grid or the all-day row makes a new event).
+      // 2026-11-13 (Julius): Plan button gone; ⚙ (calendars list), − +, BL moved up here so the controls sit in one row
+      // (wraps to a second row only when the column is too narrow).
+      headerToolbar: { left: 'today title prev,next', center: '', right: 'cpCals cpFill cpZoomOut cpZoomIn cpBacklog cpPlan timeGridDay,timeGridWeek cpView cpRefresh cpClose' },
+      customButtons: {
+        cpCals: { text: '⚙', hint: 'Calendars: pick which ones show', click: () => { const f = panel.querySelector('[data-cals-fold]'); if(f) f.click(); } },
+        cpFill: { text: '⇕', hint: 'Fill gaps: tap a start and an end on the timeline; main-calendar events stretch to the next one', click: () => fillToggle() },
+        cpZoomOut: { text: '−', hint: 'Zoom out (or pinch)', click: () => setZoom(zoomPx / 1.35) },
+        cpZoomIn: { text: '+', hint: 'Zoom in (or pinch)', click: () => setZoom(zoomPx * 1.35) },
+        cpBacklog: { text: 'BL', hint: 'Show / hide past unfinished tasks', click: () => blToggle() },
+        cpPlan: { text: 'Plan', hint: 'Show / hide the plan (Big Three, Waiting list)', click: () => { lsSet('fw.calPlanFold', planFolded() ? '0' : '1'); renderPlan(); setTimeout(() => cal && cal.updateSize(), 0); } },
+        // Phones: one Day ⇄ Week toggle instead of the two-button pill (saves a button's width on the single line).
+        // 3 / 4-day views (2026-11-21, Julius): tap cycles Day → 3D → 4D → Wk; hold (or right-click) = quick picker.
+        cpView: { text: 'Wk', hint: 'Switch view: Day → 3 days → Week (hold to pick)', click: () => { if(Date.now() < cpvSkip) return; cal.changeView(cpvNext(cal.view.type)); } },
+        cpRefresh: { text: '↻', hint: 'Reload events from Google Calendar', click: () => {} }, // handled by the [data-cal-refresh] listener
+        cpClose: { text: '✕', hint: 'Close (Esc) and go back to the Gantt', click: () => {} } // handled by [data-cal-close]
+      },
+      buttonText: { today: '◉', day: 'Day', week: phone ? 'Wk' : 'Week' }, // ◉ = Today (2026-11-13, Julius: room)
+      buttonHints: { today: 'Today' },
+      buttonIcons: { prev: 'chevron-left', next: 'chevron-right' },
+      // Day title with the weekday after it (2026-11-15, Julius): "Nov 15, Sun" (wide: "Nov 15, 2026, Sun").
+      views: { timeGrid3: { type: 'timeGrid', duration: {days: 3}, dateIncrement: {days: 1}, buttonText: '3D' }, timeGridDay: { titleFormat: a => { const d = a.date, D = luxon.DateTime.fromObject({year: d.year, month: d.month + 1, day: d.day}); return D.toFormat(phone ? 'MMM d, ccc' : 'MMM d, yyyy, ccc'); } } },
+      titleFormat: { month: 'short', year: 'numeric' },
+      titleRangeSeparator: ' – ',
+      allDayText: '',
+      // Day view: the weekday + date sit in the top-left corner (above the time labels), no separate header row.
+      allDayContent: a => {
+        if(!a.view || a.view.type !== 'timeGridDay') return '';
+        const D = luxon.DateTime.fromJSDate(a.view.currentStart, {zone: 'UTC'}), t = luxon.DateTime.now().setZone(TZ).toISODate() === D.toISODate();
+        return { html: '<span class="cp-corner' + (t ? ' cp-today' : '') + '"><span class="cp-dh-w">' + D.toFormat('ccc').toUpperCase() + '</span><span class="cp-dh-n">' + D.day + '</span></span>' };
+      },
+      // Time labels stacked to save width (2026-11-13, Julius): "1" over "AM", "12" over ":45".
+      slotLabelContent: a => {
+        const t = String(a.text || '').trim(), m = t.match(/^(\d+)(?::(\d\d))?\s*([ap])?m?$/i);
+        if(!m) return t;
+        const low = m[2] && m[2] !== '00' ? ':' + m[2] : m[3] ? m[3].toUpperCase() + 'M' : '';
+        return { html: '<span class="cp-sl"><b>' + m[1] + '</b>' + (low ? '<i>' + low + '</i>' : '') + '</span>' };
+      },
+      slotLabelFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' },
+      slotDuration: zoomOpts(zoomMode(zoomPx)).slotDuration, slotLabelInterval: zoomOpts(zoomMode(zoomPx)).slotLabelInterval,
+      slotLaneClassNames: laneCls, slotLabelClassNames: a => a.date.getUTCMinutes() ? ['cp-half'] : [],
+      eventTimeFormat: { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' },
+      defaultRangeSeparator: ' – ',
+      // Header: small weekday over a big date number; today's number in a blue circle.
+      dayHeaderContent: a => { const L = luxon.DateTime.fromJSDate(a.date, {zone: 'UTC'});
+        const w = a.view && a.view.type === 'timeGrid3' ? L.toFormat('ccc') : L.toFormat('ccc').toUpperCase(); // 3D: one line "Mon 23" (2026-11-24)
+        return { html: '<span class="cp-dh-w">' + w + '</span><span class="cp-dh-n">' + L.day + '</span>' }; },
+      // Event: title first (bold), time under it, like Google.
+      // 2026-11-15 (Julius): long timed events (2 h+, e.g. Sleep 1 – 7:45) are see-through, so the grid shows behind
+      // them; only the title chip keeps the event color.
+      eventClassNames: a => { const d = !a.event.allDay && a.event.end ? a.event.end - a.event.start : 0; return !d ? [] : ['cp-glass'].concat(d <= 20 * 60000 ? ['cp-tiny'] : d >= 120 * 60000 ? ['cp-see'] : []); },
+      // Checkbox on every card (2026-11-11, Julius): filled with the subject color (saved, else auto-guessed like
+      // Gantt cards); tap = done (Graphite), hold = the Gantt hold menu (urgency, subject, due…). Holding the card
+      // itself still moves it.
+      eventContent: a => {
+        const lst = evListed(a.event), t = lst ? evListHtml(a.event) : esc(a.event.title || '(no title)'), tm = a.event.allDay ? '' : cpRangeHtml(a);
+        const short = false; // 2026-11-25 (Julius): every timed card = title over time; the title fills the card (cpFit), very short cards go one line by CSS
+        const sx = a.event.extendedProps || {}, st = sx.schCopy ? L().fromISO(String(sx.start || '')).setZone(TZ) : null;
+        const body = a.event.allDay ? (isOrd(sx) ? '<span class="cp-ordn">' + (ordNum(a.event) || '') + '</span>' : '') + '<span class="cp-ev-t">' + t + (st && st.isValid ? '<span class="cp-scht"> · ' + esc(st.toFormat('h:mm a').replace(':00', '')) + '</span>' : '') + '</span>'
+          : short ? '<span class="cp-ev-t">' + t + '</span><span class="cp-ev-m">, ' + tm + '</span>'
+          : '<div class="cp-ev-t">' + cpChk(a.event) + t + '</div><div class="cp-ev-m">' + tm + '</div>';
+        // 12/2 night (Julius: "text can go right underneath the checkboxes… a lot of wasted space"): timed cards put the
+        // checkbox inline at the start of the title, so title lines wrap under it (line clamp still works). All-day keeps it beside.
+        return { html: '<div class="cp-ev cp-evc' + (lst ? ' cp-evlist' : '') + (short ? ' cp-ev-1' : '') + (a.event.allDay ? '' : ' cp-chkin') + '"' + cpEvAttrs(a.event) + '>' + (a.event.allDay ? cpChk(a.event) : '') + '<div class="cp-evb">' + body + '</div></div>' };
+      },
+      height: '100%', nowIndicator: true, scrollTime: '07:00:00', slotMinTime: '00:00:00', slotMaxTime: '24:00:00',
+      allDaySlot: true, dayMaxEvents: false,
+      // Phase 3b: hold + drag (touch) or drag (mouse) moves an event, its bottom edge resizes it; timed ↔ all-day both
+      // ways. Per event `editable` = main calendar, not repeating, not done (Graphite stays put). Plan rows drop in too.
+      editable: true, eventStartEditable: true, eventDurationEditable: true, eventResizableFromStart: true, // 12/1 23:35: top-left handle stretches the start (Google-style circles, Index_LateCss)
+      // 2026-11-16 (Julius: a dragged event kept floating after letting go): no slide-back animation — FullCalendar only
+      // removes the floating copy when that animation ends, and it never ends if nothing moves or the calendar is off screen.
+      dragRevertDuration: 0,
+      eventLongPressDelay: evHoldMs(), snapDuration: '00:15:00', defaultTimedEventDuration: '00:15:00', defaultAllDayEventDuration: {days: 1},
+      eventAllow: (d, e) => !moveBusy && !(e && evSaving.has((e.extendedProps || {}).eventId)), droppable: true, dropAccept: '[data-plan-drag],[data-bl-drag],[data-fa-drag],[data-prev-drag]',
+      eventDragStart: () => { dropSeen = false; edgeScroll(true); }, eventDragStop: info => { edgeScroll(false); dragStopped(info); unselSoon(); }, eventResizeStart: () => edgeScroll(true), eventResizeStop: () => { edgeScroll(false); unselSoon(); },
+      eventDrop: info => { dropSeen = true; if((info.event.extendedProps || {}).schCopy) dropSchCopy(info); else moveEvent(info); }, eventResize: info => moveEvent(info), drop: info => (info.draggedEl && info.draggedEl.closest('[data-prev-id]') ? dropPrev(info) : info.draggedEl && info.draggedEl.closest('[data-fa-drag]') ? dropFad(info) : info.draggedEl && info.draggedEl.closest('[data-blid]') ? dropBacklog(info) : dropPlan(info)),
+      // Phase 2: drag (desktop) or hold + drag (touch) on empty grid → New event form. Moving / resizing events is phase 3.
+      /* 2026-11-15 (Julius: "holding on empty calendar space shouldn't open New event — only a single tap; it fights
+         scrolling"): touch → no hold-to-select at all; a quick tap on empty space (dateClick, < 400 ms, nothing open)
+         opens New event (1 h, or all-day in the all-day row). Mouse keeps drag-to-select too. */
+      selectable: finePointer(), selectMirror: true, selectLongPressDelay: 500, unselectAuto: true,
+      /* 2026-11-30 night (Julius: "I keep accidentally tapping it and opening event boxes"): an empty spot needs a
+         double-tap (two taps on the same slot within ~0.4 s) to open New event / the all-day quick add, on every
+         calendar. A single tap does nothing. Mouse: a plain click needs a double-click too; drag-to-select is unchanged. */
+      dateClick: info => { const t0 = gridDown; gridDown = null;
+        if(finePointer() || !t0 || t0.cardOpen || Date.now() - t0.at > 400 || pending || moveBusy) return; // mouse: select handles clicks
+        if(!emptyDbl((info.allDay ? 'd' : 't') + info.dateStr)) return;
+        if(qaTap(info.allDay, info.dateStr)) return;
+        openForm(formFromRange(info.allDay, info.dateStr, '')); },
+      select: info => { if(Date.now() < qaSkipSel){ cal.unselect(); return; }
+        if(finePointer() && !pending && emptyOneSlot(info)){ emptyPend = {allDay: info.allDay, start: info.startStr, end: info.endStr, at: Date.now()}; cal.unselect(); return; } // single click = nothing; dblclick below opens it
+        if(!pending && info.allDay && L().fromISO(info.endStr.slice(0, 10)).diff(L().fromISO(info.startStr.slice(0, 10)), 'days').days <= 1 && qaTap(true, info.startStr)){ cal.unselect(); return; }
+        if(!pending){ const at = finePointer() ? mount.querySelector('.fc-event-mirror,.fc-highlight') : null; openForm(formFromRange(info.allDay, info.startStr, info.endStr)); if(at) popAt(at); } cal.unselect(); },
+      firstDay: 0, expandRows: false, stickyHeaderDates: true, navLinks: true,
+      events: fetchRange,
+      eventsSet: () => { if(fill) setTimeout(fillPaint, 0); setTimeout(adLayout, 0); if(typeof fadSoon === 'function') fadSoon(); },
+      // Cached days answer at once, so "Loading events…" only shows when Google is really being asked (after 150 ms).
+      loading: b => { busy = b; if(!b && keepOpen) setTimeout(reopenKept, 60); if(b){ if(!keepOpen && !detail.querySelector('[data-cal-form],[data-cal-del-yes],[data-cal-scope],[data-cal-qform].dirty,[data-cal-qform]:focus-within')) detail.hidden = true; setTimeout(() => { if(busy && Date.now() >= flashUntil) setState('loading', 'Loading events…'); }, 150); } else setTimeout(refreshState, 0); },
+      eventSourceFailure: err => setState('error', 'Couldn’t load events: ' + ((err && err.message) || 'unknown error')),
+      eventClick: info => { info.jsEvent.preventDefault();
+        if(Date.now() - evHoldOpenAt < 600) return; // the hold already opened its menu
+        // A press on the box can redraw the card before the release, so the click lands on the card: use the press (2026-11-11 fix).
+        const x = info.event.extendedProps || {}, dn = cpDown; cpDown = null;
+        const onBox = (info.jsEvent.target.closest && info.jsEvent.target.closest('.cp-chk')) || (dn && dn.id === x.eventId && dn.ms === String(x.startMs) && Date.now() - dn.t < 1200);
+        if(onBox){ if(!document.querySelector('.urg-picker') && !(dn && dn.held)) toggleDone(schOrig(info.event)); return; }
+        if(!pending){ focusSet(full && panel.classList.contains('cp-full3') ? info.event.id : ''); showDetail(schOrig(info.event), info.el); } },
+      eventDidMount: a => { a.el.dataset.lkEv = a.event.id; if(focusId && a.event.id === focusId) a.el.classList.add('cp-focused'); if(a.el.classList.contains('cp-glass')) a.el.style.setProperty('--cp-evbg', a.event.backgroundColor || a.el.style.backgroundColor || 'var(--cp-blue,#1a73e8)'); a.el.style.setProperty('--cp-evline', a.event.borderColor || 'transparent'); cpFitWatch(a.el, true); cpGroupsSoon(); }, eventWillUnmount: a => { cpFitWatch(a.el, false); cpGroupsSoon(); },
+      datesSet: info => { if(docked){ const t = document.querySelector('[data-ce-title]'); if(t) t.textContent = info.view.title; } const vb = panel.querySelector('.fc-cpView-button'); if(vb) vb.dataset.label = CP_VLBL[cpvNext(info.view.type)]; { const dw = info.view.type === 'timeGridDay' ? String(luxon.DateTime.fromJSDate(info.view.currentStart, {zone: 'UTC'}).weekday % 7) : ''; setTimeout(() => { [panel.querySelector('.fc-toolbar-title'), document.querySelector('[data-ce-title]'), document.querySelector('#calPanel [data-fad-date]')].forEach(t => { if(!t) return; if(dw) t.dataset.dow = dw; else delete t.dataset.dow; }); }, 0); } /* label via CSS: writing text doubled it ("DayWk") when FullCalendar re-rendered */ viewStart = info.startStr.slice(0, 10); viewEnd = info.endStr.slice(0, 10); /* Focus follows the calendar day (12/6, Julius): the Focus / Thinking pad (bottom left, half view; Focus tab, full view) = the day on screen */ if(info.view.type === 'timeGridDay' && typeof window.focusDock === 'function'){ const ae = document.activeElement, d0 = viewStart; if(!(ae && ae.closest && ae.closest('.thought-pad'))) setTimeout(() => { if(viewStart === d0) window.focusDock(d0); }, 0); } if(full && panel.classList.contains('cp-prevtab')) setTimeout(() => prevLoad(), 0); if(typeof qaClose === 'function') qaClose(); if(!docked) lsSet(full ? 'fw.calFullView' : 'fw.calView', info.view.type); setTimeout(refreshState, 0); setTimeout(adLayout, 0); setTimeout(() => loadPlan(false), 0); if(typeof fadSoon === 'function') fadSoon(); if(full && typeof fullWkSync === 'function') fullWkSync(); if(typeof followSoon === 'function') setTimeout(() => followSoon(false), 80); }
+    });
+    cal.render();
+    evListLoad();
+    window.addEventListener('fw-holdms', () => { try{ cal.setOption('eventLongPressDelay', evHoldMs()); }catch(err){} }); // Options slider

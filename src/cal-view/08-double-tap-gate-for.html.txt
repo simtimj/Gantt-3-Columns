@@ -1,0 +1,127 @@
+  // Double-tap gate for empty spots (2026-11-30 night): true on the 2nd tap / click on the same slot within 400 ms.
+  function emptyDbl(key){ const now = Date.now(), p = emptyLast;
+    if(p && p.key === key && now - p.at < 400){ emptyLast = null; return true; }
+    emptyLast = {key, at: now}; return false; }
+  // A mouse click (not a drag): one slot timed, one day all-day.
+  function emptyOneSlot(info){ try { const a = L().fromISO(info.startStr), b = L().fromISO(info.endStr), m = b.diff(a, 'minutes').minutes;
+    return info.allDay ? m <= 1440 : m <= 30; } catch (e) { return false; } }
+  mount.addEventListener('pointerdown', e => { gridDown = e.target.closest && e.target.closest('.fc-event') ? null : {at: Date.now(), cardOpen: !detail.hidden}; }, true);
+  let unselT = 0;
+  function unselEv(){ clearTimeout(unselT); try { const d = cal && cal.getCurrentData && cal.getCurrentData(); if(d && d.dispatch && d.eventSelection) d.dispatch({type: 'UNSELECT_EVENT'}); } catch (e) {} }
+  function unselSoon(){ clearTimeout(unselT); unselT = setTimeout(() => { if(!moveBusy && !mount.querySelector('.fc-event-dragging,.fc-event-resizing')) unselEv(); }, 3000); }
+  // ── Repeat scope + Calendars fold (2026-11-11, Julius) ──
+  const scopeHtml = () => '<div class="cp-scope"><span>Change</span><label><input type="radio" name="scope" value="one" checked> This day</label><label><input type="radio" name="scope" value="all"> All days</label></div>';
+  let scopeCb = null;
+  function askScope(verb, ok, cancel){
+    scopeCb = {ok, cancel}; detail.classList.remove('cp-evcard');
+    detail.innerHTML = '<div class="cp-dt">Repeating event</div><div class="cp-dm">' + esc(verb) + ' just this day, or every day it repeats?</div>' +
+      '<div class="cp-da"><button type="button" class="cp-primary" data-cal-scope="one">This day</button><button type="button" data-cal-scope="all">All days</button><span class="cp-sp"></span><button type="button" data-cal-scope="">Cancel</button></div>';
+    detail.hidden = false;
+  }
+  panel.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-cal-scope]');
+    if(!b) return;
+    e.preventDefault(); const cb = scopeCb, v = b.dataset.calScope; scopeCb = null; detail.hidden = true;
+    if(cb) v ? cb.ok(v) : (cb.cancel && cb.cancel());
+  });
+  const calsEl = panel.querySelector('[data-cal-cals]'), calsBody = panel.querySelector('[data-cals-body]'), calsCount = panel.querySelector('[data-cals-count]');
+  let cals = null, calsMsg = '';
+  try { cals = JSON.parse(lsGet('fw.calPicker') || 'null'); } catch (e) { cals = null; }
+  const calsWritable = () => (cals && cals.calendars ? cals.calendars.filter(c => c.writable && (c.picked || c.main)) : []).concat(cals ? [] : [{id: '', name: 'Main calendar', main: true}]);
+  // Calendars list starts folded every time (2026-11-24, Julius: "I don't want to see them every time"); ⚙ opens it.
+  function renderCals(){
+    if(!calsEl) return;
+    const list = (cals && cals.calendars) || [];
+    calsCount.textContent = ''; // count removed (2026-11-13, Julius)
+    calsBody.innerHTML = list.map(c => '<label class="cp-crow" style="--cc:' + esc(c.color) + '"><input type="checkbox" data-cal-pick="' + esc(c.id) + '"' + (c.picked ? ' checked' : '') + '>' +
+      '<span class="cp-cn">' + esc(c.name) + '</span>' + (c.writable ? '' : '<span class="cp-lk" title="View-only">🔒</span>') + '</label>').join('') +
+      (calsMsg ? '<div class="cp-cmsg">' + esc(calsMsg) + '</div>' : list.length ? '' : '<div class="cp-cmsg">Loading calendars…</div>');
+  }
+  function loadCals(open){
+    renderCals();
+    if(!canRun() || (cals && !open && Date.now() - (cals.at || 0) < 6 * 3600000)) return;
+    google.script.run.withSuccessHandler(r => { cals = Object.assign(r || {}, {at: Date.now()}); calsMsg = ''; lsSet('fw.calPicker', JSON.stringify(cals)); renderCals(); })
+      .withFailureHandler(err => { calsMsg = 'Couldn’t load calendars: ' + errText(err); renderCals(); }).getCalendarPicker();
+  }
+  if(calsEl){
+    panel.querySelector('[data-cals-fold]').addEventListener('click', () => {
+      mountCals(null);
+      const open = calsEl.classList.toggle('folded') === false; lsSet('fw.calCalsOpen', open ? '1' : '0');
+      if(open) loadCals(true); setTimeout(() => { try { if(cal) cal.updateSize(); } catch (e) {} }, 0);
+    });
+    calsBody.addEventListener('change', e => {
+      if(!e.target.matches('[data-cal-pick]') || !cals) return;
+      const ids = [...calsBody.querySelectorAll('[data-cal-pick]:checked')].map(i => i.dataset.calPick);
+      if(!ids.length){ e.target.checked = true; return; } // at least one calendar stays on
+      calsMsg = 'Saving…'; renderCals();
+      cals.calendars.forEach(c => { c.picked = ids.includes(c.id); });
+      google.script.run.withSuccessHandler(r => {
+        cals = Object.assign(r || {}, {at: Date.now()}); calsMsg = ''; lsSet('fw.calPicker', JSON.stringify(cals)); renderCals();
+        // New set of calendars: forget every cached day, then read the dates on screen again.
+        evById.clear(); dayAt.clear(); try { localStorage.removeItem(CACHE_KEY); } catch (err) {}
+        try { if(typeof centerCalendarCache !== 'undefined') centerCalendarCache.clear(); } catch (err) {}
+        refetchFresh();
+      }).withFailureHandler(err => { calsMsg = 'Not saved: ' + errText(err); loadCals(true); }).setCalendarPicked(ids);
+    });
+  }
+  // The calendar list lives in the column's ⚙ box (2026-11-13 evening, Julius); back in the panel when the box shuts.
+  function mountCals(host){
+    if(!calsBody) return;
+    if(host){ if(calsBody.parentNode !== host){ host.appendChild(calsBody); loadCals(false); } }
+    else if(calsBody.parentNode !== calsEl) calsEl.appendChild(calsBody);
+  }
+  function retry(){ if(cal){ refetchFresh(); loadPlan(true); } else start(); }
+  /* ── Docked in the right column (2026-11-13, Julius: "match the mini calendar to the big one") ──
+     The right column's day timeline IS this calendar: while the pop-out is closed, the whole panel lives inside the
+     Cal Events column (under the events list), forced to Day view on the day the app shows. Opening the pop-out
+     takes it back (its own Day / Week choice), closing puts it back. Cal Events' draw() calls dockTo(host, date)
+     with a .ce-dock placeholder, and park() before it rewrites its HTML. Until the libraries load (or if they
+     can't), the old mini timeline shows instead. */
+  const panelHome = panel.parentNode, panelNext = panel.nextSibling;
+  const parkEl = document.createElement('div'); parkEl.id = 'calPark'; parkEl.hidden = true; document.body.appendChild(parkEl);
+  let dockTop = -1, dockFailed = false, dockLoading = false, blFirstDock = true, full = false, fullBlWas = true;
+  function saveDockTop(){ const sc = mount.querySelector('.fc-timegrid .fc-scroller-liquid-absolute'); if(sc) dockTop = sc.scrollTop; }
+  function restoreDockTop(){ const sc = mount.querySelector('.fc-timegrid .fc-scroller-liquid-absolute'); if(sc && dockTop >= 0) sc.scrollTop = dockTop; }
+  function dockReady(){ return !!cal && !dockFailed; }
+  function prepareDock(){
+    if(cal || dockLoading || dockFailed || !canRun()) return;
+    dockLoading = true;
+    loadLibs().then(() => { dockLoading = false; if(!cal && !isOpen()){ build(); } if(window.fwCeRedraw) window.fwCeRedraw(); })
+      .catch(() => { dockLoading = false; dockFailed = true; });
+  }
+  function dockTo(host, date){
+    if(!host || isOpen()) return false;
+    if(!cal){ prepareDock(); return false; }
+    if(blFirstDock){ blFirstDock = false; if(!blEl.hidden){ blEl.hidden = true; } } // start with the backlog shut in the column
+    docked = true;
+    panel.classList.add('cp-docked'); panel.setAttribute('aria-hidden', 'false'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('role', 'region');
+    if(panel.parentNode !== host) host.appendChild(panel);
+    dkHead(true);
+    try {
+      if(cal.view.type !== 'timeGridDay') cal.changeView('timeGridDay', date || undefined);
+      else if(date && cal.view.currentStart && luxon.DateTime.fromJSDate(cal.view.currentStart, {zone: 'UTC'}).toISODate() !== date) cal.gotoDate(date);
+      cal.updateSize();
+    } catch (e) {}
+    restoreDockTop(); setTimeout(restoreDockTop, 0); requestAnimationFrame(sunPaint); setTimeout(() => followSoon(false), 120);
+    blPlace();
+    return true;
+  }
+  /* One header row while docked (2026-11-13 evening, Julius): the calendar's own toolbar is hidden and the column's
+     search line carries ◉ · date · 🔍 · ⚙ · BL n · ↻. */
+  function dkHead(on){
+    const cd = document.getElementById('centerDownScroll'); if(cd) cd.classList.toggle('ce-dkon', !!on);
+    // Docked: the search box is hidden (2026-11-24), so a leftover search must not keep filtering the list.
+    const sb = on && document.querySelector('[data-ce-search]'); if(sb && sb.value){ sb.value = ''; sb.dispatchEvent(new Event('input', {bubbles: true})); }
+    const t = document.querySelector('[data-ce-title]'); if(t && on && cal) t.textContent = cal.view.title;
+    if(on) blRender();
+  }
+  function park(){ if(docked && panel.parentNode !== parkEl){ saveDockTop(); parkEl.appendChild(panel); } }
+  function undock(){
+    if(!docked) return;
+    saveDockTop(); docked = false; dkHead(false);
+    panel.classList.remove('cp-docked'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('role', 'dialog');
+    if(panelNext && panelNext.parentNode === panelHome) panelHome.insertBefore(panel, panelNext); else panelHome.appendChild(panel);
+    blPlace();
+    const v = cpvFix(lsGet('fw.calView'));
+    try { if(cal && v && v !== cal.view.type) cal.changeView(v); } catch (e) {}
+  }

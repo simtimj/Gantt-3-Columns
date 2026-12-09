@@ -1,0 +1,133 @@
+    // 2026-11-26 (Julius: open on the calendar half): the start-up call here used to undo the first half-view scroll
+    // (it runs right after it), so the app opened on History. The first call re-arms it.
+    if(!applyWorkspaceView.ran){ applyWorkspaceView.ran = true; halfFirst = true; lastHalfW = 0; }
+    updateWorkspaceLayout();
+  }
+  function columnsMenuHtml(){
+    const paneOptions = withNone =>
+      (withNone ? '<option value="none">None (2 columns)</option>' : '') +
+      VIEW_PANES.map(name => `<option value="${name}">${PANE_LABELS[name]}</option>`).join('');
+    const rows = VIEW_PANES.map(name =>
+      `<div class="view-menu-row"><label><input type="checkbox" data-pane-toggle="${name}">${PANE_LABELS[name]}</label><button class="btn" type="button" data-pane-solo="${name}">Solo</button></div>`
+    ).join('');
+    // Fit / Reset sizes live here now (cleanup 2026-11-09); they press the hidden toolbar buttons.
+    return `<div class="view-menu-actions"><button class="btn" type="button" data-menu-layout="fit" title="Fit columns to the window">Fit columns</button><button class="btn" type="button" data-menu-layout="reset-columns" title="Reset column sizes">Reset sizes</button></div>` + rows +
+      `<div class="view-menu-section">
+        <div class="view-menu-heading">Split <span class="split-state" data-split-state></span></div>
+        <label class="split-field"><span data-split-label="first">First</span><select class="top-select" data-split="first">${paneOptions(false)}</select></label>
+        <label class="split-field"><span data-split-label="second">Second</span><select class="top-select" data-split="second">${paneOptions(false)}</select></label>
+        <label class="split-field"><span data-split-label="third">Third</span><select class="top-select" data-split="third">${paneOptions(true)}</select></label>
+        <label class="split-field">Layout<select class="top-select" data-split="orientation"><option value="vertical">Stacked (top / bottom)</option><option value="horizontal">Side by side</option><option value="top">Row on top + 2 columns</option><option value="bottom">2 columns + row below</option></select></label>
+        <div class="view-menu-actions">
+          <button class="btn" type="button" data-split-preset title="Cal Events on top, Notes below">Cal top · Notes</button>
+          <button class="btn" type="button" data-split-rotate title="Move every pane one spot over, keeping the layout">↻ Rotate panes</button>
+          <button class="btn" type="button" data-split-swap title="Swap the two side-by-side panes">⇄ Swap columns</button>
+        </div>
+        <div class="view-menu-actions">
+          <button class="btn" type="button" data-split-apply>Apply split</button>
+          <button class="btn" type="button" data-split-exit>Exit split</button>
+        </div>
+      </div>`;
+  }
+  // Slot names follow the chosen layout so it's clear where each pane goes.
+  function labelSplitFields(popup){
+    const o = popup.querySelector('[data-split="orientation"]')?.value;
+    const names = o === 'top' ? ['Top row','Bottom left','Bottom right']
+      : o === 'bottom' ? ['Top left','Top right','Bottom row']
+      : o === 'horizontal' ? ['Left','Middle','Right'] : ['Top','Middle','Bottom'];
+    ['first','second','third'].forEach((k,i) => { const el = popup.querySelector(`[data-split-label="${k}"]`); if(el) el.textContent = names[i]; });
+  }
+  function closeColumnsMenus(){
+    document.querySelectorAll('.view-menu-popup').forEach(popup=>popup.hidden=true);
+    document.querySelectorAll('.view-menu-trigger').forEach(button=>button.setAttribute('aria-expanded','false'));
+  }
+  function initWorkspaceView(){
+    let saved = localStorage.getItem(VIEW_STORAGE_KEY) || 'all';
+    try{ saved = JSON.parse(saved); }catch(e){}
+    document.querySelectorAll('[data-view-menu]').forEach(menu=>{
+      const trigger = menu.querySelector('.view-menu-trigger');
+      const popup = menu.querySelector('.view-menu-popup');
+      popup.innerHTML = columnsMenuHtml();
+      trigger.addEventListener('click',()=>{
+        releaseEditor();
+        const open = popup.hidden;
+        closeColumnsMenus();
+        if(!open) return;
+        normalizeSplitOptions();
+        popup.querySelectorAll('[data-split]').forEach(select => { select.value = splitOptions[select.dataset.split]; });
+        labelSplitFields(popup);
+        popup.querySelectorAll('[data-split-exit]').forEach(btn => btn.disabled = !isSplitActive());
+        popup.hidden = false;
+        trigger.setAttribute('aria-expanded','true');
+      });
+      menu.querySelectorAll('[data-pane-toggle]').forEach(input=>input.addEventListener('change',()=>{
+        const next = new Set(visiblePanes);
+        if(input.checked) next.add(input.dataset.paneToggle);
+        else next.delete(input.dataset.paneToggle);
+        if(isSplitActive()) setSplit(false);
+        applyWorkspaceView([...next]);
+      }));
+      popup.querySelectorAll('[data-menu-layout]').forEach(b => b.addEventListener('click',()=>{
+        const real = menu.parentElement.querySelector('[data-layout="' + b.dataset.menuLayout + '"]') || document.querySelector('[data-layout="' + b.dataset.menuLayout + '"]');
+        closeColumnsMenus(); if(real) real.click();
+      }));
+      menu.querySelectorAll('[data-pane-solo]').forEach(button=>button.addEventListener('click',()=>{
+        if(isSplitActive()) setSplit(false);
+        applyWorkspaceView([button.dataset.paneSolo]);
+        closeColumnsMenus();
+      }));
+      popup.querySelector('[data-split-apply]').addEventListener('click',()=>{
+        popup.querySelectorAll('[data-split]').forEach(select => { splitOptions[select.dataset.split] = select.value; });
+        normalizeSplitOptions();
+        saveSplitOptions();
+        closeColumnsMenus();
+        setSplit(true);
+      });
+      // One-tap layouts (Julius, 2026-10-27): preset, rotate the panes, swap the two columns.
+      const applySplitNow=()=>{ normalizeSplitOptions(); saveSplitOptions(); popup.querySelectorAll('[data-split]').forEach(sel => { sel.value = splitOptions[sel.dataset.split]; }); labelSplitFields(popup); setSplit(true); };
+      popup.querySelector('[data-split="orientation"]').addEventListener('change',()=>labelSplitFields(popup));
+      popup.querySelector('[data-split-preset]').addEventListener('click',()=>{
+        splitOptions={...splitOptions,first:'reference',second:'journal',third:'none',orientation:'vertical'};
+        applySplitNow(); closeColumnsMenus();
+      });
+      popup.querySelector('[data-split-rotate]').addEventListener('click',()=>{
+        popup.querySelectorAll('[data-split]').forEach(sel => { splitOptions[sel.dataset.split] = sel.value; });
+        normalizeSplitOptions();
+        if(splitOptions.third==='none') [splitOptions.first,splitOptions.second]=[splitOptions.second,splitOptions.first];
+        else [splitOptions.first,splitOptions.second,splitOptions.third]=[splitOptions.third,splitOptions.first,splitOptions.second];
+        applySplitNow();
+      });
+      popup.querySelector('[data-split-swap]').addEventListener('click',()=>{
+        popup.querySelectorAll('[data-split]').forEach(sel => { splitOptions[sel.dataset.split] = sel.value; });
+        normalizeSplitOptions();
+        if(splitOptions.orientation==='top') [splitOptions.second,splitOptions.third]=[splitOptions.third,splitOptions.second];
+        else [splitOptions.first,splitOptions.second]=[splitOptions.second,splitOptions.first];
+        applySplitNow();
+      });
+      popup.querySelector('[data-split-exit]').addEventListener('click',()=>{
+        closeColumnsMenus();
+        setSplit(false);
+      });
+    });
+    applyWorkspaceView(saved);
+    // Start with the selected columns visible; split only when explicitly chosen —
+    // except a row + 2 columns layout, which comes back as you left it (Julius, 2026-10-27).
+    let keepRow=false;
+    try{ keepRow=localStorage.getItem(MOBILE_SPLIT_KEY)==='1' && isRowLayout(); }catch(e){}
+    setSplit(keepRow);
+  }
+  function initMobileEditing(){
+    document.addEventListener('selectionchange',() => {
+      const selection = window.getSelection();
+      const node = selection?.anchorNode;
+      const element = node?.nodeType === 3 ? node.parentElement : node;
+      const ed = element?.closest?.('.editor,.ref-cell');
+      if(ed && ed.isContentEditable) rememberSelection(ed);
+    });
+    window.addEventListener('resize',()=>{
+      // Mobile keyboard resizes the viewport. Rebuilding the grid while
+      // selecting text can shift the native selection handles several lines.
+      if(isActualMobileDevice() && editableFocused())return;
+      updateWorkspaceLayout();
+    });
+  }

@@ -1,0 +1,145 @@
+    // List look (2026-12-08, Julius): a title with commas → one item per line on the calendar + event card (display only).
+    if(isCal && line && window.fwCalendar && window.fwCalendar.canList && window.fwCalendar.canList(line)){
+      const lb = document.createElement('button');
+      lb.type = 'button'; lb.className = 'urg-goto'; lb.dataset.calList = '1';
+      lb.textContent = window.fwCalendar.isListed(line) ? '☰ One line (back to commas)' : '☰ List (one item per line)';
+      lb.addEventListener('pointerdown',e => e.preventDefault());
+      lb.addEventListener('click',() => { hideUrgencyPicker(); window.fwCalendar.toggleList(line); });
+      p.appendChild(lb);
+    }
+    // Send to Backlog (2026-11-25, Julius: "hold, click, Backlog" from the full calendar's day list): an open all-day task
+    // leaves the calendar and goes to the calendar Backlog list.
+    if(isCal && line && window.fwCalendar && window.fwCalendar.canBacklog && window.fwCalendar.canBacklog(line)){
+      const bb = document.createElement('button');
+      bb.type = 'button'; bb.className = 'urg-goto';
+      bb.textContent = '📥 Send to Backlog';
+      bb.addEventListener('pointerdown',e => e.preventDefault());
+      bb.addEventListener('click',() => { hideUrgencyPicker(); window.fwCalendar.sendToBacklog(line); });
+      p.appendChild(bb);
+    }
+    // Archive / unarchive the task + its subtasks (2026-10-27, Julius).
+    // Delete a calendar event (2026-11-13, Julius): hold it → 🗑 Delete; asks once, then removes it from Google Calendar too.
+    if(isCal && line && window.fwCalendar && window.fwCalendar.askDeleteLine){
+      const db = document.createElement('button');
+      db.type = 'button'; db.className = 'urg-goto urg-del';
+      db.textContent = '🗑 Delete event (from Google Calendar too)';
+      db.addEventListener('pointerdown',e => e.preventDefault());
+      db.addEventListener('click',() => { hideUrgencyPicker(); window.fwCalendar.askDeleteLine(line); });
+      p.appendChild(db);
+    }
+    if(!isCal){
+      const ab = document.createElement('button');
+      ab.type = 'button'; ab.className = 'urg-goto';
+      ab.textContent = line.dataset.arch ? '↩ Unarchive (back to Urgent)' : '🗄 Archive (keep as a log, dated today)';
+      ab.addEventListener('pointerdown',e => e.preventDefault());
+      ab.addEventListener('click',() => { hideUrgencyPicker(); setArchived(line,owner,!line.dataset.arch); });
+      p.appendChild(ab);
+    }
+    // Not today → Backlog, or Backlog → Today (Julius, 2026-10-28): moves the task + its subtasks,
+    // keeps urgency and due date, so it stays in Urgent.
+    if(!isCal){
+      const k = ownerKey(owner);
+      if(k && (k.pane === 'today' || k.pane === 'journal' || k.pane === 'plan' || k.pane === 'backlog')){
+        const toToday = k.pane === 'backlog';
+        // Urgent tasks don't need a home day (Julius, 2026-10-28): for a task (or subtask) with
+        // urgency or a due date, this reads as "remove from the day, keep in Urgent". Under the
+        // hood it's the same move to Backlog, so urgency, due date, duration and subtasks all stay.
+        const inUrgent = urgSubtree(line).some(l => l.dataset.urg || l.dataset.due);
+        const where = k.pane === 'journal' ? 'Notes' : k.pane === 'plan' ? 'Plan' : 'Today';
+        const mb = document.createElement('button');
+        mb.type = 'button'; mb.className = 'urg-goto';
+        mb.textContent = toToday ? '📅 Move to Today'
+          : inUrgent ? '✂ Remove from ' + where + ' (stays in Urgent)' : '📥 Not today → ' + BACKLOG_NAME;
+        mb.addEventListener('pointerdown',e => e.preventDefault());
+        mb.addEventListener('click',() => {
+          hideUrgencyPicker();
+          if(toToday){
+            const ed = urgEditor(localToday(),'today');
+            if(!ed){ setStatus('Today isn’t loaded — tap Today, then try again'); return; }
+            moveTaskTree(line,owner,ed,'Moved to Today');
+          } else withBacklog(c => moveTaskTree(line,owner,c,inUrgent ? 'Removed from ' + where + ' · still in Urgent' : 'Moved to ' + BACKLOG_NAME));
+        });
+        p.appendChild(mb);
+      }
+    }
+    // Reference task → Plan / think of the selected day, as a linked mirror (2026-11-01).
+    // Mirror in Blocks (2026-11-04, Julius): every section's tasks, Cal Events as a copy.
+    if(window.tidMenuRow) try{ tidMenuRow(p,line,owner,isCal); }catch(err){}
+    // Delete the task + its subtasks (2026-10-27, Julius) — every checkbox, all columns.
+    if(!isCal){
+      const n = urgSubtree(line).length - 1;
+      const db = document.createElement('button');
+      db.type = 'button'; db.className = 'urg-goto urg-del';
+      db.textContent = '🗑 Delete' + (n ? ' (with ' + n + ' subtask' + (n > 1 ? 's' : '') + ')' : '');
+      db.addEventListener('pointerdown',e => e.preventDefault());
+      db.addEventListener('click',() => { hideUrgencyPicker(); deleteTaskLine(line,owner); });
+      p.appendChild(db);
+    }
+    // From a copy (Due group in Notes, Urgent panel): jump to where it lives (Julius, 2026-10-27).
+    if(cb.classList && (cb.classList.contains('di-box') || cb.classList.contains('urg-box'))){
+      const go = document.createElement('button');
+      go.type = 'button'; go.className = 'urg-goto'; go.textContent = '↗ Go to task';
+      go.addEventListener('pointerdown',e => e.preventDefault());
+      go.addEventListener('click',() => { hideUrgencyPicker(); goToTask(cb.dataset.date,Number(cb.dataset.index),cb.dataset.pane); });
+      p.appendChild(go);
+    }
+    document.body.appendChild(p);
+    placeUrgPicker(p,x,y);
+    urgPicker = p;
+  }
+  function placeUrgPicker(p,x,y){
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    p.style.maxHeight = Math.max(120,vh - 12) + 'px';
+    const r = p.getBoundingClientRect();
+    p.style.left = Math.max(6,Math.min(window.innerWidth - r.width - 6,x - 12)) + 'px';
+    p.style.top = Math.max(6,Math.min(vh - r.height - 6,y + 14)) + 'px';
+  }
+  // Mini calendar popover: placed right of the anchor if it fits, else left,
+  // else below/above. Tap a day = done.
+  let urgCal = null;
+  function hideUrgCal(){ if(urgCal){ urgCal.remove(); urgCal = null; } }
+  function showUrgCal(anchor,value,onPick){
+    hideUrgCal();
+    const today = localToday();
+    let view = dateObj(value || today); view.setDate(1);
+    const cal = document.createElement('div');
+    cal.className = 'urg-cal';
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const btn = (text,cls,fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.textContent = text;
+      b.addEventListener('pointerdown',e => e.preventDefault());
+      b.addEventListener('click',e => { e.stopPropagation(); fn(); });
+      return b;
+    };
+    const draw = () => {
+      cal.innerHTML = '';
+      const head = document.createElement('div'); head.className = 'uc-head';
+      const label = document.createElement('span');
+      label.textContent = view.toLocaleDateString(undefined,{month:'short',year:'numeric'});
+      head.append(btn('‹','uc-nav',() => { view.setMonth(view.getMonth() - 1); draw(); }),label,
+        btn('›','uc-nav',() => { view.setMonth(view.getMonth() + 1); draw(); }));
+      const grid = document.createElement('div'); grid.className = 'uc-grid';
+      ['S','M','T','W','T','F','S'].forEach(w => { const h = document.createElement('span'); h.className = 'uc-wd'; h.textContent = w; grid.appendChild(h); });
+      for(let i = 0; i < view.getDay(); i++) grid.appendChild(document.createElement('span'));
+      const d = new Date(view);
+      while(d.getMonth() === view.getMonth()){
+        const k = iso(d);
+        grid.appendChild(btn(String(d.getDate()),'uc-day' + (k === today ? ' today' : '') + (k === value ? ' sel' : '') + (k < today ? ' past' : ''),() => { hideUrgCal(); onPick(k); }));
+        d.setDate(d.getDate() + 1);
+      }
+      cal.append(head,grid,btn('Today','uc-today',() => { hideUrgCal(); onPick(today); }));
+    };
+    draw();
+    document.body.appendChild(cal);
+    const a = (urgPicker || anchor).getBoundingClientRect(), c = cal.getBoundingClientRect();
+    let left, top = Math.min(window.innerHeight - c.height - 6,Math.max(6,a.top));
+    if(a.right + 6 + c.width <= window.innerWidth - 6) left = a.right + 6;
+    else if(a.left - 6 - c.width >= 6) left = a.left - 6 - c.width;
+    else {
+      left = Math.max(6,Math.min(window.innerWidth - c.width - 6,a.left));
+      top = a.bottom + 6 + c.height <= window.innerHeight - 6 ? a.bottom + 6 : Math.max(6,a.top - 6 - c.height);
+    }
+    cal.style.left = left + 'px'; cal.style.top = top + 'px';
+    urgCal = cal;
+  }

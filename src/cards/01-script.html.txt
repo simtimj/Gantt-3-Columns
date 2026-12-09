@@ -1,0 +1,150 @@
+<script>
+  // Side space slider (Julius, 2026-10-28): fw.sideSpace, 20–150 %, default 70.
+  (function(){
+    const DEF = 70, el = document.getElementById('sideSpace'), out = document.getElementById('sideSpaceValue');
+    function apply(v,save){
+      v = Math.max(20,Math.min(150,Number(v))); if(!isFinite(v)) v = DEF;
+      document.documentElement.style.setProperty('--side',String(v / 100));
+      if(el) el.value = v; if(out) out.textContent = v + '%';
+      if(save) try{ localStorage.setItem('fw.sideSpace',String(v)); }catch(e){}
+      if(typeof paintDaySecs === 'function') document.querySelectorAll('.editor.sec-painted').forEach(ed => { try{ paintDaySecs(ed); }catch(e){} });
+    }
+    let saved = DEF;
+    try{ const x = localStorage.getItem('fw.sideSpace'); if(x !== null && x !== '') saved = Number(x); }catch(e){}
+    apply(saved,false);
+    if(el) el.addEventListener('input',() => apply(el.value,true));
+    const r = document.getElementById('resetSideSpace');
+    if(r) r.addEventListener('click',() => { apply(DEF,false); try{ localStorage.removeItem('fw.sideSpace'); }catch(e){} });
+  })();
+  // Dark mode cell background slider (Julius, 2026-10-27): Today / Notes / Reference cells,
+  // black (0) → gray (30). Default 11 (was #121212 ≈ 7). Saved on this device as you drag.
+  (function(){
+    const DEF = 11, el = document.getElementById('dmCell'), out = document.getElementById('dmCellValue');
+    function apply(v,save){
+      v = Math.max(0,Math.min(30,Number(v)));
+      if(!isFinite(v)) v = DEF;
+      document.documentElement.style.setProperty('--dm-cell-l',String(v));
+      if(el) el.value = v;
+      if(out) out.textContent = v + '%';
+      if(save) try{ localStorage.setItem('fw.dmCell',String(v)); }catch(e){}
+    }
+    let saved = DEF;
+    try{ const x = localStorage.getItem('fw.dmCell'); if(x !== null && x !== '') saved = Number(x); }catch(e){}
+    apply(saved,false);
+    if(el) el.addEventListener('input',() => apply(el.value,true));
+    // Tint color (Julius, 2026-10-27): the slider goes from black toward this color, e.g. purple →
+    // a touch of purple, still dark. White = plain gray (the old look). Saved on this device.
+    const tint = document.getElementById('dmTint'), TDEF = '#ffffff';
+    function applyTint(c,save){
+      if(!/^#[0-9a-f]{6}$/i.test(c || '')) c = TDEF;
+      document.documentElement.style.setProperty('--dm-tint',c);
+      if(tint) tint.value = c;
+      if(save) try{ localStorage.setItem('fw.dmTint',c); }catch(e){}
+    }
+    let st = TDEF; try{ st = localStorage.getItem('fw.dmTint') || TDEF; }catch(e){}
+    applyTint(st,false);
+    if(tint) tint.addEventListener('input',() => applyTint(tint.value,true));
+    // Day-colored dark cells (Julius, 2026-10-27): on by default; per-day colors, Default restores.
+    // Dark day colors are what you see (Julius, 2026-10-27): no inversion; defaults = the light day colors, tweak from there.
+    const DDEF = {1:'#eeeeee',2:'#fff0df',3:'#e6f1fb',4:'#ead8c2',5:'#fff0bd',6:'#d9b98c',0:'#fff4a8'}, dm = document.getElementById('dmDayMatch');
+    // Old saved values (fw.dmDayColors) were LIGHT colors that got inverted, so they're dropped once.
+    try{ localStorage.removeItem('fw.dmDayColors'); localStorage.removeItem('fw.dmDayColors2'); }catch(e){}
+    let dcols = {}; try{ dcols = JSON.parse(localStorage.getItem('fw.dmDayColors3') || '{}') || {}; }catch(e){ dcols = {}; }
+    function applyDays(){
+      document.querySelectorAll('#dmDayCols input[data-dow]').forEach(inp => {
+        const d = inp.dataset.dow, c = /^#[0-9a-f]{6}$/i.test(dcols[d] || '') ? dcols[d] : DDEF[d];
+        inp.value = c;
+        document.documentElement.style.setProperty('--dmd-c-' + d,c);
+      });
+    }
+    applyDays();
+    document.querySelectorAll('#dmDayCols input[data-dow]').forEach(inp => inp.addEventListener('input',() => {
+      dcols[inp.dataset.dow] = inp.value; try{ localStorage.setItem('fw.dmDayColors3',JSON.stringify(dcols)); }catch(e){} applyDays();
+    }));
+    const dd = document.getElementById('dmDayDefault');
+    if(dd) dd.addEventListener('click',() => { dcols = {}; try{ localStorage.removeItem('fw.dmDayColors3'); }catch(e){} applyDays(); });
+    let match = true; try{ match = localStorage.getItem('fw.dmDayMatch') !== '0'; }catch(e){}
+    document.body.classList.toggle('dm-daymatch',match);
+    if(dm){ dm.checked = match; dm.addEventListener('change',() => { document.body.classList.toggle('dm-daymatch',dm.checked); try{ localStorage.setItem('fw.dmDayMatch',dm.checked ? '1' : '0'); }catch(e){} }); }
+    const r = document.getElementById('resetDmCell');
+    if(r) r.addEventListener('click',() => { apply(DEF,false); applyTint(TDEF,false); try{ localStorage.removeItem('fw.dmCell'); localStorage.removeItem('fw.dmTint'); }catch(e){} });
+  })();
+  // Dark mode text brightness slider (Julius, 2026-10-27): gray level of all text, black → white.
+  (function(){
+    const DEF = 52, el = document.getElementById('dmText'), out = document.getElementById('dmTextValue');
+    function apply(v){
+      v = Math.max(20,Math.min(100,Number(v) || DEF));
+      document.documentElement.style.setProperty('--dm-l',String(v)); // text, muted and done text all scale from this
+      if(el) el.value = v;
+      if(out) out.textContent = v + '%';
+      try{ localStorage.setItem('fw.dmText',String(v)); }catch(e){}
+    }
+    let saved = DEF;
+    try{ saved = localStorage.getItem('fw.dmText') || DEF; }catch(e){}
+    apply(saved);
+    if(el) el.addEventListener('input',() => apply(el.value));
+    const r = document.getElementById('resetDmText');
+    if(r) r.addEventListener('click',() => apply(DEF));
+  })();
+
+  // Day color brightness slider (Julius, 2026-10-27): lightens/darkens every day color
+  // (Tue orange, Wed blue…: backgrounds, note boxes, today outline, day names).
+  (function(){
+    const el = document.getElementById('dayColorAdj'), out = document.getElementById('dayColorAdjValue');
+    function apply(v){
+      v = Math.max(-60,Math.min(60,Math.round(Number(v) || 0)));
+      const root = document.documentElement.style;
+      root.setProperty('--dc-w',(v > 0 ? v : 0) + '%');
+      root.setProperty('--dc-k',(v < 0 ? -v : 0) + '%');
+      if(el) el.value = v;
+      if(out) out.textContent = (v > 0 ? '+' : '') + v;
+      try{ localStorage.setItem('fw.dayColorAdj',String(v)); }catch(e){}
+    }
+    let saved = 0;
+    try{ saved = localStorage.getItem('fw.dayColorAdj') || 0; }catch(e){}
+    apply(saved);
+    if(el) el.addEventListener('input',() => apply(el.value));
+    const r = document.getElementById('resetDayColorAdj');
+    if(r) r.addEventListener('click',() => apply(0));
+  })();
+
+  // Dark inline text colors (e.g. pasted black text) ignored the dark mode text slider.
+  // Mark them data-dkc; the dark mode CSS then paints them with --dm-text (Julius, 2026-10-27).
+  (function(){
+    const probe = document.createElement('span');
+    function lum(c){
+      probe.style.color = ''; probe.style.color = c;
+      if(!probe.style.color) return 1;
+      document.body.appendChild(probe);
+      const m = getComputedStyle(probe).color.match(/[\d.]+/g);
+      probe.remove();
+      if(!m) return 1;
+      const [r,g,b] = m.map(Number), a = m.length > 3 ? m[3] : 1;
+      if(a < .1) return 1;
+      return (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+    }
+    function check(node){
+      if(!node || node.nodeType !== 1) return;
+      const c = (node.style && node.style.color) || (node.tagName === 'FONT' && node.getAttribute('color')) || '';
+      const dark = c && lum(c) < .35;
+      if(dark && !node.hasAttribute('data-dkc')) node.setAttribute('data-dkc','');
+      else if(!dark && node.hasAttribute('data-dkc')) node.removeAttribute('data-dkc');
+    }
+    function scan(root){
+      if(!root || root.nodeType !== 1) return;
+      if(root.matches('[style*="color"],font[color]')) check(root);
+      root.querySelectorAll('[style*="color"],font[color],[data-dkc]').forEach(check);
+    }
+    let pending = new Set(), raf = 0;
+    function flush(){ raf = 0; const list = [...pending]; pending.clear(); list.forEach(scan); }
+    const app = document.getElementById('app') || document.body;
+    new MutationObserver(muts => {
+      muts.forEach(m => {
+        if(m.type === 'attributes') pending.add(m.target);
+        else m.addedNodes.forEach(n => { if(n.nodeType === 1) pending.add(n); });
+      });
+      if(!raf) raf = requestAnimationFrame(flush);
+    }).observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['style','color']});
+    scan(app);
+  })();
+

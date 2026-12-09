@@ -1,0 +1,109 @@
+    // Keep the device copy in step so a redraw from it doesn't undo the tick before the quiet re-read.
+    const cx = evById.get(ev.id), cache = v => { if(!cx) return; if(v){ if(cx._c0 === undefined) cx._c0 = cx.color; cx.color = '#808080'; } else if(cx._c0 !== undefined){ cx.color = cx._c0; delete cx._c0; } cx.done = v; cacheReplace(ev.id, cx); };
+    cache(on);
+    const t0 = saveStart(x.eventId);
+    google.script.run.withSuccessHandler(r => saveEnd(x.eventId, r && r.queued ? 0 : t0)).withFailureHandler(err => { // queued offline (C1): no save time logged
+      saveEnd(x.eventId, 0); mark(!on); cache(!on);
+      setState('error', 'Couldn’t mark it ' + (on ? 'done' : 'not done') + ': ' + errText(err));
+    }).setCalendarEventDone(x.calId, x.eventId, x.startMs, on);
+  }
+  // Hold menu saves (called from saveCalMeta): new subject / urgency shows at once; Google recolors the event, then a re-read.
+  function saveMeta(line, meta){
+    const d = line.dataset, ev = cal && cal.getEvents().find(e => (e.extendedProps || {}).eventId === d.ceId && String(e.extendedProps.startMs) === String(d.ceStart));
+    if(ev) ['urg', 'due', 'dur', 'cat'].forEach(k => ev.setExtendedProp(k, meta[k] || ''));
+    if(ev) ev.setExtendedProp('urgRank', urgRank(ev.extendedProps));
+    if(!canRun()) return;
+    google.script.run.withSuccessHandler(() => refetchFresh()).withFailureHandler(err => {
+      setState('error', 'Couldn’t save that event: ' + errText(err)); refetchFresh();
+    }).setCalendarEventMeta(d.ceId, Number(d.ceStart), d.ceRec === '1', meta, d.ceCal);
+  }
+  // Press tracking for redrawWhenSafe (2026-11-28): down on the calendar → pressAt; any lift / cancel anywhere clears it.
+  ['pointerdown', 'touchstart'].forEach(t => mount.addEventListener(t, () => { pressAt = Date.now(); }, {capture: true, passive: true}));
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(t => document.addEventListener(t, e => { if(!(e.touches && e.touches.length)) pressAt = 0; }, {capture: true, passive: true}));
+  // The card's hold-to-move must not start on the checkbox (its hold opens the menu instead).
+  ['mousedown', 'touchstart'].forEach(t => mount.addEventListener(t, e => { if(e.target.closest && e.target.closest('.cp-chk')) e.stopPropagation(); }, {capture: true, passive: true}));
+  // Hold an event (anywhere on it, no drag) → the same hold menu as its checkbox, with 🗑 Delete (2026-11-13, Julius).
+  function askDeleteLine(line){
+    const d = line.dataset, ev = cal && cal.getEvents().find(e => (e.extendedProps || {}).eventId === d.ceId && String(e.extendedProps.startMs) === String(d.ceStart));
+    if(ev){
+      if(!(ev.extendedProps || {}).editable){ flash('View-only calendar — can’t delete here'); return; }
+      askDelete(ev); popAt(line); return;
+    }
+    // A Cal Events list row (not in the panel): plain confirm, then the same server delete.
+    if(!confirm('Delete “' + (d.ceTitle || 'this event') + '”? It is removed from Google Calendar.')) return;
+    google.script.run.withSuccessHandler(() => { flash('Deleted ✓'); if(typeof centerCalendarCache !== 'undefined') centerCalendarCache.clear(); refetchFresh(); if(typeof ceDraw === 'function') ceDraw(); })
+      .withFailureHandler(err => setState('error', 'Not deleted: ' + errText(err)))
+      .calPanelDeleteEvent({eventId: d.ceId, startMs: Number(d.ceStart), calId: d.ceCal, scope: 'one'});
+  }
+  /* Docked calendar (2026-11-13, Julius: "slide left / right to change the day", more height): no ‹ › — a sideways
+     swipe / trackpad swipe / Shift + wheel on the calendar goes to the next / previous day; − + float in its
+     bottom-right corner. Sliding the app between halves still works from the search line above the calendar. */
+  const zf = document.createElement('div'); zf.className = 'cp-zfloat';
+  zf.innerHTML = '<button type="button" data-zf="-1" aria-label="Zoom out">−</button><button type="button" data-zf="1" aria-label="Zoom in">+</button>';
+  zf.addEventListener('click', e => { const b = e.target.closest('[data-zf]'); if(!b) return; e.stopPropagation(); setZoom(zoomPx * (b.dataset.zf === '1' ? 1.35 : 1 / 1.35)); });
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(t => zf.addEventListener(t, e => e.stopPropagation(), {passive: true}));
+  mount.parentElement.style.position = 'relative'; mount.parentElement.appendChild(zf);
+  let swp = null, swpLock = 0;
+  const swOk = () => docked || full || !!(cal && cal.view.type === 'timeGrid3'); // pop-out: 3D swipes by day (2026-11-21)
+  const swDay = dir => { if(!cal || !swOk() || Date.now() < swpLock) return; swpLock = Date.now() + 450; dir > 0 ? cal.next() : cal.prev(); };
+  window.fwCalSwipeDay = swDay;
+  /* Google-style swipe (2026-11-24, Julius: "match Google Calendar when you scroll one day left / right in 3-day"):
+     the days follow the finger (header, all-day row and timeline together; the hour column stays put), and on release
+     the calendar moves by as many days as were dragged (a quick flick = at least one day). Vertical scrolling and
+     hold-to-drag are untouched: the pan only starts when the finger goes sideways first. */
+  const swDays = () => [...mount.querySelectorAll('th.fc-col-header-cell[data-date], .fc-daygrid-day[data-date], td.fc-timegrid-col[data-date]')];
+  function swPaint(dx, anim){
+    const cols = mount.querySelectorAll('td.fc-timegrid-col[data-date]'); if(!cols.length) return;
+    const a = cols[0].getBoundingClientRect().left, b = cols[cols.length - 1].getBoundingClientRect().right;
+    swDays().forEach(el => {
+      const r = el.getBoundingClientRect(), l = r.left - (swp && swp.dx0 || 0), L0 = l + dx;
+      el.style.transition = anim ? 'transform .16s ease-out, clip-path .16s ease-out' : '';
+      el.style.transform = dx ? 'translateX(' + dx + 'px)' : '';
+      el.style.clipPath = dx ? 'inset(0 ' + Math.max(0, L0 + r.width - b) + 'px 0 ' + Math.max(0, a - L0) + 'px)' : '';
+    });
+    if(swp) swp.dx0 = dx;
+  }
+  function swReset(){ swDays().forEach(el => { el.style.transition = el.style.transform = el.style.clipPath = ''; }); }
+  mount.addEventListener('touchstart', e => {
+    if(!swOk() || e.touches.length !== 1) { swp = null; return; }
+    const t = e.touches[0];
+    if(cal && cal.view.type === 'timeGridWeek'){ swp = {week: true, x: t.clientX, y: t.clientY, at: Date.now()}; return; } // Week: a quick swipe = next / previous week, as before
+    swp = {x: t.clientX, y: t.clientY, at: Date.now(), on: false, dx0: 0, last: [t.clientX, Date.now()], prev: [t.clientX, Date.now()], back: full3Back(t.clientX)};
+  }, {passive: true});
+  /* 3D back (2026-12-01 22:21, Julius: "scroll back on the left side of the timeline on day 1 out of the 3 → go back; the
+     middle or the right → just the days"): a slide right that starts on the first day (or the hour labels) in the
+     full-screen 3D view = back to Day; anywhere else it changes days as before. */
+  function full3Back(x){
+    if(!full || !panel.classList.contains('cp-full3')) return false;
+    const c = mount.querySelector('td.fc-timegrid-col[data-date]'); if(!c) return false;
+    return x <= c.getBoundingClientRect().right;
+  }
+  mount.addEventListener('touchmove', e => {
+    const p = swp; if(!p || p.week || e.touches.length !== 1) return;
+    const t = e.touches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+    if(!p.on){
+      if(Math.hypot(dx, dy) < 10) return;
+      if(Math.abs(dx) < Math.abs(dy) * 1.3 || document.body.classList.contains('tc-dragging') || document.querySelector('.fc-event-dragging,.fc-event-mirror,.fc-event-resizing')){ swp = null; return; }
+      p.on = true;
+    }
+    if(e.cancelable) e.preventDefault();
+    p.prev = p.last; p.last = [t.clientX, Date.now()];
+    swPaint(t.clientX - p.x, false);
+  }, {passive: false});
+  const swEnd = e => {
+    const p = swp; swp = null; if(!p) return;
+    if(p.week){ const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+      if(!document.querySelector('.fc-event-dragging,.fc-event-resizing') && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - p.at < 700) swDay(dx < 0 ? 1 : -1); return; }
+    if(!p.on) return;
+    const col = mount.querySelector('td.fc-timegrid-col[data-date]'), w = col ? col.getBoundingClientRect().width : 0;
+    const dx = p.last[0] - p.x; // last move (a lifted finger's own position can lag)
+    const v = (p.last[0] - p.prev[0]) / Math.max(1, p.last[1] - p.prev[1]); // px / ms at release
+    let n = w ? Math.round(-dx / w) : 0;
+    if(!n && (Math.abs(v) > .35 || Math.abs(dx) > 50)) n = dx < 0 ? 1 : -1;
+    if(!n || !cal || Date.now() < swpLock){ swp = {dx0: dx}; swPaint(0, true); swp = null; setTimeout(swReset, 180); return; }
+    swpLock = Date.now() + 300;
+    if(p.back && dx > 0){ swp = {dx0: dx}; swPaint(0, true); swp = null; setTimeout(swReset, 180); fullStep(-1); return; } // 3D: day 1 slide right = back to Day
+    swp = {dx0: dx}; swPaint(-n * w, true); swp = null;
+    setTimeout(() => { swReset(); try { cal.incrementDate({days: n}); } catch (err) { n > 0 ? cal.next() : cal.prev(); } window.__fwSwipeDays = (window.__fwSwipeDays || 0) + n; }, 170);
+  };
+  mount.addEventListener('touchend', swEnd, {passive: true});

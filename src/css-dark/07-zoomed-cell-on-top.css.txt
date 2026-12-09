@@ -1,0 +1,63 @@
+/* Zoomed cell on top of everything (2026-11-05): a parent with its own z-index (the day row has z-index:2) capped it, so
+   other columns drew over the zoom and its Blocks neighbour showed. While zoomed, its parents drop their z-index. */
+body.fw-focus-on :has(.fw-focus-target){z-index:auto!important;}
+body.fw-focus-on .fw-focus-target{position:fixed!important;inset:5dvh 4vw!important;width:92vw!important;height:90dvh!important;max-width:none!important;max-height:none!important;min-height:0!important;overflow:auto!important;z-index:9001!important;background:var(--fw-focus-bg)!important;color:var(--text,#222)!important;border:1px solid var(--border,#aaa)!important;border-radius:10px!important;padding:calc(12px * var(--pad-y,1)) calc(12px * var(--pad-x,1))!important;box-shadow:0 12px 48px rgba(0,0,0,.3)!important;flex:none!important;transform:none!important;}
+body.fw-focus-on .fw-focus-target.plan-pad{padding-top:36px!important;}
+body.fw-focus-on .fw-focus-target.plan-pad::before{content:'Blocks';position:sticky;top:0;display:block;font-weight:700;background:var(--panel,#fff);}
+body.fw-focus-on .fw-focus-target.thought-pad{padding-top:36px!important;}
+body.fw-focus-on .fw-focus-target.thought-pad::before{content:'Focus / Thinking';position:sticky;top:0;display:block;font-weight:700;background:var(--panel,#fff);}
+@media(max-width:600px){body.fw-focus-on .fw-focus-target{inset:5dvh 3vw!important;width:94vw!important;height:90dvh!important;padding:calc(8px * var(--pad-y,1)) calc(8px * var(--pad-x,1))!important;}}
+
+#centerCalendarList .ce-event{display:flex;align-items:flex-start;gap:7px;}
+#centerCalendarList .ce-check{flex:0 0 auto;width:15px;height:15px;margin:1px 0 0;accent-color:#777;cursor:pointer;touch-action:none;}
+/* Calendar rows take urgency + subject like task lines (2026-11-03, Julius). */
+.ce-event[data-urg="1"]{--urg:#e5484d;}.ce-event[data-urg="2"]{--urg:#f0b000;}.ce-event[data-urg="3"]{--urg:#3b82f6;}
+#centerCalendarList .ce-event:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > .ce-check{-webkit-appearance:none;appearance:none;box-sizing:border-box;border:2px solid var(--urg);border-radius:3px;background:transparent;display:inline-grid;place-content:center;}
+#centerCalendarList .ce-event:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > .ce-check:checked{background:var(--urg);}
+#centerCalendarList .ce-event:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > .ce-check:checked::after{content:"";width:.28em;height:.55em;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-8%,-12%);}
+/* Cal Events follow Options → Task subject color (2026-11-03, Julius): checkbox / whole card / subtle / border. */
+body.tc-borderonly #centerCalendarList .ce-event[data-tccat]:not(.ce-done){border-color:color-mix(in srgb,var(--ce-cat) 60%,transparent);}
+body.tc-subtleline #centerCalendarList .ce-event[data-tccat]:not(.ce-done){border-color:color-mix(in srgb,var(--ce-cat) 65%,#fff);border-width:var(--sl-w,1.5px);}
+body:not(.tc-boxfill,.tc-borderonly) #centerCalendarList .ce-event[data-tccat]:not(.ce-done){background:color-mix(in srgb,var(--ce-cat) var(--tc-mix,22%),var(--panel));}
+body.tc-boxfill #centerCalendarList .ce-event[data-tccat]:not(.ce-done) > .ce-check{-webkit-appearance:none;appearance:none;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--ce-cat) 55%,#555);border-radius:3px;background:var(--ce-cat);display:inline-grid;place-content:center;}
+body.tc-boxfill #centerCalendarList .ce-event[data-tccat][data-urg]:not(.ce-done) > .ce-check{border-color:var(--urg);}
+#centerCalendarList .ce-event:has(.ce-meta:not(:empty)){flex-wrap:wrap;row-gap:1px;}
+#centerCalendarList .ce-meta{flex:1 0 100%;padding-left:22px;color:var(--muted);font-size:.85em;}
+#centerCalendarList .ce-meta:empty{display:none;}
+#centerCalendarList .ce-event-text{flex:1;min-width:0;}
+/* Tight Cal Events (2026-11-03, Julius): small margins, text runs under the checkbox like the history log. */
+#centerDownScroll{padding-inline:4px;}
+/* Tighter cells (2026-11-04, Julius): normal text spacing and a smaller checkbox. Holding the row opens the menu, so the box needn't be big. */
+#centerCalendarList .ce-event,#centerCalendarList .ce-event:has(.ce-meta:not(:empty)){display:flow-root;margin:2px 0;padding:2px 4px;line-height:1.22;}
+#centerCalendarList .ce-check{float:left;position:relative;z-index:1;width:calc(17px * var(--workspace-scale,1));height:calc(17px * var(--workspace-scale,1));margin:1px 5px -12px 0;} /* same box as task cells */
+#centerCalendarList .ce-event-text,#centerCalendarList .ce-meta{display:block;padding-left:0;}
+#centerCalendarList .ce-time{display:flow-root;}
+/* Cal Events groups (2026-11-03, Julius): more room and a line between them. */
+#centerCalendarList .ce-group{margin:14px 0 4px;padding-top:7px;border-top:1px solid var(--divider);color:var(--text);font-weight:700;}
+#centerCalendarList .ce-group:first-child{margin-top:2px;padding-top:0;border-top:0;}
+#centerCalendarList .ce-check:disabled{opacity:.5;}
+/* Cats urgency boxes (2026-11-06, Julius): red → yellow → blue → grey (not set) → done. */
+#centerCalendarList .ce-urg{--ce-u:#8a8f98;margin:6px 0 8px;padding:2px 6px 5px;border:1.5px solid color-mix(in srgb,var(--ce-u) 70%,transparent);border-radius:8px;background:color-mix(in srgb,var(--ce-u) 7%,transparent);}
+#centerCalendarList .ce-urg-1{--ce-u:#e5484d;} #centerCalendarList .ce-urg-2{--ce-u:#d99a00;} #centerCalendarList .ce-urg-3{--ce-u:#3b82f6;} #centerCalendarList .ce-urg-done{--ce-u:#5f6368;opacity:.8;}
+#centerCalendarList .ce-urg-h{font-weight:700;font-size:.85em;color:color-mix(in srgb,var(--ce-u) 80%,var(--text,#888));}
+#centerCalendarList .ce-urg-h small{font-weight:400;opacity:.75;}
+#centerCalendarList .ce-urg-h + .ce-cat{margin-top:2px;}
+/* Cal Events subjects + title editing (2026-11-04, Julius): app-side sorting only, nothing goes to Google Calendar except the title. */
+#centerCalendarList .ce-cat{margin:7px 0 2px;font-size:.8em;font-weight:700;color:color-mix(in srgb,var(--ce-cat,var(--muted)) 75%,var(--text,#888));}
+#centerCalendarList .ce-group + .ce-cat,#centerCalendarList .ce-add + .ce-cat{margin-top:2px;}
+#centerCalendarList .ce-event.ce-picked{outline:1px solid var(--accent);outline-offset:0;}
+#centerCalendarList [data-ce-editing]{outline:0;cursor:text;-webkit-user-select:text;user-select:text;}
+/* + Task in All-Day Tasks (2026-11-04, Julius). */
+#centerCalendarList .ce-group-add{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+/* Cal Events search (2026-11-06, Julius): a box on the title line filters the events as you type (title words, any order).
+   Narrow phone column (title was already cut to "Ca…"): the title hides so the box fits. */
+#centerDownScroll .ce-head .ce-search{flex:1 1 60px;min-width:44px;width:0;max-width:220px;box-sizing:border-box;height:24px;margin:0;padding:1px 6px;font:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:inherit;}
+#centerDownScroll .ce-head strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@container (max-width:260px){#centerDownScroll .ce-head{gap:3px;}#centerDownScroll .ce-head strong{font-size:0;}#centerDownScroll .ce-head strong::before{content:"📅";font-size:14px;} /* narrow: a 📅 instead of hiding the title (2026-11-07) */#centerDownScroll .ce-head .ce-search{min-width:36px;padding:1px 4px;}#centerDownScroll .ce-head:has(.ce-search:focus) :is([data-ce-sort],[data-ce-day]){display:none;}#centerDownScroll .ce-head .ce-search:focus{max-width:none;}}
+@container (max-width:175px){#centerDownScroll .ce-head strong{display:none;}} /* phone-narrow: no room even for 📅 */
+/* Mini day view in Cal Events (2026-11-11, Julius). */
+#centerDownScroll .ce-head [data-ce-opt]{appearance:none;flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;max-width:24px;max-height:24px;padding:0!important;margin:0;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;}
+#centerDownScroll .ce-head [data-ce-opt].on{background:var(--accent-soft,rgba(66,133,244,.18));}
+#centerCalendarList .ce-day{height:clamp(140px,38vh,300px);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--divider);border-radius:8px;margin:2px 0 6px;position:relative;}
+#centerCalendarList .ce-day-in{position:relative;}
+#centerCalendarList .ce-day-in::before{content:"";position:absolute;top:0;bottom:0;left:21px;border-left:1px solid var(--divider);} /* axis line between the hour labels and the events (2026-11-11) */

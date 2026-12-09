@@ -1,0 +1,274 @@
+    /*
+     * Enter on a checkbox creates another checkbox.
+     *
+     * Normal Enter:
+     *   same indentation level.
+     *
+     * Shift+Enter:
+     *   one level deeper, acting like a subtask.
+     */
+    if(e.key === 'Enter'){
+      const currentLine = getCurrentLine(el);
+      if(type === 'reference' && !e.shiftKey && currentLine && currentLine.tagName === 'H2'){
+        e.preventDefault();
+        captureBeforeEdit(el);
+        const paragraph = document.createElement('p');
+        paragraph.innerHTML = '<br>';
+        currentLine.insertAdjacentElement('afterend', paragraph);
+        placeEnd(paragraph);
+        finishEditorEdit(el);
+        saveEditorOwner(el);
+        return;
+      }
+      const line =
+        getCurrentLine(el);
+      if(titleEnter(el, e)){ e.preventDefault(); return; }
+      if(
+        line &&
+        line.classList.contains('check-line')
+      ){
+        e.preventDefault();
+        const checkText =
+          line.querySelector(
+            '.check-text'
+          );
+        /*
+         * Google-Docs-style list exit:
+         * pressing Enter on an EMPTY checkbox removes
+         * the checkbox and leaves a normal blank line.
+         *
+         * Shift+Enter still creates an indented checkbox,
+         * even if the current checkbox is empty.
+         */
+        if(
+          !e.shiftKey &&
+          !(checkText?.textContent || '').trim()
+        ){
+          exitEmptyCheckbox(
+            line
+          );
+          return;
+        }
+        captureBeforeEdit(el);
+        const currentLevel =
+          Number(
+            line.dataset.level || 0
+          );
+        if(!e.shiftKey && selectionAtStartOfCheckboxText(line)){
+          const previous = createCheckboxLine(currentLevel);
+          line.insertAdjacentElement('beforebegin',previous);
+          placeCaretInsideCheckbox(previous.querySelector('.check-text'));
+          finishEditorEdit(el);
+          saveEditorOwner(el);
+          return;
+        }
+        const nextLevel =
+          e.shiftKey
+            ? Math.min(
+                6,
+                currentLevel + 1
+              )
+            : currentLevel;
+        insertCheckboxAfter(
+          line,
+          nextLevel
+        );
+        return;
+      }
+      /*
+       * Normal Enter in other content
+       * keeps the existing auto-format behavior.
+       */
+      setTimeout(
+        () => autoFormat(el),
+        0
+      );
+    }
+  }
+  /* Enter on a plain title line (data-tl="1", no checkbox) (2026-12-07, Julius: "task in Weekend, then a subtask → Weekend
+     shows again"): the browser's own Enter cloned the title's attributes (data-tl, data-tcr, the count) onto the new line,
+     so it became a second copy of the title. In Tracks, Enter at the end of a title = a new task right under it (one level
+     in); everywhere else the browser splits as before and the new line loses the title attributes. Returns true when it
+     made the line itself (caller prevents the default). */
+  const TITLE_ATTRS = ['data-tl','data-tcr','data-tlon','data-tlinfo','data-tlcnt','data-tlv','data-tlok','data-tlsum','data-tbf','data-tbc','data-kpin','data-kfocus','data-kfocusend','data-kcfirst','data-fold','data-title'];
+  function titleEnter(el, e){
+    if(e.shiftKey) return false;
+    const line = getCurrentLine(el);
+    if(!line || line.classList.contains('check-line') || line.parentElement !== el || line.getAttribute('data-tl') !== '1') return false;
+    const sel = window.getSelection();
+    let atEnd = false;
+    if(sel && sel.rangeCount && sel.isCollapsed){ const r = document.createRange(); r.selectNodeContents(line); try{ r.setStart(sel.anchorNode, sel.anchorOffset); atEnd = !r.toString().trim(); }catch(err){} }
+    if(atEnd && el.classList.contains('kim-editor') && (line.textContent || '').trim()){
+      captureBeforeEdit(el);
+      const n = createCheckboxLine(Math.min(6, (Number(line.dataset.level) || 0) + 1));
+      line.insertAdjacentElement('afterend', n);
+      el.focus({preventScroll:true});
+      placeCaretInsideCheckbox(n.querySelector('.check-text'));
+      finishEditorEdit(el);
+      saveEditorOwner(el);
+      return true;
+    }
+    const before = line.nextElementSibling;
+    setTimeout(() => {
+      const nx = line.nextElementSibling;
+      if(!nx || nx === before || !line.isConnected) return;
+      // Of the two halves the browser left, the empty one (or the second, on a split) is the new line.
+      const empty = n => !(n.textContent || '').trim();
+      const fresh = empty(line) && !empty(nx) ? line : nx;
+      if(fresh.getAttribute('data-tl') !== '1') return;
+      TITLE_ATTRS.forEach(a => fresh.removeAttribute(a));
+      fresh.classList.remove('urg-flash');
+      if(!fresh.getAttribute('class')) fresh.removeAttribute('class');
+      if(typeof saveEditorOwner === 'function') saveEditorOwner(el);
+    }, 0);
+    return false;
+  }
+  function getCurrentLine(root){
+    const sel =
+      window.getSelection();
+    let n =
+      sel?.anchorNode;
+    if(
+      !n ||
+      !root.contains(n)
+    ){
+      return null;
+    }
+    if(n.nodeType === 3){
+      n = n.parentElement;
+    }
+    const task = n.closest('.check-line');
+    return task && root.contains(task) ? task : n.closest('pre,p,h1,h2,h3,div,blockquote,li') || null;
+  }
+  function selectionAtStartOfCheckboxText(line){
+    const text = line.querySelector('.check-text');
+    const selection = window.getSelection();
+    if(!text || !selection?.isCollapsed || !text.contains(selection.anchorNode)){
+      return false;
+    }
+    const prefix = document.createRange();
+    prefix.selectNodeContents(text);
+    prefix.setEnd(selection.anchorNode,selection.anchorOffset);
+    return prefix.toString().length === 0;
+  }
+  function changeIndent(
+    line,
+    delta
+  ){
+    let level =
+      Math.max(
+        0,
+        Math.min(
+          6,
+          Number(line.dataset.level || 0) +
+          delta
+        )
+      );
+    line.dataset.level =
+      String(level);
+    line.style.marginLeft =
+      level
+        ? `${level * 24}px`
+        : '';
+    /*
+     * No color manipulation happens here.
+     */
+    saveEditorOwner(
+      line.closest(
+        '.editor,.ref-cell'
+      )
+    );
+  }
+  /* Save whichever cell an edit happened in, and (for day cells) grow or shrink
+     the row to fit, so programmatic inserts never spill into the next day. */
+  function saveEditorOwner(el){
+    if(!el){
+      return;
+    }
+    if(el.id === 'scratchPad'){ el.dispatchEvent(new Event('input',{bubbles:true})); return; }
+    if(el.classList && el.classList.contains('plan-editor')){ if(window.odPadSave) odPadSave(el.dataset.date); return; }
+    if(el.classList && el.classList.contains('thought-editor')){ if(window.odThoughtSave) odThoughtSave(el.dataset.date); return; }
+    if(el.classList && el.classList.contains('kim-editor')){ if(window.kimSave) kimSave(); return; }
+    if(
+      el.closest('.day-row')
+    ){
+      const date = el.dataset.date;
+      scheduleDaySave(date);
+      requestAnimationFrame(() => syncDayHeightStable(date));
+    }else{
+      const id =
+        el.closest(
+          '.ref-cell-wrapper,[data-ref-away]'
+        )?.dataset.id;
+      if(id){
+        saveRefFromDom(
+          id
+        );
+      }
+    }
+  }
+  /* =========================================================
+     AUTO FORMATTING
+     ========================================================= */
+  function autoFormat(el){
+    if(currentCodeBlock(el)) return;
+    const sel =
+      window.getSelection();
+    if(
+      !sel ||
+      !sel.rangeCount ||
+      !el.contains(sel.anchorNode)
+    ){
+      return;
+    }
+    let node =
+      sel.anchorNode;
+    let line =
+      node.nodeType === 3
+        ? node.parentElement
+        : node;
+    line =
+      line?.closest(
+        'p,div,li,h1,h2,h3,blockquote'
+      );
+    if(
+      !line ||
+      !el.contains(line) ||
+      line.closest('.check-line,pre')
+    ){
+      return;
+    }
+    const text =
+      line.textContent || '';
+    /*
+     * Checkbox. Accept both the compact form `[] task` and the
+     * spaced clipboard form `[ ] task`, plus completed `[x] task`.
+     */
+    const checkboxMatch = text.match(/^([ \t]*)(\[\]|\[ \]|\[[xX]\])(?:[ \t]+)?(.*)$/);
+    if(checkboxMatch){
+      const indent = checkboxMatch[1] || '';
+      let columns = 0;
+      for(const ch of indent){
+        columns += ch === '\t' ? 4 : 1;
+      }
+      const level = Math.max(0, Math.min(6, Math.floor(columns / 4)));
+      const checked = /^\[[xX]\]$/.test(checkboxMatch[2]);
+      const caretWas = checkCharOffset(line, sel.anchorNode, sel.anchorOffset);
+      const caretAt = Math.max(0, (caretWas == null ? text.length : caretWas) - (text.length - (checkboxMatch[3] || '').length));
+      const c = document.createElement('div');
+      c.className = 'check-line' + (checked ? ' done' : '');
+      c.dataset.level = String(level);
+      c.style.marginLeft = level ? `${level * 24}px` : '';
+      c.innerHTML =
+        `<input type="checkbox"${checked ? ' checked' : ''}>` +
+        '<span class="check-text"></span>';
+      c.querySelector('.check-text').textContent = checkboxMatch[3] || '';
+      if(line === el) el.replaceChildren(c); else line.replaceWith(c);
+      wireCheckbox(c.querySelector('input'));
+      // Empty task: a <br> gives the phone's cursor a spot inside the text, not before the box (2026-11-01, Julius).
+      const taskText = c.querySelector('.check-text');
+      if(!taskText.textContent) taskText.innerHTML = '<br>';
+      placeCaretInsideCheckbox(taskText, caretAt);
+      saveEditorOwner(el);
+      return;
+    }

@@ -1,0 +1,72 @@
+  // Live updates while the app is open (2026-11-05, Julius: "update what it needs, without a reset"): a light check
+  // every minute (every 5 when idle), Inbox every 5 minutes and whenever the tab comes back into view.
+  // Inbox check every 5 min (was 3): the server's import trigger only refills it every 5 min (2026-11-24).
+  const fwImportsDue = () => Date.now() - fwLastImport > 300000;
+  // Idle backoff (2026-11-24): a page left open and untouched (a computer tab all afternoon) checked every minute,
+  // each check ~2 s of server time. After 10 min without a tap or key it checks every 5 min; any touch = back to 1 min.
+  let fwLastInput = Date.now();
+  ['pointerdown','keydown','wheel','touchstart'].forEach(t => window.addEventListener(t,() => { fwLastInput = Date.now(); },{passive:true,capture:true}));
+  const fwSyncEvery = () => Date.now() - fwLastInput > 600000 ? 295000 : 55000;
+  // Back in view: first in the calm-return queue (fwResume skips it if synced < 60 s ago; the 55 s timer covers the rest).
+  // B9 (12/8, SPARE_USAGE_BACKLOG): a return syncs; the Inbox / imports part only every 5 min (was: on every return after
+  // 1 min — on desktop, each window switch meant a full imports call). The server's 5-min trigger runs the imports anyway.
+  fwResume.add('sync', () => fwSync(fwImportsDue()), () => fwLastSync);
+  window.addEventListener('focus',() => { if(Date.now() - fwLastSync > 15000) fwSync(fwImportsDue()); });
+  setInterval(() => { if(document.visibilityState === 'visible' && Date.now() - fwLastSync > fwSyncEvery()) fwSync(fwImportsDue()); },15000);
+  window.addEventListener('pagehide',() => { try{ fwFlushAll(); }catch(e){} });
+  /* No stray bold (2026-10-29, Julius: Urgent rows were bold when they shouldn't be). Typing into an empty
+     line/task whose only content is a leftover <b>/<strong> (the browser carries bold over from the line
+     above on Enter) unwraps it first, so new tasks start plain. Ctrl+B on purpose still works: the bold is
+     only dropped while the line is still empty. */
+  document.addEventListener('beforeinput',e => {
+    if(!/^insert(Text|CompositionText|ReplacementText)$/.test(e.inputType)) return;
+    const sel = window.getSelection();
+    if(!sel || !sel.rangeCount || !sel.isCollapsed) return;
+    const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    const b = node && node.closest && node.closest('b,strong');
+    if(!b || !b.closest('[contenteditable="true"]')) return;
+    const holder = b.closest('.check-text,.urg-text,.di-text,.inbox-text') || b.parentElement;
+    if(!holder || (holder.textContent || '').replace(/[\s\u200b\u00a0]/g,'')) return; // line has text: leave it
+    if(b.dataset.fwKeep) return;
+    if(holder.closest('.editor,.ref-cell')) captureBeforeEdit(holder.closest('.editor,.ref-cell'));
+    const parent = b.parentNode;
+    while(b.firstChild) parent.insertBefore(b.firstChild,b);
+    const mark = document.createTextNode('');
+    parent.insertBefore(mark,b);
+    b.remove();
+    const r = document.createRange(); r.setStart(mark,0); r.collapse(true);
+    sel.removeAllRanges(); sel.addRange(r);
+    try{ if(document.queryCommandState('bold')) document.execCommand('bold'); }catch(err){}
+  },true);
+  /* Write in the empty space (2026-10-29, Julius): Today and Notes cells fill their whole row, and a tap
+     below the last line puts the cursor on an empty line at the bottom (reusing one if it's there, else
+     adding one — above the end marker), so a short cell next to a long one is writable all the way down. */
+  document.addEventListener('click',e => {
+    const ed = e.target;
+    if(!ed || !ed.matches || !ed.matches('#todayScroll .day-editor, #journalScroll .journal-editor, #todayScroll .plan-editor')) return;
+    // Only what the current tab shows (Dailies / Keep In Mind), so a new line lands in that section.
+    const kids = [...ed.children].filter(n => !n.matches('[data-render-due],.due-notes') && n.offsetParent !== null);
+    if(!kids.length) return;
+    const end = kids[kids.length - 1].matches('[data-secend]') ? kids[kids.length - 1] : null;
+    let target = end ? end.previousElementSibling : kids[kids.length - 1];
+    const ref = target || end;
+    if(ref && e.clientY <= ref.getBoundingClientRect().bottom + 2) return; // tapped next to text, not below it
+    const blank = n => n && !n.matches('[data-sec],[data-secend],[data-tlhid],[data-tl],table,.check-line') &&
+      !n.querySelector('input,img,table') && !(n.textContent || '').replace(/[\s​ ]/g,'');
+    if(!blank(target)){
+      captureBeforeEdit(ed);
+      target = document.createElement('div');
+      target.innerHTML = '<br>';
+      let at = kids[kids.length - 1];
+      while(at.nextElementSibling && at.nextElementSibling.matches('[data-render-due],.due-notes')) at = at.nextElementSibling;
+      if(end) end.before(target); else at.after(target);
+      finishEditorEdit(ed);
+      saveEditorOwner(ed);
+    }
+    ed.focus({preventScroll:true});
+    const r = document.createRange();
+    r.setStart(target,0); r.collapse(true);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    rememberSelection(ed);
+  });
+</script>

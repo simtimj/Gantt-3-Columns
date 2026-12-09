@@ -1,0 +1,211 @@
+    // Put the host back if a sync / undo rebuilt the Notes cell without it.
+    window.ensureFocusHost = ed => {
+      if(!ed || !ed.classList.contains('journal-editor')) return;
+      ed.querySelectorAll(':scope > .fx').forEach((x,i) => { if(i) x.remove(); });
+      const fh = ed.querySelector(':scope > [data-nsec="focus"]');
+      if(fh && !ed.querySelector(':scope > .fx')) fh.insertAdjacentHTML('afterend','<div class="fx" data-render-due contenteditable="false"></div>');
+      render();
+    };
+    // Hold menu (2026-11-03, Julius): same look as the checkbox menu. Color is right at the top, with quick
+    // picks, a hue slider and the full color chooser; it changes all the text inside.
+    const FX_COLORS = ['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#4dd4c6','#70baff','#b197fc','#f783ac'];
+    function fxHue(hue){
+      const l = .68, a = .8 * Math.min(l,1 - l);
+      const c = n => { const k = (n + hue / 30) % 12; return Math.round(255 * (l - a * Math.max(-1,Math.min(k - 3,9 - k,1)))).toString(16).padStart(2,'0'); };
+      return '#' + c(0) + c(8) + c(4);
+    }
+    function showFxMenu(id,f,x,y){
+      hideUrgencyPicker();
+      const o = f.p || f.c, active = document.activeElement;
+      if(active && active.closest && active.closest('.fx')) active.blur();
+      const m = document.createElement('div');
+      m.className = 'urg-picker fx-menu';
+      const paint = (color,keep) => {
+        if(color) o.color = color; else delete o.color;
+        save(); render();
+        m.querySelectorAll('.fx-swatch').forEach(b => b.classList.toggle('on',(b.dataset.c || '') === (o.color || '')));
+        if(!keep && color) well.value = color;
+      };
+      const row = document.createElement('div'); row.className = 'fx-swatches';
+      FX_COLORS.concat('').forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'fx-swatch' + (c === (o.color || '') ? ' on' : ''); b.dataset.c = c;
+        if(c) b.style.background = c; else b.textContent = '✕';
+        b.title = c || 'No color'; b.setAttribute('aria-label',c ? 'Color ' + c : 'No color');
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('click',() => paint(c));
+        row.appendChild(b);
+      });
+      const well = document.createElement('input');
+      well.type = 'color'; well.className = 'fx-well'; well.value = o.color || '#70baff'; well.title = 'Choose any color'; well.setAttribute('aria-label','Choose any color');
+      well.addEventListener('input',() => paint(well.value,true));
+      row.appendChild(well);
+      m.appendChild(row);
+      const hue = document.createElement('input');
+      hue.type = 'range'; hue.className = 'fx-hue'; hue.min = 0; hue.max = 359; hue.value = 210; hue.setAttribute('aria-label','Color slider');
+      hue.addEventListener('input',() => paint(fxHue(Number(hue.value))));
+      m.appendChild(hue);
+      const item = (label,fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'urg-goto'; b.textContent = label;
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('click',() => { hideUrgencyPicker(); fn(); save(); render(); });
+        m.appendChild(b);
+      };
+      item('✎ Rename',() => setTimeout(() => focusNew(id,f.p ? 'title' : 'name')));
+      if(!f.p) item('+ Add task',() => { const n = {id:tid(),t:'',d:0,lv:0}; itemsOf(f.c).push(n); f.c.col = false; setTimeout(() => focusTask(n.id)); });
+      const arr = f.p ? f.c.projects : data.cats, at = arr.indexOf(o);
+      const move = d => () => { arr.splice(at,1); arr.splice(at + d,0,o); };
+      if(at > 0) item('↑ Move up',move(-1));
+      if(at < arr.length - 1) item('↓ Move down',move(1));
+      item(o.col ? '▾ Expand' : '▸ Collapse',() => { o.col = !o.col; });
+      document.body.appendChild(m);
+      placeUrgPicker(m,x,y);
+      urgPicker = m;
+    }
+    function showTaskMenu(id,x,y){
+      const r0 = findItem(id); if(!r0) return;
+      hideUrgencyPicker();
+      const m = document.createElement('div'); m.className = 'urg-picker fx-menu';
+      const item = (label,fn) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label;
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('click',() => { hideUrgencyPicker(); const r = findItem(id); if(r) fn(r); });
+        m.appendChild(b);
+      };
+      if(!r0.t.n) item('📌 Send to Today',r => { if(!r.t.t){ setStatus && setStatus('Give the task a name first'); return; } window.tidPlace && window.tidPlace(r.t.id, h(r.t.t), !!r.t.d); });
+      const prev = r0.list[r0.i - 1];
+      if(prev && (r0.t.lv || 0) <= (prev.lv || 0)) item('→ Make subtask',r => edit(() => shift(r.list,r.i,1)));
+      if(r0.t.lv) item('← Less indent',r => edit(() => shift(r.list,r.i,-1)));
+      item('✕ Remove',r => edit(() => { const end = subtreeEnd(r.list,r.i); for(let k = r.i + 1; k < end; k++) r.list[k].lv = Math.max(0,(r.list[k].lv || 0) - 1); r.list.splice(r.i,1); }));
+      document.body.appendChild(m);
+      placeUrgPicker(m,x,y);
+      urgPicker = m;
+    }
+    function wire(host){
+      // Hold the fold arrow to manage a category/task without extra visible buttons.
+      let holdTimer = null, suppressToggle = false, downX = 0, downY = 0;
+      host.addEventListener('pointerdown', e => {
+        const toggle = e.target.closest('.fx-tg'); if(!toggle) return;
+        downX=e.clientX; downY=e.clientY; clearTimeout(holdTimer);
+        holdTimer=setTimeout(()=>{
+          const id=toggle.closest('[data-fid]')?.dataset.fid, f=id?find(id):{};
+          if(!(f.p||f.c))return;
+          suppressToggle=true;
+          if(navigator.vibrate) try{ navigator.vibrate(15); }catch(err){}
+          showFxMenu(id,f,downX,downY);
+        },450);
+      },true);
+      host.addEventListener('contextmenu',e=>{if(e.target.closest('.fx-tg,[data-fx="tick"]'))e.preventDefault();},true);
+      // Hold a task's checkbox (2026-11-06, Julius): Send to Today, Indent, Less indent, Remove.
+      let cbTimer = null, cbHeld = false;
+      host.addEventListener('pointerdown', e => {
+        const cb = e.target.closest('[data-fx="tick"]'); if(!cb) return;
+        downX = e.clientX; downY = e.clientY; cbHeld = false; clearTimeout(cbTimer);
+        cbTimer = setTimeout(() => {
+          cbHeld = true;
+          if(navigator.vibrate) try{ navigator.vibrate(15); }catch(err){}
+          showTaskMenu(cb.closest('[data-ftid]').dataset.ftid, downX, downY);
+        },450);
+      },true);
+      host.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-downX)>10||Math.abs(e.clientY-downY)>10)clearTimeout(cbTimer);},true);
+      ['pointerup','pointercancel'].forEach(t=>host.addEventListener(t,()=>clearTimeout(cbTimer),true));
+      host.addEventListener('click', e => { if(cbHeld && e.target.closest('[data-fx="tick"]')){ cbHeld = false; e.preventDefault(); e.stopImmediatePropagation(); } },true);
+      host.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-downX)>10||Math.abs(e.clientY-downY)>10)clearTimeout(holdTimer);},true);
+      ['pointerup','pointercancel'].forEach(t=>host.addEventListener(t,()=>clearTimeout(holdTimer),true));
+      // Enter = new line (first child if it has any), Tab / Shift+Tab = in / out, Backspace on an empty line = remove.
+      host.addEventListener('keydown', e => {
+        const tt = e.target.closest && e.target.closest('[data-fx="tt"]'); if(!tt) return;
+        const r = findItem(tt.closest('[data-ftid]').dataset.ftid); if(!r) return;
+        const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); };
+        if(e.key === 'Enter' && !e.shiftKey){
+          stop();
+          if(!readText(tt)){ if(r.t.lv) edit(() => shift(r.list,r.i,-1),r.t.id); else tt.blur(); return; }
+          const next = r.list[r.i + 1], lv = next && (next.lv || 0) > (r.t.lv || 0) ? next.lv : (r.t.lv || 0);
+          const n = {id:tid(),t:'',d:0,lv};
+          edit(() => r.list.splice(r.i + 1,0,n),n.id);
+        } else if(e.key === 'Tab'){
+          stop();
+          edit(() => shift(r.list,r.i,e.shiftKey ? -1 : 1),r.t.id);
+        } else if(e.key === 'Backspace' && !readText(tt)){
+          stop();
+          const prev = r.list[r.i - 1];
+          r.t.t = ''; tt.textContent = '';
+          edit(() => { const k = r.list.indexOf(r.t); if(k >= 0) r.list.splice(k,1); },prev && prev.id);
+        }
+      });
+      // Keep the Notes editor's own key / tap / drag handlers out of the dashboard.
+      ['keydown','keyup','keypress','beforeinput','input','paste','cut','pointerdown','mousedown','touchstart','dragstart','contextmenu'].forEach(t =>
+        host.addEventListener(t, e => { e.stopPropagation(); if(t === 'keydown' && e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); e.target.blur && e.target.blur(); } }));
+      host.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t.replace(/\s+/g,' ')); });
+      host.addEventListener('click', e => {
+        e.stopPropagation();
+        const b = e.target.closest('[data-fx]'); if(!b) return;
+        if(b.dataset.fx === 'recover'){
+          const saved = recovery().slice(-1)[0];
+          if(saved && valid(saved.data) && valid(saved.base)){
+            if(!retainConflict()) return;
+            data = copy(saved.data); base = copy(saved.base); conflict = null;
+            save(); render();
+          }
+          return;
+        }
+        if(conflict && (b.dataset.fx === 'shared' || b.dataset.fx === 'mine')){
+          if(!retainConflict()) return;
+          const shared = copy(conflict.data); conflict = null;
+          if(b.dataset.fx === 'shared'){
+            data = shared; base = copy(shared); pending = false;
+            try { localStorage.removeItem(DRAFT); } catch(err){}
+            render(); setStatus('Using shared Focus list — earlier draft kept on this device');
+          } else { base = shared; save(); render(); }
+          return;
+        }
+        const id = b.closest('[data-fid]')?.dataset.fid, f = id ? find(id) : {};
+        if(b.dataset.fx === 'tg'){ if(suppressToggle){suppressToggle=false;return;} const o=f.p||f.c; if(o){o.col=!o.col;save();render();} }
+        else if(b.dataset.fx === 'addh'){ const c = {id:uid('c'),name:'',col:false,items:[{id:tid(),t:'',d:0,lv:0}]}; edit(() => data.cats.push(c),() => focusNew(c.id,'name')); }
+        else if(b.dataset.fx === 'addt' && f.c){ const n = {id:tid(),t:'',d:0,lv:0}; itemsOf(f.c).push(n); f.c.col = false; edit(() => {},n.id); }
+        else if(b.dataset.fx === 'in' || b.dataset.fx === 'out'){
+          const r = findItem(b.closest('[data-ftid]').dataset.ftid);
+          if(r) edit(() => shift(r.list,r.i,b.dataset.fx === 'in' ? 1 : -1),r.t.id);
+        }
+        else if(b.dataset.fx === 'send'){
+          const r = findItem(b.closest('[data-ftid]').dataset.ftid), t = r && r.t; if(!t) return;
+          if(!t.t){ setStatus && setStatus('Give the task a name first'); return; }
+          window.tidPlace && window.tidPlace(t.id, h(t.t), !!t.d);
+        }
+      });
+      // Tick a focus task → every mirror copy follows; done → a history line in today's Completed.
+      host.addEventListener('change', e => {
+        e.stopPropagation();
+        const cb = e.target.closest('[data-fx="tick"]'); if(!cb) return;
+        const r = findItem(cb.closest('[data-ftid]').dataset.ftid), t = r && r.t;
+        if(!t) return;
+        t.d = cb.checked ? 1 : 0; save();
+        cb.closest('.fx-task').classList.toggle('fx-done', !!t.d);
+        window.tidSet && window.tidSet(t.id, !!t.d, h(t.t));
+      });
+      host.addEventListener('focusout', e => {
+        if(quiet) return;
+        const tt = e.target.closest && e.target.closest('[data-fx="tt"]');
+        if(tt){
+          const r = findItem(tt.closest('[data-ftid]').dataset.ftid), t = r && r.t;
+          if(!t) return;
+          const v = readText(tt);
+          // An empty line goes away (its nested lines stay, one level up).
+          if(!v){ const end = subtreeEnd(r.list,r.i); for(let k = r.i + 1; k < end; k++) r.list[k].lv = Math.max(0,(r.list[k].lv || 0) - 1); r.list.splice(r.i,1); save(); setTimeout(render); return; }
+          if(v !== t.t){ t.t = v; save(); window.tidRetitle && window.tidRetitle(t.id, h(v)); }
+          return;
+        }
+        const el = e.target.closest && e.target.closest('[data-fx="name"]'); if(!el) return;
+        const f = find(el.closest('[data-fid]').dataset.fid), v = el.textContent.replace(/\s+/g,' ').trim();
+        if(!f.c) return;
+        const n = itemsOf(f.c).length;
+        if(!v && !n){ data.cats = data.cats.filter(x => x !== f.c); save(); setTimeout(render); return; }
+        if(!v && n){ el.textContent = f.c.name; return; }
+        if(v !== f.c.name){ f.c.name = v; save(); }
+      });
+    }
+    function focusNew(id,k){
+      const el = document.querySelector('.fx [data-fid="' + id + '"] [data-fx="' + k + '"]');
+      if(el){ el.focus(); }
+    }

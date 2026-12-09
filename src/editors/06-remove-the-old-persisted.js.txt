@@ -1,0 +1,215 @@
+    /* Remove the old persisted listener marker from previously saved content. */
+    cb.removeAttribute('data-wired');
+    /* Keep restored/saved checkbox markup and its visual state aligned. */
+    const initialLine =
+      cb.closest('.check-line');
+    if(initialLine){
+      initialLine.classList.toggle('done', cb.checked);
+    }
+    cb.addEventListener(
+      'change',
+      () => {
+        const line =
+          cb.closest(
+            '.check-line'
+          );
+        if(!line){
+          return;
+        }
+        line.classList.toggle(
+          'done',
+          cb.checked
+        );
+        /*
+         * checked is normally a live DOM property. Mirror it to the
+         * HTML attribute so innerHTML saves/undo snapshots retain it.
+         */
+        if(cb.checked){
+          cb.setAttribute('checked', '');
+        }else{
+          cb.removeAttribute('checked');
+        }
+        const root =
+          cb.closest(
+            '.editor,.ref-cell'
+          );
+        if(typeof tsecToggled === 'function') try{ tsecToggled(line,cb.checked,root); }catch(err){}
+        // Task mirrors (2026-11-01): same data-tid elsewhere follows this tick.
+        if(window.tidToggled) try{ tidToggled(line,cb.checked,root); }catch(err){}
+        saveEditorOwner(root);
+        // Urgent follows the tick at once (2026-11-04): it used to wait ~1.5 s for the save to come round. Same cell
+        // content as the source, so there's still one completion state.
+        const uk = typeof ownerKey === 'function' ? ownerKey(root) : null;
+        if(uk && root && /data-(urg|due|arch)=/.test(root.innerHTML)) try{ noteUrgentDay(uk.date,root.innerHTML,true,uk.pane); }catch(err){}
+      }
+    );
+  }
+  /* =========================================================
+     FORMATTING ACTIONS (used by the right-click / long-press menu)
+     ========================================================= */
+  /* Keep In Mind pin (2026-11-21, Julius; NOTES "B. Keep In Mind pin"): hold an item → 📌 Pin to top / Unpin. The item
+     = its title box (title + its lines, outermost title), else the task + its subtasks, else the line. Pinned heads carry
+     data-kpin="<time pinned>" (saved, so it syncs) and sit at the top in pin order, each followed by a blank line;
+     unpinning moves the item just below the pinned ones. */
+  function kimPinUnit(ed, node){
+    let n = node && (node.nodeType === 1 ? node : node.parentElement);
+    while(n && n.parentElement !== ed) n = n.parentElement;
+    if(!n || n === ed || isEmptyLine(n)) return null;
+    let head = null;
+    for(let p = n; p && !isEmptyLine(p); p = p.previousElementSibling){
+      if(isTitleLine(p) && (p === n || titleCovered(p).includes(n))) head = p;
+    }
+    if(head) return [head].concat(titleCovered(head));
+    if(n.classList.contains('check-line')){
+      let r = n;
+      while(r && (Number(r.dataset.level) || 0) > 0 && r.previousElementSibling && r.previousElementSibling.classList.contains('check-line')) r = r.previousElementSibling;
+      return urgSubtree(r);
+    }
+    return [n];
+  }
+  function kimPinnedBlockEnd(ed){
+    // The node after the last pinned unit's trailing blank line (or the first child when nothing is pinned).
+    let n = ed.firstElementChild;
+    while(n && n.hasAttribute('data-kpin')){
+      const u = kimPinUnit(ed, n) || [n];
+      n = u[u.length - 1].nextElementSibling;
+      while(n && isEmptyLine(n)) n = n.nextElementSibling;
+    }
+    return n;
+  }
+  window.kimUnpinHead = head => { const ed = head && head.parentElement; if(!ed || !head.hasAttribute('data-kpin')) return; const u = kimPinUnit(ed, head); if(u) kimTogglePin(ed, u); };
+  function kimTogglePin(ed, unit){
+    captureBeforeEdit(ed);
+    const head = unit[0], pin = !head.hasAttribute('data-kpin');
+    // Take the unit out, closing the gap it leaves (no doubled blank lines).
+    const before = head.previousElementSibling, after = unit[unit.length - 1].nextElementSibling;
+    unit.forEach(x => x.remove());
+    if(before && after && isEmptyLine(before) && isEmptyLine(after)) after.remove();
+    else if(!before && after && isEmptyLine(after)) after.remove();
+    if(pin) head.setAttribute('data-kpin', String(Date.now())); else head.removeAttribute('data-kpin');
+    // Pinned: after the pinned block (newest pin last). Unpinned: first item below the pinned block.
+    const at = kimPinnedBlockEnd(ed);
+    const gap = document.createElement('div'); gap.innerHTML = '<br>';
+    const frag = document.createDocumentFragment(); unit.forEach(x => frag.appendChild(x)); frag.appendChild(gap);
+    ed.insertBefore(frag, at);
+    if(gap.nextElementSibling && isEmptyLine(gap.nextElementSibling)) gap.nextElementSibling.remove();
+    if(typeof refreshCards === 'function') try{ refreshCards(ed); }catch(e){}
+    if(typeof refreshTitleLines === 'function') try{ refreshTitleLines(ed); }catch(e){}
+    finishEditorEdit(ed);
+    saveEditorOwner(ed);
+    setStatus(pin ? 'Pinned to the top of Tracks' : 'Unpinned');
+  }
+  /* Keep In Mind border color (2026-11-21, Julius; NOTES "G."): hold a title → 🎨 Border color → swatches, the full
+     color picker (the phone's color wheel) or Reset. Saved on the title line as data-tbc="#rrggbb" (syncs); the group
+     box and the title box use it. */
+  function kimColorPicker(ed, title, at){
+    document.querySelectorAll('.kc-pop').forEach(p => p.remove());
+    const SW = ['#e53935','#fb8c00','#fdd835','#43a047','#00acc1','#1e88e5','#8e24aa','#ec407a','#9e9e9e'];
+    const pop = document.createElement('div'); pop.className = 'kc-pop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','Border color');
+    const cur = title.getAttribute('data-tbc') || '';
+    pop.innerHTML = '<div class="kc-sw">' + SW.map(c => '<button type="button" data-c="' + c + '" style="background:' + c + '" aria-label="' + c + '"></button>').join('') + '</div>'
+      + '<div class="kc-row"><label class="kc-wheel">🎨 Any color<input type="color" value="' + (cur || '#fdd835') + '"></label>'
+      + '<button type="button" class="btn tiny" data-reset>Reset</button><button type="button" class="btn tiny" data-done>Done</button></div>';
+    document.body.appendChild(pop);
+    const vw = window.innerWidth, vh = window.innerHeight, r = pop.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(at.x, vw - r.width - 8)) + 'px';
+    pop.style.top = Math.max(8, Math.min(at.y, vh - r.height - 8)) + 'px';
+    let snap = false;
+    const apply = (c, final) => {
+      if(!snap){ captureBeforeEdit(ed); snap = true; }
+      if(c) title.setAttribute('data-tbc', c); else title.removeAttribute('data-tbc');
+      if(window.tboxPaint) try{ tboxPaint(ed); }catch(e){}
+      if(window.kimRepaintGroups) try{ kimRepaintGroups(); }catch(e){}
+      if(final){ finishEditorEdit(ed); saveEditorOwner(ed); snap = false; setStatus(c ? 'Border color set' : 'Border color reset'); }
+    };
+    const close = () => { pop.remove(); document.removeEventListener('pointerdown', outside, true); };
+    const outside = e => { if(!pop.contains(e.target)) close(); };
+    setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+    pop.addEventListener('click', e => {
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.c){ apply(b.dataset.c, true); close(); }
+      else if(b.hasAttribute('data-reset')){ apply('', true); close(); }
+      else if(b.hasAttribute('data-done')) close();
+    });
+    const inp = pop.querySelector('input[type=color]');
+    inp.addEventListener('input', () => apply(inp.value, false));
+    inp.addEventListener('change', () => apply(inp.value, true));
+    return pop;
+  }
+  window.fwKimColor = kimColorPicker;
+  /* Which line holds the color (2026-11-21 UI batch, Julius: "still not working"): a title (data-tl) when the held line
+     is in a title box, else the header line of the bordered group (the first line after an empty line, when it isn't a
+     task). Before, only data-tl titles got the option, so plain header lines like "Weekend" never showed 🎨. The target
+     is picked when the hold menu opens, so a phone selection that moves before the tap can't lose it. */
+  function kimColorTarget(ed, node){
+    const u = kimPinUnit(ed, node);
+    if(u && isTitleLine(u[0])) return u[0];
+    let n = node && (node.nodeType === 1 ? node : node.parentElement);
+    while(n && n.parentElement !== ed) n = n.parentElement;
+    if(!n || isEmptyLine(n)) return null;
+    while(n.previousElementSibling && !isEmptyLine(n.previousElementSibling)) n = n.previousElementSibling;
+    return n.classList.contains('check-line') ? null : n;
+  }
+  let kimColorHeld = null;
+  function runEditAction(action, ed){
+    if(!ed || !ed.isConnected){
+      setStatus('Select text or a task first');
+      return;
+    }
+    if(action === 'kimPin'){
+      const u = kimPinUnit(ed, savedRange && savedRange.startContainer);
+      if(!u){ setStatus('Tap an item first'); return; }
+      kimTogglePin(ed, u);
+      return;
+    }
+    if(action === 'kimColor'){
+      let t = kimColorHeld && kimColorHeld.isConnected && ed.contains(kimColorHeld) ? kimColorHeld : null;
+      if(!t) t = kimColorTarget(ed, savedRange && savedRange.startContainer);
+      kimColorHeld = null;
+      if(!t){ setStatus('Hold a title or header line first'); return; }
+      kimColorPicker(ed, t, window.fwCtxLastAt || {x:60, y:120});
+      return;
+    }
+    if(action === 'select'){ if(window.fwMultiSel) window.fwMultiSel.start(ed); return; }
+    if(action === 'refArchive'){
+      const w = ed.closest('.ref-cell-wrapper');
+      if(w) deleteReference(w.dataset.id, {archive:true});
+      return;
+    }
+    activeEditor = ed;
+    ed.focus({preventScroll:true});
+    if(!savedRange || !ed.contains(savedRange.startContainer) || !ed.contains(savedRange.endContainer)){
+      setStatus('Tap where you want to edit first');
+      return;
+    }
+    restoreSelection();
+    if(action === 'title'){
+      if(flattenLooseLines(ed)){ const sel = window.getSelection(); if(sel && sel.rangeCount) savedRange = sel.getRangeAt(0).cloneRange(); }
+      let n = savedRange.startContainer; if(n.nodeType !== 1 || n === ed) n = n === ed ? (ed.childNodes[savedRange.startOffset] || ed.lastChild) : n.parentElement;
+      if(n && n.nodeType !== 1) n = n.parentElement;
+      while(n && n.parentElement !== ed) n = n.parentElement;
+      if(!n || n === ed){ setStatus('Tap a line first'); return; }
+      toggleTitleLine(n,ed);
+      return;
+    }
+    if(action === 'strike'){
+      toggleTaskStrike(ed);
+      return;
+    }
+    if(action === 'bold' || action === 'underline'){
+      captureBeforeEdit(ed);
+      document.execCommand(action,false,null);
+      finishEditorEdit(ed);
+      rememberSelection(ed);
+      saveEditorOwner(ed);
+      return;
+    }
+    if(action === 'rule'){
+      captureBeforeEdit(ed);
+      document.execCommand('insertHTML',false,'<hr><p><br></p>');
+      finishEditorEdit(ed);
+      rememberSelection(ed);
+      saveEditorOwner(ed);
+      return;
+    }
+    const line = getCurrentLine(ed);

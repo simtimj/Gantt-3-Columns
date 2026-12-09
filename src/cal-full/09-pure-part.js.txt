@@ -1,0 +1,91 @@
+  // Pure part (also used by the smoke test): which main events in [a, b) get which new end.
+  function fillPlan(a, b, mainHint){
+    const main = fillMain(mainHint);
+    if(!main) return {err: 'Calendars not loaded yet — open ⚙ once, then try again', list: []};
+    const A = a.toMillis(), B = b.toMillis();
+    const evs = cal.getEvents().filter(e => { const x = e.extendedProps || {};
+      return !e.allDay && e.start && e.end && !x.schCopy && !x.blTmp && !x.fqTmp && x.calId === main && e.start.valueOf() >= A && e.start.valueOf() < B; })
+      .sort((p, q) => p.start - q.start || p.end - q.end);
+    const list = [];
+    evs.forEach((e, i) => { const x = e.extendedProps || {};
+      if(x.done || x.recurring || x.editable === false) return;
+      const nx = evs.slice(i + 1).find(n => n.start.valueOf() > e.start.valueOf()); if(!nx) return; // the last one stays
+      if(nx.start.valueOf() <= e.end.valueOf()) return; // touching or overlapping: nothing to fill
+      list.push({id: e.id, eventId: x.eventId, startMs: x.startMs, calId: x.calId, start: L().fromJSDate(e.start).setZone(TZ), oldEnd: L().fromJSDate(e.end).setZone(TZ), newEnd: L().fromJSDate(nx.start).setZone(TZ)});
+    });
+    return {list};
+  }
+  function fillApply(list, undo){
+    moveBusy = true; gen++;
+    list.forEach(c => { const e = cal.getEventById(c.id); if(e) try { e.setEnd((undo ? c.oldEnd : c.newEnd).toJSDate()); } catch (err) {} });
+    fillBar((undo ? 'Undoing…' : 'Filling ' + list.length + ' gap' + (list.length === 1 ? '' : 's') + '…'));
+    let i = 0, failed = 0;
+    const next = () => {
+      if(i >= list.length){ moveBusy = false; refetchFresh(); loadPlan(true); window.__fwFill = (window.__fwFill || 0) + 1;
+        if(failed) moveFail('Couldn’t save ' + failed + ' of ' + list.length + ' — reloaded from Google.');
+        if(undo){ fillJob = null; const t = fillBar('Gaps put back'); t._hide = setTimeout(() => { t.hidden = true; }, 2500); return; }
+        fillJob = list;
+        const t = fillBar('Filled ' + (list.length - failed) + ' gap' + (list.length - failed === 1 ? '' : 's'), 'Undo', () => { const j = fillJob; if(j && !moveBusy) fillApply(j, true); });
+        t._hide = setTimeout(() => { t.hidden = true; fillJob = null; }, 8000);
+        return; }
+      const c = list[i++];
+      google.script.run.withSuccessHandler(() => next()).withFailureHandler(() => { failed++; next(); })
+        .calPanelMoveEvent({eventId: c.eventId, startMs: c.startMs, calId: c.calId, scope: 'one', allDay: false, start: wall(c.start), end: wall(undo ? c.oldEnd : c.newEnd)});
+    };
+    next();
+  }
+  // While picking, taps on the timeline set the range and nothing else (no new-event form, no card, no drag);
+  // scrolling still works (nothing is prevented until a tap is certain).
+  (() => {
+    let down = null;
+    const inGrid = e => fill && e.target && e.target.closest && e.target.closest('.fc-timegrid-body') && mount.contains(e.target);
+    const block = e => { if(inGrid(e)) e.stopPropagation(); };
+    ['mousedown', 'touchstart', 'mouseup', 'touchend'].forEach(n => mount.addEventListener(n, block, {capture: true, passive: true}));
+    mount.addEventListener('pointerdown', e => { if(!inGrid(e)) return; e.stopPropagation(); down = {x: e.clientX, y: e.clientY, t: Date.now()}; }, true);
+    mount.addEventListener('pointerup', e => { if(!inGrid(e)) return; e.stopPropagation(); const d = down; down = null;
+      if(!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || Date.now() - d.t > 800) return;
+      fillTap(e.clientX, e.clientY); }, true);
+    mount.addEventListener('click', e => { if(fill && mount.contains(e.target) && e.target.closest && e.target.closest('.fc-timegrid-body')){ e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('keydown', e => { if(fill && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fillCancel(); } }, true);
+  })();
+  /* Quick add from the floating button (2026-12-01 22:11, Julius: "replace the AI button's functionality with a quick task
+     add: press it → the full calendar's input box in the event area"): full calendar on (if it isn't), All day "New task…"
+     row focused; Enter = all-day task on the day on screen (qaSend). The AI chat stays in the task log's ✦ tab. */
+  function quickAdd(){
+    if(!cal) { const n0 = Date.now(); if(window.fwCalendar && !isOpen()) open(); (function t(){ if(cal){ quickAdd(); return; } if(Date.now() - n0 < 8000) setTimeout(t, 100); })(); return true; }
+    if(!full) openFull(true);
+    fadAddOpen(true);
+    setTimeout(() => { const i = fadNew.querySelector('[data-fad-in]'); if(i && document.activeElement !== i) try { i.focus(); } catch (e) {} }, 120);
+    return true;
+  }
+  window.fwCalendar = { quickAdd, canList: line => { const ev = lineEvent(line); return !!ev && evItems(ev.title).length > 1; }, isListed: line => evListed(lineEvent(line)), toggleList: line => evListToggle(line), canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, lineToTomorrow: line => lineToDay(line, tomorrowLA(), 'Moved to tomorrow ✓'), canTomorrow: line => { const ev = lineEvent(line), x = ev && ev.extendedProps || {}; return !!(ev && x.editable && !x.done && !x.recurring && !x.schCopy && cardEvDay(x) && cardEvDay(x) !== tomorrowLA()); }, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
+  // One delegated listener each (never re-bound), so opening / closing repeatedly can't stack handlers.
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-cal-open],[data-cal-close],[data-cal-retry],[data-cal-refresh],[data-cal-detail-close],[data-cal-new],[data-cal-edit],[data-cal-del],[data-cal-del-yes]');
+    if(!t) return;
+    e.preventDefault();
+    if(t.hasAttribute('data-cal-open')) window.fwCalendar.toggle();
+    else if(t.hasAttribute('data-cal-close')) closeOrHome();
+    else if(t.hasAttribute('data-cal-detail-close')){ if(!pending){ detail.hidden = true; sheetEv = null; } }
+    else if(t.hasAttribute('data-cal-new')){ if(cal && !pending) newEvent(); }
+    else if(t.hasAttribute('data-cal-edit')){ if(sheetEv) editEvent(sheetEv); }
+    else if(t.hasAttribute('data-cal-del')){ if(sheetEv && !pending){ const wasPop = detail.classList.contains('cp-pop'); askDelete(sheetEv); if(wasPop) popAt(cardAnchor && cardAnchor.isConnected ? cardAnchor : null); } }
+    else if(t.hasAttribute('data-cal-del-yes')) doDelete(t);
+    else retry();
+  });
+  detail.addEventListener('submit', e => { e.preventDefault(); if(e.target.matches('[data-cal-form]')) save(e.target); else if(e.target.matches('[data-cal-qform]')) qsave(e.target); });
+  detail.addEventListener('change', e => {
+    const f = e.target.form;
+    if(!f || !f.matches('[data-cal-form]')) return;
+    if(e.target.name === 'allDay') f.classList.toggle('allday', e.target.checked);
+    if(e.target.name === 'sd' && f.elements.ed.value < e.target.value) f.elements.ed.value = e.target.value;
+  });
+  backdrop.addEventListener('click', close);
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Escape' || !isOpen()) return;
+    e.preventDefault(); e.stopPropagation();
+    if(pending) return;
+    if(typeof fadNew !== 'undefined' && !fadNew.hidden && fadNew.contains(e.target)){ fadAddClose(); return; } // quick-add row: Esc closes just the row
+    if(qaRow && qaRow.contains(e.target)){ qaClose(); return; } // hold-to-add row in the half calendar: same
+    if(!detail.hidden){ detail.hidden = true; sheetEv = null; } else closeOrHome();
+  }, true);

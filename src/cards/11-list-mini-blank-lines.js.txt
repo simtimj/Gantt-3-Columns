@@ -1,0 +1,120 @@
+    // List / Mini: blank lines and empty old-style sections take no room (display only; the last line stays for typing).
+    if(histMode !== 'full' && ed.classList.contains('day-editor') && ed.closest('#todayScroll')){
+      const kids = [...ed.children];
+      kids.forEach((n,i) => {
+        if(i === kids.length - 1 || n.hasAttribute('data-tsec')) return;
+        if(n.dataset.sec ? !titleCovered(n).length : (!n.hasAttribute('data-tl') && !n.hasAttribute('data-cgrp') && isEmptyLine(n))) hide.add(n);
+      });
+    }
+    if(refreshTsecFolds(ed,hide)) changed = true;
+    for(const n of ed.querySelectorAll(':scope > [data-tlon]')) if(!on.has(n)){ n.removeAttribute('data-tlon'); n.removeAttribute('data-tlinfo'); n.removeAttribute('data-tlsum'); n.removeAttribute('data-tlcnt'); n.removeAttribute('data-tlv'); n.removeAttribute('data-tlok'); changed = true; }
+    for(const n of ed.querySelectorAll(':scope > [data-tlhid]')) if(!hide.has(n)){ n.removeAttribute('data-tlhid'); changed = true; }
+    on.forEach((v,n) => { if(setAttr(n,'data-tlon',v.state)) changed = true; setAttr(n,'data-tlinfo',v.info);
+      // Open title lines in Focus / Keep In Mind show their count too ("− 3/7 ✓"), like History (2026-11-13, Julius).
+      if(v.cnt) setAttr(n,'data-tlcnt',v.cnt); else n.removeAttribute('data-tlcnt'); if(v.sum) setAttr(n,'data-tlsum',v.sum); else n.removeAttribute('data-tlsum');
+      // Count as a diagonal fraction ³⁄₇ (12/5 13:14; was stacked 12:36), every section with title counts.
+      if(v.tlv) { setAttr(n,'data-tlv',v.tlv); setAttr(n,'data-tlok',v.tlok ? '1' : ''); } else { n.removeAttribute('data-tlv'); n.removeAttribute('data-tlok'); } });
+    histSumBoxes(ed,on);
+    hide.forEach(n => { if(setAttr(n,'data-tlhid','1')) changed = true; });
+    if(window.tboxPaint) try{ tboxPaint(ed); }catch(e){} // Title cells (2026-11-21)
+    return changed;
+  }
+
+  /* Folded lines can't be changed (Julius, 2026-10-27: deleting blank lines under a folded Morning ate the hidden
+     tasks, 51/53 → 2/4). Any edit whose range touches a hidden line, or a Backspace/Delete that would merge into one,
+     is blocked. Unfold first to edit. */
+  function hiddenEditBlocked(e){
+    const sel = window.getSelection(); if(!sel || !sel.rangeCount) return false;
+    const r = sel.getRangeAt(0), ed = r.startContainer.nodeType === 1 ? r.startContainer.closest && r.startContainer.closest('.editor') : r.startContainer.parentElement && r.startContainer.parentElement.closest('.editor');
+    if(!ed || !ed.querySelector(':scope > [data-tlhid],:scope > [data-kchiphid]')) return false;
+    const hid = [...ed.querySelectorAll(':scope > [data-tlhid],:scope > [data-kchiphid]')];
+    if(!r.collapsed) return hid.some(h => r.intersectsNode(h));
+    const t = e.type === 'keydown' ? (e.key === 'Backspace' ? 'deleteContentBackward' : e.key === 'Delete' ? 'deleteContentForward' : '') : (e.inputType || '');
+    if(!/^delete/.test(t)) return false;
+    let line = r.startContainer; while(line && line.parentElement !== ed) line = line.parentElement;
+    if(!line || line === ed) return false;
+    const pre = document.createRange(); pre.selectNodeContents(line);
+    if(/Backward$/.test(t)){
+      pre.setEnd(r.startContainer,r.startOffset);
+      const atStart = !pre.toString().replace(/[\s\u200b\u00a0]/g,'') && !pre.cloneContents().querySelector('input,img');
+      const pv = line.previousElementSibling;
+      return atStart && !!(pv && (pv.hasAttribute('data-tlhid') || pv.hasAttribute('data-kchiphid')));
+    }
+    pre.setStart(r.startContainer,r.startOffset);
+    const atEnd = !pre.toString().replace(/[\s\u200b\u00a0]/g,'');
+    const nx = line.nextElementSibling;
+    return atEnd && !!(nx && (nx.hasAttribute('data-tlhid') || nx.hasAttribute('data-kchiphid')));
+  }
+  ['beforeinput','keydown'].forEach(type => document.addEventListener(type,e => {
+    if(type === 'keydown' && e.key !== 'Backspace' && e.key !== 'Delete' && !(e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey) && e.key !== 'Enter') return;
+    if(!e.target || !e.target.closest || !e.target.closest('.editor')) return;
+    if(!hiddenEditBlocked(e)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(typeof setStatus === 'function') setStatus('Folded lines are protected — tap + to unfold before editing them');
+  },true));
+  /* Backspace deletes an emptied card (2026-12-03 23:00, Julius: "backspace the text, then at the very beginning backspace
+     again deletes the card" in Tracks). An empty task line keeps its checkbox, so the browser had nothing to delete.
+     Caret moves to the end of the line above. keydown (computer) + beforeinput (Android sends "Unidentified" keys). */
+  function kimBackspaceCard(e){
+    const sel = window.getSelection(); if(!sel || !sel.rangeCount || !sel.isCollapsed) return false;
+    const r = sel.getRangeAt(0), sc = r.startContainer, el0 = sc.nodeType === 1 ? sc : sc.parentElement;
+    const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor, .thought-editor'); if(!ed) return false; // + Focus / Thinking pad (12/5 16:40, Julius: same in the Focus area)
+    let line = sc; while(line && line.parentElement !== ed) line = line.parentElement;
+    if(!line || line === ed || !line.classList || !line.classList.contains('check-line')) return false;
+    if((line.textContent || '').replace(/[\s\u200b\u00a0]/g, '')) return false; // only an emptied card
+    let pv = line.previousElementSibling; while(pv && (pv.hasAttribute('data-tlhid') || pv.hasAttribute('data-render-kd') || getComputedStyle(pv).display === 'none')) pv = pv.previousElementSibling;
+    let nx = line.nextElementSibling; while(nx && (nx.hasAttribute('data-tlhid') || nx.hasAttribute('data-render-kd') || getComputedStyle(nx).display === 'none')) nx = nx.nextElementSibling;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+    line.remove();
+    const to = pv || nx, rg = document.createRange();
+    if(to){ const tt = to.querySelector(':scope > .check-text') || to; rg.selectNodeContents(tt); rg.collapse(!pv); }
+    else { rg.selectNodeContents(ed); rg.collapse(true); }
+    sel.removeAllRanges(); sel.addRange(rg);
+    if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
+    ed.dispatchEvent(new Event('input', {bubbles: true}));
+    window.__fwKimBsDel = (window.__fwKimBsDel || 0) + 1;
+    return true;
+  }
+  document.addEventListener('keydown', e => { if(e.key === 'Backspace' && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) kimBackspaceCard(e); }, true);
+  document.addEventListener('beforeinput', e => { if(e.inputType === 'deleteContentBackward') kimBackspaceCard(e); }, true);
+  function titleEditDone(ed){
+    finishEditorEdit(ed);
+    refreshCards(ed);
+    saveEditorOwner(ed);
+    if(ed.dataset && ed.dataset.date) requestAnimationFrame(() => syncDayHeightStable(ed.dataset.date));
+  }
+  function toggleTitleLine(n,ed){
+    captureBeforeEdit(ed);
+    if(n.dataset.tl === '1'){ delete n.dataset.tl; delete n.dataset.fold; setStatus('Title line removed'); }
+    else{ n.dataset.tl = '1'; setStatus('Title line — tap − at its right end to fold'); }
+    titleEditDone(ed);
+  }
+  function toggleTitleFold(n,ed){
+    if(histForced(n,ed)){ histToggleOpen(ed,histKey(n)); return; } // mode fold: per device, never saved
+    captureBeforeEdit(ed);
+    if(n.dataset.fold === '1') delete n.dataset.fold; else n.dataset.fold = '1';
+    titleEditDone(ed);
+  }
+  // Folded-look menu (hold the − / +): Hidden or Compact, ✓ on the current one.
+  function hideTitleModeMenu(){ const m = document.getElementById('tlModeMenu'); if(m) m.remove(); }
+  function showTitleModeMenu(t,x,y){
+    hideTitleModeMenu();
+    const ed = t.parentElement, cur = t.dataset.tlmode === 'c' ? 'c' : 'h';
+    const m = document.createElement('div'); m.id = 'tlModeMenu'; m.className = 'tl-mode-menu';
+    const head = document.createElement('div'); head.className = 'tl-mode-head'; head.textContent = 'Folded look'; m.appendChild(head);
+    [['h','Hidden','title + count'],['c','Compact','all task names']].forEach(([k,name,sub]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.mode = k;
+      b.className = 'tl-mode-opt' + (k === cur ? ' on' : '');
+      b.innerHTML = '<b>' + (k === cur ? '✓ ' : '') + name + '</b><span>' + sub + '</span>';
+      b.addEventListener('pointerdown',e => { e.preventDefault(); e.stopPropagation(); });
+      b.addEventListener('click',e => { e.preventDefault(); e.stopPropagation(); hideTitleModeMenu(); window.__tlFoldAt = Date.now(); setTitleMode(t,ed,k); });
+      m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    const r = m.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+    m.style.left = Math.max(8,Math.min(W - r.width - 8,x - r.width / 2)) + 'px';
+    m.style.top = (y + 14 + r.height > H - 8 ? Math.max(8,y - r.height - 14) : y + 14) + 'px';
+    if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){}
+  }
+  document.addEventListener('pointerdown',e => { if(document.getElementById('tlModeMenu') && !(e.target.closest && e.target.closest('#tlModeMenu'))) hideTitleModeMenu(); },true);

@@ -1,0 +1,156 @@
+    // Per-level counts in each level's color (Julius, 2026-10-27): red · yellow · blue (+ grey Due).
+    // Tasks counted, not subtasks; subtask progress shown as (done/total) after the number.
+    // A subtask with its own different color counts as an item in that color (Julius, 2026-10-27).
+    const tally = {0:{n:0,d:0,t:0},1:{n:0,d:0,t:0},2:{n:0,d:0,t:0},3:{n:0,d:0,t:0}};
+    items.forEach(x => {
+      const u = x.urg || 0; tally[u].n++;
+      (x.subs || []).forEach(s => {
+        if(s.urg && s.urg !== u){ if(!s.done) tally[s.urg].n++; return; }
+        tally[u].t++; if(s.done) tally[u].d++;
+      });
+    });
+    const cnt = u => tally[u].n;
+    const counts = document.createElement('span'); counts.className = 'urg-counts';
+    [[1,'Urgent'],[2,'Soon'],[3,'Can be later']].concat(cnt(0) ? [[0,'Due']] : []).forEach(([u,name]) => {
+      const t = tally[u], n = document.createElement('span'); n.className = 'urg-count'; n.dataset.urg = u;
+      n.textContent = t.n;
+      if(t.t){ const sp = document.createElement('small'); sp.className = 'urg-sub'; sp.textContent = '(' + t.d + '/' + t.t + ')'; n.append(sp); }
+      n.title = name + ': ' + t.n + (t.t ? ' · subtasks ' + t.d + '/' + t.t + ' done' : '');
+      counts.append(n);
+    });
+    const label = document.createElement('span'); label.className = 'next-steps-label'; label.textContent = 'Next Steps';
+    head.append(label, counts); // section name plus existing colored counts; tap still folds
+    head.setAttribute('aria-label','Next Steps');
+    head.title = 'Tap to collapse/expand · hold to zoom';
+    head.addEventListener('click',() => {
+      if(urgCreateSuppress){ urgCreateSuppress = false; return; }
+      urgentOpen = !urgentOpen;
+      try{ localStorage.setItem('fw.urgentOpen',urgentOpen ? '1' : '0'); }catch(e){}
+      renderUrgent();
+    });
+    // Create menu moved off the numbers onto a + button (2026-11-06, Julius): holding the numbers now only zooms Urgent.
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button'; addBtn.className = 'urg-add-btn'; addBtn.textContent = '+';
+    addBtn.title = 'Create a Next Steps task: Urgent / Soon / Can be later'; addBtn.setAttribute('aria-label','Create a Next Steps task');
+    addBtn.addEventListener('click',() => openCreateMenu(addBtn,null));
+    headRow.append(head, addBtn);
+    // Put Urgent and its live counts directly below the Reference heading.
+    const refHeader = document.querySelector('#referencePane .ref-pane-header');
+    const previousHead = refHeader && refHeader.querySelector('.urg-head-row');
+    if(previousHead) previousHead.remove();
+    if(refHeader) refHeader.appendChild(headRow);
+    else panel.appendChild(headRow);
+    fitUrgCounts();
+    if(!urgentOpen && !urgInTab()) return;
+    window.__urgAddOpen = window.__urgAddOpen || new Set(); const urgAddOpen = window.__urgAddOpen;
+    [1,2,3,0].forEach(u => {
+      const group = items.filter(x => x.urg === u)
+        .sort((a,b) => (a.soon ? 0 : 1) - (b.soon ? 0 : 1) || (a.soon || '').localeCompare(b.soon || ''));
+      // Urgent / Soon / Can be later always show (with their add line), even when empty (Julius, 2026-10-27).
+      if(!group.length && !u) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'urg-group';
+      wrap.dataset.urg = u;
+      panel.appendChild(wrap);
+      const sub = document.createElement('div');
+      sub.className = 'urg-sub';
+      if(u){
+        sub.textContent = (u - 1) + ' · ' + URG_NAMES[u];
+        sub.title = 'Hold (or right-click) to make a ' + URG_NAMES[u] + ' task';
+        holdForCreate(sub,u);
+      } else {
+        sub.textContent = 'Due';
+        sub.title = 'Tasks with a due date but no urgency, soonest first';
+      }
+      wrap.appendChild(sub);
+      // Cleanup (2026-11-09): the empty "Add … task" line shows only on hover / when the box has focus, or after a tap
+      // on its heading (phones). Remembered for this session.
+      if(urgAddOpen.has(u)) wrap.classList.add('show-add');
+      sub.addEventListener('click', e => {
+        if(e.target.closest('button,input,a')) return;
+        const on = !wrap.classList.contains('show-add');
+        wrap.classList.toggle('show-add', on);
+        if(on){ urgAddOpen.add(u); const inp = wrap.querySelector('.urg-adder textarea'); if(inp) setTimeout(() => { try { inp.focus({preventScroll: true}); } catch (err) {} }, 0); }
+        else urgAddOpen.delete(u);
+      });
+      const addItem = item => {
+        wrap.appendChild(urgItemRow(item,u,item.index,item.html,item.text,0,item.done,true));
+        // Subtasks: real checkbox rows like their task, indented under it
+        // (2026-10-27, Julius). Same hold-for-urgency box, editable text.
+        // Folded tasks (− / +, 2026-10-28, Julius) hide their subtasks here only.
+        if(!urgFolded(item)) item.subs.forEach(st => wrap.appendChild(urgItemRow(item,u,st.index,st.html,st.text,st.level,st.done,false)));
+      };
+      // Batches (2026-10-30, Julius): inside each level, tasks are grouped by subject
+      // (Music, Productivity, Career / IT, …) so he can work one batch at a time.
+      // Batch order = its soonest task; Other (no subject) last. Fold per batch.
+      const batches = urgBatches(group);
+      if(!urgBatchOn() || (batches.length === 1 && !batches[0].cat)) group.forEach(addItem);
+      else batches.forEach(b => {
+        const folded = urgBatchFolded(u,b.cat);
+        wrap.appendChild(urgBatchHead(u,b,folded));
+        if(!folded) b.items.forEach(addItem);
+      });
+      if(u) wrap.appendChild(urgAdderRow(u));
+    });
+    if(archived.length) panel.appendChild(urgArchiveGroup(archived));
+    // Open a line just added from the panel for typing (2026-10-28, Julius).
+    if(urgFocusWant){
+      const w = urgFocusWant; urgFocusWant = null;
+      const el = panel.querySelector(`.urg-text[data-date="${CSS.escape(w.date)}"][data-pane="${w.pane}"][data-index="${w.index}"]`);
+      if(el && el.isContentEditable){
+        try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); }
+        try{ const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){}
+        el.scrollIntoView({block:'nearest'});
+        focusAdd = 0;
+      }
+    }
+    if(focusAdd){
+      const inp = panel.querySelector(`.urg-adder[data-urg="${focusAdd}"] textarea`);
+      if(inp){
+        const grp = inp.closest('.urg-group'); if(grp) grp.classList.add('show-add'); // stays visible while you keep typing
+        try{ inp.focus({preventScroll:true}); }catch(e){ inp.focus(); }
+        const n = caret == null ? inp.value.length : Math.min(caret,inp.value.length);
+        try{ inp.setSelectionRange(n,n); }catch(e){}
+      }
+    }
+  }
+  // Urgent batches by subject (2026-10-30, Julius). Option "Group by subject"
+  // (localStorage fw.urgBatch, default on); folded batches in fw.urgBatchFold ("u|cat").
+  function urgBatchOn(){ return urgOpt('fw.urgBatch','1') !== '0'; }
+  // Subjects load in a later script; before that there are no batches yet.
+  function urgCatInfo(k){ try{ return k && CARD_CAT_BY_KEY[k] || null; }catch(e){ return null; } }
+  let urgBatchFoldSet = new Set();
+  try{ urgBatchFoldSet = new Set(JSON.parse(localStorage.getItem('fw.urgBatchFold') || '[]')); }catch(e){}
+  function urgBatchFolded(u,cat){ return urgBatchFoldSet.has(u + '|' + (cat || 'other')); }
+  function urgBatches(group){
+    const map = new Map();
+    group.forEach(item => {
+      // Cert studies sit in the Career / IT batch (2026-10-30, Julius).
+      const k = item.cat === 'study' && urgCatInfo('career') ? 'career' : item.cat;
+      const c = urgCatInfo(k) ? k : '';
+      if(!map.has(c)) map.set(c,{cat:c,items:[]});
+      map.get(c).items.push(item);
+    });
+    const list = [...map.values()];
+    const pos = b => group.indexOf(b.items[0]);
+    return list.sort((a,b) => (a.cat ? 0 : 1) - (b.cat ? 0 : 1) || pos(a) - pos(b));
+  }
+  function urgBatchHead(u,b,folded){
+    const c = urgCatInfo(b.cat);
+    const h = document.createElement('button');
+    h.type = 'button'; h.className = 'urg-batch'; h.dataset.cat = b.cat || 'other';
+    if(c) h.style.setProperty('--bc',c.color);
+    const name = document.createElement('span'); name.className = 'urg-batch-name'; name.textContent = c ? c.name : 'Other';
+    const n = document.createElement('small'); n.textContent = b.items.length;
+    h.append(name,n,pmBox(!folded));
+    h.title = (folded ? 'Show ' : 'Hide ') + (c ? c.name : 'Other') + ' tasks · change a task\'s subject from its checkbox hold menu';
+    h.addEventListener('pointerdown',e => e.stopPropagation());
+    h.addEventListener('click',e => {
+      e.preventDefault(); e.stopPropagation();
+      const k = u + '|' + (b.cat || 'other');
+      if(urgBatchFoldSet.has(k)) urgBatchFoldSet.delete(k); else urgBatchFoldSet.add(k);
+      try{ localStorage.setItem('fw.urgBatchFold',JSON.stringify([...urgBatchFoldSet])); }catch(e){}
+      renderUrgent();
+    });
+    return h;
+  }

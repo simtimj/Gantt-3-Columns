@@ -1,0 +1,104 @@
+  // Left column ⇆ calendar line (2026-11-14, Julius: "half left, half right — let's resize it"): drag it; remembered
+  // per device (fw.calFullLw, a share of the width), double-tap = back to half.
+  const flGrip = document.createElement('div'); flGrip.className = 'cp-flgrip'; flGrip.title = 'Drag to resize the left column and the calendar (double-tap = half)';
+  cpBodyEl.insertBefore(flGrip, cpBodyEl.firstChild);
+  const FL_KEY = 'fw.calFullLw', FL3_KEY = 'fw.calFull3Lw', FL3_DEF = .3; // 3D has its own share (2026-11-30 night)
+  let flW = Number(lsGet(FL_KEY)) || .5, flW3 = Number(lsGet(FL3_KEY)) || FL3_DEF, flTap = 0;
+  const flApply = () => { panel.style.setProperty('--fl-w', (flW * 100).toFixed(2) + '%'); panel.style.setProperty('--fl3-w', (flW3 * 100).toFixed(2) + '%'); };
+  flApply();
+  flGrip.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); flGrip.setPointerCapture(e.pointerId); panel.classList.add('cp-flresizing');
+    const r = cpBodyEl.getBoundingClientRect(), x0 = e.clientX, is3 = panel.classList.contains('cp-full3'); let moved = false;
+    const move = ev => { if(Math.abs(ev.clientX - x0) > 4) moved = true; if(!moved) return;
+      const v = Math.max(is3 ? .12 : .15, Math.min(is3 ? .7 : .8, (ev.clientX - r.left) / Math.max(1, r.width)));
+      if(is3) flW3 = v; else flW = v; flApply(); };
+    const up = () => {
+      flGrip.removeEventListener('pointermove', move); flGrip.removeEventListener('pointerup', up); flGrip.removeEventListener('pointercancel', up);
+      panel.classList.remove('cp-flresizing');
+      if(!moved){ const t = Date.now(); if(t - flTap < 350){ flTap = 0; if(is3) flW3 = FL3_DEF; else flW = .5; try { localStorage.removeItem(is3 ? FL3_KEY : FL_KEY); } catch (err) {} flApply(); } else { flTap = t; return; } }
+      else lsSet(is3 ? FL3_KEY : FL_KEY, (is3 ? flW3 : flW).toFixed(3));
+      try { if(cal) cal.updateSize(); } catch (err) {}
+    };
+    flGrip.addEventListener('pointermove', move); flGrip.addEventListener('pointerup', up); flGrip.addEventListener('pointercancel', up);
+  });
+  // The calendar re-measures while the line moves (its width changes).
+  let zoomFitRaf = 0;
+  if(window.ResizeObserver) new ResizeObserver(() => {
+    if(full && cal) try { cal.updateSize(); } catch (e) {}
+    cancelAnimationFrame(zoomFitRaf); zoomFitRaf = requestAnimationFrame(() => { try { zoomFit(); followNow(false); } catch (e) {} });
+  }).observe(mount);
+  const FAD_KEY = 'fw.calFullAdR';
+  let fadR = Number(lsGet(FAD_KEY)) || .45, fadList = [], fadT = 0, fadTap = 0;
+  const fadApply = () => panel.style.setProperty('--fad-r', String(fadR));
+  fadApply();
+  // Full screen ◉ − + at the bottom right of the timeline (2026-11-15).
+  const fnav = panel.querySelector('.cp-fnav');
+  if(fnav) fnav.addEventListener('click', e => {
+    const b = e.target.closest('[data-fnav]'); if(!b || !cal) return;
+    const k = b.getAttribute('data-fnav');
+    if(k === 'today') cal.today(); else setZoom(k === 'in' ? zoomPx * 1.35 : zoomPx / 1.35);
+  });
+  function fadSoon(){ if(full && !fadT) fadT = requestAnimationFrame(() => { fadT = 0; fadRender(); }); else if(docked && !full) requestAnimationFrame(sunPaint); }
+  /* Sun colors (2026-11-14 night, Julius): full screen only — the time grid + hour numbers follow the day's light
+     around Vallejo / Benicia: night purple → yellow at sunrise → yellow (morning) → yellow-orange (afternoon) → orange at
+     sunset → fades to purple. Sunrise / sunset worked out per day (NOAA formula, no network). Event cards keep their colors. */
+  const SUN_LAT = 38.08, SUN_LON = -122.2;
+  const SUN_P = [123,92,214], SUN_Y = [250,214,60], SUN_YO = [245,166,35], SUN_O = [242,113,28];
+  function sunTimes(iso){ // minutes after local midnight
+    const day = luxon.DateTime.fromISO(iso, {zone: 'America/Los_Angeles'}).set({hour: 12});
+    const g = 2 * Math.PI / 365 * (day.ordinal - 1), r = Math.PI / 180;
+    const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    const ha = Math.acos(Math.max(-1, Math.min(1, Math.cos(90.833 * r) / (Math.cos(SUN_LAT * r) * Math.cos(dec)) - Math.tan(SUN_LAT * r) * Math.tan(dec)))) / r;
+    const off = day.offset;
+    return {rise: 720 - 4 * (SUN_LON + ha) - eq + off, set: 720 - 4 * (SUN_LON - ha) - eq + off};
+  }
+  function sunStops(iso){
+    // 2026-11-15 (Julius): short transitions — purple → full yellow in ~40 min around sunrise, yellow holds until
+    // ~80 min before sunset, then yellow-orange → orange at sunset → purple 40 min after.
+    const t = sunTimes(iso);
+    return {t, stops: [[0, SUN_P], [t.rise - 30, SUN_P], [t.rise + 10, SUN_Y], [t.set - 80, SUN_Y], [t.set - 30, SUN_YO], [t.set, SUN_O], [t.set + 40, SUN_P], [1440, SUN_P]]};
+  }
+  function sunAt(stops, m){
+    for(let i = 1; i < stops.length; i++) if(m <= stops[i][0]){ const [a, ca] = stops[i - 1], [b, cb] = stops[i], f = b > a ? (m - a) / (b - a) : 0; return ca.map((v, k) => Math.round(v + (cb[k] - v) * f)); }
+    return stops[stops.length - 1][1];
+  }
+  // Dark yellow turns brown (Julius 11-15): recolor in HSL — keep the hue, push saturation up, and set lightness —
+  // instead of darkening RGB. sunHsl(c, sMin, l) → rgb array.
+  function sunHsl(c, sMin, lSet){
+    const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0; if(d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    const l0 = (mx + mn) / 2, s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0, s1 = Math.max(s0, sMin), l = lSet;
+    const C = (1 - Math.abs(2 * l - 1)) * s1, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2;
+    const [a, bb, cc] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+    return [a, bb, cc].map(v => Math.round((v + m) * 255));
+  }
+  const sunWarm = c => c[0] > c[2] + 60; // yellow / orange stops (not purple)
+  // Sky colors for the hour-label strip (2026-11-21, Julius: "a variety of colors").
+  // 2026-11-21 later (Julius: "what is blue? make it more obvious, more color"): night indigo → dawn purple → pink →
+  // sunrise orange → golden hour (short) → clear daytime sky blue (holds all day) → golden hour → sunset orange → red
+  // → dusk purple → night.
+  const SKY_N = [30,40,105], SKY_P = [120,80,215], SKY_K = [240,110,170], SKY_O = [250,140,40], SKY_Y = [255,205,40], SKY_B = [40,150,250], SKY_R = [230,60,80];
+  function skyStops(t){
+    return [[0, SKY_N], [t.rise - 80, SKY_N], [t.rise - 40, SKY_P], [t.rise - 15, SKY_K], [t.rise + 10, SKY_O], [t.rise + 45, SKY_Y], [t.rise + 110, SKY_B],
+      [t.set - 110, SKY_B], [t.set - 45, SKY_Y], [t.set - 10, SKY_O], [t.set + 15, SKY_R], [t.set + 45, SKY_P], [t.set + 95, SKY_N], [1440, SKY_N]];
+  }
+  const sunHm = m => { const h = Math.floor(m / 60), mi = Math.round(m % 60); return ((h + 11) % 12 + 1) + ':' + String(mi).padStart(2, '0'); };
+  function sunPaint(){
+    if(!full && !docked) return; // full screen + half-screen docked calendar (2026-11-15 12:21, Julius)
+    let first = null;
+    mount.querySelectorAll('.fc-timegrid-col[data-date]').forEach(col => {
+      const iso = col.getAttribute('data-date'), s = sunStops(iso); if(!first) first = s;
+      const fr = col.querySelector('.fc-timegrid-col-frame'); if(!fr) return;
+      fr.querySelectorAll(':scope > .cp-sunmk').forEach(x => x.remove());
+      [['sunrise', s.t.rise], ['sunset', s.t.set]].forEach(([k, m]) => { const d = document.createElement('div'); d.className = 'cp-sunmk'; d.style.top = (m / 14.4) + '%'; d.innerHTML = '<span>' + k + ' ' + sunHm(m) + '</span>'; fr.appendChild(d); });
+    });
+    if(!first) return;
+    const sky = skyStops(first.t), tds = [...mount.querySelectorAll('.fc-timegrid-slot-label[data-time]')];
+    const mOf = td => { const [h, mi] = td.getAttribute('data-time').split(':').map(Number); return h * 60 + mi; };
+    const rgba = m => 'rgb(' + sunAt(sky, m).join(' ') + ' / .62)'; // .95 was too bright (2026-11-21 7:43 am, Julius); 5 px wide + a touch brighter (12:55)
+    tds.forEach((td, i) => { const a = mOf(td), b = i + 1 < tds.length ? mOf(tds[i + 1]) : 1440;
+      td.style.setProperty('--sky', 'linear-gradient(to bottom,' + rgba(a) + ',' + rgba(b > a ? b : 1440) + ')'); });
+  }
+  let fadHeld = false, fadDoneBy = {};

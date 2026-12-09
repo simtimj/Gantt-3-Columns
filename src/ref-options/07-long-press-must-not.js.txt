@@ -1,0 +1,137 @@
+    // A long press must not also tick the box.
+    document.addEventListener('click',e => {
+      if(!urgSuppressClick) return;
+      urgSuppressClick = false;
+      if(urgencyCheckbox(e.target)){ e.preventDefault(); e.stopPropagation(); }
+    },true);
+    // Right-click a checkbox = the same picker.
+    document.addEventListener('contextmenu',e => {
+      const cb = urgencyCheckbox(e.target);
+      if(!cb) return;
+      e.preventDefault();
+      if(urgPicker) return;
+      if(urgPress){ clearTimeout(urgPress.timer); urgPress = null; urgSuppressClick = true; }
+      showUrgencyPicker(cb,e.clientX,e.clientY);
+    },true);
+    document.addEventListener('keydown',e => { if(e.key === 'Escape') hideUrgencyPicker(); },true);
+  }
+  initContextMenu();
+  initUrgency();
+  initDueNotes();
+  initDueOptions();
+  initRefOptions();
+  /* Every open menu/panel closes when you press anywhere outside it (or press Escape).
+     Runs in the capture phase so nothing else can swallow the press first. */
+  function closeAllMenus(exceptTarget){
+    const t = exceptTarget instanceof Element ? exceptTarget : null;
+    document.querySelectorAll('[data-view-menu]').forEach(menu=>{
+      if(t && menu.contains(t)) return;
+      const popup = menu.querySelector('.view-menu-popup');
+      if(popup && !popup.hidden){
+        popup.hidden = true;
+        menu.querySelector('.view-menu-trigger')?.setAttribute('aria-expanded','false');
+      }
+    });
+    const settings = document.getElementById('typeSettings');
+    if(settings && !settings.classList.contains('hidden')){
+      const insidePanel = t && settings.contains(t);
+      const onToggle = t && t.closest('[data-layout="scale"]');
+      if(!insidePanel && !onToggle) settings.classList.add('hidden');
+    }
+    if(!(t && ctxMenu.contains(t))) hideContextMenu();
+  }
+  function initOutsideClickClose(){
+    document.addEventListener('pointerdown',e=>closeAllMenus(e.target),true);
+    document.addEventListener('keydown',e=>{ if(e.key === 'Escape') closeAllMenus(null); },true);
+  }
+  /* Scroll guards: only real user scrolling counts as "scrolling", and the
+     overflow:hidden containers around the day lists can never be scrolled by
+     the browser (it does that to reveal the caret, which made the whole
+     view slide while typing). */
+  function initScrollGuards(){
+    const mark = () => { lastUserScrollAt = Date.now(); };
+    ['wheel','touchstart','touchmove'].forEach(type=>document.addEventListener(type,mark,{capture:true,passive:true}));
+    document.addEventListener('keydown',e=>{
+      if(['PageUp','PageDown','Home','End'].includes(e.key)) mark();
+    },true);
+    ['app','workspace','todayPane','journalPane','referencePane'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(!el) return;
+      el.addEventListener('scroll',()=>{ if(el.scrollTop) el.scrollTop = 0; },{passive:true});
+    });
+    window.addEventListener('scroll',()=>{ if(window.scrollY || window.scrollX) window.scrollTo(0,0); },{passive:true});
+  }
+  initOutsideClickClose();
+  initScrollGuards();
+  initWorkspaceView();
+  initMobileEditing();
+  function initWorkspaceHorizontalSwipe(){
+    const workspace=document.getElementById('workspace');
+    // Rely on native touch panning: forced preventDefault caused sticky diagonal swipes.
+    // The workspace itself owns horizontal overflow; each pane owns vertical overflow.
+    /* Drag empty pane headers to pan horizontally with a mouse. */
+    let drag=null;
+    workspace.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch' || e.button!==0 || !e.target.closest('.pane-header') ||
+         e.target.closest('button,input,select,a,[data-jump-today]') || (workspace.scrollWidth<=workspace.clientWidth+2 && !workspace.classList.contains('ws-halves')) ||
+         isSplitActive())return;
+      drag={x:e.clientX,left:workspace.scrollLeft,end:wsAtEnd()};
+      workspace.setPointerCapture(e.pointerId);
+    });
+    workspace.addEventListener('pointermove',e=>{
+      if(!drag)return;
+      const dx=e.clientX-drag.x;
+      if(Math.abs(dx)>2)workspace.scrollLeft=drag.left-dx;
+    });
+    workspace.addEventListener('pointerup',e=>{ if(drag && drag.end && drag.x-e.clientX>80) tryFull(); drag=null; });
+    ['pointercancel','lostpointercapture'].forEach(type=>workspace.addEventListener(type,()=>{drag=null;}));
+    /* Full-screen calendar (2026-11-14, Julius): with the half-screen calendar showing (app slid all the way left),
+       one more slide left opens the big calendar full screen. Only a slide that STARTS at the end counts, so a
+       slide that just arrived there doesn't overshoot into it. */
+    function wsAtEnd(){ return workspace.scrollLeft>=workspace.scrollWidth-workspace.clientWidth-2; }
+    function tryFull(){ return !!(window.fwCalendar && window.fwCalendar.canFull && window.fwCalendar.canFull() && window.fwCalendar.openFull()); }
+    let ts=null;
+    workspace.addEventListener('touchstart',e=>{ ts=e.touches.length===1 && wsAtEnd() && !(e.target.closest && e.target.closest('#calMount')) ? {x:e.touches[0].clientX,y:e.touches[0].clientY,at:Date.now()} : null; },{passive:true});
+    workspace.addEventListener('touchend',e=>{ const p=ts; ts=null; if(!p || !wsAtEnd()) return; const t=e.changedTouches[0], dx=t.clientX-p.x, dy=t.clientY-p.y;
+      if(dx<-70 && Math.abs(dx)>Math.abs(dy)*1.5 && Date.now()-p.at<900) tryFull(); },{passive:true});
+    /* Nested day/reference containers have overflow-x:hidden and consume
+       macOS two-finger sideways gestures before they can reach #workspace.
+       Capture from anywhere in the app and send just the horizontal motion
+       to the shared workspace scroller. Vertical wheel movement remains native. */
+    document.addEventListener('wheel',e=>{
+      if(!document.getElementById('app').contains(e.target) ||
+         isSplitActive() ||
+         // 2026-12-06 (History column removed): Notes + calendar fill the screen with nothing to slide, but the half view
+         // still takes a sideways slide at the calendar end → big calendar full screen.
+         (workspace.scrollWidth<=workspace.clientWidth+2 && !workspace.classList.contains('ws-halves')) ||
+         e.ctrlKey || e.metaKey)return;  // preserve trackpad pinch/browser zoom
+      // On most trackpads a sideways swipe is deltaX. Shift+wheel is a
+      // convenient alternative for ordinary mice and external keyboards.
+      const shiftPan=e.shiftKey && Math.abs(e.deltaY)>Math.abs(e.deltaX);
+      const amount=shiftPan ? e.deltaY : e.deltaX;
+      if(Math.abs(amount)<.01)return;
+      e.preventDefault();
+      // Over the docked calendar: a sideways swipe changes the day instead (2026-11-13, Julius).
+      // …unless this scroll started as an app slide (the calendar slid in under the pointer mid-gesture): keep sliding
+      // until the wheel has been still for 250 ms (2026-11-14).
+      const panning=Date.now()<(workspace.__panUntil||0);
+      if(!panning && e.target.closest && e.target.closest('#calPanel.cp-docked #calMount') && window.fwCalSwipeDay){
+        const now=Date.now(); if(now-(window.__cdAt||0)>250) window.__cdAcc=0; window.__cdAt=now; window.__cdAcc=(window.__cdAcc||0)+amount;
+        if(Math.abs(window.__cdAcc)>60){ window.fwCalSwipeDay(window.__cdAcc>0?1:-1); window.__cdAcc=0; }
+        return;
+      }
+      /* 2026-11-14 (Julius: "calendar does not appear on computer when I scroll right"): each wheel step set
+         scrollLeft and the proximity snap pulled it straight back to the left. Snapping is off while the wheel moves
+         and comes back ~160 ms after it stops (then it only pulls in when you stopped close to a half). */
+      if(!panning){ workspace.__startEnd=wsAtEnd(); workspace.__endAcc=0; }
+      if(amount>0 && workspace.__startEnd && wsAtEnd()){
+        workspace.__endAcc=(workspace.__endAcc||0)+amount;
+        if(workspace.__endAcc>150){ workspace.__endAcc=0; workspace.__startEnd=false; if(tryFull()) return; }
+      }
+      workspace.__panUntil=Date.now()+250;
+      workspace.style.scrollSnapType='none';
+      clearTimeout(workspace.__snapT);
+      workspace.__snapT=setTimeout(()=>{ workspace.style.scrollSnapType=''; },160);
+      workspace.scrollLeft+=amount;
+    },{capture:true,passive:false});
+  }

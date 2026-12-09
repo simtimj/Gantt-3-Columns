@@ -1,0 +1,82 @@
+  /* 2026-11-23 (Julius: "tapping an empty spot in the all-day section opens a quick add right there"): on the docked /
+     big calendar (not full screen) a tap (touch) or single-day click (mouse) on an all-day cell opens the same row as
+     the hold, instead of the New event form. Returns true when it handled it. Timed slots still open New event. */
+  function qaTap(allDay, dateStr){
+    if(!allDay || full || pending) return false;
+    const cell = mount.querySelector('.fc-timegrid .fc-daygrid-day[data-date="' + String(dateStr).slice(0, 10) + '"]');
+    if(!cell) return false;
+    qaSkipSel = qaLift = Date.now() + 700; qaOpen(cell); return true;
+  }
+  mount.addEventListener('pointerdown', e => {
+    clearTimeout(qaHold && qaHold.t); qaHold = null;
+    if(full || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const cell = e.target.closest && e.target.closest('.fc-timegrid .fc-daygrid-day[data-date]');
+    if(!cell || e.target.closest('.fc-event,.cp-adqa,.fc-daygrid-more-link')) return;
+    const h = qaHold = {x: e.clientX, y: e.clientY, cell}; h.t = setTimeout(() => { if(qaHold !== h) return; qaHold = null; qaSkipSel = qaLift = Date.now() + 1500; try { cal.unselect(); } catch (err) {} qaOpen(cell); }, window.fwHoldMs ? window.fwHoldMs() : 500);
+  }, true);
+  const qaCancel = e => { if(qaHold && (!e || e.type !== 'pointermove' || Math.hypot(e.clientX - qaHold.x, e.clientY - qaHold.y) > 10)){ clearTimeout(qaHold.t); qaHold = null; } };
+  mount.addEventListener('pointermove', qaCancel, true); mount.addEventListener('pointerup', () => qaCancel(), true); mount.addEventListener('pointercancel', () => qaCancel(), true);
+  mount.addEventListener('scroll', () => qaCancel(), true);
+  // The finger lifting after the hold would blur the new box (the tap's compatibility mousedown / click lands on the
+  // cell): cancel those and focus the box again once it's up.
+  let qaLift = 0;
+  const qaRefocus = e => { if(Date.now() > qaLift || !qaRow || (qaRow.contains(e.target))) return; if(e.type === 'touchend'){ qaLift = 0; if(e.cancelable) e.preventDefault(); } const i = qaRow.querySelector('input'); if(i) setTimeout(() => i.focus(), 0); };
+  mount.addEventListener('touchend', qaRefocus, {capture: true, passive: false}); mount.addEventListener('pointerup', qaRefocus, true);
+  /* Backlog → All day box (2026-11-15, Julius: "in the full calendar view I should be able to drag things from the
+     backlog box to the all day box"). The all-day list isn't part of FullCalendar's grid, so the drop is caught here:
+     a backlog drag (mouse: moved; touch: held first, then moved — same rule FullCalendar uses) let go over `.cp-fad`
+     = all-day task on the day shown (Day view; the left column is hidden in Week). `.cp-fad-over` highlights it. */
+  let fadDrag = null;
+  const fadOver = (x, y) => { if(!full || !fadEl.getClientRects().length) return false; const r = fadEl.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  document.addEventListener('pointerdown', e => {
+    const sr = e.target.closest && e.target.closest('#calPanel .cp-fasch[data-fa-drag]');
+    const ar = !sr && e.target.closest && e.target.closest('#calPanel .cp-fai[data-fa-drag]'); // open all-day row → reorder (2026-11-15)
+    const r = sr || ar || (e.target.closest && e.target.closest('#calPanel [data-bl-drag]'));
+    fadDrag = (!full || !r || e.target.closest('[data-bl-x]') || (e.pointerType === 'mouse' && e.button !== 0)) ? null
+      : {id: r.dataset.blid, fad: !!(sr || ar), sch: sr ? Number(sr.dataset.fa) : -1, ad: ar ? Number(ar.dataset.fa) : -1, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: Date.now(), mouse: e.pointerType === 'mouse', live: false};
+  }, true);
+  const fadMove = (x, y) => { const d = fadDrag; if(!d) return; d.x = x; d.y = y;
+    if(!d.live && Math.hypot(x - d.x0, y - d.y0) > 10){ if(d.mouse || Date.now() - d.t0 >= window.fwHoldMs()) d.live = true; else { fadDrag = null; return; } }
+    if(d.live && d.ad >= 0){ const t = fadAdTarget(d); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
+      if(t && t.el){ t.el.classList.add('cp-fa-ins'); if(t.after) t.el.classList.add('cp-fa-ins-b'); } return; }
+    if(d.live) fadEl.classList.toggle('cp-fad-over', fadOver(x, y)); };
+  // Where an open all-day row would land in the full-screen box: {el, ev, after, ord} (el = the row / header that gets
+  // the blue line, ev = the row to go before / after, null = end of the group; ord = into Ordered), or null = not over it.
+  // Ordered header or rows → Ordered; top half of the Unordered header → end of Ordered; below that → Unordered.
+  function fadAdTarget(d){
+    if(!fadOver(d.x, d.y)) return null;
+    const og = fadEl.querySelector('[data-fa-og]'), ug = fadEl.querySelector('[data-fa-ug]'); if(!og || !ug) return null;
+    const ords = [...fadEl.querySelectorAll('.cp-fai[data-fao]')].filter(r => Number(r.dataset.fa) !== d.ad);
+    const ordEnd = {el: ords.length ? ords[ords.length - 1] : og, ev: null, after: true, ord: true}, un = {el: ug, ev: null, after: true, ord: false};
+    const ob = og.getBoundingClientRect(); if(d.y < ob.bottom) return ords.length ? {el: ords[0], ev: fadList[Number(ords[0].dataset.fa)], after: false, ord: true} : ordEnd;
+    for(const r of ords){ const b = r.getBoundingClientRect(); if(d.y < b.bottom) return {el: r, ev: fadList[Number(r.dataset.fa)], after: d.y > b.top + b.height / 2, ord: true}; }
+    const ub = ug.getBoundingClientRect(); return d.y < ub.top + ub.height / 2 ? ordEnd : un;
+  }
+  const fadEnd = () => { const d = fadDrag; fadDrag = null; if(fadHeld){ fadHeld = false; setTimeout(fadRender, 0); } fadEl.classList.remove('cp-fad-over'); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
+    if(d && d.live && d.ad >= 0){ const t = fadAdTarget(d), ev = fadList[d.ad]; if(t && ev) adPlace(ev, t.ev, t.after, viewStart, t.ord); return; }
+    if(d && d.live && d.sch >= 0){ // a Scheduled row let go over the all-day part of the box = unscheduled
+      const hit = document.elementsFromPoint(d.x, d.y).some(el => { const r = el.closest && el.closest('.cp-fasch'); return r && fadEl.contains(r) && Number(r.dataset.fa) !== d.sch; }); // over another Scheduled row = stays (never the dragged row itself)
+      if(fadOver(d.x, d.y) && !hit){ const ev = fadList[d.sch]; if(ev) unschedule(schOrig(ev)); }
+      return; }
+    if(d && d.live && fadOver(d.x, d.y) && viewStart){ window.__fwFadDrop = (window.__fwFadDrop || 0) + 1; blSendMany(blSel && blSel.has(d.id) ? [d.id, ...[...blSel].filter(x => x !== d.id && blById(x))] : [d.id], viewStart); } };
+  document.addEventListener('pointermove', e => fadMove(e.clientX, e.clientY), true);
+  /* 2026-11-21 (phone smoke "dragging back to all day"): on a slow phone FullCalendar's own hold timer can fire late, so the
+     first finger moves scrolled the All day box and the Scheduled row slid along under the finger — let go and it
+     counted as "over a Scheduled row", nothing happened. A row held for the hold time is a drag: the box never scrolls. */
+  document.addEventListener('touchmove', e => { if(e.touches[0]) fadMove(e.touches[0].clientX, e.touches[0].clientY);
+    const d = fadDrag; if(d && !d.mouse && (d.live || Date.now() - d.t0 >= window.fwHoldMs()) && e.cancelable) e.preventDefault(); }, {capture: true, passive: false});
+  document.addEventListener('pointerup', fadEnd, true);
+  document.addEventListener('touchend', fadEnd, true);
+  document.addEventListener('pointercancel', () => { if(fadDrag && !fadDrag.live) fadDrag = null; }, true);
+  fadGrip.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); fadGrip.setPointerCapture(e.pointerId); panel.classList.add('cp-fadresizing');
+    const r = cpBodyEl.getBoundingClientRect(), y0 = e.clientY; let moved = false;
+    const move = ev => { if(Math.abs(ev.clientY - y0) > 4) moved = true; if(!moved) return; fadR = Math.max(.1, Math.min(.9, (ev.clientY - r.top - 6) / Math.max(1, r.height - 26))); fadApply(); };
+    const up = () => {
+      fadGrip.removeEventListener('pointermove', move); fadGrip.removeEventListener('pointerup', up); fadGrip.removeEventListener('pointercancel', up);
+      panel.classList.remove('cp-fadresizing');
+      if(!moved){ const t = Date.now(); if(t - fadTap < 350){ fadTap = 0; fadR = .45; try { localStorage.removeItem(FAD_KEY); } catch (err) {} fadApply(); } else fadTap = t; return; }
+      lsSet(FAD_KEY, fadR.toFixed(3));
+    };
+    fadGrip.addEventListener('pointermove', move); fadGrip.addEventListener('pointerup', up); fadGrip.addEventListener('pointercancel', up);
+  });

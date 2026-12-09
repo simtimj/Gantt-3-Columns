@@ -1,0 +1,125 @@
+    /* Belt and braces (2026-10-28, Julius: keyboard still opened): a card's editable gets
+       inputmode="none" before a first tap, so even if the phone focuses it, no keyboard shows.
+       The second tap on the picked card clears it (and re-focuses), so the keyboard comes up. */
+    const rootOf = el => isCopy(el) ? el : el.closest('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor');
+    /* First tap must not put the cursor in the card at all (Julius, 2026-10-28): during that
+       touch the card's cell is made non-editable, so the phone has nothing to focus; it is
+       editable again right after. The second tap on the picked card is left alone → cursor + keyboard. */
+    let tp = null, lastTouch = 0, lockedRoot = null;
+    const unlock = (root,ms) => {
+      if(!root || root.dataset.tcLock !== '1') return;
+      const go = () => { if(root.dataset.tcLock === '1'){ delete root.dataset.tcLock; root.contentEditable = 'true'; later(); } };
+      if(ms) setTimeout(go,ms); else go();
+    };
+    document.addEventListener('touchstart',e => {
+      lastTouch = Date.now();
+      if(tp && tp.root) unlock(tp.root);
+      if(lockedRoot){ unlock(lockedRoot); lockedRoot = null; } // a quick second tap types right away
+      if(e.touches.length !== 1){ tp = null; return; }
+      const p = e.touches[0];
+      tp = {x:p.clientX,y:p.clientY,t:Date.now(),target:e.target,fold:window.__tlFoldAt || 0};
+      const t = e.target instanceof Element ? e.target : (e.target && e.target.parentElement);
+      const hit = hitAt(t);
+      if(!hit){
+        // Plain text (not a card) in a cell: normal typing, keyboard allowed.
+        const r = t && t.closest ? t.closest('[inputmode="none"]') : null;
+        if(r) r.removeAttribute('inputmode');
+        return;
+      }
+      const root = rootOf(hit.el);
+      if(!root) return;
+      if(hit.el === picked){
+        root.removeAttribute('inputmode');
+        return; // second tap: type
+      }
+      if(hit.editing) return;
+      tp.hit = hit;
+      const a = document.activeElement; // leave whatever you were typing in (any cell or row)
+      if(a && a !== document.body && a.blur) try{ a.blur(); }catch(err){}
+      root.setAttribute('inputmode','none');
+      root.dataset.tcLock = '1';
+      root.contentEditable = 'false';
+      tp.root = lockedRoot = root;
+    },{capture:true,passive:true});
+    // Leaving a cell drops pick mode, so ordinary (non-card) taps type as usual.
+    document.addEventListener('focusout',e => {
+      const el = e.target;
+      if(el && el.getAttribute && el.getAttribute('inputmode') === 'none') el.removeAttribute('inputmode');
+    },true);
+    document.addEventListener('touchmove',e => {
+      if(!tp) return;
+      const p = e.touches[0];
+      if(!p || Math.abs(p.clientX - tp.x) > 10 || Math.abs(p.clientY - tp.y) > 10){ unlock(tp.root); tp = null; }
+    },{capture:true,passive:true});
+    document.addEventListener('touchcancel',() => { if(tp) unlock(tp.root); tp = null; },{capture:true,passive:true});
+    document.addEventListener('touchend',e => {
+      lastTouch = Date.now();
+      const s = tp; tp = null;
+      if(!s || e.touches.length){ if(s) unlock(s.root); return; }
+      // The − / + of a title line was tapped: don't open the keyboard, don't pick.
+      if((window.__tlFoldAt || 0) !== s.fold){ if(e.cancelable) e.preventDefault(); unlock(s.root,350); return; }
+      if(Date.now() - s.t > 400 || document.body.classList.contains('tc-dragging')){ unlock(s.root); return; } // holds: menus / selection / drag
+      if(s.hit){
+        if(e.cancelable) e.preventDefault();
+        try{ const sel = window.getSelection(); if(sel) sel.removeAllRanges(); }catch(err){}
+        picked = s.hit.el;
+        later();
+        unlock(s.root,350); // after the tap's focus / click would have happened
+        return;
+      }
+      const t = s.target instanceof Element ? s.target : (s.target && s.target.parentElement);
+      if(t && t.closest && t.closest('#tcGrip')){ later(); return; } // pressed the grip without dragging: keep the pick + grip
+      if(tap(t) && e.cancelable) e.preventDefault();
+    },{capture:true,passive:false});
+    // Mouse (desktop): same rule on mousedown. Skipped right after a touch (that was handled above).
+    document.addEventListener('mousedown',e => {
+      if(e.button !== 0 || Date.now() - lastTouch < 1000) return;
+      const t = e.target instanceof Element ? e.target : null;
+      if(t && t.closest('#tcGrip')) return;
+      if(tap(t)) e.preventDefault();
+    },true);
+    document.addEventListener('selectionchange',later);
+    document.addEventListener('focusout',() => setTimeout(later,0),true);
+    document.addEventListener('focusin',later,true);
+    document.addEventListener('scroll',later,true);
+    window.addEventListener('resize',later);
+    document.addEventListener('input',later,true);
+  })();
+  /* Task cards (2026-10-27) are drawn with render-only data-tc* attributes; never save them. */
+  const CARD_ATTRS = ['data-tc','data-tchead','data-tcrel','data-tcstep','data-tccat','data-tcdrag','data-tcfocus','data-blk','data-blkn','data-blkph','data-tbf','data-tbl'];
+  function cardCleanHtml(el){
+    if(!el.querySelector('input[data-wired],[data-tbf],[data-tbl],[data-tc],[data-tccat],[data-tcdrag],[data-tcfocus],[data-blk],[data-blkn],[data-blkph],[data-render-due],[data-render-kd],[data-kdhid],[data-kchiphid],[data-kcfirst],[data-kfocus],[data-kfocusend],[data-tlon],[data-tlhid],[data-tsf],.tc-holdready')) return el.innerHTML;
+    const c = el.cloneNode(true);
+    c.querySelectorAll('input[data-wired]').forEach(cb=>cb.removeAttribute('data-wired'));
+    c.querySelectorAll('.tc-holdready').forEach(n => n.classList.remove('tc-holdready')); // hold-to-drag ring is render-only
+    c.querySelectorAll('[data-tlon],[data-tlhid],[data-tlsub],[data-msel]').forEach(n => { ['data-tlon','data-tlinfo','data-tlhid','data-tlsum','data-tlbox','data-tlcnt','data-tlv','data-tlok','data-tlsub','data-msel'].forEach(a => n.removeAttribute(a)); n.querySelectorAll(':scope > .tl-sum').forEach(x => x.remove()); });
+    c.querySelectorAll('[data-tsf]').forEach(n => { ['data-tsf','data-tsinfo','data-tssum'].forEach(a => n.removeAttribute(a)); n.querySelectorAll('.ts-sum').forEach(x => x.remove()); });
+    c.querySelectorAll('[data-render-due]').forEach(n => n.remove()); // Due group in Notes is render-only
+    c.querySelectorAll('[data-render-kd]').forEach(n => n.remove()); // Keep In Mind "Completed" header is render-only
+    c.querySelectorAll('[data-kfocus],[data-kfocusend]').forEach(n => { n.removeAttribute('data-kfocus'); n.removeAttribute('data-kfocusend'); }); // 🎯 Focus marks (12/1 23:44) are render-only
+    c.querySelectorAll('[data-kdhid]').forEach(n => n.removeAttribute('data-kdhid')); // folded = this device only
+    c.querySelectorAll('[data-kchiphid],[data-kcfirst]').forEach(n => { n.removeAttribute('data-kchiphid'); n.removeAttribute('data-kcfirst'); }); // Tracks chips (12/5): this device only
+    c.querySelectorAll('[data-tc],[data-tccat],[data-tcdrag],[data-tcfocus],[data-blk],[data-blkn],[data-blkph]').forEach(n => CARD_ATTRS.forEach(a => n.removeAttribute(a)));
+    c.querySelectorAll('[data-tbl]').forEach(n => { n.style.removeProperty('--tbs'); if(!n.getAttribute('style')) n.removeAttribute('style'); });
+    c.querySelectorAll('[data-tbf],[data-tbl]').forEach(n => CARD_ATTRS.forEach(a => n.removeAttribute(a)));
+    return c.innerHTML;
+  }
+  function saveDay(date){
+    clearTimeout(saveTimers[date]);
+    const info=daySaveState.get(date)||{inFlight:false,pending:true};
+    if(info.inFlight){
+      info.pending=true;
+      daySaveState.set(date,info);
+      return;
+    }
+    if(fwCatchingUp()){ // hold until the catch-up sync lands (fwCatchUpDone sends it)
+      info.pending=true;
+      if(!info.held){ info.held=true; info.heldAt=Date.now(); }
+      daySaveState.set(date,info);
+      saveTimers[date]=setTimeout(()=>saveDay(date),Math.max(50,fwCatchUpUntil-Date.now()+50));
+      return;
+    }
+    const heldMs=info.heldAt?Date.now()-info.heldAt:0;
+    info.held=false; info.heldAt=0;
+    const t=document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(date)}"]`);
+    const j=document.querySelector(`#journalScroll .journal-editor[data-date="${CSS.escape(date)}"]`);

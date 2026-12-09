@@ -1,0 +1,144 @@
+  // Right under Claude's Suggested day box if there is one, else at the top.
+  function placeDueNotes(ed,block){
+    const plan = ed.querySelector(':scope > table[data-cnote][data-ckind="sched"]') || ed.querySelector(':scope > table[data-cnote][data-ckind="plan"]');
+    if(plan){ if(plan.nextSibling !== block) plan.after(block); }
+    else if(ed.firstChild !== block) ed.prepend(block);
+  }
+  // Edit a due task's text in the Notes group → writes to the real task.
+  let dueEditTimer = 0;
+  function dueSource(el){
+    const ed = urgEditor(el.dataset.date || '',el.dataset.pane);
+    const line = ed ? ed.querySelectorAll('.check-line')[Number(el.dataset.index)] : null;
+    return line ? {ed,line,text:line.querySelector('.check-text')} : null;
+  }
+  function initDueNotes(){
+    const inGroup = t => t && t.closest ? t.closest('.due-notes') : null;
+    document.addEventListener('click',e => {
+      const g = inGroup(e.target); if(!g) return;
+      const head = e.target.closest('.dn-head');
+      if(head){ e.preventDefault(); setDueNotesOpen(g.dataset.date,!dueNotesOpen(g.dataset.date)); g.dataset.sig = ''; renderDueBlocks(); return; }
+      const box = e.target.closest('.di-box');
+      if(box){ e.preventDefault(); e.stopPropagation(); toggleDueTask(box.dataset.date,Number(box.dataset.index),box.dataset.pane); }
+    });
+    // Typing inside the group must not count as editing the Notes cell itself.
+    ['beforeinput','input','keydown','keyup','paste'].forEach(type => document.addEventListener(type,e => {
+      const tx = e.target && e.target.closest ? e.target.closest('.due-notes .di-text, #urgentPanel .urg-text[contenteditable="true"]') : null;
+      if(!tx) return;
+      e.stopPropagation();
+      if(type === 'keydown' && e.key === 'Enter'){
+        e.preventDefault();
+        // Urgent panel (2026-10-28, Julius): Enter on a task with text = new task at the
+        // same level right below it (same parent), open for typing. Empty line → just finish.
+        if(tx.matches('#urgentPanel .urg-text') && !e.shiftKey){
+          const src = dueSource(tx);
+          if(src && src.text && src.text.textContent.trim()){
+            if(dueEditTimer){ clearTimeout(dueEditTimer); dueEditTimer = 0; }
+            tx.blur();
+            urgAddLine(src.line,src.ed,'task',true);
+            return;
+          }
+        }
+        tx.blur(); return;
+      }
+      // Tab / Shift+Tab in an Urgent row = indent / outdent with its subtasks (2026-11-05, Julius).
+      if(type === 'keydown' && e.key === 'Tab' && tx.matches('#urgentPanel .urg-text')){
+        e.preventDefault();
+        const src = dueSource(tx);
+        if(!src || !src.line || !src.line.isConnected) return;
+        if(dueEditTimer){ clearTimeout(dueEditTimer); dueEditTimer = 0; }
+        const ok = ownerKey(src.ed);
+        if(ok) urgFocusWant = {date:ok.date,pane:ok.pane,index:[...src.ed.querySelectorAll('.check-line')].indexOf(src.line)};
+        urgTextKeepEmpty = true; tx.blur(); urgTextKeepEmpty = false;
+        urgIndent(src.line,src.ed,e.shiftKey ? -1 : 1);
+        return;
+      }
+      // Backspace at the start of an empty Urgent row deletes that task / subtask (Julius, 2026-10-28),
+      // like the cells; the caret moves to the end of the row above.
+      if(type === 'keydown' && e.key === 'Backspace' && tx.matches('#urgentPanel .urg-text') && !tx.textContent.replace(/[\s\u200b\u00a0]/g,'')){
+        const sel = window.getSelection();
+        if(sel && sel.rangeCount && !sel.getRangeAt(0).collapsed) return;
+        e.preventDefault();
+        const src = dueSource(tx);
+        if(!src || !src.line || !src.line.isConnected) return;
+        const tree = urgSubtree(src.line), at = [...src.ed.querySelectorAll('.check-line')].indexOf(src.line);
+        const rows = [...document.querySelectorAll('#urgentPanel .urg-text[data-index]')];
+        const prev = rows[rows.indexOf(tx) - 1];
+        urgFocusWant = null;
+        if(prev){
+          let pi = Number(prev.dataset.index);
+          const same = prev.dataset.date === tx.dataset.date && prev.dataset.pane === tx.dataset.pane;
+          if(same && pi > at) pi -= tree.length;
+          if(!(same && pi >= at && pi < at + tree.length)) urgFocusWant = {date:prev.dataset.date,pane:prev.dataset.pane,index:pi};
+        }
+        if(dueEditTimer){ clearTimeout(dueEditTimer); dueEditTimer = 0; }
+        if(tree.length === 1){ urgTextKeepEmpty = false; tx.blur(); return; } // focusout removes the empty line
+        urgTextKeepEmpty = true; tx.blur();
+        deleteTaskLine(src.line,src.ed); // asks first: it has subtasks
+        return;
+      }
+      if(type === 'paste'){ e.preventDefault(); document.execCommand('insertText',false,(e.clipboardData || window.clipboardData).getData('text/plain')); return; }
+      if(type !== 'input') return;
+      const src = dueSource(tx);
+      if(!src || !src.text){ setStatus('That task isn’t loaded — scroll to ' + shortDate(tx.dataset.date)); return; }
+      src.text.innerHTML = tx.innerHTML;
+      clearTimeout(dueEditTimer);
+      dueEditTimer = setTimeout(() => urgChanged(src.ed),600);
+    },true));
+    document.addEventListener('focusout',e => {
+      if(e.target && e.target.closest && e.target.closest('#urgentPanel .urg-text')){
+        const src = dueSource(e.target);
+        // A new line left empty is removed again (2026-10-28), unless it has subtasks.
+        const keep = urgTextKeepEmpty; urgTextKeepEmpty = false;
+        if(!keep && src && src.text && !src.text.textContent.trim() && urgSubtree(src.line).length === 1 && src.line.isConnected){
+          if(dueEditTimer){ clearTimeout(dueEditTimer); dueEditTimer = 0; }
+          captureBeforeEdit(src.ed); src.line.remove(); finishEditorEdit(src.ed); urgChanged(src.ed);
+          return;
+        }
+        if(dueEditTimer){ clearTimeout(dueEditTimer); dueEditTimer = 0; if(src) urgChanged(src.ed); }
+        setTimeout(() => { try{ renderUrgent(); }catch(err){} },0);
+        return;
+      }
+      if(!(e.target && e.target.closest && e.target.closest('.due-notes .di-text'))) return;
+      const src = dueSource(e.target);
+      if(dueEditTimer){ clearTimeout(dueEditTimer); dueEditTimer = 0; if(src) urgChanged(src.ed); }
+      setTimeout(() => { try{ renderDueBlocks(); }catch(err){} },0);
+    });
+  }
+  // Tick a task where it lives, from its Due copy (needs that day loaded).
+  function toggleDueTask(date,index,pane){
+    const ed = urgEditor(date,pane);
+    const line = ed ? ed.querySelectorAll('.check-line')[index] : null;
+    const cb = line ? line.querySelector('input[type=checkbox]') : null;
+    if(!cb){ setStatus('That day isn’t loaded — scroll to ' + urgWhere(date)); return; }
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change',{bubbles:true}));
+    urgChanged(ed);
+  }
+  function goToTask(date,index,pane){
+    const ed = urgEditor(date,pane);
+    if(!ed){ setStatus('That day isn’t loaded — scroll to ' + urgWhere(date)); return; }
+    const line = ed.querySelectorAll('.check-line')[index] || ed;
+    line.scrollIntoView({block:'center',behavior:'smooth'});
+    line.classList.add('urg-flash');
+    setTimeout(() => line.classList.remove('urg-flash'),1300);
+  }
+  // Picker
+  let urgPicker = null, urgPress = null, urgSuppressClick = false;
+  // What a picker press acts on: a real checkbox in an editor, or a box in
+  // the Urgent panel (2026-10-26, Julius) — that one edits the task back in
+  // its Today day, which has to be loaded.
+  function urgTarget(el){
+    if(el.classList && (el.classList.contains('urg-box') || el.classList.contains('di-box'))){
+      const ed = urgEditor(el.dataset.date || '',el.dataset.pane);
+      const line = ed ? ed.querySelectorAll('.check-line')[Number(el.dataset.index)] : null;
+      return line ? {line,owner:ed} : null;
+    }
+    const line = el.closest('.check-line');
+    return line ? {line,owner:el.closest('.editor,.ref-cell')} : null;
+  }
+  function urgChanged(owner){
+    saveEditorOwner(owner);
+    const k = ownerKey(owner);
+    if(k) noteUrgentDay(k.date,owner.innerHTML,true,k.pane);
+    else renderUrgent();
+  }

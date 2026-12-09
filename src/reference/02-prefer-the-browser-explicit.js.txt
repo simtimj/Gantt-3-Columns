@@ -1,0 +1,213 @@
+    // Prefer the browser's explicit mobile hint. Fall back to mobile OS signals.
+    if(navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') return navigator.userAgentData.mobile;
+    const ua = navigator.userAgent || '';
+    if(/Android|iPhone|iPod|Mobile/i.test(ua)) return true;
+    // iPadOS can identify itself as Macintosh, but exposes multiple touch points.
+    if(/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return true;
+    return /iPad/i.test(ua);
+  }
+  function isMobileLayout(){
+    return document.body.classList.contains('mobile-mode');
+  }
+  function isSplitActive(){
+    return document.body.classList.contains('mobile-split');
+  }
+  function setMobileMode(on){
+    on=!!on;
+    document.body.classList.toggle('mobile-mode',on);
+    document.querySelectorAll('[data-mobile-mode]').forEach(button => button.textContent = on ? 'Exit Mobile' : 'Mobile');
+    updateWorkspaceLayout();
+  }
+  /* Split works in regular desktop mode and in Mobile mode. */
+  function setSplit(on){
+    on = !!on;
+    document.body.classList.toggle('mobile-split',on);
+    try{ localStorage.setItem(MOBILE_SPLIT_KEY,on?'1':'0'); }catch(e){}
+    document.querySelectorAll('[data-split-state]').forEach(el => el.textContent = on ? '· on' : '');
+    document.querySelectorAll('[data-split-exit]').forEach(btn => btn.disabled = !on);
+    updateColumnsLabel();
+    updateWorkspaceLayout();
+  }
+  function initAppDisplay(){
+    document.querySelectorAll('[data-mobile-mode]').forEach(button => button.addEventListener('click',()=>{
+      releaseEditor();
+      setMobileMode(!isMobileLayout());
+    }));
+    // Always start in regular mode. Mobile mode turns on only from the button.
+    setMobileMode(false);
+    normalizeSplitOptions();
+    const handle=document.getElementById('mobileSplitResizer');
+    handle?.addEventListener('pointerdown',event=>{
+      if(isTriSplit()){ triDrag(handle,0,event); return; }
+      event.preventDefault(); handle.setPointerCapture(event.pointerId);
+      const workspace=document.getElementById('workspace');
+      const rect=workspace.getBoundingClientRect();
+      const move=e=>{ const horizontal=splitOptions.orientation==='horizontal'; mobileSplitRatio=tuckFrac((horizontal?e.clientX-rect.left:e.clientY-rect.top)/Math.max(1,horizontal?rect.width:rect.height),0,1,horizontal?rect.width:rect.height); updateWorkspaceLayout(); };
+      const up=()=>{ localStorage.setItem(MOBILE_SPLIT_SIZE_KEY,String(mobileSplitRatio)); handle.removeEventListener('pointermove',move); handle.removeEventListener('pointerup',up); handle.removeEventListener('pointercancel',up); };
+      handle.addEventListener('pointermove',move); handle.addEventListener('pointerup',up); handle.addEventListener('pointercancel',up);
+    });
+  }
+  function renderReference(){
+    const tree =
+      document.getElementById(
+        'referenceTree'
+      );
+    tree.innerHTML = '';
+    const items =
+      sortedReferenceItems();
+    if(!items.length){
+      tree.innerHTML =
+        '<div class="empty">' +
+        'No reference cells yet. ' +
+        'Click + Cell or press ⌘/Ctrl+Enter.' +
+        '</div>';
+      return;
+    }
+    // Nested cells (2026-10-26): parents first, children inside them.
+    const ids = new Set(items.map(x => String(x.id)));
+    const kids = new Map();
+    items.forEach(item => {
+      const pid = item.parentId && ids.has(String(item.parentId)) && String(item.parentId) !== String(item.id) ? String(item.parentId) : '';
+      if(!kids.has(pid)) kids.set(pid,[]);
+      kids.get(pid).push(item);
+    });
+    const done = new Set();
+    const build = (pid,container) => (kids.get(pid) || []).forEach(item => {
+      if(done.has(item.id)) return; // Guards against a loop in the sheet.
+      done.add(item.id);
+      const wrap = createReferenceCell(item,container);
+      build(String(item.id),wrap.querySelector(':scope > .ref-children'));
+    });
+    build('',tree);
+    items.filter(item => !done.has(item.id)).forEach(item => createReferenceCell(item,tree));
+    filterReference();
+  }
+  function createReferenceCell(item,container){
+    const wrap =
+      document.createElement(
+        'div'
+      );
+    wrap.className =
+      'ref-cell-wrapper' + (item.expanded === false ? ' ref-collapsed' : '') + (refPins.has(String(item.id)) ? ' ref-pinned' : '');
+    wrap.dataset.id =
+      item.id;
+    wrap.innerHTML =
+      `<button class="ref-disclosure" type="button" data-toggle title="Expand/collapse reference cell">${item.expanded === false ? '▸' : '▾'}</button>
+      <button class="ref-drag" type="button" aria-label="Drag to reorder reference cell" title="Drag to reorder">⠿</button>
+      <button class="ref-pin" type="button" data-pin aria-label="Pin to top" title="Pin to top">📌</button>
+      <button class="ref-b3" type="button" data-b3 aria-label="Big Three / Waiting list" title="Add this project to the Big Three (or the Waiting list when full); tap again to take it out">★</button>
+      <div
+        class="ref-cell"
+        contenteditable="true"
+        data-placeholder="Type reference material…"
+      >${storedToHtml(
+        stripReferenceMetadata(item.content || item.title || '')
+      )}</div>
+      <div class="ref-actions">
+        <button
+          class="btn tiny ref-del"
+          data-del title="Delete (goes to the Archive)" aria-label="Delete">🗑</button>
+      </div>
+      <div class="ref-children"></div>`;
+    (container || document.getElementById('referenceTree')).appendChild(wrap);
+    const ed =
+      wrap.querySelector(
+        '.ref-cell'
+      );
+    normalizeEditorTasks(ed);
+    ensureReferenceTitle(ed);
+    wireCodeBlocks(ed);
+    wireEditorHistory(ed);
+    ed.addEventListener('blur',() => setTimeout(applyReferenceSort,0));
+    // ★ (2026-11-08): this card as a project in the Big Three / Waiting list (window.fwBig, Plan tab, ref card:<id>).
+    wrap.querySelector(':scope > [data-b3]').addEventListener('click',e => {
+      e.preventDefault(); e.stopPropagation();
+      if(window.fwBig) window.fwBig.toggle('card:' + item.id, (window.fwCardInfo && window.fwCardInfo(String(item.id)).title) || item.title || 'Project');
+    });
+    // 📌 pins the card to the top of Reference, synced through the server.
+    wrap.querySelector(':scope > [data-pin]').addEventListener('click',e => {
+      e.preventDefault(); e.stopPropagation();
+      const id = String(item.id), on = !refPins.has(id);
+      const apply = v => { if(v) refPins.add(id); else refPins.delete(id); wrap.classList.toggle('ref-pinned',v); applyReferenceSort(); };
+      apply(on);
+      setStatus(on ? 'Pinned to the top' : 'Unpinned');
+      google.script.run
+        .withSuccessHandler(list => { if(Array.isArray(list)){ refPins = new Set(list.map(String)); applyReferenceSort(); } })
+        .withFailureHandler(err => { apply(!on); setStatus('Could not save the pin: ' + (err && err.message || err)); })
+        .setReferencePin(id,on);
+    });
+    ed.addEventListener(
+      'focus',
+      () => {
+        activeRefId =
+          item.id;
+        activeEditor =
+          ed;
+        rememberSelection(ed);
+      }
+    );
+    ed.addEventListener(
+      'keyup',
+      () => {
+        rememberSelection(ed);
+      }
+    );
+    ed.addEventListener(
+      'mouseup',
+      () => {
+        rememberSelection(ed);
+      }
+    );
+    ed.addEventListener(
+      'input',
+      () => {
+        activeEditor =
+          ed;
+        rememberSelection(ed);
+        autoFormat(ed);
+        saveRefFromDom(
+          item.id
+        );
+      }
+    );
+    ed.addEventListener(
+      'keydown',
+      e => {
+        handleEditorKey(
+          e,
+          ed,
+          'reference'
+        );
+      }
+    );
+    ed.addEventListener('paste', e => pasteRichClipboard(e, ed));
+    ed.addEventListener('cut', e => copyStructuredText(e, ed, true));
+    ed.addEventListener(
+      'copy',
+      e => copyStructuredText(e, ed)
+    );
+    ed.querySelectorAll(
+      'input[type=checkbox]'
+    ).forEach(
+      wireCheckbox
+    );
+    wrap.querySelector(
+      ':scope > [data-toggle]'
+    ).onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      item.expanded = item.expanded === false;
+      wrap.classList.toggle('ref-collapsed', !item.expanded);
+      e.currentTarget.textContent = item.expanded ? '▾' : '▸';
+      sendRefItem(item);
+    };
+    wrap.querySelector(
+      ':scope > .ref-actions [data-del]'
+    ).onclick =
+      () =>
+        deleteReference(
+          item.id
+        );
+    initReferenceDragHandle(wrap);
+    return wrap;
+  }

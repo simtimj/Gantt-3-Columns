@@ -1,0 +1,139 @@
+    // Not in Tracks (12/5, Julius: "I don't want to see the Big 3 or Waiting list in that menu").
+    if(!isCal && owner && !owner.matches('.kim-editor') && window.fwBig && window.fwTasks){
+      const row = document.createElement('div'); row.className = 'urg-b3row';
+      const tidNow = line.dataset.tid || '', where = tidNow ? window.fwBig.groupOf('tid:' + tidNow) : '';
+      [['big','★ Big Three'],['next','⏳ Waiting list']].forEach(([g,label]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto' + (where === g ? ' on' : '');
+        b.textContent = where === g ? label + ' ✓' : label;
+        b.title = where === g ? 'Already there — tap to take it out' : 'Add to the ' + (g === 'big' ? 'Big Three' : 'Waiting list');
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('click',() => {
+          const tx = line.querySelector(':scope > .check-text') || line.querySelector('.check-text');
+          const tid = window.fwTasks.ensureTid({line, tid: line.dataset.tid || ''});
+          if(!tid){ setStatus('Could not link this task'); return; }
+          if(where === g) window.fwBig.remove('tid:' + tid); else window.fwBig.add('tid:' + tid, (tx ? tx.textContent : line.textContent).replace(/\s+/g,' ').trim(), g);
+          hideUrgencyPicker();
+        });
+        row.appendChild(b);
+      });
+      p.appendChild(row);
+    }
+    // Urgency shows as 0 / 1 / 2 (Julius 2026-11-08); stored values stay 1 / 2 / 3 underneath.
+    [[1,'0'],[2,'1'],[3,'2'],[0,'✕']].forEach(([u,label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'urg-pick' + (String(u) === (line.dataset.urg || '0') ? ' on' : '');
+      b.dataset.urg = u;
+      b.textContent = label;
+      b.title = u ? (u - 1) + ' · ' + URG_NAMES[u] : 'No urgency';
+      b.addEventListener('pointerdown',e => e.preventDefault());
+      b.addEventListener('click',() => {
+        // Subtasks follow their task's urgency (Julius, 2026-10-26).
+        urgSubtree(line).forEach(l => { if(u) l.dataset.urg = String(u); else delete l.dataset.urg; });
+        // Stay open so a due date can be set right after (Julius, 2026-10-26).
+        p.querySelectorAll('.urg-pick').forEach(x => x.classList.toggle('on', x === b));
+        metaChanged();
+      });
+      p.appendChild(b);
+    });
+    // Due date: one small chip; tapping it opens a little calendar beside the
+    // picker (no phone date sheet, no grayed-out screen).
+    const dueRow = document.createElement('div');
+    dueRow.className = 'urg-due-row';
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'urg-due-chip' + (line.dataset.due ? ' set' : '');
+    chip.textContent = '📅 ' + (line.dataset.due ? dueLabel(line.dataset.due) : 'Due date');
+    chip.addEventListener('pointerdown',e => e.preventDefault());
+    chip.addEventListener('click',() => {
+      if(urgCal){ hideUrgCal(); return; }
+      showUrgCal(chip,line.dataset.due || '',iso => {
+        setDue(line,iso);
+        hideUrgencyPicker();
+        metaChanged();
+      });
+    });
+    dueRow.appendChild(chip);
+    if(line.dataset.due){
+      const clr = document.createElement('button');
+      clr.type = 'button'; clr.className = 'urg-due-clear'; clr.textContent = '×'; clr.title = 'Clear due date';
+      clr.addEventListener('pointerdown',e => e.preventDefault());
+      clr.addEventListener('click',() => { setDue(line,''); hideUrgencyPicker(); metaChanged(); });
+      dueRow.appendChild(clr);
+    }
+    p.appendChild(dueRow);
+    // Duration (2026-10-28, Julius): optional; quick picks + custom. Stays open like urgency.
+    {
+      const durRow = document.createElement('div');
+      durRow.className = 'urg-due-row urg-dur-row';
+      const lab = document.createElement('span');
+      lab.className = 'urg-dur-lab'; lab.textContent = '⏱'; lab.title = 'How long it takes';
+      durRow.appendChild(lab);
+      const cur = durMin(line.dataset.dur);
+      const quick = [15,30,45,60,90,120];
+      const mk = (text,title,fn,on) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'urg-dur-pick' + (on ? ' on' : ''); b.textContent = text; b.title = title;
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('click',fn);
+        durRow.appendChild(b);
+        return b;
+      };
+      const pick = m => {
+        setDur(line,m);
+        durRow.querySelectorAll('.urg-dur-pick').forEach(x => x.classList.toggle('on', Number(x.dataset.m) === durMin(m)));
+        metaChanged();
+      };
+      quick.forEach(m => { const b = mk(durLabel(m),m + ' min',() => pick(m === durMin(line.dataset.dur) ? 0 : m),m === cur); b.dataset.m = m; });
+      const other = mk(cur && quick.indexOf(cur) < 0 ? durLabel(cur) : '…','Other length (minutes)',() => {
+        const v = window.prompt('How long? e.g. 90, 1h 30m, 15h (empty = none)',durLabel(line.dataset.dur) || '');
+        if(v === null) return;
+        const m = parseDur(v);
+        if(String(v).trim() && !m){ setStatus('Couldn’t read that length (max 100h)'); return; }
+        pick(m);
+        other.textContent = m && quick.indexOf(m) < 0 ? durLabel(m) : '…';
+        other.classList.toggle('on', !!m && quick.indexOf(m) < 0);
+        other.dataset.m = m || '';
+      },cur && quick.indexOf(cur) < 0);
+      other.dataset.m = cur && quick.indexOf(cur) < 0 ? cur : '';
+      p.appendChild(durRow);
+    }
+    if(typeof addCardSubjectRow === 'function') addCardSubjectRow(p,line,owner);
+    // Title line toggle (2026-10-27) for tasks in an editor.
+    if(owner && line.parentElement === owner && !(cb.classList && (cb.classList.contains('di-box') || cb.classList.contains('urg-box')))){
+      const tb = document.createElement('button');
+      tb.type = 'button'; tb.className = 'urg-goto';
+      tb.textContent = line.dataset.tl === '1' ? '▤ Title line: on (tap to remove)' : '▤ Make title line (fold what’s under it)';
+      tb.addEventListener('pointerdown',e => e.preventDefault());
+      tb.addEventListener('click',() => { hideUrgencyPicker(); toggleTitleLine(line,owner); });
+      p.appendChild(tb);
+      // Folded look (2026-11-15, Julius): same choice as holding the fold button.
+      if(line.dataset.tl === '1' && typeof setTitleMode === 'function'){
+        const fb = document.createElement('button');
+        fb.type = 'button'; fb.className = 'urg-goto';
+        const c = line.dataset.tlmode === 'c';
+        fb.textContent = '▾ Folded look: ' + (c ? 'Compact (tap → Hidden)' : 'Hidden (tap → Compact)');
+        fb.addEventListener('pointerdown',e => e.preventDefault());
+        fb.addEventListener('click',() => { hideUrgencyPicker(); setTitleMode(line,owner,c ? 'h' : 'c'); });
+        p.appendChild(fb);
+      }
+      // Delete the whole section (2026-11-15, Julius): the title line + everything it covers, in one undoable edit.
+      if(line.dataset.tl === '1' && typeof titleCovered === 'function'){
+        const xb = document.createElement('button');
+        xb.type = 'button'; xb.className = 'urg-goto urg-del';
+        const n = titleCovered(line).length;
+        xb.textContent = '🗑 Delete section (title' + (n ? ' + ' + n + ' line' + (n > 1 ? 's' : '') : '') + ')';
+        xb.addEventListener('pointerdown',e => e.preventDefault());
+        xb.addEventListener('click',() => { hideUrgencyPicker(); const cov = titleCovered(line); captureBeforeEdit(owner); cov.forEach(x => x.remove()); line.remove(); finishEditorEdit(owner); urgChanged(owner); setStatus('Section deleted'); });
+        p.appendChild(xb);
+      }
+    }
+    // → Tomorrow (2026-12-03, Julius): calendar checkbox hold moves the event to tomorrow (same time if timed).
+    if(isCal && line && window.fwCalendar && window.fwCalendar.canTomorrow && window.fwCalendar.canTomorrow(line)){
+      const tm = document.createElement('button');
+      tm.type = 'button'; tm.className = 'urg-goto';
+      tm.textContent = '→ Tomorrow';
+      tm.addEventListener('pointerdown',e => e.preventDefault());
+      tm.addEventListener('click',() => { hideUrgencyPicker(); window.fwCalendar.lineToTomorrow(line); });
+      p.insertBefore(tm, p.firstChild);
+    }

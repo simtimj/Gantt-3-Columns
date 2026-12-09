@@ -1,0 +1,135 @@
+  /* ===== Title lines (Julius, 2026-10-27: save room) =====
+     A title line = a line marked data-tl="1" (hold a task's checkbox → Make
+     title line, or right-click / long-press any line → ▤ Title), and every
+     Claude done-log group header (data-cgrp). It covers every following
+     line with something in it until the first empty line (or the next
+     title line). − / + at its right end folds them; folded it shows
+     "+ 20 hidden · 18 done". data-tl and data-fold are saved; data-tlon,
+     data-tlinfo and data-tlhid are render-only (stripped in cardCleanHtml). */
+  /* Loose lines (2026-11-13, Julius: "titleize not working" in Focus / Thinking). Typing into an empty editor leaves the
+     first line as bare text, and a paste can wrap many lines in one plain <div>. Title lines only see top-level lines,
+     so: wrap loose text in its own line and lift plain wrapper boxes' lines up. Caret stays put (same text nodes). */
+  const FL_BLOCK = /^(DIV|P|H[1-6]|UL|OL|HR|PRE|TABLE|BLOCKQUOTE|BR)$/;
+  function flattenLooseLines(ed){
+    if(!ed || ed.__composing) return false;
+    const sel = window.getSelection(), keep = sel && sel.rangeCount && ed.contains(sel.anchorNode) ? [sel.anchorNode,sel.anchorOffset,sel.focusNode,sel.focusOffset] : null;
+    let changed = false;
+    const plainBox = n => n.nodeType === 1 && n.tagName === 'DIV' && !n.attributes.length && [...n.children].some(c => FL_BLOCK.test(c.tagName) && c.tagName !== 'BR');
+    for(let guard = 0; guard < 20; guard++){
+      let did = false;
+      for(const n of [...ed.childNodes]){
+        if(plainBox(n)){
+          // Its leading inline bits become a line, then its lines move up in place.
+          let run = null;
+          for(const c of [...n.childNodes]){
+            if(c.nodeType === 3 || (c.nodeType === 1 && !FL_BLOCK.test(c.tagName))){
+              if(c.nodeType === 3 && !c.textContent.replace(/[\s\u200b]/g,'') && !run){ c.remove(); continue; }
+              if(!run){ run = document.createElement('div'); n.before(run); }
+              run.appendChild(c);
+            }else{ run = null; n.before(c); }
+          }
+          n.remove(); did = true;
+        }
+      }
+      // Bare text / inline runs straight in the editor → one line each run.
+      let run = null;
+      for(const n of [...ed.childNodes]){
+        const inline = n.nodeType === 3 || (n.nodeType === 1 && !FL_BLOCK.test(n.tagName) && !(n.classList && n.classList.contains('tl-sum')));
+        if(!inline){ run = null; continue; }
+        if(n.nodeType === 3 && !n.textContent.replace(/[\s\u200b]/g,'') && !run){ continue; }
+        if(!run){ run = document.createElement('div'); n.before(run); did = true; }
+        run.appendChild(n);
+      }
+      if(!did) break;
+      changed = true;
+    }
+    if(changed && keep && keep[0].isConnected && keep[2].isConnected){ try{ sel.setBaseAndExtent(keep[0],keep[1],keep[2],keep[3]); }catch(e){} }
+    return changed;
+  }
+  ['compositionstart','compositionend'].forEach(t => document.addEventListener(t,e => {
+    const ed = e.target && e.target.closest && e.target.closest('.thought-editor,.kim-editor');
+    if(ed) ed.__composing = t === 'compositionstart';
+  },true));
+  function isTitleLine(n){ return n.nodeType === 1 && (n.dataset.tl === '1' || n.hasAttribute('data-cgrp')); }
+  function isParentTask(n){
+    if(n.nodeType !== 1 || !n.classList.contains('check-line') || n.dataset.sec || n.dataset.tsec || n.dataset.study) return false;
+    const nx = n.nextElementSibling, lv = x => Number(x.dataset && x.dataset.level) || 0;
+    return !!(nx && !isEmptyLine(nx) && lv(nx) > lv(n));
+  }
+  function isEmptyLine(n){
+    if(n.tagName === 'BR' || n.tagName === 'HR') return true;
+    if(n.querySelector && n.querySelector('input,img,table,video,iframe')) return false;
+    return !(n.textContent || '').replace(/[\s​ ]/g,'');
+  }
+  /* A day section ends at the next section or at the saved end marker <div data-secend="1"> below Evening
+     (Julius, 2026-10-29: lines under the last box stay outside it). */
+  function isSecStop(n){ return !!(n && n.nodeType === 1 && n.dataset && (n.dataset.sec || n.dataset.secend)); }
+  function titleCovered(t){
+    const out = [];
+    // Day sections (Morning / Afternoon / Evening) cover everything up to the next section, blank lines and other titles included.
+    if(t.dataset && t.dataset.sec){
+      for(let n = t.nextElementSibling; n; n = n.nextElementSibling){
+        if(isSecStop(n)) break;
+        if(!isEmptyLine(n)) out.push(n);
+      }
+      return out;
+    }
+    // IT study entries (StudyLog.gs, 2026-11-04) cover only their own detail lines.
+    if(t.dataset && t.dataset.study){
+      for(let n = t.nextElementSibling; n && n.dataset && n.dataset.studyOf === t.dataset.study; n = n.nextElementSibling) out.push(n);
+      return out;
+    }
+    // Morn / After / Night headers cover everything down to the next header.
+    if(t.dataset && t.dataset.tsec){
+      for(let n = t.nextElementSibling; n && !n.hasAttribute('data-tsec'); n = n.nextElementSibling) if(!isEmptyLine(n)) out.push(n);
+      return out;
+    }
+    /* Nested title lines (2026-11-15, Julius): a title stops at a blank line or at a title on its own level or
+       shallower, so a deeper (indented) title sits inside it and folds with it. When the line right under a title is
+       indented deeper, the title covers only its deeper lines (stops at the first line back on its level); otherwise
+       (flat list) it stops at a line shallower than itself. Level-0 flat titles behave exactly as before. */
+    const lv = x => Number(x.dataset && x.dataset.level) || 0, tl = lv(t), first = t.nextElementSibling;
+    const deep = !!(first && !isEmptyLine(first) && lv(first) > tl);
+    for(let n = t.nextElementSibling; n; n = n.nextElementSibling){
+      if(isEmptyLine(n) || n.hasAttribute('data-tsec') || n.hasAttribute('data-secend')) break;
+      const l = lv(n);
+      if(isTitleLine(n) && l <= tl) break;
+      if(deep ? l <= tl : l < tl) break;
+      out.push(n);
+    }
+    return out;
+  }
+  /* Folded look per title (2026-11-15, Julius): saved data-tlmode="c" = Compact (every task name under it, open and
+     done, in columns when there's room); no attribute = Hidden (title + count). Saved with the title, so it's the
+     same on every device. Chosen by holding the fold button (or from the checkbox hold menu). */
+  function titleCompactSum(cov){
+    const labs = [];
+    cov.forEach(x => {
+      if(x.tagName === 'TABLE' || x.hasAttribute('data-cgrp')) return;
+      const isT = x.dataset && x.dataset.tl === '1';
+      if(!isT && !x.classList.contains('check-line')) return;
+      const lab = titleItemLabel(x,true); if(!lab) return;
+      const done = x.classList.contains('done') || !!(x.querySelector(':scope > input[type=checkbox]') || {}).checked;
+      labs.push((isT ? '▸ ' : done ? '✓ ' : '○ ') + lab);
+    });
+    return labs.join('\n');
+  }
+  function setTitleMode(n,ed,mode){
+    captureBeforeEdit(ed);
+    if(mode === 'c') n.dataset.tlmode = 'c'; else delete n.dataset.tlmode;
+    if(!histForced(n,ed)) n.dataset.fold = '1'; // picking a look shows it
+    titleEditDone(ed);
+    setStatus('Folded look: ' + (mode === 'c' ? 'Compact (task names)' : 'Hidden (title + count)'));
+  }
+  /* Day sections (Julius, 2026-10-27): every day's Today cell gets Morning / Afternoon / Evening
+     title lines (data-tl="1" data-sec="…", saved) so tasks can be sorted into the day's blocks;
+     each folds like a title line. Added to today's cell when missing; Options toggle turns it off. */
+  function ensureDaySections(ed){
+    if(!daySecsOn || !ed || !ed.classList.contains('day-editor') || !ed.closest('#todayScroll')) return false;
+    const today = (typeof state !== 'undefined' && state && state.today) || localToday();
+    // Every Today cell from today on gets the blocks (Julius, 2026-10-29: + Blocks button removed). Past days
+    // only keep their spacing fixed if they already had blocks.
+    if(ed.dataset.date >= today) return addDaySections(ed);
+    if(DAY_SECS.every(([k]) => ed.querySelector(':scope > [data-sec="' + k + '"]'))) return ensureSecGaps(ed);
+    return false;
+  }

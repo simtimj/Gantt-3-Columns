@@ -1,0 +1,76 @@
+  /* 2026-11-21 11:09 (Julius: "don't show the drag handle, just keep the functionality"): the pill is hidden; the line itself is the grab spot. */
+  #calPanel .cp-adgrip::after{display:none;}
+  #calPanel.cp-adresizing{user-select:none;}
+  #calPanel .fc .fc-daygrid-body,#calPanel .fc .fc-timegrid-body{border-top:0;}
+  #calPanel .fc .fc-scrollgrid-section-header > th,#calPanel .fc .fc-scrollgrid-section-header td{border-bottom:0;}
+  #calPanel .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) > td{border-bottom:1px solid var(--cp-line);box-shadow:0 2px 3px -2px rgba(60,64,67,.25);}
+  /* Day header: small weekday over a big number; today's number in a blue circle. */
+  #calPanel .fc .fc-col-header-cell-cushion{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0 6px;text-decoration:none;color:var(--cp-muted);}
+  #calPanel .cp-dh-w{font-size:11px;font-weight:500;letter-spacing:.8px;}
+  #calPanel .cp-dh-n{font-size:22px;font-weight:400;color:var(--cp-text);width:40px;height:40px;line-height:40px;text-align:center;border-radius:50%;transition:background .15s;}
+  #calPanel .fc .fc-col-header-cell-cushion:hover .cp-dh-n{background:var(--cp-hover);}
+  #calPanel .fc .fc-day-today .cp-dh-w{color:var(--cp-blue);}
+  #calPanel .fc .fc-day-today .cp-dh-n{background:var(--cp-blue);color:#fff;}
+  html[data-theme=dark] #calPanel .fc .fc-day-today .cp-dh-n{color:var(--cp-blue-text);}
+  #calPanel .fc .fc-day-past .cp-dh-n{color:var(--cp-muted);}
+  /* Events: rounded, title first (500), time under it, thin page-colored gap between overlaps. */
+  #calPanel .fc .fc-event{border:0;border-radius:4px;box-shadow:none;}
+  #calPanel .fc .fc-timegrid-col-events{margin:0 10px 0 1px;}
+  /* 3-day view tight (2026-11-24, Julius: "make full use of the space"): one-line "Mon 23" header, slim time column,
+     events nearly to the column edges. */
+  #calPanel .fc-timeGrid3-view .fc-col-header-cell-cushion{flex-direction:row;align-items:baseline;justify-content:center;gap:4px;padding:1px 0 2px!important;}
+  #calPanel .fc-timeGrid3-view .cp-dh-w{font-size:12px;letter-spacing:0;}
+  #calPanel .fc-timeGrid3-view .cp-dh-n{font-size:13px!important;font-weight:600;width:auto!important;min-width:20px;height:20px!important;line-height:20px!important;padding:0 5px;border-radius:10px;box-sizing:border-box;}
+  #calPanel .fc .fc-timeGrid3-view .fc-timegrid-slot-label-cushion{padding:0 2px 0 0!important;}
+  #calPanel.cp-full .fc .fc-timeGrid3-view .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding:0 6px 0 0!important;} /* 5 px sky stripe */
+  #calPanel .fc .fc-timeGrid3-view .fc-timegrid-col-events{margin:0 1px 0 0!important;}
+  /* Week view (2026-11-21 11:40, Julius: "less margins on the side of the events"). */
+  #calPanel .fc .fc-timeGridWeek-view .fc-timegrid-col-events,#calPanel .fc .fc-timeGrid3-view .fc-timegrid-col-events{margin:0 3px 0 1px;}
+  #calPanel .fc .fc-timeGridWeek-view .fc-timegrid-event .fc-event-main,#calPanel .fc .fc-timeGrid3-view .fc-timegrid-event .fc-event-main{padding-left:3px;padding-right:2px;}
+  #calPanel .fc .fc-timegrid-event-harness-inset .fc-timegrid-event{box-shadow:0 0 0 1px var(--cp-bg);}
+  /* Back-to-back (2026-11-21, Julius, job N): touching events (Meditate → 1 am → Sleep) stack with a small 2 px gap so
+     two same-colored events never read as one; a real overlap stays Google-style (FullCalendar's inset) but the offset one is
+     drawn solid with a page-colored outline (cp-ovl, set in cpGroups; FullCalendar's -inset class only means "has events stacked over it"); a short event is at least one text line tall (eventMinHeight is 1 so it
+     doesn't push the next event sideways) and sits on top, covering a sliver of the next one. */
+  #calPanel .fc .fc-timegrid-event-harness>.fc-timegrid-event{bottom:2px;margin-bottom:0;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-ovl>.fc-timegrid-event.cp-glass{background:var(--cp-evbg,#1a73e8)!important;box-shadow:0 0 0 1.5px var(--cp-bg)!important;}
+  #calPanel .fc .fc-timegrid-event.fc-timegrid-event-short{min-height:22px;}
+  #calPanel .fc .fc-timegrid-event.cp-tiny{min-height:22px;}
+  /* Right after (2026-11-30, Julius): an event beside the one before it only because that one is short (no real overlap)
+     gets a small link line on its top-left edge, pointing back to the block it follows. */
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event{overflow:visible;}
+  /* Square bracket (2026-11-30 night, Julius picked it over the rounded hook): a straight 2 px rail with a sharp 90°
+     corner, down from a small square stop by the block it follows, then straight into this one's left edge. */
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{content:'';position:absolute;left:-9px;top:-4px;width:9px;height:11px;border-left:2px solid var(--cp-evbg,var(--cp-muted));border-bottom:2px solid var(--cp-evbg,var(--cp-muted));border-radius:0;box-sizing:border-box;pointer-events:none;z-index:6;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{content:'';position:absolute;left:-10px;top:-6px;width:4px;height:4px;background:var(--cp-evbg,var(--cp-muted));box-shadow:0 0 0 1px var(--cp-bg);pointer-events:none;z-index:6;}
+  #calPanel .fc .fc-timegrid-event-harness:has(>.fc-timegrid-event-short){z-index:4!important;}
+  #calPanel .fc .fc-timegrid-event-harness:has(>.cp-tiny){z-index:5!important;}
+  /* Zoomed out (2026-11-21 12:48, Julius: "small events too close merge into one"): a short event drawn taller than its
+     time covers the top of the next one — a page-colored ring keeps the edge between them visible at any zoom. */
+  #calPanel .fc .fc-timegrid-event:is(.fc-timegrid-event-short,.cp-tiny):not(.fc-event-mirror){box-shadow:0 0 0 1.5px var(--cp-bg)!important;}
+  #calPanel .fc .fc-timegrid-event .fc-event-main{padding:2px 6px;}
+  #calPanel .fc .fc-daygrid-event{margin:1px 10px 1px 2px!important;padding:1px 0;}
+  #calPanel .fc .fc-daygrid-event .fc-event-main{padding:1px 6px;}
+  /* Event text like the Google Calendar app (2026-11-10, Julius, from his screenshot): regular weight, bigger on the phone. */
+  #calPanel .cp-ev{line-height:1.25;overflow:hidden;font-size:12px;letter-spacing:.1px;}
+  #calPanel .cp-ev-t{font-weight:500;overflow:hidden;text-overflow:ellipsis;}
+  @media (max-width:720px){ #calPanel .cp-ev{font-size:12px;} #calPanel .cp-ev-m{font-size:10.5px;} #calPanel .fc .fc-daygrid-event .fc-event-main{padding:3px 8px;} }
+  #calPanel .cp-ev-m{opacity:.9;font-size:10.5px;}
+  #calPanel .cp-ev-1{white-space:nowrap;text-overflow:ellipsis;}
+  #calPanel .fc .cp-tiny .fc-event-main{padding:0 6px;}
+  #calPanel .fc .cp-tiny .cp-ev{font-size:9.5px;line-height:1.05;}
+  #calPanel .fc .cp-tiny .cp-ev-m{font-size:9px;}
+  #calPanel .fc .fc-toolbar-chunk:last-child{flex:0 0 auto;}
+  #calPanel .fc .cp-done .cp-ev-t{text-decoration:line-through;}
+  /* Text fit (2026-11-11, Julius): timed cards shrink text with their width (never below 10px), the title gives up
+     lines to the time as the card gets shorter, and the time never spills out (narrow cards show the start time only). */
+  #calPanel .fc .fc-timegrid-event{container:cpev / size;}
+  #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(9px, 6.5px + 6cqi, 12px);} /* smaller event text, all calendars (Julius 2026-11-28; was 10–14px) */
+  #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:max(9px, .88em);}
+  #calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cp-tl,3);overflow:hidden;overflow-wrap:anywhere;} /* --cp-tl = lines that fit, set by cpFit (2026-11-25) */
+  #calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* Nothing spills out of a card (2026-11-14, Julius: "some text is spilling out"): the card clips its own content, and
+     as it gets shorter (zoomed out / 15-min events) the time line goes first, then text + box shrink to one tight line;
+     very narrow cards (phone Week) drop the time and the box and wrap the title small. */
+  #calPanel .fc .fc-timegrid-event .fc-event-main,#calPanel .fc .fc-daygrid-event .fc-event-main{overflow:hidden;} /* not the card itself: its resize handle sits on the edge */
+  #calPanel .fc .fc-timegrid-event .fc-event-main{height:100%;box-sizing:border-box;}

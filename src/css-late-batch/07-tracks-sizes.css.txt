@@ -1,0 +1,67 @@
+  /* Tracks sizes (12/5 13:32, Julius: "same size and consistent… checkbox a little bigger… text column still really small…
+     subtask counters taking up too much room"): count = plain 3/7 at the text size; checkbox 15 px; in the task log the
+     editor's 20 px right room already holds ＋ / ↑, so title rows add none; subtask folds = a bare ▾ / ▸, no count. */
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-kimv #kimScroll .kim-editor > [data-tlon]{padding-right:0!important;}
+  #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{content:"▾"!important;border:0!important;background:none!important;padding:0!important;margin-left:2px!important;min-width:0!important;font-size:10px!important;line-height:1!important;opacity:.55;align-self:center;}
+  #kimScroll .kim-editor > [data-tlsub][data-tlon="c"]::before{content:"▸"!important;opacity:.75;}
+  /* Event card, half-screen tab (12/5 13:43, Julius: "reduce the margins… Repeats on a single line… TMRW… check mark only…
+     color indicator to the right of that… fit into the half screen limit"). */
+  #calPanel .cp-detail.cp-bsheet{padding:6px 6px 8px 7px!important;font-size:13px;}
+  #calPanel .cp-detail.cp-bsheet .cp-etop{margin:0 0 2px!important;gap:0!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-etop button{width:30px!important;height:30px!important;padding:0!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle{font-size:16px;gap:6px;padding-right:0;}
+  #calPanel .cp-detail.cp-bsheet :is(.cp-dtbox,.cp-ewhen) *{font-size:13px!important;}
+  #calPanel .cp-detail.cp-bsheet :is(.cp-er,.cp-dtr){margin:0!important;padding-top:2px!important;padding-bottom:2px!important;gap:6px!important;}
+  #calPanel .cp-erep{flex:0 0 auto;font-size:.8em;color:var(--cp-muted);margin-top:3px;}
+  #calPanel .cp-equick{display:flex;align-items:center;gap:4px!important;flex-wrap:wrap!important;overflow:visible!important;}
+  #calPanel .cp-equick button[data-cal-act]{padding:3px 7px 3px 5px!important;gap:3px!important;font-size:12px!important;}
+  #calPanel .cp-equick .cp-eqdone{padding:3px 6px!important;}
+  #calPanel .cp-equick > .cp-ecfold{margin:0 0 0 2px!important;}
+  #calPanel .cp-equick > .cp-ecfold.open{flex-basis:100%;margin:4px 0 0!important;}
+  #calPanel .cp-equick .cp-ecfold > .cp-ectog{width:20px;height:20px;}
+  #calPanel .cp-detail.cp-bsheet .cp-er{gap:8px!important;font-size:13px;}
+  #calPanel .cp-detail.cp-bsheet .cp-er svg{width:16px;height:16px;}
+  /* Focus / Thinking tab (12/5, Julius): Focus · Tracks · Prev · BL; the docked pad moves into the box; ↑ per open task in a
+     narrow right column (16 px) so the text keeps its width. Dark first. */
+  #calPanel .cp-focv{display:none;position:relative;}
+  #calPanel.cp-full.cp-focustab:not(.cp-blmin) .cp-focv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 1px 3px 2px;font-size:13px;}
+  #calPanel.cp-full.cp-focustab .cp-blb,#calPanel.cp-full.cp-focustab .cp-blbar,#calPanel.cp-full.cp-focustab .cp-blhint,#calPanel.cp-full.cp-focustab [data-bl-selmode],#calPanel.cp-full.cp-focustab [data-bl-sort],#calPanel.cp-full.cp-focustab .cp-kimv,#calPanel.cp-full.cp-focustab .cp-prevv{display:none!important;}
+  #calPanel.cp-full.cp-focustab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-focustab .cp-blh [data-bl-tab="focus"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-focustab .cp-blh [data-bl-tab="focus"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-foci{width:15px;height:15px;}
+  #calPanel .cp-focv > .thought-pad{display:block!important;outline:none;overflow:visible;min-height:calc(100% - 4px);font-size:calc(var(--paragraph-size) * .84);font-family:var(--paragraph-font);line-height:1.3;padding:3px 18px 24px 2px!important;word-break:break-word;}
+  #calPanel .cp-focgo-col{position:absolute;top:0;right:0;width:17px;height:0;z-index:6;}
+  #calPanel .cp-focgo{position:absolute;right:1px;width:16px;height:18px;padding:0;border:0;border-radius:5px;background:#3c4043;color:#8ab4f8;font-size:12px;line-height:18px;cursor:pointer;}
+  #calPanel .cp-focgo::after{content:'';position:absolute;inset:-3px -1px -3px -4px;}
+  html[data-theme=light] #calPanel .cp-focgo{background:#e8f0fe;color:#1a73e8;}
+  #calPanel.cp-full .cp-blh > .cp-blmin-btn{display:none!important;} /* task log ▾ removed (12/5, Julius: "don't need it"); the box is always open */
+  /* Focus tab tidy (12/5 15:07, Julius: "titleize… underline… shrink the margins between tasks… make sure [the ↑] aligns,
+     Prev and Backlog too"): Tracks line spacing, underlined titles, every ↑ 18 × 18 with its right edge 3 px from the box. */
+  #calPanel .cp-focv > .thought-editor > .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;min-height:18px!important;}
+  #calPanel .cp-focv > .thought-editor .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-focv > .thought-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #calPanel .cp-focv > .thought-editor > [data-tl="1"]:not(.check-line),#calPanel .cp-focv > .thought-editor > [data-tl="1"].check-line > .check-text{font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;border:0!important;background:none!important;box-shadow:none!important;}
+  #calPanel .cp-focv > .thought-editor > [data-tl="1"]{margin:2px 0 1px!important;}
+  #calPanel .cp-focv > .thought-pad{padding-right:22px!important;}
+  #calPanel .cp-focgo{right:3px;width:18px;height:18px;line-height:18px;font-size:12px;}
+  #calPanel.cp-full.cp-prevtab:not(.cp-blmin) .cp-prevv{padding-right:1px!important;}
+  #calPanel.cp-full .cp-prevr{padding-right:1px!important;}
+  #calPanel.cp-full .cp-bli .cp-blgo{float:right;margin:0 -2px 0 4px;width:18px;height:18px;line-height:18px;font-size:12px;}
+  /* Buy tab (12/5, Julius): Focus · Tracks · Prev · BL · Buy; the real Buy Reference card's editor moves into the box.
+     Tracks-like lines, title line underlined, dark first. */
+  #calPanel .cp-buyv{display:none;position:relative;}
+  #calPanel.cp-full.cp-buytab:not(.cp-blmin) .cp-buyv{display:block;flex:1 1 auto;min-height:0;overflow:auto;padding:1px 1px 3px 2px;font-size:13px;}
+  #calPanel.cp-full.cp-buytab .cp-blb,#calPanel.cp-full.cp-buytab .cp-blbar,#calPanel.cp-full.cp-buytab .cp-blhint,#calPanel.cp-full.cp-buytab [data-bl-selmode],#calPanel.cp-full.cp-buytab [data-bl-sort],#calPanel.cp-full.cp-buytab .cp-kimv,#calPanel.cp-full.cp-buytab .cp-prevv,#calPanel.cp-full.cp-buytab .cp-focv{display:none!important;}
+  #calPanel.cp-full.cp-buytab .cp-blh > b{font-weight:400!important;color:var(--cp-muted,var(--muted))!important;background:transparent!important;border-color:var(--cp-line,var(--border))!important;cursor:pointer;}
+  #calPanel.cp-full.cp-buytab .cp-blh [data-bl-tab="buy"]{background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full.cp-buytab .cp-blh [data-bl-tab="buy"]{background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}
+  #calPanel .cp-bltab .cp-buyi{width:15px;height:15px;}
+  #calPanel .cp-buyhost{min-height:calc(100% - 4px);}
+  #calPanel .cp-buyhost > .ref-cell{display:block!important;outline:none;min-height:calc(100% - 4px);margin:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:calc(var(--paragraph-size) * .84);font-family:var(--paragraph-font);line-height:1.3;padding:3px 6px 24px 2px!important;word-break:break-word;}
+  #calPanel .cp-buyhost > .ref-cell > :first-child{padding-right:0!important;font-size:inherit!important;font-weight:600!important;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;margin:2px 0 1px!important;}
+  #calPanel .cp-buyhost > .ref-cell .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;min-height:18px!important;}
+  #calPanel .cp-buyhost > .ref-cell .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
+  #calPanel .cp-buyhost > .ref-cell > div:not(.check-line):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
+  #calPanel .cp-buyhost > .ref-cell [data-tl="1"]:not(.check-line),#calPanel .cp-buyhost > .ref-cell [data-tl="1"].check-line > .check-text{font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;border:0!important;background:none!important;box-shadow:none!important;}

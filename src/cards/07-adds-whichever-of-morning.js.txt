@@ -1,0 +1,104 @@
+  /* Adds whichever of Morning / Afternoon / Evening are missing to any Today day cell (also used by
+     the + Blocks button, Julius 2026-10-29). Returns true when something changed. */
+  function addDaySections(ed){
+    const have = new Set([...ed.children].filter(n => n.dataset && n.dataset.sec).map(n => n.dataset.sec));
+    if(have.size === DAY_SECS.length) return ensureSecGaps(ed);
+    const mk = (k,label) => { const d = document.createElement('div'); d.dataset.tl = '1'; d.dataset.sec = k; d.innerHTML = '<b>' + label + '</b>'; return d; };
+    DAY_SECS.forEach(([k,label],i) => {
+      if(have.has(k)) return;
+      const el = mk(k,label);
+      // Morning goes on top (existing tasks land under it); the others go after the previous section's block, else at the end.
+      if(i === 0) ed.insertBefore(el,ed.firstChild); // ensureSecGaps puts an empty line above it
+      else{
+        const next = DAY_SECS.slice(i + 1).map(([nk]) => ed.querySelector(':scope > [data-sec="' + nk + '"]')).find(Boolean);
+        if(next) ed.insertBefore(el,next); else ed.appendChild(el);
+      }
+    });
+    ensureSecGaps(ed,true); ensureSecGaps(ed,true); // 2nd pass splits the shared typing / gap line
+    if(typeof saveEditorOwner === 'function') saveEditorOwner(ed);
+    return true;
+  }
+  /* (Julius, 2026-10-27) always an empty line above Afternoon and Evening, so there's a gap between
+     the boxes and room to put something between sections. Re-added if deleted. */
+  function ensureSecGaps(ed,noSave){
+    let added = false;
+    // Every section keeps an empty line inside it to type into (Julius, 2026-10-27)...
+    const blank = () => { const d = document.createElement('div'); d.appendChild(document.createElement('br')); return d; };
+    [...ed.children].filter(n => n.dataset && n.dataset.sec).forEach(n => {
+      const inside = [];
+      for(let x = n.nextElementSibling; x && !isSecStop(x); x = x.nextElementSibling) inside.push(x);
+      const nextSec = inside.length ? inside[inside.length - 1].nextElementSibling : n.nextElementSibling;
+      if(nextSec && nextSec.dataset && nextSec.dataset.sec && inside.length && isEmptyLine(inside[inside.length - 1])) inside.pop(); // the gap line belongs between boxes
+      // ...and that empty line is always the section's LAST line, so there's room at the bottom (Julius, 2026-10-27).
+      const last = inside[inside.length - 1];
+      if(!last || !isEmptyLine(last)){ ed.insertBefore(blank(),(last || n).nextSibling); added = true; }
+    });
+    [...ed.children].forEach(n => {
+      if(!n.dataset || !n.dataset.sec || n.dataset.sec === DAY_SECS[0][0]) return;
+      const prev = n.previousElementSibling;
+      if(prev && isEmptyLine(prev) && !(prev.dataset && prev.dataset.sec)) return;
+      const gap = document.createElement('div'); gap.appendChild(document.createElement('br'));
+      ed.insertBefore(gap,n); added = true;
+    });
+    // Edges (Julius, 2026-10-29): the blocks are never the very top or bottom of the cell, so there's always
+    // room above Morning and below Evening. An empty line sits above the first block, and a saved end marker
+    // (<div data-secend="1">, an ordinary line he can type in) closes the last block; lines after it are outside.
+    const secs = [...ed.children].filter(n => n.dataset && n.dataset.sec);
+    if(secs.length){
+      if(!secs[0].previousElementSibling){ ed.insertBefore(blank(),secs[0]); added = true; }
+      const last = secs[secs.length - 1];
+      let end = null;
+      [...ed.querySelectorAll(':scope > [data-secend]')].forEach(m => {
+        // Only the first marker after the last block counts; Enter can copy it onto the next line.
+        if(!end && (last.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) end = m;
+        else{ m.removeAttribute('data-secend'); added = true; }
+      });
+      if(!end){ end = blank(); end.dataset.secend = '1'; ed.appendChild(end); added = true; }
+      // (Julius, 2026-10-29) always one free line under the Evening box too, outside it, to add things there.
+      const below = [...ed.children].filter(x => (end.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) && !x.matches('[data-render-due],.due-notes'));
+      if(!below.length){ end.after(blank()); added = true; }
+    }
+    if(added && !noSave && typeof saveEditorOwner === 'function') saveEditorOwner(ed);
+    return added;
+  }
+  /* Day section boxes (Julius, 2026-10-27): one rounded box per section, from its line down to just above the next.
+     The boxes live in a render-only .sec-boxes layer beside the editor (not saved); re-drawn when the editor resizes. */
+  const SEC_TINT = {morning:['var(--sec-m-bd)','var(--sec-m)'], afternoon:['var(--sec-a-bd)','var(--sec-a)'], evening:['var(--sec-e-bd)','var(--sec-e)']};
+  const secRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(e => paintDaySecs(e.target))) : null;
+  function paintDaySecs(ed,again){
+    if(!ed || !ed.isConnected) return;
+    const host = ed.parentElement; if(!host) return;
+    let layer = host.querySelector(':scope > .sec-boxes');
+    const legacySecs = daySecsOn ? [...ed.children].filter(n => n.dataset && SEC_TINT[n.dataset.sec] && n.offsetParent !== null) : [];
+    const secs = legacySecs.length ? legacySecs : [...ed.children].filter(n => n.dataset && SEC_TINT[n.dataset.tsec] && n.offsetParent !== null);
+    if(!secs.length){
+      if(layer) layer.remove();
+      // Only when set (12/6, Julius: Gboard voice typing stopped early in Focus): classList.remove of an absent class still
+      // rewrites the class attribute → the card observer saw an edit → refreshCards → here again, every 180 ms forever.
+      if(ed.classList.contains('sec-painted')) ed.classList.remove('sec-painted');
+      if(host.classList.contains('sec-host')) host.classList.remove('sec-host');
+      return;
+    }
+    if(!ed.classList.contains('sec-painted')){ ed.classList.add('sec-painted'); host.classList.add('sec-host'); if(secRO) secRO.observe(ed,{box:'border-box'}); }
+    if(!layer){ layer = document.createElement('div'); layer.className = 'sec-boxes'; layer.setAttribute('aria-hidden','true'); host.appendChild(layer); }
+    // Evening spilling into the next day (Julius, 2026-10-29): the row's pixel height was measured before the
+    // section padding / dash chip / gap lines were added, so the editor ran past the row. Re-sync the row first.
+    const row = ed.closest('.day-row');
+    if(!again && row && row.style.height && ed.dataset.date && typeof syncDayHeightStable === 'function'){
+      const rr = row.getBoundingClientRect(), pb = parseFloat(getComputedStyle(row).paddingBottom) || 0;
+      if(ed.getBoundingClientRect().bottom > rr.bottom - pb + 1){ syncDayHeightStable(ed.dataset.date); return paintDaySecs(ed,true); }
+    }
+    // Outside one-day the host is display:contents and has no box of its own: measure from the day row.
+    const ref = getComputedStyle(host).display === 'contents' ? host.parentElement : host;
+    const hr = ref.getBoundingClientRect(), er = ed.getBoundingClientRect();
+    // Boxes sit INSIDE the editor with a small side margin (Julius, 2026-10-27: they melted into the cell edges);
+    // the editor gets extra side padding (.editor.sec-painted) so the text stays inside the box.
+    // History (2026-11-07, Julius: no extra room outside the boxes): 1px inside the editor's edge.
+    const inset = ed.closest('#todayScroll') ? 1 : Math.max(2,Math.round((parseFloat(getComputedStyle(ed).paddingLeft) || 15) / 3));
+    // The one-day editor sits a few px wider than its host, so keep the box inside the host or its left edge gets clipped.
+    const edL = Math.round(er.left - hr.left), edR = Math.round(er.right - hr.left);
+    const left = Math.max(1,edL + inset), right = Math.min(ref.clientWidth - 1,edR - inset), width = right - left;
+    // One continuous box per section (2026-11-04, Julius): measured in scroll coordinates, since the one-day host scrolls.
+    layer.style.height = '0'; const sy = ref.scrollTop, layerH = ref.scrollHeight;
+    layer.style.bottom = 'auto'; layer.style.height = layerH + 'px';
+    const edPad = parseFloat(getComputedStyle(ed).paddingLeft) || 15;

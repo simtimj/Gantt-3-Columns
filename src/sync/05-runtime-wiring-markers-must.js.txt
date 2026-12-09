@@ -1,0 +1,165 @@
+    /* Runtime wiring markers must never be persisted. */
+    t?.querySelectorAll('input[data-wired]').forEach(cb=>cb.removeAttribute('data-wired'));
+    j?.querySelectorAll('input[data-wired]').forEach(cb=>cb.removeAttribute('data-wired'));
+    const tasks=t?cardCleanHtml(t):'';
+    const journal=j?cardCleanHtml(j):'';
+    const d=state.days.find(x=>x.date===date);
+    if(d){d.tasks=tasks;d.journal=journal;}
+    if(j) noteUrgentDay(date,journal,false,'journal');
+    noteUrgentDay(date,tasks);
+    info.inFlight=true;
+    info.pending=false;
+    daySaveState.set(date,info);
+    setStatus('Saving…');
+    /* Safe save (2026-10-29): send the version each column started from; the server only writes a
+       column that hasn't changed elsewhere, and sends back anything that did so it can be merged. */
+    const b=fwDayBase(date);
+    fwDraftPrepareDay(date);
+    const opts={th:b.tasks.h,jh:b.journal.h,ct:!!t&&tasks!==b.tasks.t,cj:!!j&&journal!==b.journal.t};
+    info.sent={tasks,journal,ct:opts.ct,cj:opts.cj};
+    const draft=fwDraftCaptureDay(date);
+    const saveStarted=performance.now();
+    /* Open-conflict diagnosis (2026-11-30, Speed Log: most first day saves after an open / return still come back
+       `conflict`): was the edit typed (inputAgo small) or automatic, and had the catch-up sync come back yet? */
+    let why={cols:(opts.ct?'t':'')+(opts.cj?'j':'')};
+    try{ why={openMs:Math.round(saveStarted),inputAgo:Date.now()-fwLastInput,syncAgo:fwLastSync?Date.now()-fwLastSync:null,cols:why.cols,held:heldMs}; }catch(e){}
+    google.script.run
+      .withSuccessHandler(res=>{
+        if(opts.ct || opts.cj)fwObserveSave('day',saveStarted,res,null,why);
+        info.inFlight=false;
+        info.sent=null;
+        let note='';
+        if(res && typeof res==='object'){
+          fwCheckBuild(res.build);
+          if(opts.ct && !res.conflictT) b.tasks={t:tasks,h:res.th};
+          if(opts.cj && !res.conflictJ) b.journal={t:journal,h:res.jh};
+          if(res.tasks!==undefined) note=fwReconcileDay(date,'tasks',res.tasks,res.th)||note;
+          if(res.journal!==undefined) note=fwReconcileDay(date,'journal',res.journal,res.jh)||note;
+          if(!res.conflictT && !res.conflictJ) window.fwDrafts?.ack(draft);
+        }
+        if(info.pending){
+          saveDay(date);
+        }else{
+          setStatus(note||'Saved');
+        }
+      })
+      .withFailureHandler(e=>{
+        if(opts.ct || opts.cj)fwObserveSave('day',saveStarted,null,e,why);
+        info.inFlight=false;
+        setStatus('Save error: '+e.message+' — retrying');
+        // Never drop an edit: keep it pending and try again (offline, timeouts, lock waits).
+        info.pending=true;
+        daySaveState.set(date,info);
+        clearTimeout(saveTimers[date]);
+        saveTimers[date]=setTimeout(()=>saveDay(date),5000);
+      })
+      .saveDay(date,tasks,journal,opts);
+  }
+  /* =========================================================
+     SAFE SYNC (Julius, 2026-10-29: "bulletproof — never lose anything")
+     Every cell remembers the version it was loaded/saved at (base). Saves send that version; if the
+     cell changed elsewhere the server refuses to overwrite and sends its copy back, and the app does a
+     three-way, line-by-line merge: lines either side added are kept, lines either side deleted go,
+     and when both sides changed the same line BOTH versions are kept (nothing is ever dropped).
+     The merged cell is re-drawn (Ctrl+Z undoes it) and saved again on top of the new version.
+     When the tab comes back into view (and every 3 min) fwSync() pulls changes made elsewhere.
+     ========================================================= */
+  const dayBase = new Map();
+  let fwLastSync = 0;
+  let fwSyncBusy = false;
+  /* Hold day saves until the catch-up sync (2026-11-30, Speed Log E: 5 of 6 first day saves after an open / return
+     came back `conflict`, finishing ~2 s after opening = automatic, not typed). An open from the device copy, or a
+     return after > 60 s, holds day saves until the first sync answer, so they go out on top of the latest version
+     (the sync merges anything newer onto the screen first) instead of the copy's older one. 8 s cap; a hidden page
+     sends at once. Edits are still kept as device copies (drafts) while held. */
+  let fwCatchUpUntil = 0;
+  function fwCatchUpStart(){ fwCatchUpUntil = Date.now() + 8000; }
+  function fwCatchingUp(){ return fwCatchUpUntil > Date.now() && document.visibilityState !== 'hidden'; }
+  function fwCatchUpDone(){
+    if(!fwCatchUpUntil) return;
+    fwCatchUpUntil = 0;
+    for(const [date,info] of daySaveState) if(info.held && !info.inFlight){ clearTimeout(saveTimers[date]); saveDay(date); }
+  }
+  if(window.__PWA__ && window.__PWA__.fromCache) fwCatchUpStart();
+  document.addEventListener('visibilitychange',() => {
+    if(document.visibilityState === 'visible' && fwLastSync && Date.now() - fwLastSync > 60000) fwCatchUpStart();
+  });
+  let refInFlight = 0;
+  let fwRefEpoch = 0;
+  let fwRefStructurePending = 0;
+  function fwSetDayBase(d, force){
+    if(!d || !d.date || d.th === undefined) return;
+    if(!force && dayBase.has(d.date)) return;
+    dayBase.set(d.date,{tasks:{t:d.tasks||'',h:d.th},journal:{t:d.journal||'',h:d.jh}});
+  }
+  function fwDayBase(date){
+    if(!dayBase.has(date)) dayBase.set(date,{tasks:{t:'',h:null},journal:{t:'',h:null}});
+    return dayBase.get(date);
+  }
+  function refBase(item){
+    if(!item._b) item._b = {c:item.content || '',h:item.ch || null};
+    if(!item._mb) item._mb = {parentId:String(item.parentId || ''),expanded:item.expanded !== false};
+    return item._b;
+  }
+  /* Cell HTML → list of top-level lines in one normal form, so the server's copy, the loaded copy and
+     what's on screen compare the same way. */
+  function fwBlocks(html){
+    const div = document.createElement('div');
+    div.innerHTML = storedToHtml(stripReferenceMetadata(html || ''));
+    div.querySelectorAll('[data-render-due]').forEach(n => n.remove());
+    normalizeEditorTasks(div,false);
+    div.querySelectorAll('input[data-wired]').forEach(cb => cb.removeAttribute('data-wired'));
+    const clean = document.createElement('div');
+    clean.innerHTML = cardCleanHtml(div);
+    const out = [];
+    clean.childNodes.forEach(n => {
+      if(n.nodeType === 1) out.push(n.outerHTML);
+      else if(n.nodeType === 3 && n.textContent.trim()) out.push(esc(n.textContent));
+    });
+    return out;
+  }
+  function fwSame(a,b){
+    if(a.length !== b.length) return false;
+    for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) return false;
+    return true;
+  }
+  // Which base lines survive in `other`, and what `other` inserted in each gap (gap g = before base[g]).
+  function fwAlign(base,other){
+    const n = base.length, m = other.length;
+    let pre = 0;
+    while(pre < n && pre < m && base[pre] === other[pre]) pre++;
+    let suf = 0;
+    while(suf < n - pre && suf < m - pre && base[n - 1 - suf] === other[m - 1 - suf]) suf++;
+    const a = base.slice(pre,n - suf), b = other.slice(pre,m - suf);
+    const kept = new Array(n).fill(false);
+    const ins = Array.from({length:n + 1},() => []);
+    for(let i = 0; i < pre; i++) kept[i] = true;
+    for(let i = 0; i < suf; i++) kept[n - 1 - i] = true;
+    // LCS on the middle part.
+    const A = a.length, B = b.length;
+    const dp = Array.from({length:A + 1},() => new Uint16Array(B + 1));
+    for(let i = A - 1; i >= 0; i--) for(let j = B - 1; j >= 0; j--)
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j],dp[i][j + 1]);
+    let i = 0, j = 0, gap = pre;
+    while(i < A || j < B){
+      if(i < A && j < B && a[i] === b[j]){ kept[pre + i] = true; i++; j++; gap = pre + i; }
+      else if(j < B && (i >= A || dp[i][j + 1] >= dp[i + 1][j])){ ins[gap].push(b[j]); j++; }
+      else { i++; }
+    }
+    return {kept,ins};
+  }
+  function fwMerge3(base,mine,theirs){
+    const M = fwAlign(base,mine), T = fwAlign(base,theirs);
+    const out = [];
+    let conflict = false;
+    for(let g = 0; g <= base.length; g++){
+      const tIns = T.ins[g], left = tIns.slice();
+      tIns.forEach(x => out.push(x));
+      M.ins[g].forEach(x => {
+        const k = left.indexOf(x);
+        if(k >= 0){ left.splice(k,1); return; } // both made the same change
+        if(tIns.length) conflict = true;
+        out.push(x);
+      });
+      if(g < base.length && M.kept[g] && T.kept[g]) out.push(base[g]);
+    }

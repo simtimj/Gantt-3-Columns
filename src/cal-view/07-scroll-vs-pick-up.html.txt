@@ -1,0 +1,104 @@
+    // Scroll vs pick up (2026-11-11, Julius): a held event stays "selected" (FullCalendar then moves it with no delay,
+    // so a scroll that starts on it grabs it). Drop that selection 3 s after the last touch, and right away on scroll.
+    mount.addEventListener('touchend', () => unselSoon(), {passive: true});
+    mount.addEventListener('scroll', () => { if(mount.querySelector('.fc-event-selected')) unselEv(); }, {capture: true, passive: true});
+    // Tap empty calendar space = close the open event card (2026-11-11, Julius). Forms / delete / scope prompts stay.
+    // 2026-11-14 (Julius): a tap ANYWHERE outside the card closes it (other columns, the left column, Plan, header…),
+    // not just empty calendar space. Taps on another event (opens that one) and on the hold menus don't count.
+    document.addEventListener('click', e => { if(detail.hidden || !outsideCloses() || pending) return;
+      const t = e.target; if(!t || !t.closest || !document.contains(t)) return;
+      if(t.closest('.cp-detail,.fc-event,.cp-ev,.urg-picker,.urg-cal,[role=dialog]:not(#calPanel)')) return;
+      detail.hidden = true; sheetEv = null; }, true);
+    // Touch only (2026-11-21, Julius): with the card open, a tap outside it ONLY closes it — it doesn't also land on
+    // what's underneath (no keyboard popping up in Focus / Thinking). Mouse clicks keep working as before.
+    // preventDefault on touchend cancels the tap's click + focus; scrolls (finger moved) are left alone.
+    let swallow = null;
+    document.addEventListener('pointerdown', e => {
+      swallow = null;
+      if(e.pointerType !== 'touch' || detail.hidden || !outsideCloses() || pending) return;
+      const t = e.target; if(!t || !t.closest || t.closest('.cp-detail,.fc-event,.cp-ev,.urg-picker,.urg-cal,[role=dialog]:not(#calPanel)')) return;
+      swallow = {x: e.clientX, y: e.clientY};
+    }, true);
+    document.addEventListener('touchend', e => {
+      const s = swallow; swallow = null; const tc = e.changedTouches && e.changedTouches[0];
+      if(!s || !tc || Math.abs(tc.clientX - s.x) > 10 || Math.abs(tc.clientY - s.y) > 10) return;
+      if(e.cancelable) e.preventDefault();
+      window.__fwTapSwallowed = (window.__fwTapSwallowed || 0) + 1;
+      if(detail.hidden) return; // the calendar's own pointerdown already closed it
+      const qf = detail.querySelector('[data-cal-qform].dirty'); if(qf){ qsave(qf); return; }
+      detail.hidden = true; sheetEv = null;
+    }, {capture: true, passive: false});
+    loadCals(false);
+    // Toolbar buttons take over the old header's jobs; the header (only needed while the calendar loads) goes.
+    const tb = b => panel.querySelector('.fc-' + b + '-button');
+    if(tb('cpClose')){ tb('cpClose').setAttribute('data-cal-close', ''); tb('cpClose').setAttribute('aria-label', 'Close calendar'); }
+    if(tb('cpRefresh')){ tb('cpRefresh').setAttribute('data-cal-refresh', ''); tb('cpRefresh').setAttribute('aria-label', 'Reload events'); }
+    const head = panel.querySelector('.cp-head'); if(head) head.remove();
+    renderPlan();
+    // Plan rows → timeline: hold a row's title (touch) or drag it (mouse). create:false = nothing is drawn locally;
+    // Google answers and the range is refetched.
+    if(FullCalendar.Draggable && blBody) new FullCalendar.Draggable(blBody, {
+      itemSelector: '[data-bl-drag]', longPressDelay: window.fwHoldMs(), minDistance: 5,
+      eventData: el => { const it = blById(el.dataset.blid); return {title: it ? it.title : '', duration: {minutes: 30}, create: false}; }
+    });
+    // Prev rows are cells too (2026-12-01 23:34): hold + drag onto the timeline / all-day strip, or the All day box.
+    if(FullCalendar.Draggable && typeof prevView !== 'undefined') new FullCalendar.Draggable(prevView, {
+      itemSelector: '[data-prev-drag]', longPressDelay: window.fwHoldMs(), minDistance: 5,
+      eventData: el => { const x = evById.get(el.dataset.prevId); return {title: x ? prevTitle(x) : '', duration: {minutes: 30}, create: false}; }
+    });
+    if(typeof prevView !== 'undefined') extFadDrop(prevView, '[data-prev-drag]', r => { const x = evById.get(r.dataset.prevId); if(x && viewStart) prevMove(x, slotReq(true, viewStart, '', 0), 'Moved to ' + dayLbl(viewStart) + ' ✓'); });
+    if(typeof prevView !== 'undefined') extFadDrop(prevView, '[data-prev-drag]', prevDropDay, prevDayAt); // drag between days in the list (12/8)
+    if(blBody) extFadDrop(blBody, '[data-bl-drag]', r => { const id = r.dataset.blid, ids = blSel && blSel.has(id) ? [id, ...[...blSel].filter(x => x !== id && blById(x))] : [id]; if(viewStart) blSendMany(ids, viewStart); });
+    blRender();
+    if(FullCalendar.Draggable && typeof fadEl !== 'undefined') new FullCalendar.Draggable(fadEl, {
+      itemSelector: '[data-fa-drag]', longPressDelay: window.fwHoldMs(), minDistance: 5,
+      eventData: el => { const r = el.closest('[data-fa]'), ev = r && fadList[Number(r.dataset.fa)], o = schOrig(ev); return {title: ev ? ev.title : '', duration: {minutes: o && !o.allDay ? evMinutes(o) : 15}, create: false}; }
+    });
+    if(FullCalendar.Draggable && planBody) planDrag = new FullCalendar.Draggable(planBody, {
+      itemSelector: '[data-plan-drag]', longPressDelay: window.fwHoldMs(), minDistance: 5,
+      eventData: el => { const r = el.closest('[data-pid]'), it = r && planById(r.dataset.pid); return {title: it ? planView(it).title : '', duration: {minutes: it ? planMinutes(it) : 30}, create: false}; }
+    });
+  }
+  function start(){
+    blLoad(false);
+    if(cal){ cal.updateSize(); cal.refetchEvents(); loadPlan(true); return; }
+    setState('loading', 'Loading calendar…');
+    loadLibs().then(() => { if(!cal){ build(); } })
+      .catch(e => setState('error', 'Couldn’t load the calendar: ' + e.message));
+  }
+  function open(){
+    if(isOpen()) return;
+    undock();
+    lastFocus = document.activeElement;
+    document.body.classList.add('cal-open');
+    panel.setAttribute('aria-hidden', 'false');
+    document.querySelectorAll('[data-cal-open]').forEach(b => b.setAttribute('aria-expanded', 'true'));
+    start();
+    setTimeout(() => { const c = panel.querySelector('[data-cal-close]'); if(c && isOpen()) c.focus({preventScroll: true}); }, 60);
+  }
+  function close(){
+    if(!isOpen()) return;
+    if(full){
+      full = false; panel.classList.remove('cp-full', 'cp-fullwk', 'cp-full3'); document.body.classList.remove('cal-full');
+      if(typeof kimDetach === 'function') kimDetach(); // Keep In Mind back to its own pane
+      if(typeof focDetach === 'function') focDetach(); // Focus / Thinking pad back to its dock
+      if(typeof buyDetach === 'function') buyDetach(); // Buy card editor back to its Reference card
+      if(typeof aiDetach === 'function') aiDetach(); // AI panel back to its floating spot
+      try { if(cal) cal.setOption('allDaySlot', true); } catch (e) {}
+      blEl.hidden = fullBlWas; panel.querySelector('.cp-body').classList.toggle('bl-open', !blEl.hidden);
+    }
+    document.body.classList.remove('cal-open');
+    panel.setAttribute('aria-hidden', 'true');
+    if(!pending){ detail.hidden = true; sheetEv = null; }
+    document.querySelectorAll('[data-cal-open]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if(lastFocus && lastFocus.focus && document.contains(lastFocus)) try { lastFocus.focus({preventScroll: true}); } catch (e) {}
+    setTimeout(() => { if(!isOpen() && window.fwCeRedraw) window.fwCeRedraw(); }, 260); // back into the right column
+  }
+  // Tap vs hold on empty grid (dateClick above): when the finger / button went down, and whether a card was open then
+  // (that tap only closes the card).
+  let gridDown = null, emptyLast = null, emptyPend = null;
+  // Mouse: a double-click on an empty slot opens what a single click used to (the click's slot comes from select above).
+  mount.addEventListener('dblclick', e => { const p = emptyPend; emptyPend = null;
+    if(!p || Date.now() - p.at > 800 || pending || moveBusy || (e.target.closest && e.target.closest('.fc-event'))) return;
+    if(p.allDay && L().fromISO(p.end.slice(0, 10)).diff(L().fromISO(p.start.slice(0, 10)), 'days').days <= 1 && qaTap(true, p.start)) return;
+    openForm(formFromRange(p.allDay, p.start, p.end)); });

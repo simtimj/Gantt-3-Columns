@@ -1,0 +1,135 @@
+  /* ---------------------------------------------------------
+     Type tasks straight into the Urgent panel (2026-10-27, Julius):
+     each level ends with an add line (dashed box in the level's color).
+     Type → Enter = a new task at the end of today's Today cell with that
+     urgency already set; the line stays focused for the next one.
+     "Title: details" makes the title bold. Esc clears.
+     --------------------------------------------------------- */
+  let urgRedrawLater = false;
+  // Per-task fold in the Urgent panel (2026-10-28, Julius): key = day + pane + task text,
+  // saved per device in localStorage fw.urgFold. Open by default.
+  let urgFocusWant = null; // {date,pane,index} of a line just added from the panel
+  let urgFoldSet = new Set();
+  try{ urgFoldSet = new Set(JSON.parse(localStorage.getItem('fw.urgFold') || '[]')); }catch(e){}
+  function urgFoldKey(item){ return item.date + '|' + item.pane + '|' + item.text; }
+  function urgFolded(item){
+    if(!(item.subs && item.subs.length) || !urgFoldSet.has(urgFoldKey(item))) return false;
+    // A subtask just added under a folded task opens it (2026-10-28).
+    const w = urgFocusWant;
+    if(w && w.date === item.date && w.pane === item.pane && item.subs.some(s => s.index === w.index)){ urgFoldSet.delete(urgFoldKey(item)); try{ localStorage.setItem('fw.urgFold',JSON.stringify([...urgFoldSet])); }catch(e){} return false; }
+    return true;
+  }
+  function urgToggleFold(item){
+    const k = urgFoldKey(item);
+    if(urgFoldSet.has(k)) urgFoldSet.delete(k); else urgFoldSet.add(k);
+    try{ localStorage.setItem('fw.urgFold',JSON.stringify([...urgFoldSet].slice(-300))); }catch(e){}
+    renderUrgent();
+  }
+  // One task / subtask row. Tap the box = done, tap the text = edit it (writes to
+  // the real task; its day must be loaded), tap elsewhere on the row = go to it.
+  // Hold the box = urgency / due / subject / Archive / Go to task (2026-10-27, Julius).
+  function urgItemRow(item,u,index,html,text,level,done,isHead){
+    const row = document.createElement('div');
+    row.className = 'urg-row' + (level ? ' urg-subrow' : '') + (done ? ' done' : '');
+    row.dataset.urg = u;
+    if(item.cat) row.dataset.tccat = item.cat;
+    if(level) row.style.paddingLeft = (level * 21) + 'px';
+    row.title = 'Tap the text to edit · tap the box to tick · tap the date side to go to it';
+    const box = document.createElement('span'); box.className = 'urg-box';
+    box.dataset.date = item.date; box.dataset.pane = item.pane; box.dataset.index = index;
+    box.title = 'Tap = done · hold (or right-click) = urgency, due date, archive';
+    box.addEventListener('click',e => {
+      e.stopPropagation();
+      // One tap = done + logged + archived (2026-11-05, Julius) for an urgent task's own box; subtasks just tick.
+      if(isHead && !level && (item.urg > 0 || item.arch)) urgDoneLogArchive(item,index);
+      else toggleDueTask(item.date,index,item.pane);
+    });
+    const tx = document.createElement('span'); tx.className = 'urg-text';
+    tx.dataset.date = item.date; tx.dataset.pane = item.pane; tx.dataset.index = index;
+    if(html) tx.innerHTML = html; else if(text !== '(empty task)') tx.textContent = text;
+    tx.dataset.ph = level ? 'Subtask' : 'Task';
+    const loaded = !!urgEditor(item.date,item.pane);
+    tx.contentEditable = loaded ? 'true' : 'false';
+    tx.spellcheck = true;
+    row.append(box,tx);
+    // Dates stack in a narrow column on the right (Julius, 2026-10-27): due date,
+    // then days left, then the day made — so the task text keeps the width.
+    const meta = document.createElement('span'); meta.className = 'urg-meta';
+    const rowDue = isHead ? item.due : ((item.subs || []).find(x => x.index === index) || {}).due;
+    const rowDone = isHead ? item.done : done;
+    if(rowDue && !item.arch){
+      const today = localToday();
+      const date = document.createElement('span'); date.className = 'urg-date';
+      // Parts: weekday / date / days left (e.g. Fri · 10/30 · 3d); stacked only when narrow.
+      const dparts = dueText(rowDue,today).split(' · ');
+      const first = dparts[0], cut = first.indexOf(' ');
+      const pieces = (cut > 0 ? [[first.slice(0,cut).replace(/,$/,''),'ud-wd'],[first.slice(cut + 1),'ud-md']] : [[first,'ud-md']])
+        .concat(dparts.slice(1).map(t => [t,'ud-rel']));
+      pieces.forEach(([t,c]) => { const sp = document.createElement('span'); sp.className = c; sp.textContent = t; date.append(sp); });
+      date.title = 'Due ' + dueLabel(rowDue);
+      if(!rowDone && rowDue < today) date.classList.add('overdue');
+      else if(!rowDone && rowDue === today) date.classList.add('due-today');
+      meta.append(date);
+    }
+    if(isHead && !item.arch && showMadeDate() && item.date !== 'backlog'){
+      const made = document.createElement('span'); made.className = 'urg-made';
+      made.textContent = md(item.date); made.title = 'Made ' + wd(item.date) + ' ' + md(item.date);
+      meta.append(made);
+    }
+    if(meta.childNodes.length) row.insertBefore(meta,tx); // before the text so it can float top-right when narrow (order:2 keeps it last when wide)
+    // − / + fold for a task with subtasks (2026-10-28, Julius): right after the text when
+    // wide (order:1), floated right beside the dates when narrow. Folded shows done/total.
+    if(isHead && item.subs && item.subs.length){
+      const folded = urgFolded(item);
+      const fb = document.createElement('button');
+      fb.type = 'button'; fb.className = 'urg-fold' + (folded ? ' folded' : '');
+      fb.append(pmBox(!folded));
+      if(folded){
+        const d = item.subs.filter(s => s.done).length;
+        const n = document.createElement('small'); n.textContent = d + '/' + item.subs.length; fb.append(n);
+      }
+      fb.title = folded ? 'Show subtasks' : 'Hide subtasks';
+      fb.addEventListener('pointerdown',e => e.stopPropagation());
+      fb.addEventListener('click',e => { e.preventDefault(); e.stopPropagation(); urgToggleFold(item); });
+      tx.after(fb); // right after the text, not pushed to the edge (Julius 2026-11-01)
+    }
+    row.addEventListener('click',e => {
+      if(e.target.closest('.urg-box')) return;
+      if(e.target.closest('.urg-text') && tx.isContentEditable) return;
+      goToTask(item.date,index,item.pane);
+    });
+    return row;
+  }
+  // Archive log (2026-10-27, Julius): finished work kept as a dated log under
+  // the levels, newest first; collapsed by default.
+  let urgArchOpen = false;
+  try{ urgArchOpen = localStorage.getItem('fw.urgArchOpen') === '1'; }catch(e){}
+  function urgArchiveGroup(list){
+    const wrap = document.createElement('div');
+    wrap.className = 'urg-group urg-arch';
+    wrap.dataset.urg = '0';
+    const head = document.createElement('button');
+    head.type = 'button'; head.className = 'urg-sub urg-arch-head';
+    head.append(pmBox(urgArchOpen),document.createTextNode(' Archive · ' + list.length));
+    head.title = 'Finished work kept as a log, by the day it was archived';
+    head.addEventListener('click',() => {
+      urgArchOpen = !urgArchOpen;
+      try{ localStorage.setItem('fw.urgArchOpen',urgArchOpen ? '1' : '0'); }catch(e){}
+      renderUrgent();
+    });
+    wrap.appendChild(head);
+    if(!urgArchOpen) return wrap;
+    const byDay = new Map();
+    list.forEach(x => { if(!byDay.has(x.arch)) byDay.set(x.arch,[]); byDay.get(x.arch).push(x); });
+    [...byDay.keys()].sort().reverse().forEach(day => {
+      const d = document.createElement('div'); d.className = 'urg-arch-day';
+      d.textContent = '🗄 ' + wd(day) + ' ' + md(day);
+      wrap.appendChild(d);
+      byDay.get(day).forEach(item => {
+        wrap.appendChild(urgItemRow(item,item.urg || 0,item.index,item.html,item.text,0,item.done,true));
+        if(!urgFolded(item)) item.subs.forEach(st => wrap.appendChild(urgItemRow(item,item.urg || 0,st.index,st.html,st.text,st.level,st.done,false)));
+      });
+    });
+    return wrap;
+  }
+  // Delete a task and its subtasks. Undo: tap the status message within 30 s

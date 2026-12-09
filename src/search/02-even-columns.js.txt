@@ -1,0 +1,146 @@
+    // Even columns (Julius, 2026-11-01): equal widths, stretched to fill the window.
+    columnWidths={today:420,journal:420,reference:420};
+    localStorage.removeItem(COLUMN_STORAGE_KEY);
+    applyColumnWidths();
+    try{ fitColumnsToWindow(); }catch(e){}
+    // Also put every horizontal / phone split back to half and half (Julius, 2026-10-31).
+    try{ if(typeof window.resetSplitBars === 'function') window.resetSplitBars(); }catch(e){}
+    mobileSplitRatio = .5; splitColsRatio = .5; split3 = [1/3,1/3,1/3];
+    try{ localStorage.setItem(MOBILE_SPLIT_SIZE_KEY,'.5'); localStorage.setItem(SPLIT_COLS_KEY,'.5'); localStorage.setItem(SPLIT3_KEY,JSON.stringify(split3)); }catch(e){}
+    try{ updateWorkspaceLayout(); }catch(e){}
+    setStatus('Column and split sizes reset');
+  }
+  function fitColumnsToWindow(){
+    const names=visiblePanes;
+    const available=Math.max(240,document.getElementById('workspace').clientWidth-(names.length-1));
+    const sum=names.reduce((n,k)=>n+(Number(columnWidths[k])||420),0);
+    const min=120;
+    let remaining=available;
+    names.forEach((k,i)=>{
+      const rest=names.length-i-1;
+      const desired=i===names.length-1?remaining:Math.round(available*(Number(columnWidths[k])||420)/sum);
+      columnWidths[k]=Math.max(min,Math.min(desired,remaining-rest*min));remaining-=columnWidths[k];
+    });
+    localStorage.setItem(COLUMN_STORAGE_KEY,JSON.stringify(columnWidths));applyColumnWidths();
+  }
+  function insertJournalTemplate(){
+    const template=state.reference.find(x=>referenceTitle(x).trim().toLowerCase()==='journal template');
+    if(!template){setStatus('Create a Reference cell titled Journal Template first');return;}
+    const editor=document.querySelector('#journalScroll .journal-editor:focus') || (activeEditor?.matches?.('.journal-editor') && activeEditor.isConnected ? activeEditor : null);
+    if(!editor){setStatus('Tap inside a Notes day first, then press + Template');return;}
+    const html=storedToHtml(stripReferenceMetadata(template.content||''));
+    const temp=document.createElement('div');temp.innerHTML=html;
+    temp.firstElementChild?.remove(); // Do not copy the title.
+    if(!temp.innerHTML.trim()){setStatus('Journal Template has no body content');return;}
+    if(editor.textContent.trim() && !confirm('Append Journal Template to this journal entry?'))return;
+    captureBeforeEdit(editor);editor.insertAdjacentHTML('beforeend',temp.innerHTML);
+    normalizeEditorTasks(editor);finishEditorEdit(editor);
+    // Grow the row now (and again after layout settles) so it never spills.
+    syncDayHeightStable(editor.dataset.date);
+    saveEditorOwner(editor);
+    setStatus('Journal template inserted');
+  }
+  document.getElementById('journalTemplateButton')?.addEventListener('pointerdown',e=>e.preventDefault());
+  document.getElementById('journalTemplateButton')?.addEventListener('click',insertJournalTemplate);
+  (function initCenterTabs(){ // Center Up tabs (2026-11-01, Julius); last tab remembered per device
+    const pane = document.getElementById('journalPane');
+    if(!pane) return;
+    const set = t => {
+      pane.dataset.ctab = t;
+      pane.querySelectorAll('.center-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ctab === t));
+      try{ localStorage.setItem('fw.centerTab', t); }catch(e){}
+      if(window.renderDayReview) renderDayReview();
+      if(window.urgTabSync) urgTabSync();
+    };
+    set('focus'); // every opening lands on ⭐ Keep In Mind, whatever tab was last used (2026-11-26, Julius: "always KIM")
+    pane.querySelector('.center-tabs')?.addEventListener('click', e => {
+      const b = e.target.closest('button[data-ctab]'); if(b) set(b.dataset.ctab);
+    });
+  })();
+  /* Reference tabs + daily Scratch Pad (2026-11-03, Julius): 📚 Reference cells, 📝 a pad for the day shown
+     (follows ▲ ▼). Last tab remembered per device. Pad = Days column E, loaded only when shown; saves like
+     the Plan pad (hash check, three-way merge on a conflict, retry, never drop an edit). */
+  (function initRefTabs(){
+    const pane = document.getElementById('referencePane'), ed = document.getElementById('scratchPad');
+    if(!pane || !ed) return;
+    let date = '', base = {c:'',h:null}, timer = 0, dirty = false, sending = false, loadSeq = 0;
+    const cur = () => window.odDate || (typeof state !== 'undefined' && state && state.today) || '';
+    function send(){
+      clearTimeout(timer); timer = 0;
+      if(!dirty || sending || !date) return;
+      const d = date, html = cardCleanHtml(ed);
+      dirty = false; sending = true;
+      google.script.run
+        .withFailureHandler(err => {
+          sending = false; dirty = true;
+          setStatus('Save error: ' + (err && err.message || err) + ' — retrying');
+          timer = setTimeout(send,5000); // never drop an edit
+        })
+        .withSuccessHandler(res => {
+          sending = false;
+          if(res && res.conflict){
+            const m = fwMerge3(fwBlocks(base.c),fwBlocks(d === date ? cardCleanHtml(ed) : html),fwBlocks(res.html || ''));
+            base = {c:res.html || '',h:res.h};
+            if(d === date){ ed.innerHTML = m.blocks.join(''); dirty = true; setStatus('Merged with changes from elsewhere'); send(); }
+            return;
+          }
+          if(d === date) base = {c:html,h:res && res.h};
+          setStatus('Saved');
+          if(dirty && d === date) send();
+        })
+        .saveScratchPad(d,html,base.h);
+    }
+    function show(force){
+      if(pane.dataset.rtab !== 'scratch') return;
+      const d = cur();
+      if(!d || (d === date && !force)) return;
+      if(dirty || sending){ if(dirty) send(); setTimeout(() => show(force),300); return; }
+      const seq = ++loadSeq;
+      ed.setAttribute('contenteditable','false');
+      if(d !== date) ed.innerHTML = '';
+      date = d;
+      ed.dataset.placeholder = 'Write anything for ' + formatDate(d) + '…';
+      google.script.run
+        .withFailureHandler(err => { if(seq === loadSeq) setStatus('Could not load the Scratch Pad: ' + (err && err.message || err)); })
+        .withSuccessHandler(res => {
+          if(seq !== loadSeq || dirty) return;
+          res = res || {};
+          ed.innerHTML = res.html || '';
+          base = {c:ed.innerHTML,h:res.h};
+          normalizeEditorTasks(ed);
+          ed.setAttribute('contenteditable','true');
+        })
+        .getScratchPad(d);
+    }
+    window.scratchShow = show;
+    // A full editor like Blocks: checkboxes, task cells, hold menu, drag (2026-11-04, Julius).
+    wireEditor(ed,'scratch');
+    pane.querySelector('[data-sp-task]')?.addEventListener('click',() => {
+      if(ed.getAttribute('contenteditable') !== 'true') return;
+      captureBeforeEdit(ed);
+      const n = createCheckboxLine(0);
+      ed.appendChild(n);
+      ed.focus({preventScroll:true});
+      placeCaretInsideCheckbox(n.querySelector('.check-text'));
+      ed.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    ed.addEventListener('input',() => {
+      if(ed.textContent.trim() === '' && !ed.querySelector('img,input')) ed.innerHTML = ''; // keeps the placeholder
+      dirty = true; setStatus('Unsaved scratch pad…');
+      clearTimeout(timer); timer = setTimeout(send,700);
+    });
+    ed.addEventListener('blur',() => { if(dirty) send(); });
+    document.addEventListener('visibilitychange',() => { if(document.hidden && dirty) send(); });
+    fwResume.add('reference', () => { if(!dirty && !sending) show(true); }); // back in view: calm-return queue
+    const set = t => {
+      pane.dataset.rtab = t;
+      pane.querySelectorAll('.ref-tabs button').forEach(b => b.classList.toggle('on', b.dataset.rtab === t));
+      try{ localStorage.setItem('fw.refTab', t); }catch(e){}
+      show();
+    };
+    let t = 'reference'; try{ t = localStorage.getItem('fw.refTab') || t; }catch(e){}
+    set(t === 'scratch' ? t : 'reference');
+    pane.querySelector('.ref-tabs')?.addEventListener('click', e => {
+      const b = e.target.closest('button[data-rtab]'); if(b) set(b.dataset.rtab);
+    });
+  })();

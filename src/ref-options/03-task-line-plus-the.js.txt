@@ -1,0 +1,136 @@
+  // A task line plus the subtasks nested under it (following lines with a deeper level).
+  function urgSubtree(line){
+    const lvl = n => Number(n.dataset.level) || 0;
+    const base = lvl(line), out = [line];
+    for(let n = line.nextElementSibling; n && n.classList.contains('check-line') && lvl(n) > base; n = n.nextElementSibling) out.push(n);
+    return out;
+  }
+  // Add a task line after `line`'s subtree (2026-10-28, Julius): 'task' = same level,
+  // 'subtask' = one deeper, at the end of its subtasks. Keeps the urgency so it stays
+  // under the same card in Urgent. fromPanel → the new row opens for typing in Urgent.
+  function urgAddLine(line,owner,mode,fromPanel){
+    if(!line || !owner) return null;
+    const lvl = Number(line.dataset.level) || 0;
+    captureBeforeEdit(owner);
+    const n = createCheckboxLine(mode === 'subtask' ? Math.min(6,lvl + 1) : lvl);
+    if(line.dataset.urg) n.dataset.urg = line.dataset.urg;
+    urgSubtree(line).slice(-1)[0].insertAdjacentElement('afterend',n);
+    finishEditorEdit(owner);
+    const ok = ownerKey(owner);
+    if(fromPanel && ok){
+      urgFocusWant = {date:ok.date,pane:ok.pane,index:[...owner.querySelectorAll('.check-line')].indexOf(n)};
+      urgChanged(owner);
+    } else {
+      urgChanged(owner);
+      owner.focus({preventScroll:true});
+      placeCaretInsideCheckbox(n.querySelector('.check-text'));
+      n.scrollIntoView({block:'nearest'});
+    }
+    return n;
+  }
+  // Move a task with its subtasks to the end of another cell, head at the left (2026-10-28).
+  function moveTaskTree(line,from,to,msg){
+    if(!line || !from || !to || from === to || !line.isConnected) return;
+    const tree = urgSubtree(line), base = Number(line.dataset.level) || 0;
+    captureBeforeEdit(from); captureBeforeEdit(to);
+    const blank = !to.textContent.trim() && !to.querySelector('input,img,hr');
+    if(blank && !to.classList.contains('ref-cell')) to.replaceChildren();
+    tree.forEach(n => {
+      const lv = Math.max(0,(Number(n.dataset.level) || 0) - base);
+      n.dataset.level = String(lv);
+      n.style.marginLeft = lv ? (lv * 24) + 'px' : '';
+      n.removeAttribute('data-tlhid');
+      to.appendChild(n);
+    });
+    if(!from.children.length) from.innerHTML = '<p><br></p>';
+    [from,to].forEach(ed => { if(typeof refreshCards === 'function') try{ refreshCards(ed); }catch(err){} finishEditorEdit(ed); urgChanged(ed); });
+    if(typeof renderDueBlocks === 'function') try{ renderDueBlocks(); }catch(err){}
+    line.classList.add('urg-flash');
+    setTimeout(() => line.classList.remove('urg-flash'),1400);
+    setStatus(msg);
+  }
+  // Indent / outdent a task with its subtasks (2026-10-28, Julius).
+  function urgIndent(line,owner,delta){
+    if(!line || !owner) return;
+    const tree = urgSubtree(line);
+    if(delta < 0 && !(Number(line.dataset.level) > 0)){ setStatus('Already at the left'); return; }
+    captureBeforeEdit(owner);
+    tree.forEach(l => changeIndent(l,delta));
+    finishEditorEdit(owner);
+    urgChanged(owner);
+  }
+  function showUrgencyPicker(cb,x,y){
+    hideUrgencyPicker();
+    if(typeof hideContextMenu === 'function') hideContextMenu();
+    // Calendar events (2026-11-03, Julius): same menu, minus what only fits a task saved in a cell.
+    // 📅 Calendar panel checkboxes (2026-11-11, Julius) use it too: `.cp-chk` inside a `.cp-ev` card with the same data-ce-* fields.
+    const isCal = !!(cb.classList && (cb.classList.contains('ce-check') || cb.classList.contains('cp-chk')));
+    const t = isCal ? {line:cb.closest('.ce-event, .cp-ev'),owner:null} : urgTarget(cb);
+    if(!t){ setStatus('Scroll Today to that day first, then change it'); return; }
+    const {line,owner} = t;
+    const metaChanged = () => { if(isCal) saveCalMeta(line); else urgChanged(owner); };
+    const p = document.createElement('div');
+    p.className = 'urg-picker';
+    if(owner && owner.matches('.journal-editor') && dailySectionLines(owner).includes(line)){
+      if(hydrationLine(line)){
+        const row = document.createElement('div'); row.className = 'urg-hydration';
+        const entry = document.createElement('input'); entry.type = 'text'; entry.placeholder = '8W or 8C';
+        entry.setAttribute('aria-label','Drink amount in ounces and type');
+        const add = document.createElement('button'); add.type = 'button'; add.textContent = 'Add drink';
+        const submit = () => { if(appendHydrationToken(line,entry.value,owner)) hideUrgencyPicker(); };
+        add.addEventListener('click',submit);
+        entry.addEventListener('keydown',e => { if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); submit(); } });
+        row.append(entry,add); p.appendChild(row);
+      }
+      if(readingLine(line)){
+        const row = document.createElement('div'); row.className = 'urg-hydration';
+        const entry = document.createElement('input'); entry.type = 'text'; entry.inputMode = 'numeric'; entry.placeholder = 'Pages, e.g. 7';
+        entry.setAttribute('aria-label','Pages read');
+        const add = document.createElement('button'); add.type = 'button'; add.textContent = 'Add pages';
+        const submit = () => { if(appendReadingToken(line,entry.value,owner)) hideUrgencyPicker(); };
+        add.addEventListener('click',submit);
+        entry.addEventListener('keydown',e => { if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); submit(); } });
+        row.append(entry,add); p.appendChild(row);
+        setTimeout(() => { try{ entry.focus(); }catch(err){} },50);
+      }
+      const repeat = document.createElement('button');
+      repeat.type = 'button'; repeat.className = 'urg-goto';
+      repeat.textContent = line.dataset.rep === 'off' ? 'Lock — repeat daily' : 'Unlock — stop repeating';
+      repeat.addEventListener('pointerdown', e => e.preventDefault());
+      repeat.addEventListener('click', () => {
+        captureBeforeEdit(owner);
+        const value = line.dataset.rep === 'off' ? 'daily' : 'off';
+        urgSubtree(line).forEach(item => { item.dataset.rep = value; });
+        delete owner.dataset.seededNotes;
+        finishEditorEdit(owner); urgChanged(owner); hideUrgencyPicker();
+      });
+      p.appendChild(repeat);
+    }
+    // Big Three / Waiting list (2026-11-08): link this task (by its tid) into the standing lists; never a copy.
+    // Tracks: 📌 Today first (12/5 12:45, Julius wants both the send and the menu on the checkbox hold; replaces the
+    // straight send from 10:44). Open task lines only.
+    if(!isCal && owner && owner.matches('#kimScroll .kim-editor') && line && kimTodayOk(line)){
+      const td = document.createElement('button');
+      td.type = 'button'; td.className = 'urg-goto'; td.setAttribute('data-kim-today','');
+      td.textContent = '📌 Today';
+      td.addEventListener('pointerdown',e => e.preventDefault());
+      td.addEventListener('click',() => { hideUrgencyPicker(); kimTodayHold(line.querySelector(':scope > input[type=checkbox]')); });
+      p.insertBefore(td, p.firstChild);
+    }
+    // Focus / Thinking (12/5 15:08, Julius: "create subtasks and indent by hold clicking the checkbox in the focus area"):
+    // + Subtask / ← Outdent / Indent → on top of the checkbox hold menu; the task moves with its subtasks.
+    if(!isCal && owner && owner.matches('.thought-editor') && line){
+      const sr = document.createElement('div'); sr.className = 'urg-struct-row'; sr.setAttribute('data-foc-struct','');
+      const lv = Number(line.dataset.level) || 0;
+      [['+ Subtask','sub',() => urgAddLine(line,owner,'subtask',false)],
+       ['← Outdent','out',lv > 0 ? () => urgIndent(line,owner,-1) : null],
+       ['Indent →','in',lv < 6 ? () => urgIndent(line,owner,1) : null]].forEach(([label,k,fn]) => {
+        if(!fn) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-struct'; b.textContent = label; b.dataset.focStruct = k;
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('mousedown',e => e.preventDefault());
+        b.addEventListener('click',() => { hideUrgencyPicker(); fn(); });
+        sr.appendChild(b);
+      });
+      p.insertBefore(sr, p.firstChild);
+    }

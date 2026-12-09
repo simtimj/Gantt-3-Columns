@@ -1,0 +1,64 @@
+    /* Daily rows fit the cell (2026-11-04, Julius): tight columns; a narrow cell drops the date and the 💧. */
+    #weatherScroll{container-type:inline-size;}
+    /* Hourly + daily share one grid (2026-11-07, Julius: same styling). Mode buttons like History's; 7 days sits apart. */
+    .wx-modes{display:inline-flex;gap:3px;margin-left:auto;margin-right:4px;}
+    .wx-head .wx-modes button{font:inherit;font-size:11px;line-height:1;padding:2px 6px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
+    .wx-head .wx-modes button[aria-pressed="true"]{background:var(--text,#333);color:var(--bg,#fff);border-color:var(--text,#333);}
+    .wx-sec{margin-top:14px;border-top:2px solid var(--divider,#999);padding-top:8px;}
+    @container (max-width:190px){.wx-row{grid-template-columns:2.6em 1.3em 3.4em minmax(0,1fr);gap:1px;padding-inline:2px;font-size:12px;}.wx-row .wx-t,.wx-row .wx-p{font-size:11px;}.wx-d .wx-date,.wx-row .wx-drop{display:none;}.wx-head .wx-modes button{padding:2px 3px;}}
+    .wx-row.wx-d .wx-lo{color:var(--muted,#888);}
+    .wx-day{padding:6px 8px 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#888);}
+    #mobileSplitResizer[data-dir="col"]::after,#mobileSplitResizerThird[data-dir="col"]::after{width:5px!important;height:30px!important;margin:-15px 0 0 -2.5px!important;}
+    #mobileSplitResizer[data-dir="row"]::after,#mobileSplitResizerThird[data-dir="row"]::after{width:30px!important;height:5px!important;margin:-2.5px 0 0 -15px!important;}
+    /* Grips at the edges (Julius, 2026-11-01): same size, just moved out of the way. Today's line grip sits at
+       the left edge, Reference's at the right edge, column-line grips at the top. Only the grip area drags:
+       the wide invisible grab area (::before) now covers only the grip; the Today / Reference lines themselves
+       ignore touches (pointer-events:none; ::before hits still target the bar, so drag code is unchanged).
+       Column / split lines keep their own 1–3px line (their drag code relies on pointer capture). */
+    #refSplitBar,#notesSplitBar,body.one-day #todayScroll .od-on > .od-pad-head{pointer-events:none!important;cursor:default!important;}
+    /* The Blocks header ignores touches so only its grip drags; its buttons must still take them (2026-11-04, Julius). */
+    body.one-day #todayScroll .od-on > .od-pad-head{border-bottom:2px solid var(--divider);padding-bottom:4px;margin-bottom:3px;}
+    body.one-day #todayScroll .od-on > .plan-pad{padding-top:6px!important;}
+    #centerDownScroll .ce-tools{position:relative;z-index:6;display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;}
+    #centerDownScroll .ce-head [data-ce-sort]{min-width:0;min-height:22px;height:22px;padding:0 6px;font-size:12px;line-height:1;}
+    #centerDownScroll .ce-head{border-bottom:2px solid var(--divider);padding-bottom:3px;margin-bottom:3px;}
+    /* Hold the BLOCKS word to zoom (2026-11-06, Julius): the label takes touches, the grip's upper half still drags. */
+    body.one-day #todayScroll .od-on > .od-pad-head .od-pad-lab{pointer-events:auto!important;position:relative;z-index:1;cursor:default;}
+    body.one-day #todayScroll .od-on > .od-pad-head button{pointer-events:auto!important;position:relative;z-index:1;cursor:pointer!important;}
+    #refSplitBar::before,#notesSplitBar::before,body.one-day #todayScroll .od-on > .od-pad-head::before{pointer-events:auto!important;}
+    .column-resizer::after{top:0!important;margin-top:0!important;}
+    .column-resizer::before{top:0!important;bottom:auto!important;height:46px!important;left:-13px!important;right:-13px!important;cursor:col-resize!important;}
+    body.one-day #todayScroll .od-on > .od-pad-head::after{left:0!important;margin-left:0!important;}
+    body.one-day #todayScroll .od-on > .od-pad-head::before{left:0!important;right:auto!important;width:46px!important;top:-15px!important;bottom:auto!important;height:30px!important;cursor:row-resize!important;}
+    #refSplitBar::after{left:auto!important;right:0!important;margin-left:0!important;}
+    #refSplitBar::before{left:auto!important;right:0!important;width:46px!important;cursor:row-resize!important;}
+    #notesSplitBar::after{left:0!important;margin-left:0!important;}
+    #notesSplitBar::before{right:auto!important;width:46px!important;cursor:row-resize!important;}
+    #mobileSplitResizer[data-dir="col"]::after,#mobileSplitResizerThird[data-dir="col"]::after{top:0!important;margin-top:0!important;}
+    #mobileSplitResizer[data-dir="col"]::before,#mobileSplitResizerThird[data-dir="col"]::before{bottom:auto!important;height:46px!important;cursor:col-resize!important;}
+    #mobileSplitResizer[data-dir="row"]::after,#mobileSplitResizerThird[data-dir="row"]::after{left:0!important;margin-left:0!important;}
+    #mobileSplitResizer[data-dir="row"]::before,#mobileSplitResizerThird[data-dir="row"]::before{right:auto!important;width:46px!important;cursor:row-resize!important;}
+    /* Even lines (Julius, 2026-11-02): every drag line is 2px and edge to edge, grips a touch squarer.
+       The day row's bottom accent sat right on the Notes split line and made it 4px, so one-day rows drop it;
+       Today's line reaches the column edges like the Notes and Reference lines. */
+    .column-resizer::after,#refSplitBar::after,#notesSplitBar::after,body.one-day #todayScroll .od-on > .od-pad-head::after,
+    #mobileSplitResizer[data-dir]::after,#mobileSplitResizerThird[data-dir]::after{border-radius:1px!important;}
+    body.one-day #todayScroll .day-row.today.od-on,body.one-day #journalScroll .day-row.today.od-on{box-shadow:none!important;}
+    body.one-day #todayScroll .od-on > .od-pad-head{margin-left:calc(-1 * var(--rowpx));margin-right:calc(-1 * var(--rowpx));padding-left:var(--rowpx);padding-right:var(--rowpx);}
+    /* Suggested Day + Day wrap-up are cells again (Julius, 2026-10-31), stretched edge to edge so the
+       column lines are their left / right sides: negative margins = the day row's side padding (--rowpx). */
+    .day-row{--rowpx:calc(8px * var(--pad-x,1) * var(--side-k,1));}
+    @media(max-width:900px){ .day-row{--rowpx:calc(12px * var(--mobile-scale,1) * var(--pad-x,1) * var(--side-k,1));} }
+    body.mobile-mode .day-row{--rowpx:calc(12px * var(--mobile-scale,1) * var(--pad-x,1) * var(--side-k,1));}
+    .day-row .editor table[data-cnote][data-ckind="plan"],.day-row .editor table[data-cnote][data-ckind="wrap"]{width:calc(100% + 2 * var(--rowpx))!important;max-width:none!important;margin-left:calc(-1 * var(--rowpx))!important;margin-right:calc(-1 * var(--rowpx))!important;border-top-width:2px!important;border-bottom-width:2px!important;}
+    .day-row .editor table[data-cnote][data-ckind="plan"] td,.day-row .editor table[data-cnote][data-ckind="wrap"] td{padding-left:var(--rowpx)!important;padding-right:var(--rowpx)!important;}
+    /* Center phase 1 (2026-11-01, Julius): Notes column has no day label (Today keeps its label + weekday icon);
+       Suggested Day + Day Wrap-Up paused = hidden, never deleted (remove these two lines to bring them back). */
+    .journal-pane-row > .day-label{display:none!important;}
+    .day-row .editor table[data-cnote][data-ckind="plan"],.day-row .editor table[data-cnote][data-ckind="wrap"]{display:none!important;}
+    body.one-day #todayScroll .od-on > .od-top{display:flex;flex-direction:column;flex:var(--od-a,1) 1 0 !important;min-height:0 !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;}
+    body.one-day #todayScroll .od-on > .od-top > *{flex:0 0 auto;}
+    body.one-day #todayScroll .od-on > .od-top > .day-editor{flex:1 0 auto !important;overflow:visible !important;min-height:2em;}
+    .od-top{display:contents;}
+    body.one-day #todayScroll .od-on > .plan-pad{display:none;flex:var(--od-b,1) 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none;font-size:var(--paragraph-size);font-family:var(--paragraph-font);line-height:1.18;padding:2px 2px 24px;word-break:break-word;}
+    .plan-pad:empty::before{content:attr(data-placeholder);color:var(--muted,#999);pointer-events:none;}

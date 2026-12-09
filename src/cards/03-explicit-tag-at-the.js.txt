@@ -1,0 +1,168 @@
+  // 1. Explicit tag at the end of the task: "… · Gantt" / "… · Code" (middle dot) wins.
+  // 2. A Claude project header (data-cgrp, e.g. "Gantt") decides for every line under it.
+  // 3. Otherwise words are weighed, not first-match: the longest phrase claims its words
+  //    ("exercise tracker" beats "exercise"), then the task text counts x2, a nearby
+  //    header x3, subtasks x1; most points wins (tie → whichever shows up first in the task).
+  function cardCatHits(text){
+    const hits = [];
+    if(!text) return hits;
+    CARD_CATS.forEach((c,ci) => {
+      if(!c.reG) return;
+      c.reG.lastIndex = 0;
+      let m;
+      while((m = c.reG.exec(text))){
+        const start = m.index + m[1].length;
+        hits.push({key:c.key, ci, start, end:start + m[2].length});
+        if(c.reG.lastIndex === m.index) c.reG.lastIndex++;
+      }
+    });
+    // Longest first claims its span; overlapping shorter words drop out.
+    hits.sort((a,b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
+    const kept = [];
+    hits.forEach(h => { if(!kept.some(k => h.start < k.end && k.start < h.end)) kept.push(h); });
+    return kept;
+  }
+  function cardCatFromName(t){
+    const n = String(t || '').trim().toLowerCase();
+    if(!n) return '';
+    if(n === 'life' || n === 'other' || n === 'uncategorized') return '';
+    const byName = CARD_CATS.find(c => c.key === n || c.name.toLowerCase() === n);
+    if(byName) return byName.key;
+    return cardCatScore([[n,1]]).key;
+  }
+  function cardCatTag(text){
+    const m = String(text || '').match(/\s[·•]\s*([^·•]{1,40}?)\s*$/);
+    if(!m) return '';
+    const raw = m[1].trim();
+    if(/^#?(life|other|uncategorized)$/i.test(raw)) return 'none';
+    // " · #Name" (2026-10-30, Julius): makes the subject/batch if it doesn't exist yet,
+    // so ChatGPT's paste-ready tasks can create new Urgent batches with no Options step.
+    if(raw[0] === '#'){ const k = cardCatEnsure(raw.slice(1).trim()); return k || cardCatFromName(raw.slice(1)); }
+    return cardCatFromName(raw);
+  }
+  const CARD_CAT_AUTO_COLORS = ['#eab308','#6366f1','#10b981','#f472b6','#0ea5e9','#a3e635','#fb7185','#c084fc','#2dd4bf','#fbbf24','#78716c','#be123c'];
+  let cardCatPending = new Map(), cardCatPendingT = 0;
+  function cardCatEnsure(name){
+    name = String(name || '').replace(/\s+/g,' ').trim();
+    if(!/^[\p{L}\p{N}][\p{L}\p{N} &\/+'-]{0,23}$/u.test(name)) return '';
+    const low = name.toLowerCase();
+    if(low === 'life' || low === 'other' || low === 'uncategorized') return 'none';
+    const have = CARD_CATS.find(c => c.key === low || c.name.toLowerCase() === low);
+    if(have) return have.key;
+    const key = low.replace(/[^a-z]/g,'').slice(0,12);
+    if(key.length < 2 || key === 'none') return '';
+    if(CARD_CAT_BY_KEY[key]) return key;
+    if(!cardCatPending.has(key)){
+      const used = new Set(CARD_CATS.map(c => c.color.toLowerCase()).concat([...cardCatPending.values()].map(c => c.color)));
+      const color = CARD_CAT_AUTO_COLORS.find(c => !used.has(c)) || CARD_CAT_AUTO_COLORS[key.length % CARD_CAT_AUTO_COLORS.length];
+      cardCatPending.set(key,{key,name,color,words:''});
+      clearTimeout(cardCatPendingT);
+      cardCatPendingT = setTimeout(() => {
+        const list = CARD_CATS.map(({re,reG,...c}) => c);
+        cardCatPending.forEach(c => { if(!list.some(x => x.key === c.key)) list.push(c); });
+        cardCatPending = new Map();
+        setCardCats(list,true);
+        try{ renderCardCatEditor(); }catch(e){}
+        try{ setStatus('New batch: ' + list.slice(-1)[0].name); }catch(e){}
+      },50);
+    }
+    return key;
+  }
+  function cardCatScore(parts){
+    const score = {}, first = {};
+    parts.forEach(([text,w],pi) => cardCatHits(text).forEach(h => {
+      score[h.key] = (score[h.key] || 0) + w;
+      const pos = pi * 1e6 + h.start;
+      if(!(h.key in first) || pos < first[h.key]) first[h.key] = pos;
+    }));
+    let best = '', bs = 0;
+    Object.keys(score).forEach(k => {
+      if(score[k] > bs || (score[k] === bs && first[k] < first[best])){ best = k; bs = score[k]; }
+    });
+    return {key:best, score:bs};
+  }
+  function guessCardCat(head,ctx,ctxGrp,rest){
+    const tag = cardCatTag(head);
+    if(tag) return tag === 'none' ? '' : tag;
+    if(ctxGrp && /^life$/i.test(String(ctx || '').trim())) return '';
+    if(ctxGrp){ const g = cardCatFromName(ctx); if(g) return g; }
+    // Most subject words wins, every word counts the same; a tie goes to the word seen first, head line first (2026-11-04, Julius).
+    return cardCatScore([[head || '',1],[ctx || '',1],[rest || '',1]]).key;
+  }
+  function isHeaderLike(n){
+    if(n.matches('h1,h2,h3,[data-cgrp]')) return true;
+    const t = tcText(n);
+    if(!t || t.length > 40) return false;
+    const b = n.querySelector('b,strong,u');
+    return !!b && tcText(b) === t;
+  }
+  // Title counts as a small diagonal fraction, e.g. ³⁄₇ (12/5 13:14, Julius: "no circle around it… smaller and compact…
+  // like a diagonal kind of thing"). Unicode super / subscript digits + fraction slash, so no font feature is needed.
+  // 12/5 13:32 (Julius: "the diagonals are not working, keep them horizontal"): plain 3/7 again, no box.
+  function tlFrac(a, b){ return a + '/' + b; }
+  function cardEditors(){ return document.querySelectorAll('#todayScroll .day-editor,#journalScroll .journal-editor,#todayScroll .plan-editor,#referenceTree .ref-cell,.cp-buyhost > .ref-cell,.thought-editor,.kim-editor'); }
+  function setAttr(n,name,val){
+    if(val === null || val === undefined || val === ''){ if(n.hasAttribute(name)){ n.removeAttribute(name); return true; } return false; }
+    if(n.getAttribute(name) !== String(val)){ n.setAttribute(name,String(val)); return true; }
+    return false;
+  }
+  function refreshCards(ed){
+    if(!ed || !ed.isConnected) return false;
+    // Care routines use an explicit Health tag instead of generic keyword guessing.
+    let dailyCat = 'health';
+    if(ed.classList.contains('journal-editor')) dailySectionLines(ed).forEach(line => {
+      // Newly typed Dailies are recurring too; do not wait for a page reload to show their lock.
+      if(!line.hasAttribute('data-rep')) line.dataset.rep = 'daily';
+      const text = tcText(line).toLowerCase();
+      if(!(Number(line.dataset.level) > 0)) dailyCat = dailyHealthCat(text);
+      line.dataset.cat = dailyCat;
+    });
+    let changed = ensureDaySections(ed);
+    if(ed.matches('.thought-editor,.kim-editor') && flattenLooseLines(ed)){ changed = true; saveEditorOwner(ed); }
+    requestAnimationFrame(() => paintDaySecs(ed));
+    // Older lines carry the one-line due label; switch them to the stacked one (display only).
+    try{ ed.querySelectorAll('.check-line[data-due],.check-line[data-dur]').forEach(syncMetaLabel); }catch(e){}
+    const plan = new Map(); // node -> {tc,head,rel,cat}
+    let members = [], headLvl = 0, ctx = '', ctxGrp = false;
+    const flush = () => {
+      if(!members.length) return;
+      const head = members[0];
+      let cat = head.dataset.cat || '';
+      if(cat === 'none' || cat === 'life') cat = '';
+      else if(!CARD_CAT_BY_KEY[cat]){
+        cat = '';
+        if(cardsAuto) cat = guessCardCat(tcText(head), ctx, ctxGrp, members.slice(1).map(tcText).join(' '));
+      }
+      members.forEach((m,i) => {
+        cardHeadOf.set(m,head);
+        const first = i === 0, last = i === members.length - 1;
+        const rel = tcLvl(m) - headLvl, prevRel = first ? 0 : tcLvl(members[i - 1]) - headLvl;
+        plan.set(m,{tc:(first ? 'f' : 'm') + (last ? 'l' : ''), head:headLvl, rel, step:first ? 0 : Math.max(-6, Math.min(6, rel - prevRel)), cat});
+      });
+      members = [];
+    };
+    if(cardsOn){
+      for(const n of ed.children){
+        if(n.classList.contains('check-line')){
+          const lv = tcLvl(n);
+          if(members.length && lv > headLvl){ members.push(n); continue; }
+          flush(); members = [n]; headLvl = lv;
+        }else{
+          flush();
+          if(n.tagName === 'HR'){ ctx = ''; ctxGrp = false; }
+          else if(isHeaderLike(n)){ ctx = tcText(n); ctxGrp = n.matches('[data-cgrp]'); }
+        }
+      }
+      flush();
+    }
+    for(const n of ed.querySelectorAll(':scope > [data-tc]')) if(!plan.has(n)){ ['data-tc','data-tchead','data-tcrel','data-tcstep','data-tccat'].forEach(a => n.removeAttribute(a)); changed = true; }
+    plan.forEach((p,n) => {
+      if(setAttr(n,'data-tc',p.tc)) changed = true;
+      if(setAttr(n,'data-tchead',p.head || '')) changed = true;
+      if(setAttr(n,'data-tcrel',p.rel > 0 ? Math.min(6,p.rel) : '')) changed = true;
+      if(setAttr(n,'data-tcstep',p.step || '')) changed = true;
+      setAttr(n,'data-tccat',p.cat);
+    });
+    if(refreshTitleLines(ed)) changed = true;
+    if(ed.classList.contains('plan-pad') && window.blkPaint) blkPaint(ed);
+    if(ed.classList.contains('day-editor')) updateDash();

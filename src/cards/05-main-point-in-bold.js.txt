@@ -1,0 +1,100 @@
+    // Main point in bold (the line's bold start, else the text before ":"), details muted after it.
+    function drLineHtml(n,t){
+      const b = n.querySelector(':scope > .check-text > b, :scope > .check-text > strong');
+      let head = b ? (b.textContent || '').replace(/\s+/g,' ').trim().replace(/^\*+/,'') : '';
+      if(head && !t.startsWith(head)) head = '';
+      if(!head){ const i = t.indexOf(':'); if(i > 0 && i <= 70) head = t.slice(0,i); }
+      if(!head) return esc(t);
+      const rest = t.slice(head.length).replace(/^\s*:\s*/,'');
+      return '<b>' + esc(head) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '');
+    }
+    function collect(ed){
+      const cats = new Map(); let group = null, total = 0, sec = '';
+      [...ed.children].forEach(n => {
+        if(n.hasAttribute('data-tsec')){ sec = n.dataset.tsec; group = null; return; }
+        if(n.hasAttribute('data-cgrp') || n.dataset.tl === '1'){ group = {name:n.dataset.cgrp && n.dataset.cgrp !== '1' ? n.dataset.cgrp : txt(n),cat:n.dataset.tccat || cardCatFromName(txt(n)) || ''}; return; }
+        if(n.matches('[data-sec],[data-nsec]') || isEmptyLine(n)){ group = null; return; }
+        if(!n.matches('.check-line') || !isDone(n)) return;
+        const t = txt(n); if(!t) return;
+        const key = (group && group.cat) || n.dataset.tccat || 'other', gName = group ? group.name : 'Tasks';
+        if(!cats.has(key)) cats.set(key,{key,n:0,groups:new Map()});
+        const c = cats.get(key); c.n++; total++;
+        if(!c.groups.has(gName)) c.groups.set(gName,[]);
+        c.groups.get(gName).push({t,n,h:drLineHtml(n,t),sec:sec || (n.dataset.dt && typeof tsecOf === 'function' ? tsecOf(n.dataset.dt) : '')});
+      });
+      return {cats:[...cats.values()].sort((a,b) => b.n - a.n),total};
+    }
+    function draw(){
+      if(pane.dataset.ctab !== 'review') return;
+      const date = reviewDate();
+      const ed = document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(date)}"]`);
+      const {cats,total} = ed ? collect(ed) : {cats:[],total:0};
+      let h = `<div class="dr-head"><span>Day Review · ${total} ✓</span><span class="dr-lv"><button type="button" data-drlv="-1" title="Fold one level"${drLevel ? '' : ' disabled'}>−</button><button type="button" data-drlv="1" title="Open one level"${drLevel < 2 ? '' : ' disabled'}>+</button></span></div>`;
+      if(!total) h += '<div class="center-placeholder">Nothing done yet.</div>';
+      else h += summaryHtml(cats,total,date);
+      cats.forEach(c => {
+        const info = CARD_CAT_BY_KEY[c.key], name = info ? info.name : 'Other';
+        h += `<details class="dr-cat" data-k="${esc(c.key)}" style="--dr-c:${esc(info ? info.color : '#8a8f98')}"${drLevel === 0 ? (closedCats.has(c.key) ? ' open' : '') : (closedCats.has(c.key) ? '' : ' open')}><summary><i style="background:var(--dr-c)"></i>${esc(name)}<b>${c.n}</b></summary>`;
+        [...c.groups.entries()].sort((a,b) => b[1].length - a[1].length).forEach(([g,list]) => {
+          const k = c.key + '|' + g;
+          // History log types (2026-11-04): New / Fixes / Tweaks counts in the summary, names under each.
+          const htmlOf = new Map(list.map(x => [x.n,x.h]));
+          const types = logTypeBuckets(list.map(x => x.n),x => htmlOf.get(x));
+          const tc = types ? '<span class="dr-tcount">' + types.filter(t => t.k).map(t => esc(t.name) + ' ' + t.items.length).join(' · ') + '</span>' : '';
+          const gOpen = drLevel === 2 ? !openGroups.has(k) : openGroups.has(k);
+          h += `<details class="dr-group" data-k="${esc(k)}"${gOpen ? ' open' : ''}><summary><span class="dr-gname">${esc(g)}</span><b>${list.length}</b>${tc}</summary>` +
+            (types ? types.map(ty => `<div class="dr-type">${esc(ty.name)} · ${ty.items.length}</div>` + ty.items.map(h => `<div class="dr-line">${h}</div>`).join('')).join('')
+              : list.map(x => `<div class="dr-line">${x.h}</div>`).join('')) + '</details>';
+        });
+        h += '</details>';
+      });
+      if(box.dataset.h !== h){ box.dataset.h = h; const y = box.scrollTop; box.innerHTML = h; box.scrollTop = y; }
+    }
+    /* Day in words (2026-11-07, Julius): a folded "In words" box on top: how much, what share was what, the biggest
+       groups, new / fixes / tweaks, you vs AI, the busiest part of the day, and vs the day before. Open state per device. */
+    let sumOpen = false; try{ sumOpen = localStorage.getItem('fw.drSum') === '1'; }catch(e){}
+    const pct = (n,t) => Math.round(n * 100 / t) + '%';
+    const plural = (n,w) => n + ' ' + w + (n === 1 ? '' : 's');
+    function summaryHtml(cats,total,date){
+      const items = []; cats.forEach(c => c.groups.forEach((list,g) => list.forEach(x => items.push(Object.assign({cat:c.key,g},x)))));
+      const name = k => (CARD_CAT_BY_KEY[k] || {name:'Other'}).name;
+      // Organized (2026-11-07, Julius): a title line, then underlined headings with their sentence(s) under them.
+      // Dropped: you vs AI and vs-the-day-before (not useful).
+      const isToday = date === ((typeof state !== 'undefined' && state && state.today) || localToday());
+      const secs = [];
+      const top = cats.slice(0,3).map(c => '<b>' + esc(name(c.key)) + '</b> ' + pct(c.n,total));
+      secs.push(['Share', cats.length === 1 ? 'All of it was ' + esc(name(cats[0].key)) + '.'
+        : 'Mostly ' + top[0] + (top.length > 1 ? ', then ' + top.slice(1).join(', ') : '') + (cats.length > 3 ? ' (+' + (cats.length - 3) + ' more)' : '') + '.']);
+      const groups = []; cats.forEach(c => c.groups.forEach((list,g) => groups.push({g,list})));
+      groups.sort((a,b) => b.list.length - a.list.length);
+      const gDesc = gr => { const ty = typeof logTypeOf === 'function' ? {new:0,fix:0,tweak:0} : null;
+        if(ty) gr.list.forEach(x => { const k = logTypeOf(x.n); if(k) ty[k]++; });
+        const parts = ty ? [ty.new ? ty.new + ' new' : '', ty.fix ? (ty.fix === 1 ? '1 fix' : ty.fix + ' fixes') : '', ty.tweak ? plural(ty.tweak,'tweak') : ''].filter(Boolean) : [];
+        return '<b>' + esc(gr.g) + '</b> (' + gr.list.length + (parts.length ? ': ' + parts.join(', ') : '') + ')'; };
+      if(groups.length > 1 || groups[0].g !== 'Tasks') secs.push(['Biggest', groups.slice(0,2).map(gDesc).join(' and ') + '.']);
+      if(typeof logTypeOf === 'function'){
+        const ty = {new:0,fix:0,tweak:0}; items.forEach(x => { const k = logTypeOf(x.n); if(k) ty[k]++; });
+        if(ty.new + ty.fix + ty.tweak) secs.push(['Across everything', plural(ty.new,'new thing') + ', ' + (ty.fix === 1 ? '1 fix' : ty.fix + ' fixes') + ', ' + plural(ty.tweak,'tweak') + '.']);
+      }
+      const secN = {morning:0,afternoon:0,evening:0}; items.forEach(x => { if(secN[x.sec] != null) secN[x.sec]++; });
+      const sorted = Object.entries(secN).filter(e => e[1]).sort((a,b) => b[1] - a[1]), label = {morning:'morning',afternoon:'afternoon',evening:'night'};
+      if(sorted.length > 1) secs.push(['When', 'Busiest in the <b>' + label[sorted[0][0]] + '</b> (' + sorted[0][1] + '), then ' + sorted.slice(1).map(e => label[e[0]] + ' ' + e[1]).join(', ') + '.']);
+      else if(sorted.length === 1) secs.push(['When', 'All of it in the ' + label[sorted[0][0]] + '.']);
+      const title = '<div class="dr-sum-title">' + plural(total,'thing') + ' done' + (isToday ? ' today' : '') + '</div>';
+      const body = title + secs.map(([h,t]) => '<div class="dr-sum-h">' + h + '</div><p>' + t + '</p>').join('');
+      return '<details class="dr-sum"' + (sumOpen ? ' open' : '') + '><summary>📝 In words</summary><div class="dr-sum-body">' + body + '</div></details>';
+    }
+    window.renderDayReview = () => { if(!timer) timer = setTimeout(() => { timer = null; draw(); },200); };
+    box.addEventListener('click',e => {
+      const lb = e.target.closest && e.target.closest('[data-drlv]');
+      if(lb){ e.preventDefault(); setLevel(drLevel + Number(lb.dataset.drlv)); return; }
+      const l = e.target.closest && e.target.closest('.dr-line'); if(l) l.classList.toggle('dr-full');
+    });
+    box.addEventListener('toggle',e => {
+      const d = e.target; if(!d.matches || !d.matches('details')) return;
+      if(d.classList.contains('dr-sum')){ sumOpen = d.open; try{ localStorage.setItem('fw.drSum', sumOpen ? '1' : '0'); }catch(err){} return; }
+      // Sets hold the headers that differ from the − / + level's default.
+      if(d.classList.contains('dr-cat')) closedCats[(drLevel === 0 ? !d.open : d.open) ? 'delete' : 'add'](d.dataset.k);
+      else openGroups[(drLevel === 2 ? !d.open : d.open) ? 'add' : 'delete'](d.dataset.k);
+    },true);
+  })();

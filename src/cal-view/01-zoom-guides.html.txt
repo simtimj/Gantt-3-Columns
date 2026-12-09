@@ -1,0 +1,107 @@
+  /* Zoom guides (2026-11-11, Julius): zoomed in → 30-minute lines + labels (10:30, 11, 11:30); further → 15-minute
+     slots (11:15, 11:30, 11:45). zoomPx = height of 30 minutes. */
+  const Z_MIN = 14, Z_MAX = 160;
+  const zoomMode = px => px >= 72 ? 15 : px >= 36 ? 30 : 60;
+  const zoomOpts = m => ({slotDuration: m === 15 ? '00:15:00' : '00:30:00', slotLabelInterval: m === 60 ? '01:00:00' : m === 30 ? '00:30:00' : '00:15:00'});
+  let zoomCur = 0;
+  function applyZoomMode(){
+    const m = zoomMode(zoomPx);
+    panel.classList.toggle('cp-zfine', m !== 60);
+    panel.style.setProperty('--cp-slot', (m === 15 ? zoomPx / 2 : zoomPx) + 'px');
+    panel.style.setProperty('--cp-hour', (zoomPx * 2) + 'px'); // one hour at any zoom (rounded hour tiles, 2026-11-30)
+    if(cal && zoomCur && m !== zoomCur){ const o = zoomOpts(m); cal.setOption('slotDuration', o.slotDuration); cal.setOption('slotLabelInterval', o.slotLabelInterval); if(typeof sunPaint === 'function') requestAnimationFrame(sunPaint); }
+    zoomCur = m;
+  }
+  let zoomPx = Math.min(Z_MAX, Math.max(Z_MIN, Number(lsGet('fw.calZoom')) || 24)), zoomT = 0;
+  /* Zoomed-out fix (2026-11-14, Julius): FullCalendar only measures its time slots when it redraws, and updateSize()
+     doesn't redraw, so after a zoom the events (and the grid's end) kept the old spacing while the hour labels moved.
+     A fresh slotLaneClassNames function makes it redraw and re-measure, once per frame (pinch fires many times). */
+  const laneCls = a => a.date.getUTCMinutes() ? ['cp-half'] : [];
+  let zoomRaf = 0;
+  function remeasure(){ cancelAnimationFrame(zoomRaf); zoomRaf = requestAnimationFrame(() => { if(cal){ cal.setOption('slotLaneClassNames', a => laneCls(a)); cal.updateSize(); } }); }
+  /* Always fills (2026-11-30, Julius: going full screen from a zoom that filled the small calendar left empty space under
+     the timeline until he zoomed out, which snapped it back). zoomWant = the zoom he picked; the shown zoom is never below
+     the fill level of the current view, re-checked whenever the calendar changes size (full screen, dock, rotate). */
+  let zoomWant = zoomPx;
+  const zoomSc = () => mount.querySelector('.fc-timegrid-body') && mount.querySelector('.fc-timegrid-body').closest('.fc-scroller');
+  function zoomFit(){
+    const sc = zoomSc(); if(!sc || !sc.clientHeight) return;
+    const fit = Math.ceil(sc.clientHeight / 48), want = Math.max(fit, zoomWant || zoomPx);
+    if(Math.round(Math.min(Z_MAX, Math.max(Z_MIN, want))) !== zoomPx) setZoom(want, null, true);
+  }
+  function setZoom(px, anchorY, auto){
+    const sc = zoomSc();
+    // No zooming out past the point where the whole day (48 half-hours) fills the view: below that is empty space.
+    const fit = sc && sc.clientHeight ? Math.ceil(sc.clientHeight / 48) : Z_MIN;
+    px = Math.round(Math.min(Z_MAX, Math.max(Z_MIN, fit, px)));
+    if(!auto) zoomWant = px;
+    if(px === zoomPx) return;
+    const y = anchorY == null && sc ? sc.clientHeight / 2 : (anchorY || 0), at = sc ? (sc.scrollTop + y) / zoomPx : 0;
+    zoomPx = px; applyZoomMode();
+    if(cal){ cal.updateSize(); remeasure(); }
+    if(sc) sc.scrollTop = at * px - y;
+    if(!auto){ clearTimeout(zoomT); zoomT = setTimeout(() => lsSet('fw.calZoom', String(px)), 300); }
+  }
+  applyZoomMode();
+  panel.addEventListener('click', e => { const b = e.target.closest('[data-cal-zoom]'); if(b){ e.stopPropagation(); setZoom(zoomPx * (b.dataset.calZoom === '1' ? 1.35 : 1 / 1.35)); } });
+  mount.addEventListener('wheel', e => { if(!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); setZoom(zoomPx * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientY - mount.getBoundingClientRect().top); }, {passive: false});
+  let pinch = null;
+  const pd = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  mount.addEventListener('touchstart', e => { if(e.touches.length === 2) pinch = {d: pd(e.touches), px: zoomPx}; }, {passive: true, capture: true});
+  mount.addEventListener('touchmove', e => {
+    if(!pinch || e.touches.length !== 2) return;
+    e.preventDefault(); e.stopPropagation();
+    const mid = (e.touches[0].clientY + e.touches[1].clientY) / 2 - mount.getBoundingClientRect().top;
+    setZoom(pinch.px * pd(e.touches) / pinch.d, mid);
+  }, {passive: false, capture: true});
+  mount.addEventListener('touchend', e => { if(e.touches.length < 2) pinch = null; }, {passive: true, capture: true});
+  /* Follow now (2026-11-30, Julius: "zoom in to a spot, set it to follow through the day so the line is always in view").
+     On by default, main + full screen. While today is on screen, the timeline keeps the now line about a third from
+     the top: checked every 30 s, on return to the app, on view / size change; it only scrolls when the line drifts
+     out of the middle band. Scrolling by hand pauses it for 2 min (◎ goes faint). ◎ (main) / ◉ (full screen):
+     tap while following = off; tap while off or paused = on and jump to now. Full screen ◉ Today also turns it on. Key fw.calFollow. */
+  const FOLLOW_PAUSE = 120000;
+  /* 12/5 21:33 (Julius: "remove the bottom right calendar buttons… make sure when I turn on the app… it shows where the
+     current timeline is… you can't allow it to be off screen"): always on at start (a saved off is ignored); opening or
+     returning to the app clears a hand-scroll pause and brings the now line back into view. */
+  let followOn = true, followPaused = 0, followOurs = 0, followInput = 0, followRaf = 0;
+  const followScroller = () => mount.querySelector('.fc-timegrid .fc-scroller-liquid-absolute') || zoomSc();
+  function followPaint(){
+    const paused = followOn && Date.now() < followPaused;
+    panel.querySelectorAll('[data-cal-follow]').forEach(b => {
+      b.classList.toggle('cp-fol-on', followOn && !paused); b.classList.toggle('cp-fol-paused', paused);
+      b.setAttribute('aria-pressed', followOn && !paused ? 'true' : 'false');
+    });
+  }
+  function followNow(jump){
+    if(!cal || !followOn || (!jump && Date.now() < followPaused)) return;
+    const sc = followScroller(), line = mount.querySelector('.fc-timegrid-now-indicator-line');
+    if(!sc || !line || !sc.clientHeight) return; // today not on screen (or not a time view): leave it alone
+    const h = sc.clientHeight, y = line.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+    if(!jump && y >= h * .12 && y <= h * .7) return;
+    const top = Math.max(0, Math.round(sc.scrollTop + y - h / 3));
+    if(Math.abs(top - sc.scrollTop) < 2) return;
+    followOurs = Date.now() + 900;
+    try { sc.scrollTo({top, behavior: jump ? 'auto' : 'smooth'}); } catch (e) { sc.scrollTop = top; }
+    if(docked && !full) dockTop = top;
+  }
+  function followSoon(jump){ cancelAnimationFrame(followRaf); followRaf = requestAnimationFrame(() => { try { followNow(jump); } catch (e) {} }); }
+  ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach(t => mount.addEventListener(t, () => { followInput = Date.now(); }, {passive: true, capture: true}));
+  mount.addEventListener('scroll', e => {
+    if(!followOn || Date.now() < followOurs || Date.now() - followInput > 1500) return;
+    const t = e.target; if(!t || !t.closest || !t.closest('.fc-timegrid')) return;
+    followPaused = Date.now() + FOLLOW_PAUSE; followPaint();
+  }, {passive: true, capture: true});
+  panel.addEventListener('click', e => {
+    const b = e.target.closest('[data-cal-follow],[data-fnav="today"]'); if(!b) return;
+    const active = followOn && Date.now() >= followPaused;
+    if(b.matches('[data-fnav="today"]')) followOn = true; // ◉ Today always (re)starts following
+    else { e.stopPropagation(); followOn = !active; }
+    followPaused = 0; lsSet('fw.calFollow', followOn ? '1' : '0'); followPaint();
+    if(followOn) setTimeout(() => followSoon(true), 60);
+  });
+  setInterval(() => { if(document.hidden) return; if(followPaused && Date.now() >= followPaused){ followPaused = 0; followPaint(); } followNow(false); }, 30000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden){ followOn = true; followPaused = 0; followPaint(); setTimeout(() => followSoon(false), 300); } });
+  window.addEventListener('pageshow', () => { followOn = true; followPaused = 0; followPaint(); setTimeout(() => followSoon(true), 400); });
+  followPaint();
+  if(lsGet('fw.calBacklog') === '1'){ blEl.hidden = false; panel.querySelector('.cp-body').classList.add('bl-open'); }

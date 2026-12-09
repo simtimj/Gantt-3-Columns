@@ -1,0 +1,82 @@
+  /* Fun: on break (12/2 23:14) */
+  .fun-cat-h .fun-brk-on{font-size:.78em;font-weight:500;color:var(--muted,#888);border:1px solid var(--divider,#444)!important;border-radius:9px;padding:0 6px!important;white-space:nowrap;}
+  .fun-cat-h .fun-cat-brk{font-size:.85em;opacity:.7;}
+  .fun-onbreak > .fun-item{opacity:.45;}
+  .fun-onbreak > .fun-cat-h .fun-cat-n{opacity:.7;}
+  /* Event card, tighter (2026-12-03 00:23, Julius: "save space… shrink the empty space so it shows what's behind on the
+     left and right of the slide-up window"): quick buttons on one row; the bottom sheet sits 8 px in from each side with
+     less padding, so the calendar shows around it. */
+  #calPanel .cp-equick{flex-wrap:nowrap;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;}
+  #calPanel .cp-equick button{flex:0 0 auto;padding:4px 10px 4px 7px;font-size:12.5px;gap:4px;white-space:nowrap;}
+  #calPanel .cp-equick button svg{width:15px;height:15px;}
+  #calPanel .cp-detail.cp-bsheet{left:8px!important;right:8px!important;padding:14px 10px calc(8px + env(safe-area-inset-bottom,0px)) 10px!important;}
+  #calPanel .cp-detail.cp-bsheet .cp-ecolors{margin-top:8px;}
+  /* Task log tabs (12/3 00:25, Julius: "make them all the same size… BL is hard to click, it's pressing below it"):
+     ★ · Prev · BL · ✦ = one fixed size, and they sit above the All day / task log drag grip (which overlapped their top). */
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;height:24px;min-width:34px;padding:0 7px!important;font-size:12px!important;line-height:1;border-radius:7px;position:relative;z-index:4;cursor:pointer;}
+  #calPanel.cp-full .cp-blh .cp-blmin-btn{position:relative;z-index:4;min-height:24px;}
+  #calPanel .cp-prevc .cp-pcs{font-size:1.35em;line-height:0;vertical-align:-.08em;margin-right:1px;} /* Prev: bigger ○ (12/3 00:25) */
+  /* Tracks (renamed from Keep In Mind, 2026-12-03 08:46, Julius: "the simplistic style of Prev, we'll adjust from there"):
+     the half calendar's Tracks pane shares the task log's flat header rules (above); group boxes invisible. Titled
+     checkbox sections still draw their box (removing it breaks title-row layout; next pass). */
+  #journalPane[data-ctab="focus"] .kim-editor > [data-tl]:not(.check-line){font-size:12.5px!important;color:var(--text,inherit)!important;}
+  /* Desktop event text (2026-12-03, Julius on his Mac: "events are really small, the font is hard to read"; 20:40
+     "still too small" + "align to the top left, some are centered"). Desktop only (mouse/trackpad + window 900px+):
+     titles 13.5px / 500 (no shrinking with card width), time 12.5px, short cards no smaller than 11.5–12px; every
+     card's text sits top-left (the short-card centering below is phone-only now). Padding unchanged to save room. */
+  @media (hover:hover) and (pointer:fine) and (min-width:900px){
+    /* 21:22 (Julius): "a little bigger" again, timeline + full-screen All day box (Prev / Tracks / BL unchanged). */
+    #calPanel .cp-ev,#calPanel .fc .fc-timegrid-event .cp-ev,#calPanel .cp-fai{font-size:14.5px;line-height:1.25;}
+    #calPanel .cp-ev-m,#calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:13px;}
+    #calPanel .fc .cp-tiny .cp-ev{font-size:12.5px;line-height:1.1;}
+    #calPanel .fc .cp-tiny .cp-ev-m{font-size:12px;}
+    #calPanel .fc .fc-timegrid-event .fc-event-main{display:block!important;align-items:flex-start!important;padding-top:2px!important;}
+    #calPanel .fc .fc-timegrid-event .cp-evc,#calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1){align-items:flex-start!important;justify-content:flex-start!important;text-align:left;}
+    @container cpev (max-height:34px){
+      #calPanel .fc .fc-timegrid-event .fc-event-main{padding-top:1px!important;}
+    }
+    @container cpev (max-height:21px){
+      #calPanel .fc .fc-timegrid-event .fc-event-main{padding-top:0!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12.5px!important;line-height:1.1;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:12px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-chk{width:11px!important;height:11px!important;}
+    }
+    @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-ev{font-size:11px!important;line-height:1;} #calPanel .fc .fc-timegrid-event .cp-chk{width:9px!important;height:9px!important;} }
+    @container cpev (max-width:44px){
+      #calPanel .fc .fc-timegrid-event .cp-ev{font-size:12px!important;}
+      #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:11.5px!important;}
+    }
+  }
+  /* Tracks tab icon (2026-12-03, Julius: "the icon is small and hard to tell apart; don't grow the button"): bigger glyph,
+     same 24 px button. */
+  #calPanel.cp-full .cp-blh .cp-bltab[data-bl-tab="kim"]{font-size:17px!important;line-height:1;}
+  /* The box always takes the tap (2026-12-03): a picked-up card's dimming overlay (.fc-event-selected::after) sat over it. */
+  #calPanel .fc .fc-event .cp-chk{position:relative;z-index:3;}
+  #calPanel .fc .fc-event-selected::after,#calPanel .fc .fc-event::before{pointer-events:none;}
+  /* Tighter edges (2026-12-03 21:52, Julius: "shrink the left margin of the half calendar left of the times; the left
+     line should frame that section properly, one clean line, all the way up; less room on the left of everything in
+     full screen (All day box, Tracks) and on the right of the timeline"). The old rail (rounded ::before on the
+     scrolling body) scrolled away and broke at the top; now one 1 px line on the fixed cell, half calendar only (in
+     full screen the left | right divider already frames it). */
+  #calPanel.cp-full{padding-left:1px!important;padding-right:1px!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:none!important;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td{position:relative;}
+  #calPanel.cp-docked .fc .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;border-left:1px solid var(--cp-line);pointer-events:none;z-index:3;}
+  /* 12/4 08:20 (Julius: still empty margin left and a bit right of 9 am, 10 am…): label column 22 → ~18 px.
+     Left 3 → 2 px (1 px clear of the rail); sky stripe 3 → 1 px from the lane, text room 8 → 6 px (text right up to the stripe). */
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:2px!important;padding-right:6px!important;}
+  #calPanel:is(.cp-full,.cp-docked) .fc .fc-timegrid-slot-label{background-position:calc(100% - 1px) top!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-lane{border-left:0!important;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timeGridDay-view .fc-timegrid-col-events{margin-right:3px!important;}
+  /* Tracks titles (2026-12-03 22:38, Julius on the phone: "the − next to the headers takes a lot of room and squishes the
+     title into a narrow area; the + overlaps the 9/10 ✓ count"). The fold pill (− 9/10, a ::before) is smaller and sits at
+     the row's right end; the title text gets the rest of the width; a fixed 24 px space before the pill holds the ＋
+     (placed by kimRepaintGroups). Tap detection for the moved pill: Index_Cards "Tap the − / +". */
+  #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:24px;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:24px;}
+  #kimScroll .kim-editor > [data-tlon="o"]{flex-wrap:nowrap!important;}
+  #kimScroll .kim-editor > [data-tlon] > .check-text{min-width:0;flex:1 1 0%;overflow-wrap:anywhere;} /* 0 basis (12/3 23:55): a folded (+) title used to wrap its text under the checkbox */
+  #kimScroll .kim-editor > [data-tlon]::before{margin-left:auto!important;font-size:9px!important;padding:0 3px!important;line-height:14px!important;min-width:0!important;}
+  /* Tracks indent (2026-12-03 23:40, Julius: lines under a title sit too far in). The editors indent 24 px per level
+     (inline margin-left); with Tracks' 13 px boxes that's a big step. Tracks only: 14 px per level, display-only
+     (the saved inline style + data-level are untouched). */

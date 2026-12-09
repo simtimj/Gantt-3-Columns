@@ -1,0 +1,194 @@
+    /* Insert line above / below (2026-11-21, Julius; NOTES "Insert line above/below"): a plain empty line next to the
+       held line, cursor in it, so the top / bottom of a list is never out of reach. Below a title = right under the
+       title (unfolded), at its lines' indent, so what's typed there joins the title's group. */
+    if(action === 'lineAbove' || action === 'lineBelow'){
+      let n = line;
+      while(n && n !== ed && n.parentElement !== ed) n = n.parentElement;
+      if(!n || n === ed){ setStatus('Tap a line first'); return; }
+      const above = action === 'lineAbove';
+      if(above && ed.classList.contains('ref-cell') && n === ed.firstElementChild && n.tagName === 'H2'){ setStatus('The card title stays on top'); return; }
+      captureBeforeEdit(ed);
+      const nl = document.createElement(ed.classList.contains('ref-cell') ? 'p' : 'div'); nl.innerHTML = '<br>';
+      if(!above && isTitleLine(n)){
+        if(n.dataset.fold === '1') delete n.dataset.fold;
+        const c = titleCovered(n)[0], lv = c ? Number(c.dataset.level) || 0 : 0;
+        if(lv){ nl.dataset.level = String(lv); nl.style.marginLeft = (24 * lv) + 'px'; }
+      }
+      n.insertAdjacentElement(above ? 'beforebegin' : 'afterend', nl);
+      const r = document.createRange(); r.setStart(nl, 0); r.collapse(true);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      finishEditorEdit(ed);
+      if(typeof refreshTitleLines === 'function') refreshTitleLines(ed);
+      rememberSelection(ed);
+      saveEditorOwner(ed);
+      return;
+    }
+    if(action === 'indent' || action === 'outdent'){
+      if(!line || line === ed){
+        setStatus('Place the cursor on a text or task line');
+        return;
+      }
+      captureBeforeEdit(ed);
+      changeIndent(line,action === 'indent' ? 1 : -1);
+      finishEditorEdit(ed);
+      rememberSelection(ed);
+      return;
+    }
+    // Turn the current line into a task (2026-10-26, Julius): same result as
+    // typing [] + Space at its start; the line's text and formatting stay.
+    if(action === 'checkbox'){
+      if(line && line.classList.contains('check-line')){ setStatus('That line is already a task'); return; }
+      if(line && line.closest('pre')){ setStatus('Not inside a code block'); return; }
+      if(ed.classList.contains('ref-cell') && line && line === ed.firstElementChild && line.tagName === 'H2'){ setStatus('The title line can’t be a task'); return; }
+      captureBeforeEdit(ed);
+      const level = line && line !== ed ? Math.max(0,Math.min(6,Number(line.dataset.level) || Math.round((parseFloat(line.style.marginLeft) || 0) / 24))) : 0;
+      const task = createCheckboxLine(level);
+      const text = task.querySelector('.check-text');
+      let caretAt = 0;
+      if(line && line !== ed){
+        const ws = window.getSelection();
+        let o = ws && ws.rangeCount ? checkCharOffset(line, ws.anchorNode, ws.anchorOffset) : null;
+        if(o == null && savedRange) o = checkCharOffset(line, savedRange.startContainer, savedRange.startOffset);
+        caretAt = o == null ? (line.textContent || '').length : o;
+      }
+      if(line && line !== ed && line.parentNode){
+        while(line.firstChild) text.appendChild(line.firstChild);
+        if(text.childNodes.length === 1 && text.firstChild.nodeName === 'BR') text.innerHTML = '';
+        if(line.tagName === 'LI'){
+          const list = line.parentElement;
+          list.after(task); line.remove();
+          if(list && !list.children.length) list.remove();
+        }else line.replaceWith(task);
+      }else{
+        ed.appendChild(task);
+      }
+      wireCheckbox(task.querySelector('input'));
+      if(!text.textContent) text.innerHTML = '<br>';
+      placeCaretInsideCheckbox(text, caretAt);
+      finishEditorEdit(ed);
+      rememberSelection(ed);
+      saveEditorOwner(ed);
+      return;
+    }
+    if(action === 'subtask'){
+      if(line && line.classList.contains('check-line')){
+        insertCheckboxAfter(line,Math.min(6,Number(line.dataset.level || 0) + 1));
+        return;
+      }
+      const task = createCheckboxLine(1);
+      captureBeforeEdit(ed);
+      if(line && line !== ed) line.insertAdjacentElement('afterend',task);
+      else ed.appendChild(task);
+      placeCaretInsideCheckbox(task.querySelector('.check-text'));
+      finishEditorEdit(ed);
+      saveEditorOwner(ed);
+    }
+  }
+  /* =========================================================
+     RIGHT-CLICK / LONG-PRESS MENU
+     ========================================================= */
+  const ctxMenu = document.getElementById('contextMenu');
+  let ctxEditor = null;
+  let ctxAnchor = null;
+  let lastPointerType = 'mouse';
+  let longPress = null;
+  function editorFromTarget(target){
+    const el = target instanceof Element ? target : target?.parentElement;
+    let ed = el?.closest?.('.editor,.ref-cell');
+    // Reference card chrome (2026-11-21, Julius: hold a card → Archive): a hold on the card's frame, not a button,
+    // opens the menu for that card.
+    if(!ed && el?.closest && !el.closest('button,input,select,a')){
+      const w = el.closest('#referenceTree .ref-cell-wrapper');
+      if(w && !el.closest('.ref-children')) ed = w.querySelector(':scope > .ref-cell');
+      else if(w){ const inner = el.closest('.ref-cell-wrapper'); ed = inner && inner.querySelector(':scope > .ref-cell'); }
+    }
+    // Read-only split copies are not editable and get the normal browser menu.
+    return ed && ed.isContentEditable ? ed : null;
+  }
+  function visibleBox(){
+    const vv = window.visualViewport;
+    return {
+      width:Math.min(window.innerWidth, vv ? vv.width : Infinity),
+      height:Math.min(window.innerHeight, vv ? vv.height : Infinity)
+    };
+  }
+  function positionContextMenu(){
+    if(ctxMenu.hidden || !ctxAnchor) return;
+    const {x,y,touch} = ctxAnchor;
+    const box = visibleBox();
+    const r = ctxMenu.getBoundingClientRect();
+    let left = touch ? x - r.width / 2 : x;
+    let top = y;
+    if(touch){
+      /* Keep clear of the phone's own Cut / Copy / Paste bar (2026-10-26, Julius:
+         they overlapped). That bar sits just above the selection, or just below it
+         when the selection is near the top. Work from the real selection box, leave
+         room for that bar (~60px) and the selection handles (~30px), and put ours
+         on the other side. */
+      const sel = selectionRect();
+      const sTop = sel ? sel.top : y - 12, sBottom = sel ? sel.bottom : y + 12;
+      const BAR = 64, HANDLES = 34;
+      const nativeBelow = sTop < BAR + 16;           // no room above → the bar goes below
+      let below = sBottom + HANDLES + (nativeBelow ? BAR : 0);
+      let above = (nativeBelow ? sTop : sTop - BAR) - 8 - r.height;
+      if(below + r.height <= box.height - 8) top = below;
+      else if(above >= 8) top = above;
+      else top = below;                              // tall menu on a short screen: scroll-free best effort
+    } else if(top + r.height > box.height - 8) top = y - r.height;
+    left = Math.max(8, Math.min(left, box.width - r.width - 8));
+    top = Math.max(8, Math.min(top, box.height - r.height - 8));
+    ctxMenu.style.left = Math.round(left) + 'px';
+    ctxMenu.style.top = Math.round(top) + 'px';
+  }
+  function selectionRect(){
+    const sel = window.getSelection && window.getSelection();
+    if(!sel || !sel.rangeCount) return null;
+    const rg = sel.getRangeAt(0);
+    let rc = rg.getBoundingClientRect();
+    if(!rc || (!rc.width && !rc.height)){
+      const rs = rg.getClientRects();
+      rc = rs && rs.length ? rs[0] : null;
+    }
+    return rc && (rc.width || rc.height) ? rc : null;
+  }
+  // The phone may grow the selection (and move its bar) after the menu opens.
+  document.addEventListener('selectionchange',() => {
+    if(ctxAnchor && ctxAnchor.touch && !ctxMenu.hidden) requestAnimationFrame(positionContextMenu);
+  });
+  function showContextMenu(ed,x,y,touch){
+    ctxEditor = ed;
+    const isRef = !!(ed && ed.classList && ed.classList.contains('ref-cell') && ed.closest('#referenceTree .ref-cell-wrapper'));
+    const ra = ctxMenu.querySelector('[data-ctx="refArchive"]'); if(ra) ra.hidden = !isRef;
+    const kp = ctxMenu.querySelector('[data-ctx="kimPin"]');
+    if(kp){
+      const isKim = !!(ed && ed.classList && ed.classList.contains('kim-editor'));
+      kp.hidden = !isKim;
+      if(isKim){ const sel = window.getSelection(), u = sel && sel.rangeCount ? kimPinUnit(ed, sel.anchorNode) : null;
+        kp.textContent = u && u[0].hasAttribute('data-kpin') ? '📌 Unpin' : '📌 Pin to top'; }
+      const kc = ctxMenu.querySelector('[data-ctx="kimColor"]');
+      if(kc){ const sel = window.getSelection();
+        kimColorHeld = isKim && sel && sel.rangeCount ? kimColorTarget(ed, sel.anchorNode) : null;
+        kc.hidden = !kimColorHeld; }
+    }
+    ctxAnchor = {x,y,touch:!!touch}; window.fwCtxLastAt = {x,y}; // pop-ups opened from a menu item go here
+    rememberSelection(ed);
+    activeEditor = ed;
+    ctxMenu.classList.toggle('ctx-touch',!!touch);
+    ctxMenu.hidden = false;
+    positionContextMenu();
+    if(touch) setTimeout(positionContextMenu,250); // after the phone's selection settles
+  }
+  function hideContextMenu(){
+    if(ctxMenu.hidden) return;
+    ctxMenu.hidden = true;
+    ctxEditor = null;
+    ctxAnchor = null;
+  }
+  function cancelLongPress(){
+    if(longPress){
+      clearTimeout(longPress.timer);
+      longPress = null;
+    }
+  }
+  function initContextMenu(){
+    document.addEventListener('pointerdown',e => { lastPointerType = e.pointerType || 'mouse'; },true);

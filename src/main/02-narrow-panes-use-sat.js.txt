@@ -1,0 +1,142 @@
+  // Narrow panes use "Sat Oct 31, 2026" so the date stays on one line (Julius, 2026-10-31).
+  function formatDateShort(s,yy){
+    const d = new Date(s + 'T00:00:00');
+    return d.toLocaleDateString('en-US',{weekday:'short'}) + ' ' + d.toLocaleDateString('en-US',{month:'short'}) + ' ' + d.getDate() + ', ' + (yy ? String(d.getFullYear()).slice(-2) : d.getFullYear());
+  }
+  // Weekday icon right of the date in Today headers (Julius, 2026-10-31): Sun=sun, Mon=moon,
+  // Tue=fire, Wed=water, Thu=wood, Fri=gold, Sat=earth. The PNG (WeekdayIcons.html) is used as a
+  // mask filled with the day's own color (--note-line-adj: Saturday = dirt brown), text height.
+  const WD_RATIO = [187/187,186/195,169/202,157/207,174/234,225/126,245/152]; // width / height per PNG
+  function setStatus(s){
+    const status=document.getElementById('status');
+    const focusStatus=document.getElementById('focusStatus');
+    if(status){ status.textContent=s; status.classList.toggle('st-tap', /tap here/i.test(s)); } // pill is click-through unless it offers a tap (UI batch 2026-11-21)
+    if(focusStatus) focusStatus.textContent=s;
+    // Fades out (2026-11-22, Julius: "whatever happened last just stays there"): done messages go after 2.5 s, an undo
+    // offer after 8 s; in-progress (Saving…) and problems (not saved, retrying, conflict) stay until replaced.
+    clearTimeout(setStatus.t);
+    if(status) status.classList.remove('st-gone');
+    const msg = String(s || '');
+    const sticky = !msg || /…|\.\.\.|not saved|didn.t|couldn.t|could not|can.t|retry|conflict|error|fail|offline|database off|keep this/i.test(msg);
+    if(!sticky) setStatus.t = setTimeout(() => {
+      if(status) status.classList.add('st-gone');
+      setTimeout(() => { if(status && status.classList.contains('st-gone') && status.textContent === msg){ status.textContent = ''; status.classList.remove('st-gone','st-tap'); } }, 400);
+      if(focusStatus && focusStatus.textContent === msg) focusStatus.textContent = '';
+    }, /tap here/i.test(msg) ? 8000 : 2500);
+  }
+  function storedToHtml(v){
+    if(!v){
+      return '';
+    }
+    if(/<([a-z][\s\S]*?)>/i.test(v)){
+      return v;
+    }
+    return esc(v).replace(/\n/g,'<br>');
+  }
+  function dateObj(s){
+    return new Date(s + 'T00:00:00');
+  }
+  function addDays(s,n){
+    const d = dateObj(s);
+    d.setDate(
+      d.getDate() + n
+    );
+    return d.toISOString().slice(0,10);
+  }
+  function mergeDays(newDays){
+    const map = new Map(
+      state.days.map(d => [d.date,d])
+    );
+    newDays.forEach(
+      d => { map.set(d.date,d); fwSetDayBase(d, false); noteUrgentDay(d.date,d.tasks,false); noteUrgentDay(d.date,d.journal,false,'journal'); }
+    );
+    renderUrgent();
+    state.days = [
+      ...map.values()
+    ].sort(
+      (a,b) => a.date.localeCompare(b.date)
+    );
+  }
+  function editableFocused(){
+    const el = document.activeElement;
+    return !!(el && el.isContentEditable);
+  }
+  /* Take focus off the cell being edited, so a button that does not need
+     typing never keeps (or brings back) the on-screen keyboard. */
+  function releaseEditor(){
+    const el = document.activeElement;
+    if(el && el.isContentEditable){
+      rememberSelection(el);
+      el.blur();
+    }
+  }
+  /* =========================================================
+     LOAD
+     ========================================================= */
+  function applyWorkspaceData(data){
+    state = data;
+    (state.days || []).forEach(d => fwSetDayBase(d, true));
+    (state.reference || []).forEach(refBase);
+    refPins = new Set((data.refPins || []).map(String));
+    fwLastSync = Date.now();
+    if(state.today && Array.isArray(state.days)){
+      const from=addDays(state.today,-7),to=addDays(state.today,3);
+      state.days=state.days.filter(d=>d.date>=from && d.date<=to);
+    }
+    // B3 / B4 measure (12/8, SPARE_USAGE_BACKLOG): open draw split (ms) → `init` on the load row.
+    const iT0 = performance.now();
+    renderDays();
+    const iT1 = performance.now();
+    { const placeAi = () => typeof tsecPlaceAi === 'function' ? tsecPlaceAi() : setTimeout(placeAi,100); setTimeout(placeAi,0); } // lives in a later <script>
+    renderReference();
+    applyReferenceCollapseState();
+    const iT2 = performance.now();
+    window.__fwInit = {days: Math.round(iT1 - iT0), ref: Math.round(iT2 - iT1), refN: (state.reference || []).length, nDays: (state.days || []).length};
+    setTimeout(() => { if(window.__fwInit) window.__fwInit.rest = Math.round(iT3 - iT2); }, 0);
+    fwDraftInit();
+    if(window.scratchShow) window.scratchShow();
+    initUrgentSource(data.urgent);
+    setInbox(data.inbox);
+    if(typeof applyServerCardCats === 'function') applyServerCardCats(data.cardCats); else window.__FW_CARDCATS__ = data.cardCats;
+    loadCalendar();
+    var iT3 = performance.now();
+    setStatus('Ready');
+    // Fast start (2026-11-05): the page came without the imports (Done Log, AI tasks, To Confirm, study log);
+    // fetch them now and merge only the changed cells.
+    if(data.timing && data.timing.fast) setTimeout(() => fwSync(true),400);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{jumpToday(false);setTimeout(()=>jumpToday(false),120);}));
+    if(!window.__FW_RELEASE__ && data.timing) window.__FW_RELEASE__ = data.timing.release || '';
+  }
+  // Speed timing (2026-11-04): sent after drawing, so it can't slow the load. See logSpeed in Code.gs.
+  let fwSaveSamples=[],fwSaveSampleSeq=0,fwSpeedReportSeq=0;
+  const fwSaveSampleSession=window.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  function fwObserveSave(kind,started,reply,error,extra){
+    const status=error?'error':reply?.deleted?'deleted':reply?.conflict||reply?.conflictT||reply?.conflictJ||reply?.metaConflicts?.length?'conflict':reply&&typeof reply==='object'?'ok':'unknown';
+    fwSaveSamples.push({sampleId:fwSaveSampleSession+'-'+(++fwSaveSampleSeq),kind,rpcMs:Math.max(0,Math.round(performance.now()-started)),status,
+      serverRelease:String(reply?.release || ''),serverBuild:String(reply?.build || ''),...(extra||{})});
+    if(fwSaveSamples.length>50)fwSaveSamples.splice(0,fwSaveSamples.length-50);
+  }
+  function fwSendSpeed(kind,timing,client){
+    const batch=fwSaveSamples.slice(),sent=new Set(batch.map(s=>s.sampleId));
+    // Created once per submitted measurement; transport retries carry the same ID.
+    const reportId=fwSaveSampleSession+'-report-'+(++fwSpeedReportSeq);
+    google.script.run.withSuccessHandler(()=>{fwSaveSamples=fwSaveSamples.filter(s=>!sent.has(s.sampleId));})
+      .withFailureHandler(()=>{}).logSpeed(kind,timing,{...client,reportId,saveTimings:batch});
+  }
+  function fwSpeedContext(extra){
+    return Object.assign({pageBuild:window.__FW_BUILD__ || '',pageRelease:window.__FW_RELEASE__ || '',
+      w:window.innerWidth,visibility:document.visibilityState},window.__fwFb && window.__fwFb.start ? {fb:window.__fwFb} : {},extra || {}); // fb: database start-up marks (PWA, 12/8)
+  }
+  /* Reload diagnosis (2026-11-21, Julius: "I put it away 5 min, come back, the whole thing refreshes"). Remember when
+     the page was last hidden and how often it came back WITHOUT reloading; each load's Speed Log row then says how it
+     started: start = 'returned' (a reload within 2 h of being put away → the phone discarded the page) or 'fresh'. */
+  const fwStartInfo = (() => { let hid = 0, res = 0;
+    try { hid = Number(localStorage.getItem('fw.hiddenAt')) || 0; res = Number(localStorage.getItem('fw.resumes')) || 0; localStorage.setItem('fw.resumes', '0'); } catch (e) {}
+    const away = hid ? Math.round((Date.now() - hid) / 1000) : null;
+    return { start: away != null && away < 7200 ? 'returned' : 'fresh', awaySec: away, discarded: !!document.wasDiscarded, resumesBefore: res };
+  })();
+  document.addEventListener('visibilitychange', () => { try {
+    if(document.visibilityState === 'hidden') localStorage.setItem('fw.hiddenAt', String(Date.now()));
+    else { localStorage.setItem('fw.resumes', String((Number(localStorage.getItem('fw.resumes')) || 0) + 1)); localStorage.removeItem('fw.hiddenAt'); }
+  } catch (e) {} });
+  window.addEventListener('pagehide', () => { try { localStorage.setItem('fw.hiddenAt', String(Date.now())); } catch (e) {} });

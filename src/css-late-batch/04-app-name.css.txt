@@ -1,0 +1,72 @@
+  /* App name (2026-11-25; name back to Gaunt 2026-11-29): small muted wordmark at the start of the toolbar. */
+  #toolbar .app-brand{flex:0 0 auto;font-weight:700;font-size:12px;letter-spacing:.3px;color:var(--muted);user-select:none;padding:0 2px;}
+  @media (max-width:340px){ #toolbar .app-brand{display:none;} }
+  /* Phone calendar text size (2026-11-25, New Tasks batch item): phones ≤480px only, desktop unchanged. One size scale
+     as CSS vars (reusable by the PWA): event titles ≈ task-line size, meta one step smaller, hour axis smallest.
+     Line counts are left to "Event titles fill the card" (2026-11-25 08:45, newer than this spec's 1 / 2-line caps). */
+  @media (max-width:480px){
+    #calPanel{--cal-title:11.5px;--cal-meta:10px;--cal-axis:9px;} /* 2026-11-28 (Julius: smaller event text): was 13 / 11 */
+    #calPanel .cp-ev{font-size:var(--cal-title);}
+    #calPanel .cp-ev-m{font-size:var(--cal-meta);}
+    #calPanel .fc .fc-timegrid-event .cp-ev{font-size:clamp(8.5px, 6px + 5.5cqi, var(--cal-title));}
+    #calPanel .fc .fc-timegrid-event .cp-ev-m{font-size:min(.88em, var(--cal-meta));}
+    #calPanel .fc .fc-timegrid-slot-label-cushion,#calPanel .fc .fc-timegrid-axis-cushion,
+    #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b,#calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:var(--cal-axis);}
+  }
+  /* Full calendar (2026-11-29, Julius): the timeline's date line takes too much room, so the date sits small in the
+     All day header, right of the count (same text + day color); the toolbar keeps only its buttons. */
+  #calPanel.cp-full .fc .fc-toolbar-title{display:none!important;}
+  #calPanel .cp-faddate{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-faddate:empty{display:none;}
+  #calPanel .cp-faddate[data-dow]{color:var(--dowc)!important;}
+  /* Squarer buttons (2026-11-29, Julius: "everything is a little too round"): the pill / circle buttons get the
+     Google-style 6px corners most buttons already have; dots, color swatches and the day-number circle stay round. */
+  html body :is(
+    #calPanel .cp-fadadd,#calPanel .fc .fc-button,#calPanel .fc .fc-toolbar-chunk:last-child .fc-button-group,
+    #calPanel .cp-fnav button,#calPanel .cp-fbtns button,#calPanel .cp-zfloat button,#calPanel .cp-zb,#calPanel .cp-head button,
+    #calPanel .cp-state button,#calPanel .cp-ib,#calPanel .cp-pbtn button,#calPanel .cp-ph .cp-padd,
+    #calPanel .cp-detail .cp-seg button,#calPanel .cp-detail .cp-plan-ev button,#calPanel .cp-detail .cp-da a,#calPanel .cp-detail .cp-da button,
+    #calPanel .cp-equick button,.cp-blbtn,.cp-blsort,.cp-blbar button,
+    #centerDownScroll .ce-head button.ce-dk,#centerCalendarList .ce-zoom button,#centerCalendarList .ce-hidn,#centerCalendarList .ce-chip,
+    #b3Strip .b3-up button,.urg-cat
+  ){border-radius:6px!important;}
+  /* Rounded hour tiles (2026-11-30, Julius: "the look for a second at start", i.e. the Cal Events day view): main + big
+     calendar. Each hour = a soft rounded tile with a small gap, no horizontal lines anywhere (they cut through the
+     sunrise / sunset color stripe); hour numbers right-aligned against the timeline. Tile = ::before on the hour's lane,
+     one hour tall (--cp-hour = 2 × zoomPx, set in applyZoomMode); day columns get a bg-colored gap so tiles split per day. */
+  #calPanel .fc .fc-timegrid-slot,#calPanel .fc .fc-timegrid-slot-minor,#calPanel .fc .fc-timegrid-slot-lane,#calPanel .fc .fc-timegrid-slot-label{border-top:0!important;border-bottom:0!important;}
+  #calPanel .fc .fc-timegrid-slot-label::after{content:none!important;display:none!important;}
+  #calPanel .fc .fc-timegrid-slot-lane{position:relative;}
+  #calPanel .fc .fc-timegrid-slot-lane:not(.cp-half)::before{content:'';position:absolute;left:2px;right:2px;top:1px;height:calc(var(--cp-hour,48px) - 2px);border-radius:6px;background:color-mix(in srgb,var(--cp-muted) 9%,transparent);pointer-events:none;}
+  html[data-theme=dark] #calPanel .fc .fc-timegrid-slot-lane:not(.cp-half)::before{background:color-mix(in srgb,var(--cp-muted) 12%,transparent);}
+  #calPanel .fc .fc-timegrid-col{border-left:3px solid var(--cp-bg)!important;}
+  #calPanel .fc .fc-timegrid-slot-label{text-align:right!important;}
+  #calPanel .fc .fc-timegrid-slot-label .cp-sl{align-items:flex-end!important;}
+  /* Main calendar (2026-11-30, Julius: "a thin line on the left of the timeline markers, fits the rounded sections"):
+     a thin rounded rail just left of the hour numbers, the full height of the day, same grey as the tiles' edges. */
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-body::before{content:'';position:absolute;left:2px;top:3px;bottom:3px;width:3px;border:1px solid var(--cp-line);border-right:0;border-radius:6px 0 0 6px;pointer-events:none;z-index:3;}
+  #calPanel:is(.cp-docked,.cp-full) .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding-left:7px!important;} /* room between the rail and the numbers */
+  /* KIM ➜ send button (2026-12-01): right end of the caret's task line, full calendar task log only */
+  #calPanel .cp-kimv{position:relative;}
+  #calPanel .cp-kimgo{position:absolute;right:1px;z-index:6;width:19px;height:22px;padding:0;border:0;border-radius:6px;background:#3c4043;color:#8ab4f8;font-size:14px;line-height:22px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+  #calPanel .cp-kimgo[hidden]{display:none;}
+  #calPanel .cp-kimv #kimScroll > .kim-editor{padding-right:20px!important;} /* room for ↑ (was 30, 12/3 23:55: tighter) */
+  html[data-theme=light] #calPanel .cp-kimgo{background:#e8f0fe;color:#1a73e8;box-shadow:0 1px 2px rgba(0,0,0,.2);}
+  /* 3D focus outline (2026-12-01; the dark outline-event look was undone the same day) */
+  html[data-theme=dark] #calPanel.cp-full3 .fc .fc-event.cp-focused{outline:2px solid #e8eaed;outline-offset:1px;} /* 3D focus outline stays on top */
+  /* Task log + All day box restyle (2026-12-02 23:18–23:19, Julius: "style Keep In Mind like Prev… remove the border stuff;
+     Backlog with the underlines and the default gray text, not urgency colors; the event section [All day box] the same
+     way, Ordered / Unordered"). Full calendar only. Headers = Prev's underlined group label; groups split by a thin line. */
+  #calPanel .cp-kimv #kimScroll .kg-box{display:none!important;}
+  #journalPane[data-ctab="focus"] #kimScroll .kg-box{opacity:0!important;} /* half view (12/3): group boxes invisible, kept for layout + the saved color */
+  #calPanel .cp-kimv #kimScroll > .kim-editor{background-image:none!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl]:not(.check-line){font-size:11.5px!important;font-weight:600!important;color:var(--cp-muted,var(--muted))!important;border:0!important;background:none!important;box-shadow:none!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > :is(:empty,:has(> br:only-child)) + [data-tl]:not(.check-line){border-top:1px solid var(--cp-line)!important;margin-top:3px!important;padding-top:5px!important;}
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > .kim-done-head{font-size:10.5px!important;font-weight:600!important;letter-spacing:.02em;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;border:0!important;background:none!important;text-transform:none!important;}
+  #calPanel.cp-full .cp-blg{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--cp-muted,var(--muted))!important;opacity:.85;text-decoration:underline;text-underline-offset:2px;margin:5px 2px 2px;}
+  #calPanel.cp-full .cp-blg + .cp-bli{margin-top:0;}
+  #calPanel.cp-full .cp-bli .cp-blt{color:var(--cp-text,inherit)!important;}
+  #calPanel.cp-full .cp-fad .cp-fads{font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--cp-muted,var(--muted));opacity:.85;text-decoration:underline;text-underline-offset:2px;margin:5px 2px 2px;padding:0;}
+  #calPanel.cp-full .cp-fad .cp-fads::after{display:none;}
+  #calPanel.cp-full .cp-fad .cp-fads .cp-fagh{text-decoration:none;font-weight:400;}
+  #calPanel .cp-prevnone .cp-prevh{opacity:.6;padding:1px 0;} /* Prev: day with no tasks = one dim line (12/2 23:21) */

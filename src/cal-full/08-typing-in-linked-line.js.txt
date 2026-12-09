@@ -1,0 +1,153 @@
+  // Typing in a linked line → rename its events once the typing stops.
+  document.addEventListener('input', () => {
+    if(!lkSig) return;
+    let l = null;
+    try { const n = getSelection().focusNode, el = n && (n.nodeType === 1 ? n : n.parentElement); l = el && el.closest && el.closest('.check-line[data-tid]'); } catch (e) {}
+    if(l && lkSig.indexOf('"' + l.dataset.tid + '"') >= 0) lkSoon(3000);
+  }, true);
+  // Where on the calendar a dragged task would land: {calDrop, allDay, date, time, life, box, lbl} or null.
+  window.fwCalTaskTarget = function(x, y){
+    if(!cal) return null;
+    const el = document.elementFromPoint(x, y);
+    if(!el || !el.closest || !panel.contains(el) || el.closest('[data-cal-detail]')) return null;
+    const rect = r => ({left: r.left, top: r.top, width: r.width, height: r.height});
+    const dayLab = d => { try { return L().fromISO(d, {zone: TZ}).toFormat('ccc M/d'); } catch (e) { return d; } };
+    if(full && fadEl.contains(el) && viewStart){
+      const life = !!el.closest('[data-fa-life],.cp-falife');
+      return {calDrop: true, allDay: true, date: viewStart, life, box: rect(fadEl.getBoundingClientRect()), lbl: (life ? 'Events · ' : 'All day · ') + dayLab(viewStart)};
+    }
+    const ad = el.closest('.fc-daygrid-day[data-date]');
+    if(ad && mount.contains(ad)){
+      const life = !!el.closest('[data-cpg="life"]');
+      return {calDrop: true, allDay: true, date: ad.dataset.date, life, box: rect(ad.getBoundingClientRect()), lbl: (life ? 'Events · ' : 'All day · ') + dayLab(ad.dataset.date)};
+    }
+    if(!el.closest('.fc-timegrid-body') || !mount.contains(el)) return null;
+    const col = [...mount.querySelectorAll('.fc-timegrid-col[data-date]')].find(c => { const r = c.getBoundingClientRect(); return r.width && x >= r.left && x < r.right; });
+    const lanes = [...mount.querySelectorAll('.fc-timegrid-slot-lane[data-time]')];
+    if(!col || !lanes.length) return null;
+    const mins = t => { const p = String(t).split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); };
+    let i = lanes.findIndex(n => { const r = n.getBoundingClientRect(); return y >= r.top && y < r.bottom; });
+    if(i < 0) i = y < lanes[0].getBoundingClientRect().top ? 0 : lanes.length - 1;
+    const lane = lanes[i], lr = lane.getBoundingClientRect(), m0 = mins(lane.dataset.time);
+    const slot = lanes[i + 1] ? Math.max(5, mins(lanes[i + 1].dataset.time) - m0) : 30;
+    const frac = Math.max(0, Math.min(.999, (y - lr.top) / Math.max(1, lr.height)));
+    const m = Math.min(24 * 60 - 15, m0 + Math.floor(frac * slot / 15) * 15);
+    const time = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const cr = col.getBoundingClientRect(), top = lr.top + ((m - m0) / slot) * lr.height;
+    let lbl = '';
+    try { lbl = L().fromISO(col.dataset.date + 'T' + time, {zone: TZ}).toFormat('ccc h:mm a'); } catch (e) { lbl = time; }
+    return {calDrop: true, allDay: false, date: col.dataset.date, time, life: false, box: {left: cr.left, top, width: cr.width, height: 0}, lbl};
+  };
+  window.fwCalTaskDrop = function(line, src, t){
+    if(!line || !t || !t.calDrop) return false;
+    const tx = line.querySelector(':scope > .check-text') || line.querySelector('.check-text');
+    const title = ((tx ? tx.textContent : line.textContent) || '').replace(/\s+/g, ' ').trim();
+    if(!title){ moveFail('That line is empty — type something first.'); return false; }
+    if(!canRun()){ moveFail('Not connected — try again in a moment.'); return false; }
+    let tid = line.dataset.tid || '';
+    const dup = tid && src && src.querySelectorAll('.check-line[data-tid="' + CSS.escape(tid) + '"]').length > 1;
+    if(!tid || dup || !/^[\w-]+$/.test(tid)){
+      if(dup) delete line.dataset.tid;
+      tid = window.fwTasks && fwTasks.ensureTid ? fwTasks.ensureTid({line, tid: ''}) : '';
+    }
+    if(!tid){ moveFail('Couldn’t link that line — nothing changed.'); return false; }
+    const opId = 'lk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ordNow = Date.now();
+    const dur = Math.max(15, Math.min(12 * 60, Math.round(Number(line.dataset.dur)) || 30));
+    let req, tmpStart, tmpEnd;
+    if(t.allDay){
+      const end = addDays(t.date, 1);
+      req = {allDay: true, start: t.date, end, ord: ordNow}; tmpStart = t.date; tmpEnd = end;
+    } else {
+      const a = L().fromISO(t.date + 'T' + t.time, {zone: TZ}), b = a.plus({minutes: dur});
+      req = {allDay: false, start: wall(a), end: wall(b)}; tmpStart = a.toISO(); tmpEnd = b.toISO();
+    }
+    Object.assign(req, {opId, title, tid, life: !!t.life});
+    let tmp = null;
+    try { tmp = cal.addEvent({id: 'fqtmp-' + opId, title, start: tmpStart, end: tmpEnd, allDay: !!t.allDay, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: ordNow, tid}}); } catch (e) {}
+    flash('Scheduled · linked ✓');
+    line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
+    window.__fwLinkDrops = (window.__fwLinkDrops || 0) + 1;
+    google.script.run.withSuccessHandler(out => {
+      if(out && out.id && !out.repeat) lkSoon(50);
+      placeReal(tmp, out, title, t.date);
+    }).withFailureHandler(err => { if(tmp) try { tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); })
+      .calPanelCreateEvent(req);
+    return true;
+  };
+  setTimeout(() => lkSoon(50), 2500); // badges from the device's cached copy, once the cells are drawn
+  /* Fill gaps (2026-11-24, Julius): ⇕ in the calendar header → tap a start and an end on the timeline. Inside that range,
+     main-calendar timed events keep their starts and each one's end stretches to the next main event's start (never
+     shrinks). Left alone: other calendars, all-day, done (Graphite), repeating events, and the last event in the range;
+     done / repeating ones still count as the "next" event. Saved one by one through calPanelMoveEvent; a toast offers
+     Undo (puts the old ends back). NOTES "Fill gaps". */
+  let fill = null, fillJob = null; // fill = {a: DateTime|null}; fillJob = last applied change list (for Undo)
+  const fillMain = hint => calsMainId() || String((cals && cals.main) || '') || String(hint || window.__fwFillMain || ''); // __fwFillMain: smoke stub (no calendar list)
+  function fillBar(msg, btn, fn){
+    let t = document.querySelector('[data-fill-bar]');
+    if(!t){ t = document.createElement('div'); t.className = 'cp-bltoast cp-fillbar'; t.setAttribute('data-fill-bar', '');
+      t.innerHTML = '<span data-fill-t></span><button type="button" data-fill-b></button>'; document.body.appendChild(t);
+      t.querySelector('[data-fill-b]').addEventListener('click', e => { e.stopPropagation(); const f = t._fn; if(f) f(); }); }
+    clearTimeout(t._hide);
+    if(!msg){ t.hidden = true; t._fn = null; return t; }
+    t.querySelector('[data-fill-t]').textContent = msg;
+    const b = t.querySelector('[data-fill-b]'); b.textContent = btn || ''; b.hidden = !btn; t._fn = fn || null; t.hidden = false;
+    return t;
+  }
+  function fillBtn(on){ const b = panel.querySelector('.fc-cpFill-button'); if(b){ b.classList.toggle('cp-on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
+  function fillToggle(){ if(fill) fillCancel(); else fillStart(); }
+  function fillStart(){
+    if(!cal) return;
+    if(moveBusy){ flash('Wait for the last save to finish.'); return; }
+    detail.hidden = true; sheetEv = null; if(typeof qaClose === 'function') qaClose();
+    fill = {a: null}; fillBtn(true); fillPaint();
+    fillBar('Fill gaps: tap where it starts', 'Cancel', fillCancel);
+  }
+  function fillCancel(){ fill = null; fillBtn(false); fillPaint(); fillBar(''); }
+  // Timeline geometry: the slot rows (minutes from midnight) and the day columns, read from what's drawn.
+  function fillLanes(){
+    return [...mount.querySelectorAll('td.fc-timegrid-slot-lane[data-time]')].map(el => { const m = String(el.dataset.time).match(/^(\d+):(\d+)/); return m ? {el, m: +m[1] * 60 + +m[2]} : null; }).filter(Boolean);
+  }
+  const fillCols = () => [...mount.querySelectorAll('td.fc-timegrid-col[data-date]')];
+  function fillAt(x, y){
+    const col = fillCols().find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; });
+    const lanes = fillLanes(); if(!col || lanes.length < 2) return null;
+    const step = lanes[1].m - lanes[0].m || 15;
+    let mins = null;
+    for(const ln of lanes){ const r = ln.el.getBoundingClientRect(); if(y >= r.top && y < r.bottom){ mins = ln.m + (y - r.top) / (r.height || 1) * step; break; } }
+    if(mins == null) return null;
+    mins = Math.max(0, Math.min(24 * 60, Math.round(mins / 15) * 15));
+    return L().fromISO(col.dataset.date, {zone: TZ}).startOf('day').plus({minutes: mins});
+  }
+  function fillY(lanes, mins){ // page y of a time (minutes from midnight) on the drawn timeline
+    const step = lanes.length > 1 ? lanes[1].m - lanes[0].m || 15 : 15;
+    let ln = lanes[0]; for(const x of lanes) if(x.m <= mins) ln = x;
+    const r = ln.el.getBoundingClientRect(); return r.top + (mins - ln.m) / step * r.height;
+  }
+  function fillPaint(){
+    mount.querySelectorAll('.cp-fillband').forEach(b => b.remove());
+    if(!fill || !fill.a || !cal) return;
+    const lanes = fillLanes(); if(!lanes.length) return;
+    const a = fill.a, b = fill.b || a;
+    fillCols().forEach(col => {
+      const d0 = L().fromISO(col.dataset.date, {zone: TZ}).startOf('day'), d1 = d0.plus({days: 1});
+      const s = a > d0 ? a : d0, e = b < d1 ? b : d1; if(s > e || (s.equals(e) && !a.equals(b))) return;
+      const fr = col.querySelector('.fc-timegrid-col-frame') || col; const fy = fr.getBoundingClientRect().top;
+      const y1 = fillY(lanes, s.diff(d0, 'minutes').minutes), y2 = fillY(lanes, e.diff(d0, 'minutes').minutes);
+      const band = document.createElement('div'); band.className = 'cp-fillband' + (a.equals(b) ? ' cp-fillmark' : '');
+      band.style.top = (y1 - fy) + 'px'; band.style.height = Math.max(2, y2 - y1) + 'px';
+      if(getComputedStyle(fr).position === 'static') fr.style.position = 'relative';
+      fr.appendChild(band);
+    });
+  }
+  function fillTap(x, y){
+    const t = fillAt(x, y); if(!t || !fill) return;
+    if(!fill.a){ fill.a = t; fillPaint(); fillBar('Fill gaps from ' + t.toFormat('h:mm a').replace(':00', '') + ' — now tap where it ends', 'Cancel', fillCancel); return; }
+    let a = fill.a, b = t; if(b < a){ const c = a; a = b; b = c; }
+    if(a.equals(b)){ fillBar('Tap a different time for the end', 'Cancel', fillCancel); return; }
+    fill.a = a; fill.b = b; fillPaint();
+    const plan = fillPlan(a, b);
+    fill = null; fillBtn(false); fillPaint();
+    if(plan.err){ const t2 = fillBar(plan.err); t2._hide = setTimeout(() => { t2.hidden = true; }, 3500); return; }
+    if(!plan.list.length){ const t3 = fillBar('No gaps to fill there'); t3._hide = setTimeout(() => { t3.hidden = true; }, 3000); return; }
+    fillApply(plan.list, false);
+  }

@@ -1,0 +1,118 @@
+  // 2026-11-07 (Julius): just the full windows, no a / p, no separate working hours.
+  const TSEC_LABEL = {morning:'Morn 6–2', afternoon:'Aft 2–8', evening:'Eve 8–6'};
+  function refreshTsecFolds(ed,hide){
+    const folds = ed.classList.contains('day-editor') ? tsecFolds()[ed.dataset.date] || {} : null;
+    if(!folds) return false;
+    let changed = false;
+    for(const n of ed.children){
+      const k = n.dataset && n.dataset.tsec;
+      if(k !== 'morning' && k !== 'afternoon' && k !== 'evening') continue;
+      // Label with the full window, small (render-only, stripped on save via data-render-due).
+      if(!n.querySelector(':scope > .ts-lab')){
+        const lab = document.createElement('span'); lab.className = 'ts-lab'; lab.setAttribute('data-render-due','');
+        lab.innerHTML = TSEC_LABEL[k]; n.insertBefore(lab, n.firstChild);
+      }
+      const cov = titleCovered(n), tasks = cov.filter(x => x.classList.contains('check-line') && !(+(x.dataset.level || 0) > 0));
+      if(!cov.length){ ['data-tsf','data-tsinfo'].forEach(a => n.removeAttribute(a)); tsecDrawSum(n,null,folds); continue; }
+      const fold = histMode === 'full' ? !!folds[k] && !histZoomAll : !(histZoomAll || folds['open:' + k]);
+      const done = tasks.filter(x => x.classList.contains('done') || (x.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+      if(setAttr(n,'data-tsf',fold ? 'c' : 'o')) changed = true;
+      setAttr(n,'data-tsinfo',tasks.length ? (done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : cov.length + ' lines');
+      tsecDrawSum(n,fold ? tsecGroups(cov) : null,folds);
+      if(fold){
+        cov.forEach(x => hide.add(x));
+        for(let x = n.nextElementSibling; x && !x.hasAttribute('data-tsec'); x = x.nextElementSibling) if(isEmptyLine(x) && x.nextElementSibling) hide.add(x);
+      }
+    }
+    return changed;
+  }
+  document.addEventListener('click',e => {
+    const h = e.target && e.target.closest ? e.target.closest('.day-editor > [data-tsf]') : null;
+    if(!h || e.target.closest('.hx-btn')) return; // ⤢ / ⤡ handled by the short-list listener
+    e.preventDefault(); e.stopPropagation();
+    window.__tlFoldAt = Date.now();
+    const btn = e.target.closest('.ts-count');
+    if(btn) tsecToggleList(h,h.parentElement,btn.dataset.proj);
+    else tsecToggleFold(h,h.parentElement);
+  },true);
+  /* Short folded lists (2026-11-07, Julius: a folded group like Userscripts was one big block). In History, a folded
+     group / section header shows its list in a real 3-row box you can scroll (a ::after can't scroll), with ⤢ to
+     show the whole list and ⤡ to shrink it back. Same for the project lists in folded Morn / After / Night.
+     Render-only: .tl-sum (contenteditable=false) + data-tlbox are stripped in cardCleanHtml; expand state per
+     device and day in localStorage fw.histExpand {date: {key:1}}. */
+  const HX_KEY = 'fw.histExpand';
+  function hxAll(){ try{ return JSON.parse(localStorage.getItem(HX_KEY)) || {}; }catch(e){ return {}; } }
+  function hxIs(ed,k){ const d = hxAll()[ed.dataset.date || '']; return !!(d && d[k]); }
+  function hxToggle(ed,k){
+    const all = hxAll(), d = ed.dataset.date || '', day = all[d] = all[d] || {};
+    if(day[k]) delete day[k]; else day[k] = 1;
+    // keep the last 14 days only
+    Object.keys(all).sort().slice(0,-14).forEach(x => delete all[x]);
+    try{ localStorage.setItem(HX_KEY,JSON.stringify(all)); }catch(e){}
+  }
+  function hxButton(open,count){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hx-btn';
+    b.textContent = open ? '⤡' : '⤢'; b.title = open ? 'Show 3 rows' : 'Show all ' + count;
+    return b;
+  }
+  function histSumBoxes(ed,on){
+    const inHist = ed.classList.contains('day-editor') && !!ed.closest('#todayScroll');
+    on.forEach((v,n) => {
+      const old = n.querySelector(':scope > .tl-sum');
+      const want = inHist && v.sum && !n.classList.contains('check-line');
+      if(!want){ if(old) old.remove(); n.removeAttribute('data-tlbox'); return; }
+      const key = 'grp:' + (n.dataset.cgrp || n.dataset.sec || tcText(n)), open = hxIs(ed,key), items = v.sum.split('\n');
+      const sig = (open ? '1' : '0') + v.sum;
+      setAttr(n,'data-tlbox','1');
+      if(old && old.dataset.sig === sig) return;
+      if(old) old.remove();
+      const box = document.createElement('div'); box.className = 'tl-sum hx-box' + (open ? ' hx-open' : ''); box.contentEditable = 'false'; box.dataset.sig = sig; box.dataset.hx = key;
+      const list = document.createElement('div'); list.className = 'hx-list';
+      items.forEach(l => { const it = document.createElement('div'); it.className = 'ts-it'; it.textContent = l.replace(/^• /,''); list.appendChild(it); });
+      box.appendChild(list);
+      if(items.length > 3) box.appendChild(hxButton(open,items.length));
+      n.appendChild(box);
+    });
+  }
+  document.addEventListener('click',e => {
+    const b = e.target && e.target.closest ? e.target.closest('.hx-btn') : null;
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const ed = b.closest('.day-editor'), k = b.dataset.hxk || (b.closest('[data-hx]') || {dataset:{}}).dataset.hx;
+    if(!k || !ed) return;
+    hxToggle(ed,k);
+    window.__tlFoldAt = Date.now();
+    refreshTitleLines(ed);
+  },true);
+  // A press on ⤢ / ⤡ or inside the box must not start the title fold or put the caret in the cell.
+  document.addEventListener('pointerdown',e => { if(e.target && e.target.closest && e.target.closest('.hx-btn')){ e.preventDefault(); e.stopPropagation(); } },true);
+  function refreshTitleLines(ed){
+    let changed = false;
+    const hide = new Set(), on = new Map();
+    for(const n of ed.children){
+      // Any task with subtasks folds them too (2026-11-25, Julius: "collapse / expand subtasks on any task"): same − / +
+      // and saved data-fold as a title line; titleCovered gives just its deeper lines.
+      const sub = !isTitleLine(n) && isParentTask(n);
+      if(setAttr(n,'data-tlsub',sub ? '1' : '')) changed = true;
+      if(!isTitleLine(n) && !sub) continue;
+      const cov = titleCovered(n);
+      // Project headers share their tasks' category, including the folded summary.
+      if(n.hasAttribute('data-cgrp')) setAttr(n,'data-tccat',cardCatFromName(n.dataset.cgrp || tcText(n)) || '');
+      if(!cov.length && n.dataset.tl !== '1') continue;
+      const fold = (histForced(n,ed) ? !histIsOpen(ed,histKey(n)) : n.dataset.fold === '1') && cov.length > 0;
+      const tasks = cov.filter(x => x.classList.contains('check-line'));
+      const done = tasks.filter(x => x.classList.contains('done') || (x.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+      on.set(n,{state:fold ? 'c' : 'o', cnt:!sub && ed.matches('.thought-editor,.kim-editor') ? (!tasks.length ? '0/0 ✓' : done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : '', /* 0/0 once every task under it is deleted (2026-11-15, Julius) */ info:tasks.length ? (done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : cov.length + ' hidden',
+        // History list modes, Done Log project groups (3-row box) and IT study entries keep their summary; every other title uses its own look (Hidden by default).
+        tlv:!sub && (tasks.length || ed.matches('.thought-editor,.kim-editor')) ? tlFrac(done, tasks.length) : '', tlok:!sub && tasks.length > 0 && done === tasks.length,
+        sum:!fold ? '' : (histForced(n,ed) || n.dataset.study || n.hasAttribute('data-cgrp')) ? (HIST_SHUT() ? '' : titleSummary(cov)) : n.dataset.tlmode === 'c' ? titleCompactSum(cov) : ''});
+      if(fold){
+        cov.forEach(x => hide.add(x));
+        // A folded day section also hides its empty lines (Julius, 2026-10-27: folded Morning still showed blank space);
+        // only the gap line right before the next section stays, so the boxes keep their gap.
+        if(n.dataset.sec) for(let x = n.nextElementSibling; x && !isSecStop(x); x = x.nextElementSibling){
+          const nx = x.nextElementSibling;
+          if(isEmptyLine(x) && !(nx && nx.dataset && nx.dataset.sec)) hide.add(x);
+        }
+      }
+    }

@@ -1,0 +1,190 @@
+  /* =========================================================
+     REFERENCE COLLAPSE / EXPAND
+     ========================================================= */
+  function applyReferenceCollapseState(){
+    const items = state.reference || [];
+    document.querySelectorAll('#referenceTree .ref-cell-wrapper').forEach(w => {
+      const item = items.find(x => x.id === w.dataset.id);
+      const collapsed = item ? item.expanded === false : referenceCollapsed;
+      w.classList.toggle('ref-collapsed', collapsed);
+      const arrow = w.querySelector(':scope > [data-toggle]');
+      if(arrow) arrow.textContent = collapsed ? '▸' : '▾';
+    });
+    document.querySelectorAll('[data-layout="reference"]').forEach(btn => {
+      // Plus/minus instead of arrows (2026-10-26, Julius): + = expand, − = collapse.
+      btn.textContent = btn.classList.contains('ref-collapse-all')
+        ? (referenceCollapsed ? '+' : '−')
+        : (referenceCollapsed ? 'Ref +' : 'Ref −');
+    });
+  }
+  function toggleReferenceCollapse(){
+    fwRefStructureStart();
+    referenceCollapsed = !referenceCollapsed;
+    localStorage.setItem(REF_COLLAPSE_STORAGE_KEY, referenceCollapsed ? '1' : '0');
+    const expanded = !referenceCollapsed;
+    (state.reference || []).forEach(item => {
+      refBase(item);
+      item.expanded = expanded;
+    });
+    google.script.run
+      .withSuccessHandler(() => { fwRefStructureEnd(); (state.reference || []).forEach(item => {
+        if(item.expanded === expanded) item._mb.expanded = expanded;
+      }); })
+      .withFailureHandler(err => { fwRefStructureEnd(); setStatus('Save error: ' + err.message); })
+      .saveReferenceExpanded(expanded);
+    applyReferenceCollapseState();
+    setStatus(referenceCollapsed ? 'Reference collapsed' : 'Reference expanded');
+  }
+  /* =========================================================
+     WORKSPACE VIEW
+     ========================================================= */
+  // Split slots may repeat a source. Mirrors are read-only and never save data.
+  let splitMirrorObservers=[];
+  function clearSplitMirror(){
+    splitMirrorObservers.forEach(observer=>observer.disconnect());
+    splitMirrorObservers=[];
+    document.querySelectorAll('[data-split-mirror]').forEach(el=>el.remove());
+  }
+  function buildSplitMirror(source,slot){
+    const mirror=source.cloneNode(true);
+    mirror.id='splitMirrorPane'+slot;
+    mirror.dataset.splitMirror=String(slot);
+    const sanitize=element=>{
+      element.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+      element.querySelectorAll('[contenteditable]').forEach(el=>el.setAttribute('contenteditable','false'));
+      element.querySelectorAll('input,button,select,textarea').forEach(el=>{el.disabled=true;el.removeAttribute('onclick');});
+    };
+    sanitize(mirror);
+    mirror.setAttribute('aria-label','Read-only duplicate of '+source.id);
+    document.getElementById('workspace').appendChild(mirror);
+    // Start the duplicate at the same scroll position as the original.
+    requestAnimationFrame(()=>{
+      const from=[...source.querySelectorAll('.scroll')];
+      [...mirror.querySelectorAll('.scroll')].forEach((el,i)=>{ if(from[i]) el.scrollTop=from[i].scrollTop; });
+    });
+    let queued=false;
+    const observer=new MutationObserver(()=>{
+      if(queued || !mirror.isConnected)return;
+      queued=true;
+      requestAnimationFrame(()=>{
+        queued=false;
+        if(!mirror.isConnected)return;
+        // Rebuilding the copy would otherwise reset its scroll to the first
+        // (oldest) day on every keystroke made in the original.
+        const keep=[...mirror.querySelectorAll('.scroll')].map(el=>el.scrollTop);
+        const replacement=source.cloneNode(true);
+        sanitize(replacement);
+        mirror.replaceChildren(...Array.from(replacement.childNodes));
+        [...mirror.querySelectorAll('.scroll')].forEach((el,i)=>{ el.scrollTop=keep[i]||0; });
+      });
+    });
+    observer.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','checked','style']});
+    splitMirrorObservers.push(observer);
+    return mirror;
+  }
+  function updateWorkspaceLayout(){
+    const workspace=document.getElementById('workspace');
+    const phone=isMobileLayout();
+    const splitActive=isSplitActive();
+    const handles=[...workspace.querySelectorAll('.column-resizer')];
+    handles.forEach(h=>{h.style.display='none';h.style.gridColumn='';h.style.gridRow='';});
+    clearSplitMirror();
+    const split=document.getElementById('mobileSplitResizer');
+    if(splitActive){
+      normalizeSplitOptions();
+      const slots=[splitOptions.first,splitOptions.second];
+      if(splitOptions.third!=='none')slots.push(splitOptions.third);
+      const horizontal=splitOptions.orientation==='horizontal';
+      const used=new Set();
+      const panes=slots.map((name,i)=>{
+        const source=document.getElementById(name+'Pane');
+        if(used.has(name))return buildSplitMirror(source,i);
+        used.add(name);return source;
+      });
+      VIEW_PANES.forEach(name=>{
+        const pane=document.getElementById(name+'Pane');
+        pane.classList.toggle('view-hidden',!used.has(name));
+        pane.style.gridColumn='';pane.style.gridRow='';
+      });
+      if(isRowLayout() && panes.length===3){
+        // One full-width row + two columns. Drag the long bar = row height, the short bar = column widths.
+        const top=splitOptions.orientation==='top';
+        const r=mobileSplitRatio, c=splitColsRatio;
+        workspace.style.gridTemplateColumns=`minmax(0,${c}fr) 2px minmax(0,${1-c}fr)`;
+        workspace.style.gridTemplateRows=`minmax(0,${r}fr) 2px minmax(0,${1-r}fr)`;
+        const rowPane=top?panes[0]:panes[2], colA=top?panes[1]:panes[0], colB=top?panes[2]:panes[1];
+        const rowLine=top?'1':'3', colLine=top?'3':'1';
+        rowPane.style.gridColumn='1 / 4';rowPane.style.gridRow=rowLine;
+        colA.style.gridColumn='1';colA.style.gridRow=colLine;
+        colB.style.gridColumn='3';colB.style.gridRow=colLine;
+        panes.forEach(p=>{p.style.width='100%';p.style.minWidth='0';p.style.minHeight='0';});
+        split.style.display='block';
+        split.style.gridColumn='1 / 4';split.style.gridRow='2';
+        split.style.width='auto';split.style.height='3px';split.style.cursor='row-resize';
+        let extra=document.getElementById('mobileSplitResizerThird');
+        if(!extra){ extra=split.cloneNode(false);extra.id='mobileSplitResizerThird';workspace.appendChild(extra); }
+        extra.style.display='block';extra.style.background='var(--border)';
+        extra.style.gridColumn='2';extra.style.gridRow=colLine;
+        extra.style.width='3px';extra.style.height='auto';extra.style.cursor='col-resize';
+        if(!extra._colDrag){
+          extra._colDrag=true;
+          extra.addEventListener('pointerdown',ev=>{
+            if(!isRowLayout())return;
+            ev.preventDefault();extra.setPointerCapture(ev.pointerId);
+            const rect=workspace.getBoundingClientRect();
+            const move=e=>{ splitColsRatio=tuckFrac((e.clientX-rect.left)/Math.max(1,rect.width),0,1,rect.width); updateWorkspaceLayout(); };
+            const up=()=>{ try{localStorage.setItem(SPLIT_COLS_KEY,String(splitColsRatio));}catch(e){} extra.removeEventListener('pointermove',move);extra.removeEventListener('pointerup',up);extra.removeEventListener('pointercancel',up); };
+            extra.addEventListener('pointermove',move);extra.addEventListener('pointerup',up);extra.addEventListener('pointercancel',up);
+          });
+        }
+        workspace.style.overflowX='hidden';workspace.style.overflowY='hidden';
+        workspace.scrollLeft=0;
+        workspace.classList.remove('view-single');
+        requestAnimationFrame(()=>{syncDayHeights();restoreDayScroll();});
+        return;
+      }
+      const ratio=slots.length===2 ? mobileSplitRatio : 1/3;
+      const tracks=slots.length===2
+        ? [`minmax(0,${ratio}fr)`,'2px',`minmax(0,${1-ratio}fr)`]
+        : [`minmax(0,${split3[0]}fr)`,'2px',`minmax(0,${split3[1]}fr)`,'2px',`minmax(0,${split3[2]}fr)`];
+      workspace.style.gridTemplateColumns=horizontal?tracks.join(' '):'minmax(0,1fr)';
+      workspace.style.gridTemplateRows=horizontal?'minmax(0,1fr)':tracks.join(' ');
+      panes.forEach((pane,i)=>{
+        pane.style.gridColumn=horizontal?String(i*2+1):'1';
+        pane.style.gridRow=horizontal?'1':String(i*2+1);
+        pane.style.width='100%';pane.style.minWidth='0';
+      });
+      split.style.display='block';
+      split.style.gridColumn=horizontal?'2':'1';
+      split.style.gridRow=horizontal?'1':'2';
+      split.style.width=horizontal?'3px':'auto';
+      split.style.height=horizontal?'auto':'3px';
+      split.style.cursor=horizontal?'col-resize':'row-resize';
+      let extra=document.getElementById('mobileSplitResizerThird');
+      if(slots.length===3){
+        if(!extra){
+          extra=split.cloneNode(false);extra.id='mobileSplitResizerThird';
+          workspace.appendChild(extra);
+        }
+        extra.style.display='block';
+        extra.style.gridColumn=horizontal?'4':'1';
+        extra.style.gridRow=horizontal?'1':'4';
+        extra.style.width=horizontal?'3px':'auto';
+        extra.style.height=horizontal?'auto':'3px';
+        extra.style.background='';
+        extra.style.cursor=horizontal?'col-resize':'row-resize';
+        if(!extra._triDrag){
+          extra._triDrag=true;
+          extra.addEventListener('pointerdown',ev=>{ if(isTriSplit()) triDrag(extra,1,ev); });
+        }
+      }else extra?.remove();
+      split.dataset.dir=horizontal?'col':'row';
+      if(extra) extra.dataset.dir=horizontal?'col':'row';
+      workspace.style.overflowX='hidden';workspace.style.overflowY='hidden';
+      workspace.scrollLeft=0;
+      workspace.classList.remove('view-single');
+      requestAnimationFrame(()=>{syncDayHeights();restoreDayScroll();});
+      return;
+    }
+    document.getElementById('mobileSplitResizerThird')?.remove();
+    split.style.display='';

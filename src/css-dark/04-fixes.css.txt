@@ -1,0 +1,93 @@
+    /* Fixes (Julius, 2026-11-01 pm) ------------------------------------------------------------ */
+    /* One line between Notes and Reference (Julius): the Urgent box's own outline sat a few px in from the
+       column line (double line with a gap). No outline, like the Notes side; the 3 urgency boxes stay. */
+    #urgentPanel{border:0!important;border-radius:0!important;}
+    /* No empty band above Urgent (2026-11-04, Julius). */
+    #refTopScroll{padding-top:2px!important;}
+    #urgentPanel{padding-top:0!important;}
+    #urgentPanel > .urg-group:first-child{margin-top:0!important;}
+    /* Tight Notes lines (Julius, 2026-11-01): Make sure you do lines had the full card gap (5px margin + 4px
+       padding each side). Notes check-lines get 1px margin + 2px padding, like the rest of the cell. */
+    .journal-editor > .check-line[data-tc^="f"]{margin-top:1px!important;padding-top:2px!important;}
+    .journal-editor > .check-line[data-tc$="l"]{margin-bottom:1px!important;padding-bottom:2px!important;}
+    /* Section lines a bit thicker (1px was too thin, 2px too thick). */
+    .editor > [data-nsec="must"]{border-bottom:1.5px solid #b55a56!important;}
+    .editor > [data-nsec="focus"]{border-bottom:1.5px solid #70baff!important;}
+    .editor > [data-nsec="focus"]{border-top:1.5px solid var(--note-line-adj,var(--note-line,var(--divider)))!important;padding-top:5px!important;}
+    body.day-lines .editor > [data-nsec]{border-bottom:1.5px solid var(--note-line-adj)!important;}
+    /* No double line under the header: the header keeps its line, today's row drops its top line. */
+    .day-row.today.day-pane-row,.day-row.today.journal-pane-row{box-shadow:inset 0 -2px 0 var(--today-border-adj)!important;}
+    /* Active tab icon: soft see-through white, not the day color. */
+    /* Lit tab (2026-11-04, Julius): a lighter, wider glow around it; the spread doesn't move the other tabs. */
+    .center-tabs button.on,.center-tabs button:active{opacity:1;position:relative;background:rgba(255,255,255,.62)!important;box-shadow:0 0 0 2px rgba(255,255,255,.62);}
+    html:not([data-theme="dark"]) .center-tabs button.on{outline:1px solid rgba(0,0,0,.14);outline-offset:2px;}
+    @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .center-tabs button.on{outline:0;}}
+    /* One thin header line across all three columns (2026-11-03, Julius). */
+    .pane-header,body.mobile-mode .pane-header{flex:0 0 calc(28px * var(--mobile-scale,1))!important;min-height:0;}
+    /* Completed stays inside its area while scrolling: the editor spans the row edge to edge (so the
+       section lines fit without overflowing) and never scrolls sideways. */
+    body.one-day #todayScroll .od-on .day-editor{margin-left:calc(-1 * var(--rowpx,8px))!important;margin-right:calc(-1 * var(--rowpx,8px))!important;padding-left:var(--rowpx,8px)!important;padding-right:var(--rowpx,8px)!important;overflow-x:hidden!important;touch-action:pan-y;}
+    #journalScroll{overflow-x:hidden;}
+    .journal-editor > [data-daily-group]{margin:12px 0 4px;font-size:.88em;font-weight:700;}
+    .journal-editor > [data-daily-group="physical"]{color:#ec4899;}
+    .journal-editor > [data-daily-group="mental"]{color:#a78bfa;}
+    .urg-hydration{display:flex;gap:5px;flex:1 0 100%;}
+    .urg-hydration input{min-width:0;width:100%;font:inherit;padding:5px;}
+    .urg-hydration button{white-space:nowrap;}
+    /* Explicit SVG images keep both recurrence states visible on mobile.
+       Render-only; hold the checkbox to change recurrence. */
+    .journal-editor .check-line:is([data-rep="daily"],[data-rep="off"]) > .check-text::after{
+      content:"";display:inline-block;width:.7em;height:.7em;min-width:8px;min-height:8px;
+      margin-left:4px;vertical-align:-.03em;pointer-events:none;
+      background:transparent center/contain no-repeat;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='10' width='14' height='12' rx='2' fill='%23ffffff'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3' fill='none' stroke='%23ffffff' stroke-width='2.5'/%3E%3C/svg%3E");
+      -webkit-mask:none;mask:none;filter:drop-shadow(0 0 .4px rgba(0,0,0,.65));
+    }
+    .journal-editor .check-line[data-rep="off"] > .check-text::after{
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='10' width='14' height='12' rx='2' fill='%2385858b'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 7.5-2' fill='none' stroke='%2385858b' stroke-width='2.5'/%3E%3C/svg%3E");
+    }
+    /* Focus Tracking dashboard (phase 1). Render-only, fits ~350px, no sideways scroll. */
+    .fx{margin:2px 0 6px;font-size:calc(var(--paragraph-size,14px) * .95);-webkit-user-select:text;user-select:text;max-width:100%;overflow:hidden;}
+    .fx-cat{margin:4px 0;}
+    .fx-cat + .fx-cat{margin-top:14px;}
+    .fx-ch{display:flex;align-items:center;gap:4px;font-weight:700;font-size:.85em;letter-spacing:.04em;text-transform:uppercase;color:#1565c0;padding:2px 0;}
+    .fx-tg{border:0;background:transparent;color:inherit;padding:0 2px;width:1.4em;cursor:pointer;font:inherit;flex:0 0 auto;}
+    .fx-name,.fx-title,.fx-why{outline:none;min-width:2em;word-break:break-word;overflow-wrap:anywhere;}
+    .fx-name{flex:1 1 auto;}
+    .fx-name,.fx-title{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;}
+    .fx-cat.fx-ungrouped > .fx-ch{display:none;}
+    .fx-cat.fx-ungrouped > .fx-body{display:block;}
+    [data-fph]:empty::before{content:attr(data-fph);color:var(--muted,#999);font-weight:400;font-style:italic;}
+    .fx-add{border:0;background:transparent;color:var(--muted,#888);font:inherit;font-size:.82em;padding:2px 4px;cursor:pointer;}
+    .fx-cat.fx-col > .fx-body{display:none;}
+    .fx-sub{font-weight:400;color:var(--muted,#888);font-size:.85em;}
+    .fx-task{display:flex;align-items:flex-start;gap:5px;padding:1px 0;}
+    .fx-task input{margin:.2em 0 0;flex:0 0 auto;accent-color:#1565c0;}
+    .fx-tt{flex:1 1 auto;outline:none;min-width:2em;word-break:break-word;overflow-wrap:anywhere;}
+    .fx-done .fx-tt{text-decoration:line-through;color:var(--muted,#888);}
+    /* Free list (2026-11-05, Julius: use the space): no card borders or deep margins; 14px per nesting level. */
+    .fx-ch{gap:2px;}
+    .fx-tg{width:1.1em;padding:0;}
+    .fx-body{padding-left:2px;}
+    .fx .fx-task{padding:1px 0 1px calc(var(--lv,0) * 14px);gap:4px;}
+    .fx-tt{word-break:normal;overflow-wrap:break-word;}
+    .fx-note .fx-tt{font-style:italic;color:var(--muted,#888);font-size:.92em;}
+    .fx-ago{flex:0 0 auto;margin-left:.35em;font-size:.72em;color:var(--muted,#888);opacity:.75;align-self:center;white-space:nowrap;}
+    .fx-body > .fx-add{padding-left:2px;}
+    /* A color set from the hold menu covers everything inside (2026-11-03, Julius); finished subtasks stay gray. */
+    .fx-colored :is(.fx-ch,.fx-ph,.fx-name,.fx-title,.fx-why,.fx-tt,.fx-tg,.fx-add,.fx-sub),.fx-colored .fx-task:not(.fx-done) .fx-tt{color:var(--fx-category-color);}
+    .fx-colored .fx-done .fx-tt{color:var(--muted,#888);}
+    .fx-colored .fx-task input{accent-color:var(--fx-category-color);}
+    .fx-menu{width:216px;max-width:216px;}
+    .fx-swatches{display:flex;flex-wrap:wrap;gap:6px;flex:1 0 100%;}
+    .fx-swatch{width:26px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;background:transparent;color:inherit;font-size:12px;line-height:1;cursor:pointer;}
+    .fx-swatch.on{box-shadow:0 0 0 2px var(--accent,#1a73e8);}
+    .fx-well{width:26px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer;}
+    .fx-hue{flex:1 0 100%;width:100%;height:22px;margin:4px 0 0;padding:0;-webkit-appearance:none;appearance:none;border-radius:6px;background:linear-gradient(to right,#ff7070,#ffd166,#7ee081,#6fe3e3,#70a0ff,#d38cff,#ff7070);cursor:pointer;touch-action:none;}
+    /* Hourly weather (☁️ tab). */
+    .wx-head{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px;font-size:12px;color:var(--muted,#888);}
+    .wx-head button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:2px 4px;}
+    .wx-row{display:grid;grid-template-columns:4.1em 1.6em 3.8em minmax(0,1fr);align-items:center;gap:4px;padding:3px 8px;white-space:nowrap;font-size:13px;border-bottom:1px solid color-mix(in srgb,var(--border,#ddd) 60%,transparent);}
+    .wx-row.wx-now{font-weight:700;}
+    .wx-row .wx-t{color:var(--muted,#888);font-size:12px;}
+    .wx-row .wx-p{color:#1e88e5;font-size:12px;}

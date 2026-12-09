@@ -1,0 +1,195 @@
+<script>
+  // Reference options panel (2026-10-26): Urgent panel + Inbox settings live
+  // next to Sort, separate from the main Options.
+  function initRefOptions(){
+    const btn = document.getElementById('refOptionsBtn');
+    const box = document.getElementById('refOptions');
+    if(!btn || !box) return;
+    const close = () => { if(box.hidden) return; box.hidden = true; btn.setAttribute('aria-expanded','false'); btn.classList.remove('on'); };
+    // Placed under the button, kept on screen.
+    const place = () => {
+      const r = btn.getBoundingClientRect();
+      const w = box.offsetWidth, h = box.offsetHeight;
+      box.style.left = Math.max(16, Math.min(r.right - w, innerWidth - w - 16)) + 'px';
+      box.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    };
+    btn.addEventListener('click',() => {
+      if(!box.hidden) return close();
+      box.hidden = false; place();
+      btn.setAttribute('aria-expanded','true');
+      btn.classList.add('on');
+    });
+    document.addEventListener('pointerdown',e => {
+      if(!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) close();
+    },true);
+    ['referenceScroll','refTopScroll'].forEach(id => document.getElementById(id)?.addEventListener('scroll',close,{passive:true}));
+    window.addEventListener('resize',() => { if(!box.hidden) place(); });
+    const wrapCb = document.getElementById('optUrgWrap');
+    if(wrapCb){ wrapCb.checked = urgWrap(); wrapCb.addEventListener('change',() => setUrgOpt('fw.urgWrap',wrapCb.checked ? '1' : '0')); }
+    const batchCb = document.getElementById('optUrgBatch');
+    if(batchCb){ batchCb.checked = urgBatchOn(); batchCb.addEventListener('change',() => setUrgOpt('fw.urgBatch',batchCb.checked ? '1' : '0')); }
+  }
+  function urgWrap(){ return urgOpt('fw.urgWrap','1') !== '0'; }
+
+  // Options for the Urgent panel (2026-10-26, Julius: keep it concise).
+  function urgOpt(key,def){ try{ const v = localStorage.getItem(key); return v == null ? def : v; }catch(e){ return def; } }
+  function setUrgOpt(key,v){ try{ localStorage.setItem(key,v); }catch(e){} renderUrgent(); }
+  // Day made removed from Urgent (Julius, 2026-10-27): hold the box → Go to task replaces it.
+  function showMadeDate(){ return false; }
+  function dueStyle(){
+    const v = urgOpt('fw.dueStyle',urgOpt('fw.dueCountdown','1') === '0' ? 'date' : 'days');
+    return ['date','days','left','month','long','wkmonth','wklong'].includes(v) ? v : 'days';
+  }
+  function initDueOptions(){
+    const made = document.getElementById('optShowMade');
+    if(made){ made.checked = showMadeDate(); made.addEventListener('change',() => setUrgOpt('fw.showMade',made.checked ? '1' : '0')); }
+    const style = document.getElementById('optDueStyle');
+    if(style){ style.value = dueStyle(); style.addEventListener('change',() => setUrgOpt('fw.dueStyle',style.value)); }
+  }
+  const md = s => (dateObj(s).getMonth() + 1) + '/' + dateObj(s).getDate();
+  // Julius's day abbreviations (2026-10-26): Tues and Thurs, the rest 3 letters.
+  const WD_SHORT = ['Sun','Mon','Tues','Wed','Thurs','Fri','Sat'];
+  const wd = s => WD_SHORT[dateObj(s).getDay()];
+  // "Tue 10/27", "Tue 10/27 · 3d", or "3d"; today → "Today", tomorrow → "Tmrw".
+  function dueText(due,today){
+    const left = Math.round((dateObj(due) - dateObj(today)) / 86400000);
+    if(left === 0) return 'Today';
+    const rel = left === 1 ? 'Tmrw' : left > 0 ? left + 'd' : (-left) + 'd late';
+    const style = dueStyle();
+    if(style === 'left') return rel;
+    // Month-name styles (2026-10-26, Julius): "Oct 27 · 3d", "October 27th · 3d".
+    // With the weekday too: "Tue, Oct 27 · 3d", "Tuesday, October 27th · 3d".
+    if(['month','long','wkmonth','wklong'].includes(style)){
+      const d = dateObj(due);
+      const long = style === 'long' || style === 'wklong';
+      const mon = d.toLocaleDateString('en-US',{month:long ? 'long' : 'short'});
+      const day = d.getDate();
+      const ord = long ? (day % 100 >= 11 && day % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[day % 10] || 'th')) : '';
+      const wk = style.startsWith('wk') ? (long ? d.toLocaleDateString('en-US',{weekday:'long'}) : WD_SHORT[d.getDay()]) + ', ' : '';
+      return wk + mon + ' ' + day + ord + ' · ' + rel;
+    }
+    return wd(due) + ' ' + md(due) + (style === 'days' ? ' · ' + rel : '');
+  }
+  // Every task with a due date, from every day we know about.
+  function collectDue(){
+    const out = [];
+    [...urgentSource.keys()].sort().forEach(key => {
+      const {date,pane} = urgKeyParts(key);
+      const tpl = document.createElement('template');
+      tpl.innerHTML = urgentSource.get(key);
+      const lines = [...tpl.content.querySelectorAll('.check-line')];
+      let nestedUntil = -1, nestedDue = '';
+      const isDone = l => !!(l.classList.contains('done') || l.querySelector('input[type=checkbox][checked]'));
+      const html = l => { const t = l.querySelector('.check-text'); return t ? t.innerHTML : lineText(l); };
+      lines.forEach((line,i) => {
+        // A subtask with its own, different due date is listed on that day too (2026-10-28, Julius).
+        if(i <= nestedUntil && !(line.dataset.due && line.dataset.due !== nestedDue)) return;
+        const due = line.dataset.due || '';
+        if(line.dataset.arch) return; // archived tasks leave the Due group too
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(due) || due === date) return;
+        // The whole task: its subtasks come along (Julius, 2026-10-27).
+        const level = Number(line.dataset.level) || 0, subs = [];
+        for(let j = i + 1; j < lines.length; j++){
+          const l2 = Number(lines[j].dataset.level) || 0;
+          if(l2 <= level) break;
+          subs.push({index:j,level:l2 - level,urg:lines[j].dataset.urg || '',html:html(lines[j]),done:isDone(lines[j])});
+          if(j > nestedUntil){ nestedUntil = j; nestedDue = due; }
+        }
+        out.push({date,pane,index:i,due,urg:line.dataset.urg || '',text:lineText(line),html:html(line),subs,done:isDone(line)});
+      });
+    });
+    return out;
+  }
+  // Tasks due on a day show in that day's NOTES cell (Julius, 2026-10-27:
+  // Today was filling up), as their own boxed, collapsible group right under
+  // Claude's Suggested day (or at the top). Render-only: the group is
+  // contenteditable=false, marked data-render-due, and stripped on save
+  // (cardCleanHtml). Edit a task's text right in the group (it edits the
+  // real task); tap the box = done; hold / right-click the box = urgency
+  // picker with "Go to task". Events are delegated (initDueNotes), so a
+  // group restored by undo still works.
+  function dueNotesOpen(date){
+    try{ const m = JSON.parse(localStorage.getItem('fw.dueNotesOpen') || '{}'); if(date in m) return !!m[date]; }catch(e){}
+    return date === localToday();
+  }
+  function setDueNotesOpen(date,open){
+    try{
+      const m = JSON.parse(localStorage.getItem('fw.dueNotesOpen') || '{}');
+      m[date] = open ? 1 : 0;
+      const keys = Object.keys(m).sort(); while(keys.length > 60) delete m[keys.shift()];
+      localStorage.setItem('fw.dueNotesOpen',JSON.stringify(m));
+    }catch(e){}
+  }
+  function renderDueBlocks(){
+    // The old Today-cell copies are gone.
+    document.querySelectorAll('#todayScroll .day-row > .due-block').forEach(b => { const d = b.closest('.day-row').dataset.date; b.remove(); syncDayHeightStable(d); });
+    const byDay = new Map();
+    collectDue().forEach(it => { if(!byDay.has(it.due)) byDay.set(it.due,[]); byDay.get(it.due).push(it); });
+    document.querySelectorAll('#journalScroll .journal-editor[data-date]').forEach(ed => {
+      const date = ed.dataset.date;
+      const list = byDay.get(date) || [];
+      const all = [...ed.querySelectorAll('.due-notes')];
+      all.slice(1).forEach(x => x.remove());
+      let block = all[0] || null;
+      if(block && document.activeElement && document.activeElement.closest && document.activeElement.closest('.di-text') && block.contains(document.activeElement)) return; // don't redraw while typing in it
+      const open = dueNotesOpen(date);
+      const sig = JSON.stringify([open,list]);
+      if(block && block.dataset.sig === sig && block.dataset.listened === '1' && block.isConnected){ placeDueNotes(ed,block); return; }
+      if(!list.length){ if(block){ block.remove(); syncDayHeightStable(date); } return; }
+      if(!block){
+        block = document.createElement('div');
+        block.className = 'due-notes';
+        block.setAttribute('contenteditable','false');
+        block.dataset.renderDue = '1';
+      }
+      block.dataset.sig = sig;
+      block.dataset.listened = '1';
+      block.dataset.date = date;
+      block.innerHTML = '';
+      const count = list.length + list.reduce((n,it) => n + (it.subs || []).length,0);
+      const done = list.reduce((n,it) => n + (it.done ? 1 : 0) + (it.subs || []).filter(s => s.done).length,0);
+      const head = document.createElement('div');
+      head.className = 'dn-head';
+      head.append(pmBox(open));
+      const ht = document.createElement('span');
+      ht.textContent = 'Due today · ' + list.length + (open ? '' : '  (' + count + ' hidden · ' + done + ' done)');
+      head.append(ht);
+      // Urgency dots so a collapsed group still shows how hot it is.
+      const dots = document.createElement('span'); dots.className = 'dn-dots';
+      list.forEach(it => { const d = document.createElement('i'); d.dataset.urg = it.urg || '0'; dots.append(d); });
+      head.append(dots);
+      block.appendChild(head);
+      if(open){
+        list.forEach(it => {
+          const card = document.createElement('div');
+          card.className = 'due-item' + (it.done ? ' done' : '');
+          if(it.urg) card.dataset.urg = it.urg;
+          const live = !!urgEditor(it.date,it.pane);
+          const from = it.date === 'backlog' ? 'from ' + BACKLOG_NAME : 'from ' + dateObj(it.date).toLocaleDateString(undefined,{weekday:'short'}) + ' ' + (dateObj(it.date).getMonth() + 1) + '/' + dateObj(it.date).getDate();
+          const mk = (t,level,isMain) => {
+            const r = document.createElement('div');
+            r.className = 'di-line' + (t.done ? ' done' : '');
+            if(t.urg) r.dataset.urg = t.urg;
+            if(level) r.style.paddingLeft = (level * 1.4) + 'em';
+            const box = document.createElement('button'); box.type = 'button'; box.className = 'di-box';
+            box.dataset.date = it.date; box.dataset.index = String(t.index); box.dataset.pane = it.pane;
+            box.setAttribute('aria-label', t.done ? 'Mark not done' : 'Mark done');
+            box.title = 'Tap: done · hold or right-click: urgency, due date, go to task';
+            const tx = document.createElement('span'); tx.className = 'di-text'; tx.innerHTML = t.html;
+            tx.dataset.date = it.date; tx.dataset.index = String(t.index); tx.dataset.pane = it.pane;
+            tx.setAttribute('contenteditable', live ? 'true' : 'false');
+            tx.spellcheck = false;
+            if(!live) tx.title = 'Scroll to ' + urgWhere(it.date) + ' in its column to edit here';
+            r.append(box,tx);
+            if(isMain){ const f = document.createElement('span'); f.className = 'di-from'; f.setAttribute('contenteditable','false'); f.title = from; const sp = from.indexOf(' ',5); [from.slice(0,sp),from.slice(sp + 1)].forEach(t => { const x = document.createElement('span'); x.textContent = t; f.append(x); }); r.append(f); }
+            return r;
+          };
+          card.appendChild(mk(it,0,true));
+          (it.subs || []).forEach(st => card.appendChild(mk(st,st.level,false)));
+          block.appendChild(card);
+        });
+      }
+      placeDueNotes(ed,block);
+      syncDayHeightStable(date);
+    });
+  }

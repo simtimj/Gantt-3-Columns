@@ -1,0 +1,122 @@
+    // Header line runs edge to edge inside the box; its text keeps at least a small gap from the border.
+    const ml = left + 1 - edL - edPad, mr = edR - right + 1 - edPad;
+    ed.style.setProperty('--sec-ml',ml + 'px'); ed.style.setProperty('--sec-mr',mr + 'px');
+    ed.style.setProperty('--sec-pl',Math.max(3,-ml) + 'px'); ed.style.setProperty('--sec-pr',Math.max(3,-mr) + 'px');
+    const topPad = ed.closest('#todayScroll') ? 2 : 5; // History: less room above the title (2026-11-07)
+    const ys = secs.map(n => Math.round(n.getBoundingClientRect().top - hr.top + sy) - topPad);
+    // A box ends just above the empty gap line before the next section.
+    const ends = secs.map((n,i) => {
+      const nx = secs[i + 1];
+      if(n.dataset.tsec){
+        let last = n;
+        for(let x = n.nextElementSibling; x && !x.hasAttribute('data-tsec'); x = x.nextElementSibling) if(x.offsetParent !== null && !isEmptyLine(x)) last = x;
+        return Math.round(last.getBoundingClientRect().bottom - hr.top + sy) + (last === n ? 3 : 2);
+      }
+      if(!nx){ const m = ed.querySelector(':scope > [data-secend]'); return m && m.offsetParent !== null ? Math.round(m.getBoundingClientRect().top - hr.top + sy) - 3 : null; }
+      const gap = nx.previousElementSibling;
+      return gap && gap !== n && isEmptyLine(gap) ? Math.round(gap.getBoundingClientRect().top - hr.top + sy) - 1 : ys[i + 1] - 8;
+    });
+    // Never past the cell's own bottom edge.
+    const bottom = Math.min(Math.round(er.bottom - hr.top + sy) - 3, layerH - 3);
+    while(layer.children.length < secs.length) layer.appendChild(document.createElement('i'));
+    while(layer.children.length > secs.length) layer.lastChild.remove();
+    secs.forEach((n,i) => {
+      const box = layer.children[i], [bd,fill] = SEC_TINT[n.dataset.sec || n.dataset.tsec];
+      const top = ys[i], end = ends[i] != null ? ends[i] : bottom;
+      box.style.cssText = '--bd:' + bd + ';--fill:' + fill + ';left:' + left + 'px;width:' + width + 'px;top:' + top + 'px;height:' + Math.max(18,end - top) + 'px;';
+    });
+  }
+  /* Folded summary (Julius, 2026-10-29): a folded title line shows one condensed block under it made of the
+     bold beginning of each top-level line it hides (e.g. "In Today marker · Safe sync · …"), so he can see what's
+     in there without opening it. Lines with no bold start use the text before ":" (or a short cut of the text).
+     Subtasks are skipped. Render-only data-tlsum, stripped in cardCleanHtml. Applies to every title line. */
+  function titleItemLabel(x,long){
+    const txt = s => (s || '').replace(/[\s\u200b\u00a0]+/g,' ').trim();
+    const all = txt(x.textContent); if(!all) return '';
+    const b = x.querySelector('b,strong');
+    let lab = '';
+    if(b){ const t = txt(b.textContent); if(t && all.replace(/^[*\s]+/,'').startsWith(t.replace(/^[*\s]+/,''))) lab = t; }
+    if(!lab){ const i = all.indexOf(':'); lab = i > 0 && i <= 60 ? all.slice(0,i) : all; }
+    lab = lab.replace(/^\*+\s*/,'').replace(/[:\s]+$/,'');
+    if(long) return lab;
+    return lab.length > 48 ? lab.slice(0,46).trim() + '…' : lab;
+  }
+  /* History lists (2026-11-04, Julius: 50 items in one paragraph is unreadable): one item per line, every item kept,
+     repeats shown once with ×N. An IT study entry shows its whole summary line. */
+  function histItemLabel(x){
+    if(x.dataset && x.dataset.study) return (x.textContent || '').replace(/[\s\u200b\u00a0]+/g,' ').trim();
+    return titleItemLabel(x,true);
+  }
+  function histList(labels){
+    const seen = new Map();
+    labels.forEach(l => { if(l) seen.set(l,(seen.get(l) || 0) + 1); });
+    return [...seen].map(([l,n]) => n > 1 ? l + ' ×' + n : l);
+  }
+  /* History detail (2026-11-04, Julius): Full = folds only where he folds (as before) · Compact = every Morning /
+     Afternoon / Evening (and old-style sections and project groups) folded to its list, one item per line · Mini =
+     the same, but each project row is just name + count. Per device (localStorage fw.histMode); display only, never
+     saved into a cell. Tapping a header opens just that one ('open:<key>' in the day's fw.tsecFold entry). */
+  // 2026-11-11 (Julius): + Types = Mini rows with per-type counts ("Gantt 10 ✓ · 4 new · 1 fix · 1 other"), no lists.
+  const HIST_MODES = ['full','compact','types','mini']; // buttons in #histMode: ▤ Full · ≡ List · # Types · – Mini
+  const HIST_SHUT = () => histMode === 'mini' || histMode === 'types'; // project rows start shut (open one by tapping its count)
+  const HIST_NAME = {full:'Full', compact:'List', types:'Types', mini:'Mini'};
+  let histMode = 'full';
+  try{ const m = localStorage.getItem('fw.histMode'); if(HIST_MODES.indexOf(m) >= 0) histMode = m; }catch(e){}
+  function histModeButton(){
+    document.querySelectorAll('#histMode .hist-mode').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.hm === histMode)));
+    document.body.dataset.hist = histMode;
+  }
+  function histRefresh(ed){
+    refreshTitleLines(ed);
+    if(ed.dataset.date && typeof syncDayHeightStable === 'function') try{ syncDayHeightStable(ed.dataset.date); }catch(e){}
+    requestAnimationFrame(() => { if(typeof paintDaySecs === 'function') paintDaySecs(ed); });
+  }
+  /* Zoomed History (2026-11-07, Julius): holding HISTORY opens it as the List view with every section and group open
+     (line by line). A small ≡ List / ▤ Full bar floats on top to switch; closing the zoom puts his own mode back.
+     Nothing is saved (mode and opens are render-only while zoomed). */
+  let histZoomAll = false, histZoomPrev = null, histZoomBar = null;
+  function histZoom(on){
+    if(on === !!histZoomBar) return;
+    if(on){
+      histZoomPrev = histMode; histZoomAll = true; histMode = 'compact';
+      histZoomBar = document.createElement('div'); histZoomBar.className = 'hz-bar';
+      histZoomBar.innerHTML = '<button type="button" data-hz="compact" aria-pressed="true">≡ List</button><button type="button" data-hz="full" aria-pressed="false">▤ Full</button>';
+      histZoomBar.addEventListener('pointerdown', e => e.stopPropagation());
+      histZoomBar.addEventListener('click', e => {
+        const b = e.target.closest('[data-hz]'); if(!b) return;
+        e.stopPropagation(); histMode = b.dataset.hz;
+        histZoomBar.querySelectorAll('[data-hz]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        histModeButton(); document.querySelectorAll('#todayScroll .day-editor').forEach(histRefresh);
+      });
+      document.body.appendChild(histZoomBar);
+    } else {
+      histZoomAll = false; if(histZoomPrev) histMode = histZoomPrev; histZoomPrev = null;
+      histZoomBar.remove(); histZoomBar = null;
+    }
+    histModeButton(); document.querySelectorAll('#todayScroll .day-editor').forEach(histRefresh);
+  }
+  window.histZoom = histZoom;
+  function setHistMode(m){
+    if(histZoomBar){ histZoomPrev = m; try{ localStorage.setItem('fw.histMode',m); }catch(e){} } // picked while zoomed: kept for after
+    histMode = m;
+    try{ localStorage.setItem('fw.histMode',m); }catch(e){}
+    histModeButton();
+    document.querySelectorAll('#todayScroll .day-editor').forEach(histRefresh);
+  }
+  document.addEventListener('click',e => {
+    const b = e.target && e.target.closest ? e.target.closest('#histMode .hist-mode') : null;
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if(HIST_MODES.indexOf(b.dataset.hm) >= 0 && b.dataset.hm !== histMode) setHistMode(b.dataset.hm);
+  },true);
+  histModeButton();
+  // Cleanup (2026-11-09, Julius): the ▤ ≡ – buttons are hidden; tapping a day's date line in History cycles
+  // Full → List → Mini instead. A short status says which one you're in.
+  document.addEventListener('click',e => {
+    const d = e.target && e.target.closest ? e.target.closest('#todayScroll .day-label .day-date') : null;
+    if(!d) return;
+    e.preventDefault();
+    const next = HIST_MODES[(HIST_MODES.indexOf(histMode) + 1) % HIST_MODES.length];
+    setHistMode(next);
+    if(typeof setStatus === 'function') setStatus('History: ' + HIST_NAME[next] + ' · tap the date again to switch');
+  });

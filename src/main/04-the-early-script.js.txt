@@ -1,0 +1,219 @@
+    // The early script (Index.html) already asked for the data; use its answer.
+    const S = window.__FW_SNAP || {};
+    const useLive = d => {
+      if(!(d && Array.isArray(d.days) && d.today)) return false;
+      const t0 = performance.now();
+      applyWorkspaceData(d);
+      fwSpeedLog('load',d.timing,t0);
+      return true;
+    };
+    const fallback = () => google.script.run
+      .withSuccessHandler(d => { if(!useLive(d)){ setStatus('Load error: no data'); } })
+      .withFailureHandler(e => {
+        setStatus(
+          'Load error: ' +
+          e.message
+        );
+      })
+      .getWorkspaceData({fast:true,page:true});
+    const fromEarly = () => { S.cb = null; const d = S.data; S.data = null; if(!useLive(d)) fallback(); }; // one retry
+    if(S.reqAt){ if(S.got) fromEarly(); else S.cb = fromEarly; return; }
+    fallback();
+  }
+  /* =========================================================
+     DAYS
+     ========================================================= */
+  function renderDays(){
+    const left =
+      document.getElementById('todayScroll');
+    const right =
+      document.getElementById('journalScroll');
+    left.innerHTML = '';
+    right.innerHTML = '';
+    if(!state.days.length){
+      left.innerHTML =
+        '<div class="empty">No days available.</div>';
+      right.innerHTML =
+        left.innerHTML;
+      return;
+    }
+    state.days.sort(
+      (a,b) =>
+        a.date.localeCompare(b.date)
+    );
+    state.days.forEach(day => {
+      appendDayRow(
+        day,
+        left,
+        'day'
+      );
+      appendDayRow(
+        day,
+        right,
+        'journal'
+      );
+    });
+    requestAnimationFrame(() => {
+      syncDayHeights();
+      syncDailyScroll();
+      updateVisibleDate();
+      if(window.odApply) odApply();
+      if(window.applyDayLines) applyDayLines();
+    });
+  }
+  // Starter lines for a new day's Make sure you do (Julius, 2026-11-01). Edit here to change the defaults.
+  const MUST_DEFAULTS = ['Hydration 64 oz: T: 0/64 |','On waking · Drink a glass of water','10K steps','Morning · Stretch','Hygiene','Medicine','Supplements','Before bed · Stretch','Read 10+ pages: T: 0/10 |','Meditate'];
+  // Drink tokens are the editable source of truth; the displayed total is derived.
+  function hydrationDrink(value){
+    const m = String(value || '').trim().match(/^(\d+(?:\.\d+)?)\s*(?:oz\s*|ounces?\s*(?:of\s*)?)?(water|coffee|tea|milk|other|w|c|m|o)?$/i);
+    if(!m || !Number.isFinite(Number(m[1])) || Number(m[1]) <= 0 || Number(m[1]) > 256) return null;
+    const names = {water:'W',coffee:'C',tea:'Tea',milk:'M',other:'O',w:'W',c:'C',m:'M',o:'O'};
+    return {oz:Number(m[1]),kind:names[(m[2] || 'water').toLowerCase()] || 'Tea'};
+  }
+  function hydrationText(text,reset){
+    const value = String(text || '').trim();
+    const m = value.match(/^(?:Hydration\s+|Drink\s+)(\d+(?:\.\d+)?)\s*(?:oz|ounces)(?:\s+(?:of\s+)?water)?\s*:/i) || value.match(/^Drink\s+(\d+(?:\.\d+)?)\s*oz\s+water\s*$/i);
+    if(!m) return null;
+    const goal = Number(m[1]);
+    if(!Number.isFinite(goal) || goal <= 0) return null;
+    if(!reset && !value.includes('|') && value.slice(m[0].length).trim()) return null;
+    const tail = !reset && value.includes('|') ? value.slice(value.indexOf('|') + 1).trim() : '';
+    const tokens = tail ? tail.split(/[·,|]/).map(t => t.trim()).filter(Boolean) : [];
+    const drinks = tokens.map(hydrationDrink);
+    if(drinks.some(t => !t)) return null; // Never erase an unrecognized note.
+    const total = Math.round(drinks.reduce((n,d) => n + d.oz,0) * 100) / 100;
+    return 'Hydration ' + goal + ' oz: T: ' + total + '/' + goal + ' |' + (drinks.length ? ' ' + drinks.map(d => d.oz + d.kind).join(' · ') : '');
+  }
+  function hydrationLine(line){
+    return !!line && hydrationText((line.querySelector(':scope > .check-text') || line).textContent) !== null;
+  }
+  /* Pages read (2026-11-07, Julius: count pages for the satisfaction): the "Read 10+ pages" daily keeps a running
+     list like hydration: "Read 10+ pages: T: 17/10 | +7 · +10". Add from the checkbox hold menu (Add pages) or type
+     "+5" after the bar; the total is derived, the daily ticks itself once the goal is reached, and tomorrow starts at 0. */
+  function readingPages(value){
+    const m = String(value || '').trim().match(/^\+?(\d{1,4})\s*(?:p|pg|pgs|pages?)?$/i);
+    const n = m ? Number(m[1]) : 0;
+    return n > 0 && n <= 2000 ? n : null;
+  }
+  function readingText(text,reset){
+    const value = String(text || '').trim();
+    const m = value.match(/^Read\s+(\d{1,4})\+?\s*pages?\s*:?/i);
+    if(!m) return null;
+    const goal = Number(m[1]);
+    if(!goal) return null;
+    if(!reset && !value.includes('|') && value.slice(m[0].length).trim()) return null;
+    const tail = !reset && value.includes('|') ? value.slice(value.indexOf('|') + 1).trim() : '';
+    const tokens = tail ? tail.split(/[·,|\s]+/).map(t => t.trim()).filter(Boolean) : [];
+    const pages = tokens.map(readingPages);
+    if(pages.some(p => p === null)) return null; // never erase an unrecognized note
+    const total = pages.reduce((a,b) => a + b,0);
+    return 'Read ' + goal + '+ pages: T: ' + total + '/' + goal + ' |' + (pages.length ? ' ' + pages.map(p => '+' + p).join(' · ') : '');
+  }
+  function readingLine(line){
+    return !!line && readingText((line.querySelector(':scope > .check-text') || line).textContent) !== null;
+  }
+  function readingTotal(text){ const m = /T:\s*(\d+)\/(\d+)/.exec(text || ''); return m ? {total:+m[1], goal:+m[2]} : null; }
+  function readingAutoTick(line){
+    const t = readingTotal((line.querySelector(':scope > .check-text') || {}).textContent);
+    const cb = line.querySelector(':scope > input[type=checkbox]');
+    if(t && t.total >= t.goal && cb && !cb.checked){ cb.click(); setStatus && setStatus('Reading goal reached: ' + t.total + ' pages'); }
+  }
+  function appendReadingToken(line,value,owner){
+    const n = readingPages(value), text = line && line.querySelector(':scope > .check-text');
+    const current = text && readingText(text.textContent);
+    if(!n || current === null || !text){ setStatus('Type a number of pages, like 7'); return false; }
+    captureBeforeEdit(owner);
+    text.textContent = readingText(current + (/\|\s*$/.test(current) ? ' ' : ' · ') + '+' + n);
+    delete owner.dataset.seededNotes;
+    finishEditorEdit(owner); urgChanged(owner);
+    readingAutoTick(line);
+    return true;
+  }
+  function dailyHealthCat(text){ return /\bread(?:ing)?\b|\bmeditat/i.test(String(text || '')) ? 'mhealth' : 'health'; }
+  function arrangeDailyGroups(ed){
+    const header = ed.querySelector(':scope > [data-nsec="must"]');
+    if(!header) return;
+    const nodes = [];
+    let end = header.nextSibling;
+    while(end && !(end.nodeType === 1 && end.matches('[data-nsec],table'))){ nodes.push(end); end = end.nextSibling; }
+    const physical = [], mental = [];
+    let group = physical;
+    nodes.forEach(n => {
+      if(n.nodeType === 1 && n.hasAttribute('data-daily-group')){ n.remove(); return; }
+      if(n.nodeType === 1 && n.matches('.check-line')){
+        const level = Number(n.dataset.level) || 0;
+        if(!level) group = dailyHealthCat((n.querySelector(':scope > .check-text') || n).textContent) === 'mhealth' ? mental : physical;
+        n.dataset.cat = group === mental ? 'mhealth' : 'health';
+      }
+      group.push(n);
+    });
+    [['physical','P Health',physical],['mental','M Health',mental]].forEach(([key,title,items]) => {
+      const heading = document.createElement('div'); heading.dataset.dailyGroup = key;
+      heading.setAttribute('contenteditable','false'); heading.innerHTML = '<u>' + title + '</u>';
+      ed.insertBefore(heading,end); items.forEach(n => ed.insertBefore(n,end));
+    });
+  }
+  /* Dailies sort is a view preference; move the original editable nodes, never clone them. */
+  function dailySortMode(){try{return localStorage.getItem('fw.dailySort')||'category';}catch(e){return 'category';}}
+  function dailyTimelineGroup(text){const t=String(text||'').toLowerCase();return /before bed|evening|night|bedtime/.test(t)?'evening':/afternoon|midday|lunch/.test(t)?'afternoon':'morning';}
+  function arrangeDailyTimeline(ed){
+    const header=ed.querySelector(':scope > [data-nsec="must"]');if(!header)return;
+    const nodes=[];let end=header.nextSibling;
+    while(end&&!(end.nodeType===1&&end.matches('[data-nsec],table'))){nodes.push(end);end=end.nextSibling;}
+    const groups={morning:[],afternoon:[],evening:[]};let current='morning';
+    nodes.forEach(n=>{
+      if(n.nodeType===1&&n.hasAttribute('data-daily-group')){n.remove();return;}
+      if(n.nodeType===1&&n.matches('.check-line')&&!(Number(n.dataset.level)||0))current=dailyTimelineGroup((n.querySelector(':scope > .check-text')||n).textContent);
+      groups[current].push(n);
+    });
+    [['morning','Morning'],['afternoon','Afternoon'],['evening','Evening']].forEach(([key,label])=>{
+      if(!groups[key].some(n=>n.nodeType===1&&n.matches('.check-line')))return;
+      const h=document.createElement('div');h.dataset.dailyGroup=key;h.contentEditable='false';h.innerHTML='<u>'+label+'</u>';ed.insertBefore(h,end);
+      groups[key].forEach(n=>ed.insertBefore(n,end));
+    });
+  }
+  function applyDailySort(ed){if(dailySortMode()==='timeline')arrangeDailyTimeline(ed);else arrangeDailyGroups(ed);}
+  function ensureDailySortButton(ed){
+    const header=ed.querySelector(':scope > [data-nsec="must"]');if(!header||header.querySelector('.daily-sort-btn'))return;
+    const btn=document.createElement('button');btn.type='button';btn.className='daily-sort-btn';btn.textContent='Options';btn.contentEditable='false';btn.title='Sort Dailies';
+    btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const menu=header.querySelector('.daily-sort-menu');menu.hidden=!menu.hidden;});
+    const menu=document.createElement('span');menu.className='daily-sort-menu';menu.hidden=true;menu.contentEditable='false';
+    [['category','Sort by Category'],['timeline','Sort by Timeline']].forEach(([mode,label])=>{
+      const option=document.createElement('button');option.type='button';option.textContent=label;
+      option.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();try{localStorage.setItem('fw.dailySort',mode);}catch(err){}applyDailySort(ed);menu.hidden=true;});menu.appendChild(option);
+    });
+    header.appendChild(btn);header.appendChild(menu);
+  }
+  function upgradeDailies(ed,date){
+    const header = ed.querySelector(':scope > [data-nsec="must"]');
+    if(!header || date < state.today) return false;
+    if(header.dataset.dailyHealth === '1'){
+      const before = ed.innerHTML; applyDailySort(ed); ensureDailySortButton(ed); return ed.innerHTML !== before;
+    }
+    dailySectionLines(ed).forEach(line => {
+      const text = line.querySelector(':scope > .check-text'); if(!text) return;
+      const value = text.textContent.trim();
+      const water = hydrationText(value);
+      if(water !== null) text.textContent = water;
+      const read = readingText(value);
+      if(read !== null) text.textContent = read;
+      if(/^stretch$/i.test(value)) text.textContent = 'Morning · Stretch';
+    });
+    const names = dailySectionLines(ed).map(line => line.textContent.trim().toLowerCase());
+    let at = header.nextElementSibling;
+    while(at && !at.matches('[data-nsec],table')) at = at.nextElementSibling;
+    [['Read 10+ pages: T: 0/10 |','mhealth',/\bread(?:ing)?\b/],['Meditate','mhealth',/\bmeditat/],
+     ['On waking · Drink a glass of water','health',/on waking.*water|water.*on waking/i],
+     ['Morning · Stretch','health',/morning.*stretch|stretch.*morning/i],
+     ['Before bed · Stretch','health',/(?:before bed|evening).*stretch|stretch.*(?:before bed|evening)/i]].forEach(([title,cat,re]) => {
+      if(names.some(name => re.test(name))) return;
+      const line = document.createElement('div');
+      line.className = 'check-line'; line.dataset.level = '0'; line.dataset.rep = 'daily'; line.dataset.cat = cat;
+      line.innerHTML = '<input type="checkbox"><span class="check-text">' + title + '</span>';
+      ed.insertBefore(line,at);
+    });
+    header.dataset.dailyHealth = '1';
+    applyDailySort(ed); ensureDailySortButton(ed);
+    return true;
+  }
+  function persistentNotesHtml(kind, targetDate){

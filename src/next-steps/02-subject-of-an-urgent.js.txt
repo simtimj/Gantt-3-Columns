@@ -1,0 +1,162 @@
+  // Subject of an Urgent task (2026-10-30, Julius: batches): the one set from the hold
+  // menu, else the same guess the cards use (" · Music" tag at the end wins). '' = Other.
+  function urgItemCat(line,subs){
+    try{
+      const d = line.dataset.cat || '';
+      if(d === 'none' || d === 'life') return '';
+      let known = false; try{ known = !!CARD_CAT_BY_KEY[d]; }catch(e){} // not declared yet during early startup
+      if(known) return d;
+      if(!cardsAuto) return '';
+      return guessCardCat(lineText(line),'',false,(subs || []).map(x => x.text).join(' ')) || '';
+    }catch(e){ return ''; }
+  }
+  function lineHtml(line){
+    const t = line.querySelector('.check-text');
+    return t ? t.innerHTML : '';
+  }
+  function lineText(line){
+    const t = line.querySelector('.check-text');
+    return ((t ? t.textContent : line.textContent) || '').replace(/\s+/g,' ').trim() || '(empty task)';
+  }
+  // Due dates (2026-10-26): "Wed, Oct 29".
+  function dueLabel(s){
+    return dateObj(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  }
+  // Stacked label for task lines (2026-10-27): two short lines, shown by CSS white-space:pre.
+  function dueLabelStack(s){
+    const d = dateObj(s);
+    return '📅 ' + d.toLocaleDateString(undefined,{weekday:'short'}) + '\n' + d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  }
+  // Duration (2026-10-28, Julius: auto-reshuffle step 1): optional minutes on a task line,
+  // saved as data-dur in the Sheet. Shown with the due date in the same corner label.
+  // Up to 100h for big projects (Julius 2026-10-28: 10h, 15h, 20h+).
+  const DUR_MAX = 6000;
+  function durMin(v){ const n = Math.round(Number(v)); return n >= 1 && n <= DUR_MAX ? n : 0; }
+  // Typed length → minutes: "90", "1h 30m", "1.5h", "15h", "2h15". 0 = none / unreadable.
+  function parseDur(v){
+    const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g,'');
+    if(!s) return 0;
+    if(/^\d+(\.\d+)?$/.test(s)) return durMin(s);
+    const m = /^(?:(\d+(?:\.\d+)?)h(?:ours?|rs?)?)?(?:(\d+)m?(?:in(?:utes?|s)?)?)?$/.exec(s);
+    if(!m || (!m[1] && !m[2])) return 0;
+    return durMin((Number(m[1]) || 0) * 60 + (Number(m[2]) || 0));
+  }
+  function durLabel(m){
+    m = durMin(m); if(!m) return '';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + 'm';
+  }
+  // Corner label = due (stacked) + duration; '' when neither is set.
+  function lineMetaLabel(due,dur){
+    const parts = [];
+    if(/^\d{4}-\d{2}-\d{2}$/.test(due || '')) parts.push(dueLabelStack(due));
+    if(durMin(dur)) parts.push('⏱ ' + durLabel(dur));
+    return parts.join('\n');
+  }
+  function syncMetaLabel(line){
+    const v = lineMetaLabel(line.dataset.due,line.dataset.dur);
+    if(v){ if(line.dataset.dueLabel !== v) line.dataset.dueLabel = v; }
+    else if(line.hasAttribute('data-due-label')) delete line.dataset.dueLabel;
+  }
+  function setDue(line,iso){
+    if(iso) line.dataset.due = iso; else delete line.dataset.due;
+    syncMetaLabel(line);
+  }
+  function setDur(line,min){
+    const m = durMin(min);
+    if(m) line.dataset.dur = String(m); else delete line.dataset.dur;
+    syncMetaLabel(line);
+  }
+  // Task fields that must travel when a line is rebuilt somewhere else (Notes → day /
+  // Reference, 2026-10-28): urgency, subject, due, duration.
+  function lineMeta(n){
+    const d = (n && n.dataset) || {};
+    return {
+      urg: /^[123]$/.test(d.urg || '') ? d.urg : '',
+      cat: /^[a-z]{2,12}$/.test(d.cat || '') ? d.cat : '',
+      due: /^\d{4}-\d{2}-\d{2}$/.test(d.due || '') ? d.due : '',
+      dur: durMin(d.dur) || ''
+    };
+  }
+  function applyLineMeta(c,m){
+    if(!m) return;
+    if(m.urg) c.dataset.urg = m.urg;
+    if(m.cat) c.dataset.cat = m.cat;
+    if(m.due) c.dataset.due = m.due;
+    if(durMin(m.dur)) c.dataset.dur = String(durMin(m.dur));
+    syncMetaLabel(c);
+  }
+  function localToday(){
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function shortDate(s){
+    const d = dateObj(s);
+    return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  }
+  // Top half of Reference (2026-10-31): panels live here, cells stay in #referenceScroll.
+  function refTopHost(tree){
+    return document.getElementById('refTopScroll') || tree.parentNode;
+  }
+  // Keep the Reference header numbers on one line: step the size down until they fit (2026-11-03, Julius).
+  function fitUrgCounts(){
+    const c = document.querySelector('#referencePane .ref-pane-header .urg-counts');
+    if(!c) return;
+    c.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(c).fontSize) || 13;
+    while(c.scrollWidth > c.clientWidth && size > 8){ size -= .5; c.style.fontSize = size + 'px'; }
+    if(!fitUrgCounts.watch && window.ResizeObserver){
+      fitUrgCounts.watch = new ResizeObserver(() => fitUrgCounts());
+      fitUrgCounts.watch.observe(c.closest('.ref-pane-header'));
+    }
+  }
+  // Urgent tab (2026-11-15, Julius): while the middle column's 🔴 tab is open, #urgentPanel lives in #urgTabScroll
+  // (a placeholder marks its home in Reference); leaving the tab puts it back. Always unfolded there.
+  const urgInTab = () => { const p = document.getElementById('journalPane'); return !!(p && p.dataset.ctab === 'urgent'); };
+  let urgHome = null;
+  window.urgTabSync = function(){
+    const panel = document.getElementById('urgentPanel'), host = document.getElementById('urgTabScroll');
+    if(!panel || !host) return;
+    if(urgInTab()){
+      if(panel.parentNode !== host){ if(!urgHome){ urgHome = document.createComment('urgentPanel home'); } panel.parentNode && panel.parentNode.insertBefore(urgHome, panel); host.appendChild(panel); }
+    } else if(panel.parentNode === host){
+      if(urgHome && urgHome.parentNode){ urgHome.parentNode.insertBefore(panel, urgHome); urgHome.remove(); }
+      else { const tree = document.getElementById('referenceTree'); if(tree) refTopHost(tree).appendChild(panel); }
+    }
+    renderUrgent();
+  };
+  function renderUrgent(){
+    try{ renderDueBlocks(); }catch(e){}
+    const tree = document.getElementById('referenceTree');
+    if(!tree) return;
+    let panel = document.getElementById('urgentPanel');
+    if(!panel){
+      panel = document.createElement('div');
+      panel.id = 'urgentPanel';
+      // calPanel may already live elsewhere (docked) when data arrives late (instant screen): only use it as the anchor if it's here.
+      const top = refTopHost(tree), cp = document.getElementById('calPanel');
+      top.insertBefore(panel,cp && cp.parentNode === top ? cp : null);
+    }
+    { const host = document.getElementById('urgTabScroll'); // opened on the 🔴 tab → lives there (2026-11-15)
+      if(host && urgInTab() && panel.parentNode !== host){ urgHome = urgHome || document.createComment('urgentPanel home'); panel.parentNode.insertBefore(urgHome, panel); host.appendChild(panel); } }
+    // Editing a task's text right in the panel: don't rebuild under the cursor;
+    // it redraws when you leave the line (2026-10-27, Julius).
+    const editing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#urgentPanel .urg-text[contenteditable="true"]');
+    if(editing){ urgRedrawLater = true; return; }
+    urgRedrawLater = false;
+    const all = collectUrgent();
+    const items = all.filter(x => !x.arch), archived = all.filter(x => x.arch);
+    // Keep a half-typed task and the keyboard in an inline add line across re-renders.
+    const act = document.activeElement;
+    const actAdd = act && act.closest ? act.closest('#urgentPanel .urg-adder') : null;
+    let focusAdd = urgAddWant || (actAdd ? Number(actAdd.dataset.urg) : 0);
+    const caret = actAdd && !urgAddWant ? act.selectionStart : null;
+    urgAddWant = 0;
+    panel.innerHTML = '';
+    panel.hidden = false; // Always shown, so you can add a task even when it's empty.
+    panel.classList.toggle('wrap', urgWrap());
+    const headRow = document.createElement('div');
+    headRow.className = 'urg-head-row';
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'urg-head';

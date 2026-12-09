@@ -1,0 +1,268 @@
+<script>
+  /* =========================================================
+     EDITORS
+     ========================================================= */
+  const editorHistories = new WeakMap();
+  /* Runtime-only checkbox listener tracking. Never serialize this state into saved HTML. */
+  const wiredCheckboxes = new WeakSet();
+  function ensureEditorHistory(el){
+    if(!editorHistories.has(el)){
+      editorHistories.set(el,{undo:[],redo:[],last:el.innerHTML,restoring:false});
+    }
+    return editorHistories.get(el);
+  }
+  function captureBeforeEdit(el){
+    const h=ensureEditorHistory(el);
+    if(h.restoring) return;
+    const current=el.innerHTML;
+    if(!h.undo.length || h.undo[h.undo.length-1]!==current){
+      h.undo.push(current);
+      if(h.undo.length>100) h.undo.shift();
+    }
+    h.redo.length=0;
+  }
+  function finishEditorEdit(el){
+    const h=ensureEditorHistory(el);
+    h.last=el.innerHTML;
+  }
+  function restoreEditorSnapshot(el,html){
+    const h=ensureEditorHistory(el);
+    h.restoring=true;
+    el.innerHTML=html;
+    normalizeEditorTasks(el);
+    h.last=el.innerHTML;
+    h.restoring=false;
+    el.focus({preventScroll:true});
+    placeEnd(el);
+    saveEditorOwner(el);
+  }
+  function undoEditor(el){
+    const h=ensureEditorHistory(el);
+    if(!h.undo.length) return;
+    h.redo.push(el.innerHTML);
+    restoreEditorSnapshot(el,h.undo.pop());
+  }
+  function redoEditor(el){
+    const h=ensureEditorHistory(el);
+    if(!h.redo.length) return;
+    h.undo.push(el.innerHTML);
+    restoreEditorSnapshot(el,h.redo.pop());
+  }
+  function wireEditorHistory(el){
+    ensureEditorHistory(el);
+    el.addEventListener('beforeinput',()=>captureBeforeEdit(el));
+    el.addEventListener('input',()=>finishEditorEdit(el));
+  }
+  function wireEditor(
+    el,
+    type
+  ){
+    normalizeEditorTasks(el);
+    wireCodeBlocks(el);
+    wireEditorHistory(el);
+    el.addEventListener(
+      'input',
+      e => {
+        if(!e.isComposing) autoFormat(el); // voice typing / IME: never reshape the DOM mid-composition
+        if(type === 'scratch' || type === 'thought' || type === 'kim') return; // saved by its own listener
+        if(type === 'plan'){ if(window.odPadSave) odPadSave(el.dataset.date); return; }
+        if(el.dataset.date){
+          requestAnimationFrame(() => syncDayHeightStable(el.dataset.date));
+        }
+        scheduleDaySave(
+          el.dataset.date
+        );
+      }
+    );
+    el.addEventListener('blur', () => {
+      // Stable: resizing the row you just left must not move the view (2026-10-26).
+      if(el.dataset.date) requestAnimationFrame(() => syncDayHeightStable(el.dataset.date));
+    });
+    el.addEventListener('pointerdown', holdDayView, {passive:true});
+    if(type === 'journal') el.addEventListener('pointerdown', e => maybeOpenSendMenu(e, el), true);
+    el.addEventListener(
+      'keydown',
+      e => {
+        handleEditorKey(
+          e,
+          el,
+          type
+        );
+      }
+    );
+    el.addEventListener(
+      'focus',
+      () => {
+        activeRefId = null;
+        activeEditor = el;
+        rememberSelection(el);
+      }
+    );
+    el.addEventListener(
+      'keyup',
+      () => {
+        rememberSelection(el);
+      }
+    );
+    el.addEventListener(
+      'mouseup',
+      () => {
+        rememberSelection(el);
+      }
+    );
+    el.addEventListener(
+      'input',
+      () => {
+        rememberSelection(el);
+      }
+    );
+    el.addEventListener('touchend',() => setTimeout(() => rememberSelection(el),0),{passive:true});
+    el.addEventListener('paste', e => pasteRichClipboard(e, el));
+    el.addEventListener('cut', e => copyStructuredText(e, el, true));
+    el.addEventListener(
+      'copy',
+      e => copyStructuredText(e, el)
+    );
+    el.querySelectorAll(
+      'input[type=checkbox]'
+    ).forEach(
+      wireCheckbox
+    );
+  }
+  // Canonical task markup is shared by loaded content, copy/cut and paste.
+  // Browser clipboards can omit a row wrapper or introduce nested block tags.
+  function normalizeEditorTasks(root, wire = true){
+    root.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      if(cb.closest('pre')) return;
+      if(cb.closest('.check-line')) return;
+      let container = cb.parentElement;
+      if(container === root || container.tagName === 'SPAN' && !container.classList.contains('check-text')){
+        const row = root.ownerDocument.createElement('div');
+        cb.before(row); row.appendChild(cb);
+        const sibling = row.nextSibling;
+        if(sibling?.nodeType === 1 && sibling.classList.contains('check-text')) row.appendChild(sibling);
+        else while(row.nextSibling && (row.nextSibling.nodeType === 3 || row.nextSibling.nodeType === 1 && /^(SPAN|B|STRONG|I|EM|U|S|DEL|CODE)$/.test(row.nextSibling.tagName))) row.appendChild(row.nextSibling);
+        container = row;
+      }
+      if(container.tagName !== 'DIV'){
+        const row = root.ownerDocument.createElement('div');
+        while(container.firstChild) row.appendChild(container.firstChild);
+        container.replaceWith(row); container = row;
+      }
+      container.classList.remove('check-text');
+      container.classList.add('check-line');
+    });
+    // Undo old pastes that nested a task inside another task's text.
+    [...root.querySelectorAll('.check-text .check-line')].reverse().forEach(line => {
+      const parent = line.parentElement.closest('.check-line');
+      if(parent) parent.after(line);
+    });
+    root.querySelectorAll('.check-line').forEach(line => {
+      line.classList.remove('check-text');
+      const cb = line.querySelector('input[type=checkbox]');
+      if(!cb){ line.classList.remove('check-line','done','task-struck'); return; }
+      let text = [...line.children].find(n => n.classList.contains('check-text'));
+      if(!text){ text = root.ownerDocument.createElement('span'); text.className = 'check-text'; }
+      // Keep all selected text and inline formatting in a single flex item.
+      const nodes = [...line.childNodes];
+      for(const node of nodes){
+        if(node === cb || node === text) continue;
+        if(node.nodeType === 1 && node.classList.contains('check-text')){
+          while(node.firstChild) text.appendChild(node.firstChild); node.remove();
+        }else text.appendChild(node);
+      }
+      line.prepend(cb); line.appendChild(text);
+      const level = Math.min(6,Math.max(0,Math.floor(Number(line.dataset.level) || 0)));
+      line.dataset.level = String(level);
+      // Clipboard presentation must not override the editor's task geometry.
+      for(const node of [line,text,cb]){
+        for(const name of ['display','width','height','max-width','padding','padding-left','text-indent','white-space','vertical-align','margin-left']) node.style.removeProperty(name);
+      }
+      line.style.marginLeft = level ? `${level * 24}px` : '';
+      cb.toggleAttribute('checked',cb.checked);
+      line.classList.toggle('done',cb.checked);
+      if(!text.firstChild) text.appendChild(root.ownerDocument.createElement('br'));
+      if(wire) wireCheckbox(cb);
+    });
+    syncCompletionAppearance(root);
+  }
+
+  function syncCompletionAppearance(root){
+    root.querySelectorAll('.done').forEach(node => {
+      const cb = node.classList.contains('check-line') ? node.querySelector('input[type=checkbox]') : null;
+      node.classList.toggle('done',!!cb?.checked);
+    });
+    root.querySelectorAll('[style],.check-text').forEach(node => {
+      // Strip only the app's generated completion paint; bold, underline,
+      // highlights and independent strike formatting remain intact.
+      const color = node.style.color.replace(/\s/g,'').toLowerCase();
+      if(['#666','#666666','rgb(102,102,102)','var(--done)'].includes(color)) node.style.removeProperty('color');
+      if(node.style.opacity === '0.82' || node.style.opacity === '.82') node.style.removeProperty('opacity');
+      if(node.classList.contains('check-text') && !node.closest('.check-line')) node.classList.remove('check-text');
+    });
+  }
+
+  function toggleTaskStrike(el){
+    const sel = window.getSelection();
+    if(!sel?.rangeCount || !el.contains(sel.anchorNode) || !el.contains(sel.focusNode)) return;
+    const range = sel.getRangeAt(0);
+    const tasks = [...el.querySelectorAll('.check-line')].filter(line => {
+      if(sel.isCollapsed) return line.contains(sel.anchorNode);
+      return range.intersectsNode(line);
+    });
+    captureBeforeEdit(el);
+    if(tasks.length){
+      const strike = !tasks.every(line => line.classList.contains('task-struck'));
+      tasks.forEach(line => line.classList.toggle('task-struck',strike));
+    }else{
+      document.execCommand('strikeThrough');
+    }
+    finishEditorEdit(el); rememberSelection(el); saveEditorOwner(el);
+  }
+
+  function currentCodeBlock(el){
+    const node = window.getSelection()?.anchorNode;
+    const element = node?.nodeType === 3 ? node.parentElement : node;
+    const pre = element?.closest?.('pre');
+    return pre && el.contains(pre) ? pre : null;
+  }
+
+  function insertCodeText(el,text){
+    const selection = window.getSelection();
+    if(!selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if(!el.contains(range.startContainer) || !el.contains(range.endContainer)) return;
+    captureBeforeEdit(el);
+    range.deleteContents();
+    const node = document.createTextNode(text);
+    range.insertNode(node);
+    const pre = node.parentElement?.closest('pre');
+    if(pre && (pre.textContent.endsWith('\n') || !pre.textContent) && pre.lastChild?.nodeName !== 'BR') pre.appendChild(document.createElement('br'));
+    range.setStart(node,node.length); range.collapse(true);
+    selection.removeAllRanges(); selection.addRange(range);
+    finishEditorEdit(el); rememberSelection(el); saveEditorOwner(el);
+  }
+
+  function handleCodeEnter(el){
+    const pre = currentCodeBlock(el);
+    const sel = window.getSelection();
+    if(!sel?.rangeCount || !sel.isCollapsed) return false;
+    const range = sel.getRangeAt(0);
+    if(pre){
+      const prefix = document.createRange(); prefix.selectNodeContents(pre);
+      prefix.setEnd(range.startContainer,range.startOffset);
+      const before = prefix.toString();
+      const after = pre.textContent.slice(before.length);
+      const last = before.split('\n').pop();
+      if(/^\s*```\s*$/.test(last) && !after.trim()){
+        captureBeforeEdit(el);
+        pre.textContent = before.slice(0,before.length-last.length).replace(/\n$/,'');
+        const paragraph = document.createElement('p'); paragraph.innerHTML = '<br>';
+        pre.after(paragraph); placeEnd(paragraph);
+        finishEditorEdit(el); saveEditorOwner(el);
+        return true;
+      }
+      insertCodeText(el,'\n'); return true;
+    }
+    let line = getCurrentLine(el);
+    if(!line || line.closest('.check-line')) return false;

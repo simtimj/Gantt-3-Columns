@@ -1,0 +1,107 @@
+  // Tap the − / + (a ::before at the line's right end): measured from the right edge.
+  (function(){
+    const meas = document.createElement('span');
+    meas.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:12px;font-weight:600;padding:0 5px;border:1px solid transparent;';
+    document.body.appendChild(meas);
+    let suppress = null, press = null;
+    function hit(e){
+      const t = e.target && e.target.closest ? e.target.closest('[data-tlon]') : null;
+      if(!t || !t.parentElement || !t.parentElement.matches('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor')) return null;
+      // The button sits right after the text: find where the text ends.
+      let right = -Infinity;
+      t.childNodes.forEach(n => {
+        let rr = null;
+        if(n.nodeType === 1 && n.classList.contains('tl-sum')) return;
+        if(n.nodeType === 1) rr = n.getBoundingClientRect();
+        else if(n.nodeType === 3 && n.textContent.trim()){ const rg = document.createRange(); rg.selectNodeContents(n); rr = rg.getBoundingClientRect(); }
+        if(rr && rr.width) right = Math.max(right,rr.right);
+      });
+      if(right === -Infinity) right = t.getBoundingClientRect().left;
+      meas.textContent = t.dataset.tlv ? (t.dataset.tlon === 'c' ? (t.closest('.kim-editor') ? '▸ ' : '+ ') : (t.closest('.kim-editor') ? '▾ ' : '')) + t.dataset.tlv : t.dataset.tlon === 'c' ? '+  ' + (t.dataset.tlinfo || '') : '−' + (t.dataset.tlcnt ? '  ' + t.dataset.tlcnt : '');
+      const w = Math.max(22,meas.getBoundingClientRect().width + 4);
+      if(e.clientX >= right - 2 && e.clientX <= right + 6 + w + 6) return t;
+      // Tracks: the pill sat at the row's right end 12/3–12/5; it's back right after the text (12/5), so the check above covers it.
+      if(t.parentElement.matches('#kimScroll .kim-editor')){ const lr0 = t.getBoundingClientRect(), pr0 = parseFloat(getComputedStyle(t).paddingRight) || 0;
+        if(e.clientX >= lr0.right - pr0 - w - 4 && e.clientX <= lr0.right && e.clientY <= lr0.top + 24) return t; }
+      // Narrow column (2026-11-07): the button wraps onto its own row under the text, at the line's left edge.
+      let textBottom = -Infinity;
+      t.childNodes.forEach(n => { if(n.nodeType === 1 && !n.classList.contains('tl-sum')) textBottom = Math.max(textBottom,n.getBoundingClientRect().bottom); });
+      const lr = t.getBoundingClientRect(), box = t.querySelector(':scope > .tl-sum'), rowEnd = box ? box.getBoundingClientRect().top : lr.bottom;
+      const padL = parseFloat(getComputedStyle(t).paddingLeft) || 0;
+      if(textBottom > -Infinity && e.clientY > textBottom && e.clientY <= rowEnd + 1 && e.clientX <= lr.left + padL + w + 12) return t;
+      return null;
+    }
+    document.addEventListener('pointerdown',e => {
+      if(e.button !== 0 || e.isPrimary === false) return;
+      const t = hit(e); if(!t) return;
+      e.preventDefault(); e.stopPropagation();
+      suppress = t;
+      const pr = press = {t,id:e.pointerId,x:e.clientX,y:e.clientY,at:Date.now(),moved:false,held:false};
+      // Hold the fold button → choose the folded look (2026-11-15, Julius).
+      pr.timer = setTimeout(() => { if(press === pr && !pr.moved){ pr.held = true; showTitleModeMenu(t,pr.x,pr.y); } },450);
+    },true);
+    document.addEventListener('pointermove',e => {
+      if(press && press.id === e.pointerId && Math.hypot(e.clientX - press.x,e.clientY - press.y) > 6) press.moved = true;
+    },true);
+    document.addEventListener('contextmenu',e => { if((press && press.t.contains(e.target)) || document.getElementById('tlModeMenu')){ e.preventDefault(); e.stopPropagation(); } },true);
+    document.addEventListener('pointercancel',() => { if(press) clearTimeout(press.timer); press = null; },true);
+    document.addEventListener('dragstart',() => { if(press) clearTimeout(press.timer); press = null; },true);
+    document.addEventListener('pointerup',e => {
+      if(!press || press.id !== e.pointerId) return;
+      const p = press; press = null; clearTimeout(p.timer);
+      if(p.held){ e.preventDefault(); e.stopPropagation(); return; }
+      if(p.moved || Math.hypot(e.clientX - p.x,e.clientY - p.y) > 6 || Date.now() - p.at > 350 || hit(e) !== p.t) return;
+      e.preventDefault(); e.stopPropagation();
+      window.__tlFoldAt = Date.now();
+      if(window.fwKimMinimize && window.fwKimMinimize(p.t)) return; // Tracks list → back to a chip (12/5)
+      toggleTitleFold(p.t,p.t.parentElement);
+    },true);
+    document.addEventListener('click',e => { if(suppress){ const s = suppress; suppress = null; if(s.contains(e.target)){ e.preventDefault(); e.stopPropagation(); } } },true);
+  })();
+
+
+  // Keep cards in step with edits, loads and new days (debounced).
+  (function(){
+    const root = document.getElementById('workspace') || document.body;
+    const dirty = new Set(); let timer = 0;
+    const editorOf = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return el ? el.closest('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor') : null; };
+    const obs = new MutationObserver(muts => {
+      for(const m of muts){
+        const ed = editorOf(m.target); if(ed) dirty.add(ed);
+        m.addedNodes.forEach(n => {
+          if(n.nodeType !== 1) return;
+          if(n.matches('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor')) dirty.add(n);
+          n.querySelectorAll && n.querySelectorAll('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor').forEach(e => dirty.add(e));
+        });
+      }
+      if(dirty.size && !timer) timer = setTimeout(run,180);
+    });
+    function run(){
+      timer = 0;
+      const list = [...dirty]; dirty.clear();
+      list.forEach(refreshCards);
+      obs.takeRecords(); // our own attribute changes aren't edits
+    }
+    obs.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-level','data-cat','class','data-tl','data-fold','data-tlmode']});
+    refreshAllCards();
+  })();
+
+  // Options: cards on/off, auto subject colors on/off.
+  (function(){
+    const on = document.getElementById('cardsOn'), auto = document.getElementById('cardsAuto');
+    if(on){ on.checked = cardsOn; on.addEventListener('change',() => { cardsOn = on.checked; try{ localStorage.setItem('fw.cards',cardsOn ? '1' : '0'); }catch(e){} refreshAllCards(); cardsSyncHeights(); }); }
+    const ds = document.getElementById('daySecsOn');
+    if(ds){ ds.checked = daySecsOn; ds.addEventListener('change',() => { daySecsOn = ds.checked; try{ localStorage.setItem('fw.daySecs',daySecsOn ? '1' : '0'); }catch(e){} refreshAllCards(); }); }
+    const cm = document.getElementById('cardsColorMode');
+    let colorMode = 'checkbox';
+    try{ const saved = localStorage.getItem('fw.cardsColorMode'); colorMode = ['checkbox','whole','subtle','subtleline','border'].includes(saved) ? saved : (localStorage.getItem('fw.cardsBoxFill') === '0' ? 'whole' : 'checkbox'); }catch(e){}
+    const applyColorMode = v => { document.body.classList.toggle('tc-boxfill',v === 'checkbox'); document.body.classList.toggle('tc-borderonly',v === 'border'); document.body.classList.toggle('tc-subtle',v === 'subtle' || v === 'subtleline'); document.body.classList.toggle('tc-subtleline',v === 'subtleline'); };
+    applyColorMode(colorMode);
+    if(cm){ cm.value = colorMode; cm.addEventListener('change',() => { applyColorMode(cm.value); try{ localStorage.setItem('fw.cardsColorMode',cm.value); }catch(e){} }); }
+    const um = document.getElementById('urgMarkSelect'), UM = ['bar','under','text','box'];
+    let urgMark = 'bar'; try{ const v = localStorage.getItem('fw.urgMark'); if(UM.includes(v)) urgMark = v; }catch(e){}
+    const setUrgMark = v => { UM.forEach(k => document.body.classList.toggle('urg-mark-' + k, k === v)); };
+    setUrgMark(urgMark);
+    if(um){ um.value = urgMark; um.addEventListener('change',() => { setUrgMark(um.value); try{ localStorage.setItem('fw.urgMark',um.value); }catch(e){} }); }
+    if(auto){ auto.checked = cardsAuto; auto.addEventListener('change',() => { cardsAuto = auto.checked; try{ localStorage.setItem('fw.cardsAuto',cardsAuto ? '1' : '0'); }catch(e){} refreshAllCards(); }); }
+  })();

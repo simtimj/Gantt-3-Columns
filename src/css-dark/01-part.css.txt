@@ -1,0 +1,99 @@
+    /* =========================================================
+       DARK MODE (Julius, 2026-10-27): our own, so the phone doesn't auto-invert.
+       Black background; the day colors stay exactly as in light mode
+       (Wednesday stays blue) with dark text on them. Adjust from here.
+       ========================================================= */
+    @media (prefers-color-scheme: dark){
+      :root{--dm-cell-l:11;--dm-tint:#ffffff;--dm-cell:color-mix(in srgb,var(--dm-tint) calc(var(--dm-cell-l) * 1%),#000);--dm-l:52;--dm-text:hsl(0 0% calc(var(--dm-l) * 1%));--dm-muted:hsl(0 0% calc(var(--dm-l) * .82%));--muted:var(--dm-muted);--done:hsl(0 0% calc(var(--dm-l) * .75%));--text:var(--dm-text);--bg:#000;--panel:#000;--border:#3a3a3a;--divider:#e5e7eb;color-scheme:dark;}
+      html,body{background:#121212;color:var(--dm-text);}
+      #toolbar,#focusControls,.pane-header,.pane{background:#121212;color:var(--dm-text);}
+      .btn,.top-select,.send-menu button,.urg-due-clear,.uc-today{background:#1c1c1c;color:var(--dm-text);border-color:#444;}
+      .btn:hover{background:#2a2a2a;}
+      #urgentPanel,#calPanel,#inboxPanel,.ref-options{background:#111;color:var(--dm-text);}
+      .ref-cell{color:var(--dm-text);}
+      .ref-hold > .ref-cell > h2:first-child{background:#1d2738;}
+      .ucm-item:hover{background:#222;}
+      /* Pop-ups and menus: dark too */
+      .ctx-menu,.urg-picker,.urg-cal,.urg-create-menu,.send-menu,.archive-box,.view-menu-popup,.type-settings{background:#161616;color:var(--dm-text);}
+      .urg-pick{background:#1c1c1c;}
+      input,select,textarea{background:#1c1c1c;color:var(--dm-text);}
+      /* Day cells (Julius, 2026-10-27): back to dark day colors like the phone's
+         original dark mode (light ones were too bright), light text; the lines
+         (note boxes, today outline) use the day's LIGHT color. */
+      .day-row{color:var(--dm-text);--day-sep:#6a6a6a;}
+      .day-row .day-label{color:#969696;}
+      .day-row.dow-1{background:var(--dm-cell);--note-line:#ababab;}
+      .day-row.dow-2{background:var(--dm-cell);--note-line:#c29f7b;}
+      .day-row.dow-3{background:var(--dm-cell);--note-line:#87a4c0;}
+      .day-row.dow-4{background:var(--dm-cell);--note-line:#b09b82;}
+      .day-row.dow-5{background:var(--dm-cell);--note-line:#c0ae62;}
+      .day-row.dow-6{background:var(--dm-cell);--note-line:#b59d79;}
+      .day-row.dow-0{background:var(--dm-cell);--note-line:#c2b562;}
+      /* Day-colored dark cells (Julius, 2026-10-27): each day's cell = black → that day's color,
+         same Dark cells slider. Colors per day in Options (defaults = the light day colors). */
+      /* (Julius, 2026-10-27) no inversion: the cell is the picker color as-is (defaults = the LIGHT day colors),
+         then the Day colors slider makes it darker / lighter, same as in light mode. */
+      body.dm-daymatch .day-row.dow-1{--dm-cell:color-mix(in srgb, color-mix(in srgb, var(--dmd-c-1,#eeeeee), #fff var(--dc-w,0%)), #000 var(--dc-k,0%));}
+      body.dm-daymatch .day-row.dow-2{--dm-cell:color-mix(in srgb, color-mix(in srgb, var(--dmd-c-2,#fff0df), #fff var(--dc-w,0%)), #000 var(--dc-k,0%));}
+      body.dm-daymatch .day-row.dow-3{--dm-cell:color-mix(in srgb, color-mix(in srgb, var(--dmd-c-3,#e6f1fb), #fff var(--dc-w,0%)), #000 var(--dc-k,0%));}
+      body.dm-daymatch .day-row.dow-4{--dm-cell:color-mix(in srgb, color-mix(in srgb, var(--dmd-c-4,#ead8c2), #fff var(--dc-w,0%)), #000 var(--dc-k,0%));}
+      body.dm-daymatch .day-row.dow-5{--dm-cell:color-mix(in srgb, color-mix(in srgb, var(--dmd-c-5,#fff0bd), #fff var(--dc-w,0%)), #000 var(--dc-k,0%));}
+      body.dm-daymatch .day-row.dow-6{--dm-cell:color-mix(in srgb, color-mix(in srgb, var(--dmd-c-6,#d9b98c), #fff var(--dc-w,0%)), #000 var(--dc-k,0%));}
+      body.dm-daymatch .day-row.dow-0{--dm-cell:color-mix(in srgb, color-mix(in srgb, var(--dmd-c-0,#fff4a8), #fff var(--dc-w,0%)), #000 var(--dc-k,0%));}
+      /* Match off (Julius, 2026-10-27): plain dark cells, whatever else sets a day background. */
+      body:not(.dm-daymatch) .day-row[class*="dow-"]{background:var(--dm-cell)!important;}
+      .day-row.today[class*="dow-"]{--today-border:var(--note-line);}
+      /* (Julius, 2026-10-27) every cell the same #121212 as the column headers; text var(--dm-text) (pure white was too bright). Every cell dark gray (not black); the day name in the day's light color */
+      .day-row[class*="dow-"] .day-label{color:var(--note-line-adj);}
+      .pane,#toolbar,#focusControls,.pane-header{background:#121212;}
+      .ref-cell-wrapper{background:var(--dm-cell);border-bottom-color:#333;}
+      .ref-cell-wrapper:hover{background:#1a1a1a;}
+      .ref-toolbar{background:#121212;}
+      .ref-search{background:#1e1e1e;color:var(--dm-text);border-color:#444;}
+      .day-row .editor table[data-cnote] .check-line[data-send]::after,.day-row .editor table[data-cnote] .check-line[data-send]::before{background:#1c1c1c;color:#bbb;border-color:#555;}
+      /* (Julius, 2026-10-27) text that ignored the brightness slider: fixed grays and
+         dark inline colors (e.g. pasted text) now follow --dm-text / --dm-muted. */
+      body,.ref-cell blockquote{color:var(--dm-text);}
+      #dateLabel,.format-hint,.empty,.ref-drag,#referenceTree .ref-disclosure,.uc-day.past,.editor:empty:before,.ref-cell:empty:before{color:var(--dm-muted);}
+      .editor pre.code-block,.ref-cell pre.code-block{background:#1a1a1a;border-color:#333;color:var(--dm-text);}
+      [data-dkc]{color:var(--dm-text)!important;}
+      /* Urgency checkboxes: dark inside with the colored border, not white (Julius, 2026-10-27) */
+      .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]{background:#121212;}
+      .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]:checked{background:var(--urg);}
+      .urg-pick:not(.on){background:#1c1c1c;}
+      .urg-picker,.urg-due-chip,.uc-today,#calPanel,#inboxPanel{background:#161616;}
+    }
+
+    /* One-day view (2026-10-29, Julius): only one day shows; ▲ ▼ in the Today header change day.
+       Today row = Completed (top, the day's Today cell) + Plan pad (bottom, Days column D),
+       each half scrolling on its own. */
+    .od-nav{display:none;gap:4px;margin-left:2px;flex:0 0 auto;}
+    .od-nav .btn{min-width:28px;padding:0 6px;line-height:1.4;}
+    body.one-day .od-nav{display:inline-flex;}
+    .od-head,.plan-pad{display:none;}
+    /* The Today: 70/72 done chip already says it (2026-11-03, Julius). */
+    body.one-day #todayScroll .od-on .od-head:not(.od-pad-head){display:none!important;}
+    /* Keep In Mind cells (2026-11-06, Julius): category = a full bordered cell, each task (+ its subtasks) a cell inside. */
+    .fx-cat{border:1.5px solid color-mix(in srgb,var(--fx-category-color,#70baff) 70%,transparent);border-radius:8px;padding:3px 6px 5px;}
+    .fx-cell{border:1px solid color-mix(in srgb,var(--fx-category-color,#70baff) 40%,var(--border,#999));border-radius:6px;padding:2px 6px;margin:4px 0 0;}
+    .fx-cat>.fx-ch .fx-name{color:var(--fx-category-color,#70baff);}
+
+    /* Reference header (2026-11-03, Julius): just the Urgent numbers, always one line; fitUrgCounts() shrinks them to fit. */
+    #referencePane .ref-pane-header{display:flex;align-items:center;padding-left:6px;padding-right:6px;}
+    #referencePane .ref-pane-header .urg-head-row{flex:1;width:100%;min-width:0;margin:0;}
+    #referencePane .ref-pane-header .urg-head{width:100%;display:flex;align-items:center;flex-wrap:nowrap;padding:0;text-align:left;}
+    .next-steps-label{flex:0 0 auto;margin-right:.55em;white-space:nowrap;}
+    #referencePane .ref-pane-header .urg-counts{flex:1;min-width:0;margin:0;gap:.45em;overflow:hidden;white-space:nowrap;}
+
+
+    body.one-day #todayScroll .day-row:not(.od-on),
+    body.one-day #journalScroll .day-row:not(.od-on){display:none;}
+    body.one-day #todayScroll{overflow:hidden;}
+    body.one-day #todayScroll .day-row.od-on{height:var(--od-h,100%);min-height:0;border-bottom:0;}
+    body.one-day #journalScroll .day-row.od-on{min-height:var(--od-hj,100%);border-bottom:0;}
+    body.one-day #todayScroll .day-row.od-on > *{flex:0 0 auto;}
+    body.one-day #todayScroll .od-on .od-head{display:block;font-size:.72em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#777);margin:3px 0 2px;}
+    body.one-day #todayScroll .od-on > .od-pad-head{border-top:2px solid var(--divider);padding-top:5px;margin-top:6px;position:relative;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;}
+    body.one-day #todayScroll .od-on > .od-pad-head::before{content:"";position:absolute;left:0;right:0;top:-15px;bottom:0;}
+    body.one-day #todayScroll .od-on > .od-pad-head::after{content:"";position:absolute;left:50%;top:-2.5px;width:22px;height:3px;margin-left:-11px;border-radius:0;background:var(--divider);}
+    .split-dragging,.split-dragging *{cursor:row-resize!important;}

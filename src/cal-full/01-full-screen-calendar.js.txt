@@ -1,0 +1,105 @@
+  /* Full-screen calendar (2026-11-14, Julius): from the half-screen calendar, slide left once more (finger, trackpad,
+     Shift + wheel, or dragging a column header) → the big calendar fills the screen. Starts in Day view, then
+     remembers Day / Week (fw.calFullView); backlog beside it unless closed there (fw.calFullBl). ✕, Esc, or a swipe
+     in from the left edge → back to the half-screen calendar. The 📅 button keeps the old pop-out. */
+  const canFull = () => !!cal && docked && !isOpen() && !!(ws && ws.classList.contains('ws-halves'));
+  /* Full-screen Week (2026-11-15, Julius: "too narrow"): the calendar takes the whole width, the left column (all-day
+     + backlog) hides, and the all-day strip goes back on top of the grid. Day view keeps the left column. */
+  function fullWkSync(){
+    if(!cal) return;
+    const vt = cal.view && cal.view.type;
+    /* 3D keeps the left column (2026-11-30 night, Julius: drag events between the 3 days, all of them in view, and a
+       slider for calendar vs left width): the all-day strip sits on the grid (so all-day events drag between days),
+       the left column shows only the task log, and the grip line sets its width (own share, fw.calFull3Lw). Week
+       stays full width. */
+    const three = full && vt === 'timeGrid3', wk = full && !!vt && vt !== 'timeGridDay' && !three;
+    panel.classList.toggle('cp-fullwk', wk); panel.classList.toggle('cp-full3', three);
+    const want = !full || wk || three;
+    try { if(cal.getOption('allDaySlot') !== want) setTimeout(() => { try { cal.setOption('allDaySlot', want); cal.updateSize(); } catch (e) {} }, 0); else cal.updateSize(); } catch (e) {}
+  }
+  // force (📅 button / badge tap, 2026-11-24 Julius: "do the most recent one"): from anywhere, phone too, not only the slide.
+  function openFull(force){
+    if(force ? (!cal || full) : !canFull()) return false;
+    let d = null; try { d = cal.getDate(); } catch (e) {}
+    fullBlWas = blEl.hidden;
+    panel.classList.add('cp-full'); document.body.classList.add('cal-full');
+    open(); full = true; fullAt = Date.now();
+    try { const s = cpvFix(lsGet('fw.calFullView')), v = CP_VIEWS.includes(s) ? s : 'timeGridDay'; cal.changeView(v, d || undefined); } catch (e) {}
+    fullWkSync(); // Day: all-day tasks in the left column; Week: full width with the all-day strip on top
+    fadRender();
+    blEl.hidden = false; // always in the left column in full screen (no BL button there); ▾ minimizes it
+    panel.classList.remove('cp-blmin'); // always open (12/5, Julius: ▾ removed, "don't need it"; was minimized by default since 11-14)
+    panel.querySelector('.cp-body').classList.toggle('bl-open', !blEl.hidden);
+    blPlace(); blRender(); if(!blEl.hidden) blLoad(false);
+    if(typeof fullTabSet === 'function') fullTabSet(lsGet('fw.calFullTab'));
+    if(typeof prevSoon === 'function') prevSoon(); // Prev count from the device's calendar copy right away
+    setTimeout(() => { try { cal.updateSize(); zoomFit(); } catch (e) {} }, 0);
+    return true;
+  }
+  // 📅 button + linked-badge tap → this full screen (not the old pop-out). First open builds the calendar, then goes full.
+  function openNewest(){
+    if(full) return true;
+    if(cal) return openFull(true);
+    open();
+    let n = 0;
+    (function t(){ if(cal && isOpen()){ if(!full) openFull(true); return; } if(++n < 40) setTimeout(t, 100); })();
+    return true;
+  }
+  // Leave full screen: a swipe that starts at the left edge and goes right, or a sideways wheel (not over the grid).
+  let fsw = null, fwAcc = 0, fwAt = 0, fullAt = 0, fwUsed = false; // fwUsed: this wheel gesture already stepped once
+  // 2026-11-14 night (Julius): a sideways swipe right anywhere on the left column (all-day / backlog) goes back too;
+  // up / down still scrolls the lists (needs dx > 60 and 1.5× more sideways than vertical).
+  const fswLeft = t => t && t.closest && t.closest('.cp-fad, .cp-bl') && !t.closest('.cp-fadgrip, .cp-flgrip');
+  panel.addEventListener('touchstart', e => { fsw = full && e.touches.length === 1 && (e.touches[0].clientX < 30 || fswLeft(e.target)) ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), drag: false} : null; }, {passive: true, capture: true});
+  // Held before moving = a drag (backlog / All day row onto the timeline, 2026-11-15), not the slide-back swipe.
+  panel.addEventListener('touchmove', e => { const p = fsw, t = e.touches[0]; if(p && t && !p.moved && Math.hypot(t.clientX - p.x, t.clientY - p.y) > 10){ p.moved = true; p.drag = Date.now() - p.t >= window.fwHoldMs(); } }, {passive: true, capture: true});
+  /* Day ⇄ 3D slide (2026-11-30 night, Julius; NOTES "Idea: full calendar as home"): on the left boxes (All day / task
+     log) slide left = Day → 3D; slide right steps back: 3D → Day → leaves full screen (Home). Swipes on the hours keep
+     changing the day. Week: slide right leaves as before. */
+  const fullVt = () => { try { return cal.view.type; } catch (e) { return ''; } };
+  function fullStep(dir){ // dir 1 = slide left (deeper), -1 = slide right (back)
+    const vt = fullVt();
+    if(dir > 0){ if(vt === 'timeGridDay'){ try { cal.changeView('timeGrid3'); } catch (e) {} return true; } return false; }
+    if(vt === 'timeGrid3'){ try { cal.changeView('timeGridDay'); } catch (e) {} return true; }
+    close(); goHalf(); return true;
+  }
+  /* Half view (2026-12-01 20:54, Julius: "when I scroll to the left [from the full calendar] I want to go back to the half
+     calendar, half Keep In Mind / Focus section… currently it goes all the way to the left, which is the log and the
+     timer"): leaving full screen lands on the column left of the calendar + the docked calendar, i.e. the app scrolled
+     so the calendar column sits at the right edge. Re-run after close's own re-dock (≤ 260 ms). (goHome, the old far-left target, removed.) */
+  function goHalf(){
+    const w = document.getElementById('workspace'), cp = document.getElementById('calPane'); if(!w || !cp) return;
+    const go = () => { const want = Math.max(0, w.scrollLeft + cp.getBoundingClientRect().right - w.getBoundingClientRect().right);
+      try { w.scrollTo({left: want, behavior: 'smooth'}); } catch (e) { w.scrollLeft = want; } };
+    go(); setTimeout(go, 320);
+  }
+  /* ✕ / Esc from the full calendar = same place as the Day slide right (half view since 12/1 20:54); from the half
+     calendar they just close as before. */
+  function closeOrHome(){ const wasFull = full; close(); if(wasFull) goHalf(); } // 12/1 20:54: ✕ / Esc match the slide (half view)
+  panel.addEventListener('touchend', e => { const p = fsw; fsw = null; if(!p || !full || p.drag) return; const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+    if(Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+    if(dx > 0) fullStep(-1); else if(p.x >= 30) fullStep(1); }, {passive: true, capture: true});
+  panel.addEventListener('wheel', e => {
+    if(!full || e.ctrlKey || e.metaKey) return;
+    if(Date.now() - fullAt < 700){ e.preventDefault(); return; } // the slide that opened it is still coasting
+    const sp = e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX), a = sp ? e.deltaY : e.deltaX;
+    if(Math.abs(a) < Math.abs(sp ? 0 : e.deltaY) || Math.abs(a) < .01) return;
+    e.preventDefault();
+    /* One step per gesture (12/8, Julius: "the scroll continues even when I let go… 3 days forward when I'm trying to go
+       1"): a trackpad keeps sending wheel events (momentum) after the fingers lift. A gesture = wheel events less than
+       200 ms apart; once it has stepped, the rest of it (the coasting) is swallowed. */
+    const now = Date.now(); if(now - fwAt > 200){ fwAcc = 0; fwUsed = false; } fwAt = now;
+    if(fwUsed) return; fwAcc += a; window.__fwWheelSteps = window.__fwWheelSteps || 0;
+    if(e.target.closest && e.target.closest('#calMount .fc-view-harness')){
+      // Trackpad = phone (2026-12-03, Julius on his Mac): in 3D, scrolling left on day 1 (or the hour labels) steps back
+      // exactly like the phone's slide right there (full3Back); anywhere else it changes days.
+      if(fwAcc < -60 && full3Back(e.clientX)){ fwAcc = 0; fwUsed = true; fullStep(-1); fullAt = Date.now(); return; }
+      if(Math.abs(fwAcc) > 60){ swDay(fwAcc > 0 ? 1 : -1); fwAcc = 0; fwUsed = true; window.__fwWheelSteps++; } return; }
+    if(fwAcc < -150){ fwAcc = 0; fwUsed = true; fullStep(-1); fullAt = Date.now(); }
+    else if(fwAcc > 150){ fwAcc = 0; fwUsed = true; if(fullStep(1)) fullAt = Date.now(); }
+  }, {passive: false});
+  // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
+  const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
+  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadref" data-app-refresh title="Refresh the whole app (saves first, picks up updates)" aria-label="Refresh the app">↻</button><button type="button" class="cp-fadref cp-fadtoday" data-fad-today title="Go to today" aria-label="Go to today">Today</button><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
+  const fadGrip = document.createElement('div'); fadGrip.className = 'cp-fadgrip'; fadGrip.title = 'Drag to share the column between all-day tasks and the backlog (double-tap = default)';
+  cpBodyEl.insertBefore(fadEl, cpBodyEl.firstChild); cpBodyEl.insertBefore(fadGrip, fadEl.nextSibling);

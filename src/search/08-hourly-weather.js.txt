@@ -1,0 +1,137 @@
+  /* Hourly weather (2026-11-01, Julius): ☁️ tab. Open-Meteo (free, no key), Vallejo/Benicia area,
+     next 24 hours. Daily tab (2026-11-04, Julius): next 7 days from the same fetch. Loads when either
+     tab is shown; refreshes if older than 30 min. */
+  (function initWeather(){
+    const box = document.getElementById('weatherScroll'), pane = document.getElementById('journalPane');
+    if(!box || !pane) return;
+    const LAT = 38.08, LON = -122.19, PLACE = 'Vallejo';
+    let at = 0, busy = false, data = null;
+    const isWx = () => pane.dataset.ctab === 'weather' || pane.dataset.ctab === 'wxdaily';
+    const icon = (c,day) => c === 0 ? (day ? '☀️' : '🌙') : c <= 2 ? (day ? '🌤️' : '☁️') : c === 3 ? '☁️' : c <= 48 ? '🌫️' :
+      c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
+    const hr = h => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
+    function load(force){
+      if(busy || (!force && Date.now() - at < 30 * 60 * 1000)) return;
+      busy = true;
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+        '&hourly=temperature_2m,precipitation_probability,weather_code,is_day' +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+        '&temperature_unit=fahrenheit&timezone=America%2FLos_Angeles&forecast_days=7')
+        .then(r => r.json()).then(d => { at = Date.now(); data = d; chip(); if(isWx()) draw(); })
+        .catch(() => { box.innerHTML = '<div class="center-placeholder">☁️ Weather didn\'t load. <button type="button" class="btn" data-wx-retry>Retry</button></div>'; })
+        .finally(() => { busy = false; });
+    }
+    // One tab (2026-11-07, Julius): next 24 hours on top, the 7 days under it.
+    // Mode (2026-11-07, Julius): Hourly | Daily | Both, remembered per device (fw.wxMode).
+    let mode = 'both'; try{ mode = localStorage.getItem('fw.wxMode') || 'both'; }catch(e){}
+    const draw = () => { if(!data || !isWx()) return;
+      box.innerHTML = head() + (mode !== 'daily' ? hourlyHtml(data, mode === 'both' ? 12 : 24) : '') +
+        (mode !== 'hourly' ? '<div class="wx-day' + (mode === 'both' ? ' wx-sec' : '') + '">7 days</div>' + dailyHtml(data) : ''); };
+    const mb = (m,l) => '<button type="button" data-wx-mode="' + m + '" aria-pressed="' + (mode === m) + '">' + l + '</button>';
+    const head = () => '<div class="wx-head"><span>' + PLACE + '</span><span class="wx-modes">' + mb('hourly','Hourly') + mb('daily','Daily') + mb('both','Both') + '</span><button type="button" data-wx-retry title="Refresh">↻</button></div>';
+    function dailyHtml(d){
+      const w = d.daily;
+      return w.time.map((t,k) => {
+        const [y,m,dd] = t.split('-').map(Number), day = new Date(y,m - 1,dd), p = w.precipitation_probability_max[k];
+        return '<div class="wx-row wx-d' + (k ? '' : ' wx-now') + '"><span class="wx-t">' + (k ? day.toLocaleDateString('en-US',{weekday:'short'}) + '<span class="wx-date"> ' + m + '/' + dd + '</span>' : 'Tod<span class="wx-date">ay</span>') + '</span><span>' + icon(w.weather_code[k],1) +
+          '</span><span>' + Math.round(w.temperature_2m_max[k]) + '° <span class="wx-lo">' + Math.round(w.temperature_2m_min[k]) + '°</span></span><span class="wx-p">' + (p >= 10 ? '<span class="wx-drop">💧</span>' + p + '%' : '') + '</span></div>';
+      }).join('');
+    }
+    function hourlyHtml(d, hours){
+      const h = d.hourly, now = new Date(), key = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + 'T' + String(now.getHours()).padStart(2,'0');
+      let i = h.time.findIndex(t => t.slice(0,13) === key); if(i < 0) i = 0;
+      let html = '', lastDay = h.time[i].slice(0,10);
+      for(let k = i; k < Math.min(i + hours, h.time.length); k++){
+        const d = h.time[k].slice(0,10), H = +h.time[k].slice(11,13);
+        if(d !== lastDay){ html += '<div class="wx-day">Tomorrow</div>'; lastDay = d; }
+        const p = h.precipitation_probability[k];
+        html += '<div class="wx-row' + (k === i ? ' wx-now' : '') + '"><span class="wx-t">' + (k === i ? 'Now' : hr(H)) + '</span><span>' + icon(h.weather_code[k], h.is_day[k]) +
+          '</span><span>' + Math.round(h.temperature_2m[k]) + '°</span><span class="wx-p">' + (p >= 10 ? '💧' + p + '%' : '') + '</span></div>';
+      }
+      return html;
+    }
+    box.addEventListener('click', e => {
+      const m = e.target.closest('[data-wx-mode]');
+      if(m){ mode = m.dataset.wxMode; try{ localStorage.setItem('fw.wxMode', mode); }catch(err){} draw(); return; }
+      if(e.target.closest('[data-wx-retry]')) load(true);
+    });
+    // Weather chip (cleanup 2026-11-09): the ☁️ tab button shows the current icon + temperature (e.g. "☀️ 64°");
+    // tap it for the full view. Fetched once at start-up and at most every 30 min.
+    function chip(){
+      const b = pane.querySelector('.center-tabs button[data-ctab="weather"]'), h = data && data.hourly;
+      if(!b || !h || !h.time) return;
+      const now = new Date(), key = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + 'T' + String(now.getHours()).padStart(2,'0');
+      let i = h.time.findIndex(t => t.slice(0,13) === key); if(i < 0) i = 0;
+      const t = Math.round(h.temperature_2m[i]);
+      if(!isFinite(t)) return;
+      b.textContent = icon(h.weather_code[i], h.is_day[i]) + ' ' + t + '°';
+      b.classList.add('wx-chip'); b.title = 'Weather in ' + PLACE + ' now: ' + t + '° · tap for the next 24 h + 7 days';
+    }
+    setTimeout(() => load(false), 4000);
+    setInterval(() => { if(!document.hidden){ load(false); chip(); } }, 10 * 60 * 1000);
+    const check = () => { if(isWx()){ draw(); load(false); } else chip(); };
+    new MutationObserver(check).observe(pane, {attributes:true, attributeFilter:['data-ctab']});
+    fwResume.add('weather', check); // back in view: calm-return queue (load() itself waits 30 min between fetches)
+    check();
+  })();
+  /* =========================================================
+     TOP-BAR BUTTONS (none of these need the keyboard)
+     ========================================================= */
+  /* Today/Tasks header text jumps to today (replaced the top-bar Today button, 2026-10-29). */
+  document.querySelector('[data-jump-today]')?.addEventListener('click',()=>jumpToday());
+  document.querySelector('[data-jump-today]')?.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); jumpToday(); } });
+  function runLayoutAction(action){
+    if(action === 'today') jumpToday();
+    else if(action === 'scale') toggleTypeSettings();
+    else if(action === 'fit'){ fitColumnsToWindow(); setStatus('Columns fitted to window'); }
+    else if(action === 'reset-columns') resetColumnSizes();
+    else if(action === 'reference') toggleReferenceCollapse();
+    else if(action === 'focus') setFocusMode(true);
+    else if(action === 'show-toolbar') setFocusMode(false);
+  }
+  function initLayoutButtons(){
+    document.querySelectorAll('[data-layout]').forEach(btn => btn.addEventListener('click',() => {
+      releaseEditor();
+      runLayoutAction(btn.dataset.layout);
+    }));
+  }
+  /* =========================================================
+     ON-SCREEN KEYBOARD
+     ========================================================= */
+  /* When the phone keyboard is closed with its own button, the cell keeps focus
+     and Chrome can need extra taps. Watching the visible area grow back lets the
+     app release the cell, so one tap closes the keyboard. */
+  /* Voice typing fix (2026-11-13, Julius: "I tap the mic and it disappears, inconsistently"): pressing the mic swaps
+     the keyboard for the shorter voice panel, so the visible area grew by >120px and the old rule blurred the cell —
+     killing voice input. Now the cell is released only when the area is back to (nearly) its full, keyboard-free
+     height, i.e. the keyboard is really gone. Full height = the tallest seen at this width (resets on rotate). */
+  let lastViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  let fullViewport = {w:window.innerWidth,h:lastViewportHeight};
+  function onViewportChange(){
+    const vv = window.visualViewport;
+    const h = vv ? vv.height : window.innerHeight;
+    const zoomed = vv && vv.scale > 1.02;
+    if(Math.abs(window.innerWidth - fullViewport.w) > 40) fullViewport = {w:window.innerWidth,h:h};
+    else if(!zoomed && h > fullViewport.h) fullViewport.h = h;
+    if(!zoomed && h - lastViewportHeight > 120 && h >= fullViewport.h - 90 && (navigator.maxTouchPoints || 0) > 0 && editableFocused()){
+      document.activeElement.blur();
+    }
+    lastViewportHeight = h;
+    positionTypeSettings();
+    positionContextMenu();
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',onViewportChange);
+  }
+  window.addEventListener('resize',onViewportChange);
+  /* =========================================================
+     START
+     ========================================================= */
+  initTypographyControls();
+  initReferenceSort();
+  initMobileScale();
+  initPadScale();
+  initAppDisplay();
+  initLayoutButtons();
+
+</script>

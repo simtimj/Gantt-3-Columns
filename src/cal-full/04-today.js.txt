@@ -1,0 +1,88 @@
+    // Today (12/8, Julius): right of ↻ in the All day header.
+    if(e.target.closest('[data-fad-today]')){ e.stopPropagation(); if(cal) cal.today(); return; }
+    /* ↻ here = refresh the whole app (12/8 17:25, Julius: "a refresh for the whole app, not just events"): saves go out
+       first, a waiting app update is taken, then the page reloads (PWA shim fwAppRefresh). /dev: events re-read. */
+    if(e.target.closest('[data-app-refresh]')){ e.stopPropagation(); window.__fwAppRefreshTaps = (window.__fwAppRefreshTaps || 0) + 1;
+      if(typeof window.fwAppRefresh === 'function'){ flash('↻ Saving, then refreshing…'); window.fwAppRefresh(); } else retry(); return; }
+    { const sg = e.target.closest('[data-fa-sch]:not([data-fa])'); if(sg){ e.stopPropagation(); fadCalsMenu(e.clientX, e.clientY); return; } }
+    const dh = e.target.closest('[data-fad-done]');
+    if(dh){ e.stopPropagation(); fadDoneMenu(dh.dataset.fadDone, e.clientX, e.clientY); return; }
+    const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;
+    e.stopPropagation();
+    { const up = e.target.closest('[data-fa-up]'); if(up){ if(!pending) adPlace(ev, null, false, up.dataset.faUp, true); return; } }
+    if(e.target.closest('.cp-chk')){ const dn = fadDown; fadDown = null; if(!document.querySelector('.urg-picker') && !(dn && dn.held)) { toggleDone(ev); fadSoon(); } return; }
+    if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
+    if(!pending) showDetail(ev, it);
+  });
+  /* 🗄 Archived row (2026-12-01, Done group clear follow-up): tap = menu with each archived task (↩ = restore it to
+     its old day and time as a finished task, Code.gs calRestoreArchived) and 📄 Details (the full list as before). */
+  function fadArcList(ev){ const d = String(((ev && ev.extendedProps) || {}).desc || '').split('\n'), out = [];
+    d.forEach((l, i) => { const m = /^\[x\] (.*)$/.exec(l), k = m && /⟦id [^⟧]+@\d+⟧/.exec(d[i + 1] || ''); if(m && k) out.push({name: m[1].trim() || '(no title)', marker: k[0]}); });
+    return out; }
+  function fadArcMenu(ev, it, x, y){
+    const list = fadArcList(ev); if(!list.length || typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function') return false;
+    const day = String(((ev.extendedProps || {}).start || ev.startStr || '')).slice(0, 10) || (ev.start ? L().fromJSDate(ev.start).setZone(TZ).toISODate() : '');
+    hideUrgencyPicker();
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-arcmenu', '');
+    const item = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(attr) b.setAttribute(attr, '');
+      b.addEventListener('pointerdown', e2 => e2.preventDefault()); b.addEventListener('click', e2 => { e2.stopPropagation(); hideUrgencyPicker(); fn(); }); m.appendChild(b); };
+    list.forEach(a => item('↩ ' + a.name, () => fadRestore(day, a), 'data-arc-restore'));
+    item('📄 Details', () => { if(!pending) showDetail(ev, it); });
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m; return true;
+  }
+  function fadRestore(day, a){
+    if(!day || !canRun()) return;
+    flash('↩ Restoring ' + a.name + '…');
+    google.script.run.withSuccessHandler(r => { refetchFresh(); flash('↩ Restored ' + a.name); if(r && r.warn) console.warn('calRestoreArchived', r.warn); })
+      .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t restore — ' + errText(err)); })
+      .calRestoreArchived({date: day, marker: a.marker});
+  }
+  const fadFoldToggle = () => { lsSet('fw.calFadDoneFold', lsGet('fw.calFadDoneFold') === '1' ? '0' : '1'); fadRender(); };
+  function fadDoneMenu(day, x, y){
+    const dn = (fadDoneBy[day] || []).map(schOrig).filter(Boolean);
+    if(typeof hideUrgencyPicker !== 'function' || typeof placeUrgPicker !== 'function'){ fadFoldToggle(); return; }
+    hideUrgencyPicker();
+    const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-menu', '');
+    const item = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label;
+      b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', ev => { ev.stopPropagation(); hideUrgencyPicker(); fn(); }); m.appendChild(b); };
+    item(lsGet('fw.calFadDoneFold') === '1' ? '▾ Show finished' : '▸ Hide finished', fadFoldToggle);
+    if(dn.length){
+      item('🗄 Archive all ' + dn.length, () => fadClearDone(day, dn, 'archive'));
+      item('🗑 Delete all ' + dn.length, () => fadDeleteUndo(day, dn));
+    }
+    document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
+  }
+  /* Done ▸ Archive / Delete (2026-11-29): the rows leave at once; Code.gs calClearDone archives them into the day's
+     "✅ Completed Tasks — " event (then deletes them) or deletes them. Failure → calendar re-read, so they come back. */
+  /* C7 (2026-12-08, SPARE_USAGE_BACKLOG): Delete all finished = gone from the screen at once + 10 s Undo (no "can't be
+     undone" dialog). The delete is only sent when the Undo time runs out (or the page hides); Undo redraws them. */
+  function fadDeleteUndo(day, evs){
+    if(!evs.length) return;
+    const items = evs.map(e => { const x = e.extendedProps || {}; return {eventId: x.eventId, startMs: x.startMs, calId: x.calId}; }).filter(x => x.eventId);
+    const hide = () => evs.forEach(e => { try { const c = cal && cal.getEvents().find(c => (c.extendedProps || {}).schCopy && schOrig(c) === e); if(c) c.remove(); e.remove(); } catch (err) {} });
+    if(typeof window.fwUndo !== 'function'){ fadClearDone(day, evs, 'delete'); return; }
+    hide(); fadRender();
+    window.fwUndo({label: '🗑 Deleted ' + evs.length + ' finished', revert: () => { refetchFresh(); },
+      commit: () => { if(!canRun()) return; google.script.run.withSuccessHandler(r => { refetchFresh(); const n = (r || {}).deleted || 0; if(n) flash('🗑 Deleted ' + n); })
+        .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t delete — ' + errText(err)); })
+        .calClearDone({date: day, mode: 'delete', items: items}); }});
+  }
+  function fadClearDone(day, evs, mode){
+    if(!evs.length || !canRun()) return;
+    const items = evs.map(e => { const x = e.extendedProps || {}; return {eventId: x.eventId, startMs: x.startMs, calId: x.calId}; }).filter(x => x.eventId);
+    evs.forEach(e => { try { const c = cal && cal.getEvents().find(c => (c.extendedProps || {}).schCopy && schOrig(c) === e); if(c) c.remove(); e.remove(); } catch (err) {} });
+    fadRender(); flash(mode === 'delete' ? '🗑 Deleting…' : '🗄 Archiving…');
+    google.script.run.withSuccessHandler(res => { refetchFresh();
+        const r = res || {}, n = mode === 'delete' ? r.deleted : r.archived, sk = (r.skipped || 0) + ((r.errors || []).length);
+        flash((mode === 'delete' ? '🗑 Deleted ' : '🗄 Archived ') + (n || 0) + (sk ? ' · ' + sk + ' kept' : ''));
+        if(r.errors && r.errors.length) console.warn('calClearDone', r.errors); })
+      .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t ' + mode + ' — ' + errText(err)); })
+      .calClearDone({date: day, mode: mode, items: items});
+  }
+  /* Tap vs hold on a row's box (2026-11-24 fix, Julius: "marking a task done in the full calendar's all-day column does
+     nothing"): it used to time press → click with Date.now(), so on a slow phone a normal tap (finger down ~0.4 s, plus
+     the click arriving late) counted as a hold and nothing happened. Now held = finger down ≥ 450 ms by the events' own
+     input times (press → release), like the half calendar's boxes. */
+  let fadDown = null;
+  fadEl.addEventListener('pointerdown', e => { fadDown = {t: e.timeStamp, held: false}; }, true);
+  document.addEventListener('pointerup', e => { if(fadDown && e.timeStamp - fadDown.t >= 450) fadDown.held = true; }, true);

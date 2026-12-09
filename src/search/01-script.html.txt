@@ -1,0 +1,183 @@
+<script>
+  /* =========================================================
+     REFERENCE SEARCH
+     ========================================================= */
+  function filterReference(){
+    const q =
+      document
+        .getElementById(
+          'refSearch'
+        )
+        .value
+        .trim()
+        .toLowerCase();
+    document
+      .querySelectorAll(
+        '#referenceTree .ref-cell-wrapper'
+      )
+      .forEach(w => {
+        const matches =
+          !q ||
+          w.innerText
+            .toLowerCase()
+            .includes(q);
+        w.classList.toggle(
+          'hidden',
+          !matches
+        );
+        const disclosure =
+          w.querySelector(':scope > [data-toggle]');
+        if(q && matches){
+          /* Search expansion is temporary: reveal deep matches without
+             changing the item's saved expanded/collapsed preference. */
+          w.classList.remove('ref-collapsed');
+          if(disclosure){
+            disclosure.textContent = '▾';
+          }
+        }else if(!q){
+          const item = state.reference.find(
+            ref => String(ref.id) === String(w.dataset.id)
+          );
+          const expanded = !item || item.expanded !== false;
+          w.classList.toggle(
+            'ref-collapsed',
+            !expanded
+          );
+          if(disclosure){
+            disclosure.textContent = expanded ? '▾' : '▸';
+          }
+        }
+      });
+  }
+  document
+    .getElementById(
+      'refSearch'
+    )
+    .addEventListener(
+      'input',
+      filterReference
+    );
+  /* Reorder by the dedicated handle, without interfering with text selection.
+     Nesting (2026-10-26, Julius): hold the dragged cell over another cell's
+     title for a moment → that cell opens and lights up blue → drop to put the
+     dragged cell inside it (as its last child). Dropping above/below a cell
+     puts it next to that cell at the same level, which is also how a cell
+     comes back out of a folder. Children always move with their parent. */
+  const REF_NEST_HOLD_MS = 550;
+  let refDragState=null;
+  function refClearDropMarks(){
+    document.querySelectorAll('.ref-drop-before,.ref-drop-after,.ref-drop-into,.ref-hold').forEach(n=>n.classList.remove('ref-drop-before','ref-drop-after','ref-drop-into','ref-hold'));
+  }
+  function refOwnerId(container){
+    return container?.classList?.contains('ref-children') ? String(container.parentElement.dataset.id) : '';
+  }
+  function refExpand(wrap){
+    const item=state.reference.find(x=>String(x.id)===String(wrap.dataset.id));
+    if(!item||item.expanded!==false)return;
+    item.expanded=true;
+    wrap.classList.remove('ref-collapsed');
+    const arrow=wrap.querySelector(':scope > [data-toggle]');if(arrow)arrow.textContent='▾';
+    sendRefItem(item);
+  }
+  function initReferenceDragHandle(wrap){
+    const handle=wrap.querySelector(':scope > .ref-drag');
+    handle?.addEventListener('pointerdown',e=>{
+      if(e.button!==0 || referenceSortMode!=='original'){
+        if(referenceSortMode!=='original')setStatus('Choose Original order to rearrange cells');
+        return;
+      }
+      e.preventDefault();handle.setPointerCapture(e.pointerId);
+      refDragState={wrap,handle,target:null,after:false,into:false,hold:null,holdTimer:null,fromX:e.clientX,fromY:e.clientY,moved:false};
+      wrap.classList.add('ref-dragging');
+    });
+    handle?.addEventListener('pointermove',e=>{
+      const d=refDragState;if(!d||d.handle!==handle)return;
+      if(Math.abs(e.clientY-d.fromY)>4||Math.abs(e.clientX-d.fromX)>4)d.moved=true;
+      document.querySelectorAll('.ref-drop-before,.ref-drop-after').forEach(n=>n.classList.remove('ref-drop-before','ref-drop-after'));
+      const sc=document.getElementById('referenceScroll'),r=sc.getBoundingClientRect();
+      if(e.clientY<r.top+32)sc.scrollTop-=16;else if(e.clientY>r.bottom-32)sc.scrollTop+=16;
+      const candidate=document.elementFromPoint(e.clientX,e.clientY)?.closest('#referenceTree .ref-cell-wrapper');
+      const valid=candidate&&!wrap.contains(candidate)&&!candidate.classList.contains('hidden');
+      // Over a cell's title line? Start (or keep) the hold-to-nest timer.
+      let onTitle=false;
+      if(valid){
+        const cell=candidate.querySelector(':scope > .ref-cell');
+        const title=cell?.firstElementChild;
+        const tr=(title||cell).getBoundingClientRect();
+        onTitle=e.clientY>=tr.top-4&&e.clientY<=tr.bottom+4;
+      }
+      if(!onTitle||d.hold!==candidate){
+        clearTimeout(d.holdTimer);d.holdTimer=null;
+        if(d.hold&&d.hold!==candidate){d.hold.classList.remove('ref-hold','ref-drop-into');}
+        if(d.into&&d.hold!==candidate)d.into=false;
+        d.hold=null;
+      }
+      if(onTitle&&!d.hold){
+        d.hold=candidate;candidate.classList.add('ref-hold');
+        d.holdTimer=setTimeout(()=>{
+          if(refDragState!==d||d.hold!==candidate)return;
+          d.into=true;d.target=candidate;
+          candidate.classList.remove('ref-hold');candidate.classList.add('ref-drop-into');
+          refExpand(candidate);
+          if(navigator.vibrate)try{navigator.vibrate(12);}catch(err){}
+        },REF_NEST_HOLD_MS);
+      }
+      if(d.into&&d.hold===candidate)return; // Stay in "drop inside" while on that title.
+      if(!valid){d.target=null;return;}
+      d.target=candidate;const cr=candidate.getBoundingClientRect();
+      d.after=e.clientY>cr.top+cr.height/2;
+      candidate.classList.add(d.after?'ref-drop-after':'ref-drop-before');
+    });
+    const end=()=>{
+      const d=refDragState;if(!d||d.handle!==handle)return;
+      refDragState=null;clearTimeout(d.holdTimer);wrap.classList.remove('ref-dragging');
+      refClearDropMarks();
+      if(!d.moved||!d.target)return;
+      const item=state.reference.find(x=>String(x.id)===String(wrap.dataset.id));
+      if(d.into){
+        d.target.querySelector(':scope > .ref-children').appendChild(wrap);
+      }else{
+        d.target.parentNode.insertBefore(wrap,d.after?d.target.nextSibling:d.target);
+      }
+      const newParent=refOwnerId(wrap.parentNode);
+      const parentChanged=item&&String(item.parentId||'')!==newParent;
+      if(item)item.parentId=newParent;
+      // Document order = sort order (siblings keep their relative order).
+      const ids=[...document.querySelectorAll('#referenceTree .ref-cell-wrapper')].map(n=>String(n.dataset.id));
+      const order=ids.map((id,index)=>({id,sort:(index+1)*1000}));
+      order.forEach(entry=>{
+        const it=state.reference.find(x=>String(x.id)===entry.id);
+        if(it) it.sort=entry.sort; // Pending text saves keep running.
+      });
+      setStatus(d.into?'Moved inside — saving…':'Saving reference order…');
+      const saveOrder=()=>{ fwRefStructureStart(); google.script.run
+        .withSuccessHandler(()=>{ fwRefStructureEnd(); setStatus('Saved'); })
+        .withFailureHandler(err=>{ fwRefStructureEnd(); setStatus('Order save error: '+err.message); })
+        .saveReferenceOrder(order); };
+      if(parentChanged){
+        sendRefItem(item,saveOrder,err=>setStatus('Move save error: '+err.message));
+      }else saveOrder();
+    };
+    handle?.addEventListener('pointerup',end);
+    handle?.addEventListener('pointercancel',()=>{if(refDragState?.handle===handle){clearTimeout(refDragState.holdTimer);refDragState=null;wrap.classList.remove('ref-dragging');refClearDropMarks();}});
+  }
+  // Pull tab on a tucked column (2026-11-06, Julius): give just that column room back.
+  window.tuckRestorePane = name => {
+    if(isSplitActive()){
+      const slots = [splitOptions.first,splitOptions.second].concat(splitOptions.third !== 'none' ? [splitOptions.third] : []);
+      const i = slots.indexOf(name);
+      if(isRowLayout()){ mobileSplitRatio = .5; splitColsRatio = .5; }
+      else if(slots.length === 2) mobileSplitRatio = .5;
+      else if(i >= 0){ const want = 1/3, take = want - split3[i], others = split3.reduce((a,v,k) => k === i ? a : a + v,0) || 1;
+        split3 = split3.map((v,k) => k === i ? want : Math.max(.003,v - take * v / others)); }
+      try{ localStorage.setItem(MOBILE_SPLIT_SIZE_KEY,String(mobileSplitRatio)); localStorage.setItem(SPLIT_COLS_KEY,String(splitColsRatio)); localStorage.setItem(SPLIT3_KEY,JSON.stringify(split3)); }catch(e){}
+      updateWorkspaceLayout(); return;
+    }
+    const names = visiblePanes.filter(n => n !== name), wide = names.sort((a,b) => (columnWidths[b] || 0) - (columnWidths[a] || 0))[0];
+    const cur = columnWidths[name] || TUCK, want = Math.min(360,Math.max(200,Math.round(((columnWidths[wide] || 400) + cur) / 2)));
+    if(wide) columnWidths[wide] = Math.max(TUCK,(columnWidths[wide] || 400) - (want - cur));
+    columnWidths[name] = want;
+    try{ localStorage.setItem(COLUMN_STORAGE_KEY,JSON.stringify(columnWidths)); }catch(e){}
+    applyColumnWidths(); requestAnimationFrame(syncDayHeights);
+  };
+  function resetColumnSizes(){

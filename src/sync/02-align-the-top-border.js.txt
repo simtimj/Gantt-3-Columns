@@ -1,0 +1,114 @@
+    /* Align the top border of today's row directly beneath the pane header. */
+    const todayRowTop = row.getBoundingClientRect().top - a.getBoundingClientRect().top + a.scrollTop;
+    const journalRow = b.querySelector(`.day-row[data-date="${CSS.escape(state.today)}"]`);
+    const journalRowTop = journalRow
+      ? journalRow.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop
+      : todayRowTop;
+    a.scrollTop = Math.max(0,todayRowTop);
+    b.scrollTop = Math.max(0,journalRowTop);
+    lastDayTop = a.scrollTop || b.scrollTop || lastDayTop;
+    updateVisibleDate();
+    if(announce){
+      setStatus('Today');
+    }
+  }
+  /* =========================================================
+     DAY SAVING
+     ========================================================= */
+  let fwDraftStarted=false;
+  function fwDraftCaptureDay(date){
+    if(!window.fwDrafts || !fwDraftStarted)return null;
+    const base=fwDayBase(date),info=daySaveState.get(date),prior=fwDrafts.peek('day',date)?.payload,fields={};
+    for(const col of ['tasks','journal']){
+      const ed=dayEditorFor(date,col);if(!ed)continue;
+      const mine=cardCleanHtml(ed),sent=info?.sent;
+      let from={...base[col]};
+      if(prior?.fields?.[col]?.sourceHash===base[col].h)from={...prior.fields[col].base};
+      const changed=col==='tasks'?sent?.ct:sent?.cj;
+      if(info?.inFlight && changed && mine!==sent[col])from={t:sent[col],h:null};
+      if(mine!==from.t || prior?.fields?.[col])fields[col]={base:from,mine,sourceHash:base[col].h};
+    }
+    if(!Object.keys(fields).length)return null;
+    return fwDrafts.put('day',date,{fields},'Day '+date);
+  }
+  function fwDraftCaptureRef(item){
+    if(!window.fwDrafts || !fwDraftStarted)return null;
+    const b=refBase(item),prior=fwDrafts.peek('ref',String(item.id))?.payload;
+    let base={...b};
+    if(prior?.sourceHash===b.h)base={...prior.base};
+    if(item._refSaving && item._refSent?.contentChanged && item.content!==item._refSent.content)base={c:item._refSent.content,h:null};
+    if(item.content===base.c && !prior && !item._refDeleted)return null;
+    return fwDrafts.put('ref',String(item.id),{base,sourceHash:b.h,content:item.content || ''},'Reference: '+referenceTitle(item).slice(0,100));
+  }
+  function fwDraftPrepareDay(date){
+    const fields=window.fwDrafts?.peek('day',date)?.payload?.fields,b=fwDayBase(date);
+    for(const col of ['tasks','journal'])if(fields?.[col]?.sourceHash===b[col].h)b[col].t=fields[col].base.t;
+  }
+  function fwDraftPrepareRef(item){
+    const p=window.fwDrafts?.peek('ref',String(item.id))?.payload,b=refBase(item);
+    if(p && p.sourceHash===b.h)b.c=p.base.c;
+  }
+  function fwDraftInit(){
+    if(fwDraftStarted || !window.fwDrafts)return;fwDraftStarted=true;
+    const notice=document.createElement('div');notice.id='fwDraftNotice';
+    notice.style.cssText='position:fixed;bottom:44px;right:8px;z-index:99998;background:var(--bg,#fff);color:var(--text,#111);border:1px solid #888;border-radius:8px;padding:8px;max-width:min(420px,calc(100vw - 16px));font-size:12px;display:none';
+    const text=document.createElement('span'),review=document.createElement('button');review.className='btn tiny';review.textContent='Review';review.onclick=fwDraftReview;notice.append(text,review);document.body.append(notice);
+    const update=()=>{const all=fwDrafts.list(),n=all.filter(e=>!fwDraftSame(e)).length,problem=fwDrafts.problem();text.textContent=problem || (n+' unsaved '+(n===1?'copy':'copies')+' from this device. ');notice.style.display=n||problem?'':'none';if(all.length)fwDraftAutoSoon();};
+    fwDrafts.subscribe(update);fwDrafts.init(document.querySelector('.refresh-btn')?.getAttribute('href') || location.href);update();
+    const capture=()=>{for(const [date,info] of daySaveState)if(info.pending||info.inFlight)fwDraftCaptureDay(date);
+      (state.reference||[]).forEach(item=>{if(item._timer||item._refSaving||item._refDeleted)fwDraftCaptureRef(item);});};
+    window.addEventListener('pagehide',capture);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')capture();});
+  }
+  function fwDraftPreview(entry){
+    const p=entry.payload,html=entry.kind==='ref'?p.content:Object.entries(p.fields||{}).map(([k,f])=>k+':\n'+f.mine).join('\n\n');
+    return String(html || '').replace(/<br\b[^>]*>/gi,'\n').replace(/<\/(?:div|p|h[1-6]|li)>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  }
+  function fwDraftReview(){
+    const dialog=document.createElement('dialog');dialog.style.cssText='width:min(640px,90vw);max-height:80vh;overflow:auto;border:1px solid #888;border-radius:10px;background:var(--bg,#fff);color:var(--text,#111)';
+    const heading=document.createElement('h3');heading.textContent='Unsaved device copies';dialog.append(heading);
+    for(const entry of fwDrafts.list()){
+      const row=document.createElement('div');row.dataset.draftKind=entry.kind;row.style.cssText='border-top:1px solid #aaa;padding:10px 0';
+      const label=document.createElement('p');label.textContent=entry.label+' · '+new Date(entry.at).toLocaleString();row.append(label);
+      const preview=document.createElement('textarea');preview.readOnly=true;preview.value=fwDraftPreview(entry);preview.style.cssText='width:100%;height:110px;box-sizing:border-box';row.append(preview);
+      const restore=document.createElement('button');restore.className='btn';restore.textContent='Restore';
+      restore.onclick=async()=>{restore.disabled=true;try{if(await fwDraftRestore(entry)){dialog.close();dialog.remove();}}catch(e){setStatus('Recovery kept: '+e.message);}finally{restore.disabled=false;}};
+      const discard=document.createElement('button');discard.className='btn';discard.textContent='Discard';discard.onclick=()=>{if(confirm('Discard this saved device copy?') && fwDrafts.discard(entry))row.remove();};
+      row.append(restore,discard);dialog.append(row);
+    }
+    const download=document.createElement('button');download.className='btn';download.textContent='Download copies';download.onclick=()=>{
+      const url=URL.createObjectURL(new Blob([fwDrafts.exportData()],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='gantt-recovery-copies.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    const close=document.createElement('button');close.className='btn';close.textContent='Close';close.onclick=()=>dialog.close();dialog.append(download,close);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
+  }
+  async function fwDraftRestore(entry,auto){
+    if(fwUnsaved()){setStatus('Finish saving current edits before restoring a copy');return false;}
+    if(entry.kind==='day'){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(entry.id))throw Error('Invalid day');
+      if(!state.days.some(d=>d.date===entry.id)){
+        const rows=await new Promise((ok,bad)=>google.script.run.withSuccessHandler(ok).withFailureHandler(bad).getDaysRange(entry.id,entry.id));
+        if(fwUnsaved()){setStatus('Finish saving current edits before restoring a copy');return false;}
+        const row=rows.find(d=>d.date===entry.id)||{date:entry.id,tasks:'',journal:'',th:null,jh:null};mergeDays([row]);fwSetDayBase(row,true);renderDays();
+      }
+      const pending=[];let conflict=false;
+      for(const col of ['tasks','journal']){
+        const f=entry.payload.fields?.[col];if(!f)continue;
+        if(typeof f.mine!=='string' || typeof f.base?.t!=='string')throw Error('Unreadable copy');
+        const ed=dayEditorFor(entry.id,col);if(!ed)throw Error('Open this day before restoring it');
+        const m=fwMerge3(fwBlocks(f.base.t),fwBlocks(f.mine),fwBlocks(cardCleanHtml(ed)));conflict ||= m.conflict;pending.push([ed,m.blocks.join('')]);
+      }
+      if(!pending.length)throw Error('No saved text');
+      if(conflict && !auto && !confirm('These lines also changed elsewhere. Restore both versions for review?'))return false;
+      if(!fwDrafts.adopt(entry))throw Error('Could not keep a recovery copy; download it first');
+      pending.forEach(([ed,html])=>replaceEditorHtml(ed,html));scheduleDaySave(entry.id);
+    }else if(entry.kind==='ref'){
+      const item=state.reference.find(it=>String(it.id)===entry.id),p=entry.payload;
+      if(!item){setStatus('This card was deleted. Copy its preview or download it before adding a new card.');return false;}
+      if(typeof p.content!=='string' || typeof p.base?.c!=='string')throw Error('Unreadable copy');
+      const cell=document.querySelector('#referenceTree .ref-cell-wrapper[data-id="'+CSS.escape(entry.id)+'"] > .ref-cell');if(!cell)throw Error('Open Reference before restoring');
+      const m=fwMerge3(fwBlocks(p.base.c),fwBlocks(p.content),fwBlocks(cardCleanHtml(cell)));
+      if(m.conflict && !auto && !confirm('These lines also changed elsewhere. Restore both versions for review?'))return false;
+      if(!fwDrafts.adopt(entry))throw Error('Could not keep a recovery copy; download it first');
+      replaceEditorHtml(cell,m.blocks.join(''));saveRefFromDom(item.id);
+    }else throw Error('Unknown copy type');
+    setStatus(auto ? 'Restored an unsaved copy automatically — saving' : 'Recovered device copy — saving');return true;
+  }

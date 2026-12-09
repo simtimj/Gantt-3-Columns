@@ -1,0 +1,78 @@
+  /* 12/4 08:20 (Julius: first-level subtasks under a title, e.g. Stretch, still a big indent): level 1 = 6 px, then +12 per level. */
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:4px!important;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:10px!important;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:16px!important;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:22px!important;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:28px!important;}
+  /* Tracks titles underlined (12/4 08:20, Julius: "Weekend, Keep In Mind, every category"). Both calendars + Focus pane. */
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"]:not(.check-line),
+  :is(#calPanel .cp-kimv, #journalPane[data-ctab="focus"]) .kim-editor > [data-tl="1"].check-line > .check-text{text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;}
+  /* Tracks title row (12/5, Julius: "task count closer to the left, right of the title, the plus right of that with a
+     little space; same with all the other categories"): title · count pill · ＋. The pill is no longer pushed right;
+     20 px right padding keeps room for the ＋ (phone half view is ~190 px wide) (placed by kimRepaintGroups). nowrap: long titles wrap inside their text. */
+  #kimScroll .kim-editor > [data-tlon]{flex-wrap:nowrap!important;padding-right:18px!important;}
+  #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:4px;}
+  #kimScroll .kim-editor > [data-tlon] > .check-text{flex:0 1 auto!important;min-width:0;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:4px;}
+  #kimScroll .kim-editor > [data-tlon]::before{margin-left:0!important;}
+  /* Event card title shows in full (12/5, Julius): growing textarea in place of the one-line input. */
+  #calPanel textarea.cp-etin{display:block;resize:none;overflow:hidden;field-sizing:content;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:inherit;}
+  /* Bottom sheet = bubble (12/5, Julius: "round the bottom corners as well, so it's a bubble… keep the corners rounded as
+     they are from the top"): all four corners 16 px, floats 8 px above the bottom edge, small pop on the way in. */
+  #calPanel .cp-detail.cp-bsheet{border-radius:16px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:10px!important;max-height:calc(78dvh - 8px)!important;box-shadow:0 8px 28px rgba(0,0,0,.45)!important;}
+  #calPanel .cp-detail.cp-bsheet.cp-bsin{animation:cpBsPop .26s cubic-bezier(.2,.9,.3,1.15);}
+  @keyframes cpBsPop{from{transform:translateY(105%) scale(.97);}70%{transform:translateY(-3px) scale(1.005);}to{transform:none;}}
+  /* Timeline in a cell (12/5, Julius: "encase the timeline area in a cell fitting the same style as the ones to the left,
+     and make sure they're aligned"): full calendar Day / 3D, same border + 10 px radius as the left boxes, 2 px from the
+     top / right / bottom like them (the 2 px gap after the boxes = the left | right line). Week view (no left boxes) too. */
+  #calPanel.cp-full #calMount{border:1px solid var(--cp-line);border-radius:10px;overflow:hidden;background:var(--cp-bg);margin:2px 2px 2px 0;box-sizing:border-box;}
+  #calPanel.cp-full.cp-fullwk #calMount{margin-left:2px;}
+  /* Title counts = small diagonal fraction ³⁄₇, no box (12/5 13:14, Julius: "that styling is terrible… don't make a circle
+     around it… make sure everything is aligned… smaller and compact… diagonal"). Every section; folded = "+ ³⁄₇";
+     all done = green. Tap still folds. Replaces the 12:36 stacked look. */
+  [data-tlon][data-tlv]::before{content:attr(data-tlv)!important;border:0!important;background:none!important;box-shadow:none!important;padding:0 1px!important;margin-left:3px!important;
+    min-width:0!important;font-size:inherit!important;line-height:1!important;font-weight:500!important;letter-spacing:0!important;white-space:nowrap!important;align-self:center;
+    color:var(--cp-muted,var(--muted))!important;font-variant-numeric:normal;}
+  [data-tlon="c"][data-tlv]::before{content:"+ " attr(data-tlv)!important;}
+  [data-tlon][data-tlok="1"]::before{color:#81c995!important;}
+  html[data-theme=light] [data-tlon][data-tlok="1"]::before{color:#188038!important;}
+  #kimScroll .kim-editor > [data-tlon][data-tlv]::before{margin-left:0!important;font-size:12px!important;line-height:14px!important;padding:0 1px!important;}
+  /* Event card = side tab (12/5 12:43, Julius: "pop up from the left side instead of the bottom… like a tab from the side
+     expanding… save room, no wasted space"): phone / touch, half + full calendar. Slides in from the left edge, ~72 %
+     wide (event stays visible on the right), only as tall as its content, rounded right corners, event color on the
+     right edge. Swipe left to close. Replaces the bottom bubble. */
+  #calPanel .cp-detail.cp-bsheet{left:0!important;right:auto!important;width:min(50vw,340px)!important;min-width:200px;top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important;
+    max-height:calc(100dvh - 16px)!important;border:0!important;border-right:3px solid var(--evc,#9aa0a6)!important;border-radius:0 14px 14px 0!important;
+    padding:10px 10px 10px 10px!important;box-shadow:6px 0 24px rgba(0,0,0,.45)!important;touch-action:pan-y;}
+  #calPanel .cp-detail.cp-bsheet:not(.cp-evcard){border-right-color:var(--cp-line)!important;}
+  #calPanel .cp-detail.cp-bsheet::before{top:50%!important;left:auto!important;right:4px;width:3px!important;height:32px!important;margin:-16px 0 0!important;}
+  #calPanel .cp-detail.cp-bsheet.cp-bsin{animation:cpTabIn .24s cubic-bezier(.2,.9,.3,1.1)!important;}
+  @keyframes cpTabIn{from{transform:translateX(-102%);}75%{transform:translateX(3px);}to{transform:none;}}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle{font-size:17px;gap:10px;}
+  #calPanel .cp-detail.cp-bsheet .cp-etitle .cp-dot{flex-basis:12px;width:12px;height:12px;margin:4px 0 0 1px;}
+  #calPanel .cp-detail.cp-bsheet .cp-equick{flex-wrap:wrap;}
+  /* Colors folded into one dot → small grid on tap (12/5). */
+  #calPanel .cp-ecfold{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+  #calPanel .cp-ecfold:not(.open) > button:not(.cp-ectog){display:none!important;}
+  #calPanel .cp-ecfold.open{display:grid;grid-template-columns:repeat(6,22px);gap:6px;padding:6px;border:1px solid var(--cp-line);border-radius:10px;width:max-content;}
+  #calPanel .cp-ecfold > .cp-ectog{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid var(--cp-line);background:var(--sw,#9aa0a6);cursor:pointer;position:relative;}
+  #calPanel .cp-ecfold > .cp-ectog::after{content:"▾";position:absolute;right:-12px;top:2px;font-size:10px;color:var(--cp-muted);}
+  #calPanel .cp-ecfold.open > .cp-ectog::after{content:"▴";}
+  html.cal-card-open #aiFab{display:none!important;}
+  html.cal-card-open #calPanel .cp-fnav{visibility:hidden!important;}
+  /* Task log tabs, plain labels (12/5, Julius: "Prev 9 can be Prev, BL 61 can just be BL"); Tracks = a drawn vertical
+     train-track icon (two rails + sleepers), current text color. */
+  #calPanel.cp-full .cp-blh [data-prev-n],#calPanel.cp-full .cp-blh [data-bl-count]{display:none!important;}
+  #calPanel .cp-bltab .cp-trk{width:17px;height:17px;display:block;margin:auto;}
+  /* Task log header, one aligned row (12/5 13:15, Julius: "buttons on the top… all over the place… when a tab is activated
+     make it more obvious"): every tab + the ▾ centered, same 24 px height; the open tab = solid accent fill. */
+  #calPanel.cp-full .cp-blh{align-items:center!important;flex-wrap:nowrap!important;}
+  #calPanel.cp-full .cp-blh > .cp-blhint{display:none!important;}
+  #calPanel.cp-full .cp-blh > .cp-blmin-btn{display:inline-flex!important;align-items:center;justify-content:center;height:24px;width:20px;padding:0!important;margin:0!important;line-height:1;align-self:center;}
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){height:24px!important;margin:0!important;vertical-align:middle;align-self:center;}
+  #calPanel.cp-full .cp-blh .cp-bltab[data-bl-tab="kim"]{font-size:12px!important;}
+  #calPanel.cp-full:is(.cp-bltabon) .cp-blh > b,#calPanel.cp-full.cp-kimtab .cp-blh [data-bl-tab="kim"],#calPanel.cp-full.cp-prevtab .cp-blh [data-bl-tab="prev"]{
+    background:#8ab4f8!important;color:#0b1a33!important;border-color:#8ab4f8!important;font-weight:700!important;}
+  html[data-theme=light] #calPanel.cp-full:is(.cp-bltabon) .cp-blh > b,html[data-theme=light] #calPanel.cp-full.cp-kimtab .cp-blh [data-bl-tab="kim"],html[data-theme=light] #calPanel.cp-full.cp-prevtab .cp-blh [data-bl-tab="prev"]{
+    background:#1a73e8!important;color:#fff!important;border-color:#1a73e8!important;}

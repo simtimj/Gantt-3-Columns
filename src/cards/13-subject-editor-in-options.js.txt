@@ -1,0 +1,130 @@
+  // Subject editor in Options.
+  function renderCardCatEditor(){
+    const box = document.getElementById('cardCatList');
+    if(!box) return;
+    box.innerHTML = '';
+    // Refit the words boxes whenever the list becomes visible / changes width (Options or the section opening).
+    if(!box._fitObs && window.ResizeObserver){ box._fitObs = new ResizeObserver(() => box.querySelectorAll('textarea.ts-cat-words').forEach(t => { if(!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; })); box._fitObs.observe(box); }
+    const plain = () => CARD_CATS.map(({re,...c}) => c);
+    CARD_CATS.forEach((c,i) => {
+      const row = document.createElement('div'); row.className = 'ts-cat';
+      const col = document.createElement('input'); col.type = 'color'; col.value = c.color; col.title = 'Card color';
+      const name = document.createElement('input'); name.type = 'text'; name.className = 'ts-cat-name'; name.value = c.name; name.placeholder = 'Name';
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'ts-cat-del'; del.textContent = '✕'; del.title = 'Remove subject';
+      // Words box = growing textarea on its own line (Julius 2026-11-27: "very small, I want to see all of the contents").
+      const words = document.createElement('textarea'); words.className = 'ts-cat-words'; words.rows = 1; words.value = c.words; words.placeholder = 'words that auto-pick it, comma separated';
+      const fit = () => { if(!words.offsetParent) return; words.style.height = 'auto'; words.style.height = (words.scrollHeight + 2) + 'px'; };
+      words.addEventListener('input',fit); words.addEventListener('focus',fit); requestAnimationFrame(fit);
+      const upd = () => { const l = plain(); l[i] = {...l[i], color:col.value, name:name.value.trim() || c.key, words:words.value}; setCardCats(l,true); };
+      col.addEventListener('input',upd); name.addEventListener('change',upd); words.addEventListener('change',upd);
+      words.addEventListener('keydown',e => { if(e.key === 'Enter'){ e.preventDefault(); words.blur(); } });
+      del.addEventListener('click',() => {
+        if(!confirm('Remove the subject "' + c.name + '"? Cards set to it go back to Auto.')) return;
+        const l = plain(); l.splice(i,1); setCardCats(l,true); renderCardCatEditor();
+      });
+      row.append(col,name,del,words); box.appendChild(row);
+    });
+    const chips = document.getElementById('cardCatChips');
+    if(chips){
+      chips.innerHTML = '';
+      CARD_CATS.forEach(c => { const s = document.createElement('span'); s.className = 'ts-cat-chip'; const d = document.createElement('i'); d.style.background = c.color; s.append(d,document.createTextNode(c.name)); chips.appendChild(s); });
+    }
+  }
+  // Card subjects open / closed (Julius, 2026-10-27): closed by default, remembered on this device.
+  (function(){
+    const grp = document.querySelector('#typeSettings .ts-cats'), btn = document.getElementById('cardCatToggle'), chips = document.getElementById('cardCatChips');
+    if(!grp || !btn) return;
+    function setOpen(o,save){
+      grp.classList.toggle('open',o); btn.setAttribute('aria-expanded',o ? 'true' : 'false');
+      if(save) try{ localStorage.setItem('fw.cardCatsOpen',o ? '1' : '0'); }catch(e){}
+    }
+    let o = false; try{ o = localStorage.getItem('fw.cardCatsOpen') === '1'; }catch(e){}
+    setOpen(o,false);
+    btn.addEventListener('click',() => setOpen(!grp.classList.contains('open'),true));
+    if(chips) chips.addEventListener('click',() => setOpen(true,true));
+  })();
+  (function(){
+    const add = document.getElementById('cardCatAdd'), reset = document.getElementById('cardCatReset');
+    if(add) add.addEventListener('click',() => {
+      const l = CARD_CATS.map(({re,...c}) => c);
+      let key = ''; do{ key = 's' + Math.random().toString(36).replace(/[^a-z]/g,'').slice(0,6); }while(key.length < 3 || l.some(c => c.key === key));
+      l.push({key,name:'New subject',color:'#f59e0b',words:''});
+      setCardCats(l,true); renderCardCatEditor();
+      const rows = document.querySelectorAll('#cardCatList .ts-cat-name'); const last = rows[rows.length - 1]; if(last){ last.focus(); last.select(); }
+    });
+    if(reset) reset.addEventListener('click',() => {
+      if(!confirm('Reset card subjects to the defaults?')) return;
+      setCardCats(CARD_CATS_DEFAULT,true); renderCardCatEditor();
+    });
+    renderCardCatEditor();
+  })();
+  // Account copy wins once the workspace data arrives (keeps devices in step).
+  function applyServerCardCats(list){
+    if(!Array.isArray(list) || !list.length) return;
+    const cur = JSON.stringify(CARD_CATS.map(({re,...c}) => c));
+    if(JSON.stringify(cleanCardCats(list)) === cur) return;
+    setCardCats(list,false); renderCardCatEditor();
+  }
+  if(window.__FW_CARDCATS__) applyServerCardCats(window.__FW_CARDCATS__);
+  function cardsSyncHeights(){
+    if(typeof syncDayHeights === 'function') requestAnimationFrame(() => syncDayHeights());
+  }
+
+  // Subject row in the checkbox hold menu (called from showUrgencyPicker).
+  function addCardSubjectRow(p,line,owner){
+    const head = cardHeadOf.get(line) || line;
+    const row = document.createElement('div');
+    row.className = 'urg-cat-row';
+    /* Collapsed (2026-12-03 23:55, Julius: "the card color subject stuff, make that take up less area, collapse it"):
+       one line showing the current pick; tap it to open the choices. */
+    row.classList.add('uc-fold');
+    const h = document.createElement('button'); h.type = 'button'; h.className = 'uc-head uc-toggle'; row.appendChild(h);
+    h.addEventListener('pointerdown',e => e.preventDefault());
+    h.addEventListener('click',() => { row.classList.toggle('uc-fold'); paintHead(); });
+    const cur = head.dataset.cat || '';
+    const guess = cur ? '' : (head.dataset.tccat || guessCardCat(head.classList.contains('ce-event') ? (head.dataset.ceTitle || '') : tcText(head)));
+    const opts = [...CARD_CATS.map(c => [c.key,c.name,c.color]), ['', 'Auto' + (guess && !cur ? ' (' + CARD_CAT_BY_KEY[guess].name + ')' : ''), '#bbb'], ['none','None','transparent']];
+    opts.forEach(([key,name,color]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'urg-cat' + (key === cur ? ' on' : '');
+      b.style.setProperty('--c',color);
+      b.innerHTML = '<i></i>'; b.append(name);
+      b.addEventListener('pointerdown',e => e.preventDefault());
+      b.addEventListener('click',() => {
+        if(owner && typeof captureBeforeEdit === 'function') captureBeforeEdit(owner);
+        if(key) head.dataset.cat = key; else delete head.dataset.cat;
+        row.querySelectorAll('.urg-cat').forEach(x => x.classList.toggle('on',x === b));
+        row.classList.add('uc-fold'); paintHead();
+        // urgChanged also re-sorts the Urgent batches (2026-10-30).
+        if(line.classList.contains('ce-event')) saveCalMeta(line);
+        else if(owner){ refreshCards(owner); if(typeof finishEditorEdit === 'function') finishEditorEdit(owner); if(typeof urgChanged === 'function') urgChanged(owner); else saveEditorOwner(owner); }
+      });
+      row.appendChild(b);
+    });
+    function paintHead(){
+      const k = head.dataset.cat || '', o = opts.find(z => z[0] === k) || opts[opts.length - 2];
+      const dot = document.createElement('i'); dot.style.background = o[2];
+      const car = document.createElement('span'); car.className = 'uc-car'; car.textContent = row.classList.contains('uc-fold') ? '▸' : '▾';
+      h.replaceChildren(dot, 'Subject: ' + o[1], car);
+    }
+    paintHead();
+    p.appendChild(row);
+  }
+
+  /* Hold-to-drag time (2026-11-12, Julius): one per-device setting (Options → "Hold to drag" slider, 0.2–1.2 s,
+     default 0.5 s) used by every card drag and the 📅 panel's drags. Read live, so a slider change applies at once. */
+  window.fwHoldMs = () => {
+    let v = 500;
+    try{ v = Number(localStorage.getItem('fw.holdMs')) || 500; }catch(err){}
+    return Math.min(1200, Math.max(200, v));
+  };
+  (function(){
+    const el = document.getElementById('holdMs'), out = document.getElementById('holdMsValue'), rs = document.getElementById('resetHoldMs');
+    if(!el) return;
+    const show = v => { if(out) out.textContent = (v / 1000).toFixed(v % 100 ? 2 : 1).replace(/0$/, '') + ' s'; };
+    const set = v => { try{ localStorage.setItem('fw.holdMs', String(v)); }catch(err){} show(v); window.dispatchEvent(new Event('fw-holdms')); };
+    el.value = window.fwHoldMs(); show(Number(el.value));
+    el.addEventListener('input', () => set(Number(el.value)));
+    if(rs) rs.addEventListener('click', () => { el.value = 500; set(500); });
+  })();
+

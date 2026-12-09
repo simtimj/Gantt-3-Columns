@@ -1,0 +1,115 @@
+  // 2026-11-29: ignore the made-up touchcancel from "Scroll ≠ pick up" below (it only tells FullCalendar not to pick
+  // up); it ended the day swipe too, so a swipe that started on an event never changed the day.
+  mount.addEventListener('touchcancel', e => { if(!e.isTrusted) return; if(swp && swp.on){ swp = null; swReset(); } else swp = null; }, {passive: true});
+  /* Scroll ≠ pick up (2026-11-14, Julius: "I'm just trying to scroll and it ends up picking up a task"). FullCalendar
+     lets a finger wander during the hold delay and still starts the drag when the delay ends (unless it noticed a scroll
+     event). Here: if the finger moves more than 10 px before the hold time is up, that touch is a scroll — FullCalendar
+     gets a touchcancel for it (its own "finger lifted"), so nothing is picked up. Hold still to pick up, as before.
+     Covers calendar events, backlog rows and Plan rows. */
+  (() => {
+    let tg = null;
+    const SEL = '#calPanel .fc-event, [data-bl-drag], [data-plan-drag], [data-fa-drag]';
+    document.addEventListener('touchstart', e => {
+      // A selected event (or its resize handle) moves right away by design (FullCalendar: no hold once it's selected).
+      const t = e.touches.length === 1 && e.target.closest && e.target.closest(SEL) && !e.target.closest('.fc-event-selected,.fc-event-resizer,.fc-event-mirror');
+      tg = t ? {el: e.target, x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now(), done: false} : null;
+    }, {capture: true, passive: true});
+    document.addEventListener('touchmove', e => {
+      const g = tg; if(!g || g.done || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if(Math.hypot(t.clientX - g.x, t.clientY - g.y) <= 10) return;
+      g.done = true;
+      const hold = evHoldMs();
+      if(Date.now() - g.at >= hold || document.querySelector('.fc-event-dragging,.fc-event-mirror,.fc-event-resizing')) return; // a real hold-and-drag
+      try { g.el.dispatchEvent(new TouchEvent('touchcancel', {bubbles: true, cancelable: false, touches: [], targetTouches: [], changedTouches: [...e.changedTouches]})); } catch (err) {}
+      window.__fwScrollNotDrag = (window.__fwScrollNotDrag || 0) + 1;
+    }, {capture: true, passive: true});
+    document.addEventListener('touchend', () => { tg = null; }, {capture: true, passive: true});
+  })();
+  /* Safety net (2026-11-16): a floating drag copy left behind ~1 s after every finger / mouse is up is cleared, so
+     nothing can keep floating over the app. */
+  (() => {
+    let down = 0, t = 0;
+    // FullCalendar's copy = class fc-event-dragging + inline position fixed + pointer-events none. A fake "animation ended"
+    // lets FullCalendar finish its own drop cleanup (so the next drag isn't broken); removed outright if it stays.
+    const stuck = () => [...document.querySelectorAll('.fc-event-dragging')].filter(el => el.style.position === 'fixed' && el.style.pointerEvents === 'none');
+    const sweep = () => { if(down > 0) return;
+      const a = stuck(); if(!a.length) return;
+      a.forEach(el => { try{ el.dispatchEvent(new Event('transitionend')); }catch(e){} });
+      setTimeout(() => { if(down <= 0) stuck().forEach(el => el.remove()); }, 150); };
+    const up = e => { down = e.touches ? e.touches.length : 0; clearTimeout(t); if(!down) t = setTimeout(sweep, 900); };
+    document.addEventListener('touchstart', e => { down = e.touches.length; }, {capture: true, passive: true});
+    document.addEventListener('mousedown', () => { down = 1; }, true);
+    ['touchend', 'touchcancel', 'mouseup'].forEach(k => document.addEventListener(k, up, {capture: true, passive: true}));
+    window.fwSweepDragCopies = sweep;
+  })();
+  /* Faster scroll while dragging (2026-12-02, Julius: "sliding up and down the timeline is slow while I drag"): on
+     top of FullCalendar's own slow edge scroll, an event held near (or past) the top / bottom of the hours scrolls
+     them up to ~1,600 px/s, faster the closer to the edge. Runs only between drag / resize start and stop. */
+  const edge = {on: false, y: 0, x: 0, raf: 0, last: 0, armed: false, side: 0, since: 0, steps: 0};
+  const edgeMove = e => { const t = e.touches ? e.touches[0] : e; if(t){ edge.y = t.clientY; edge.x = t.clientX; } };
+  /* 3D edge flip (2026-12-08, Julius: "C" = "dragging past the 3 shown days"): in the full 3D view an event dragged and
+     held at the left / right edge of the days flips the view one day back / ahead (first after EDGE_WAIT, then every
+     EDGE_EVERY while still held); the drag carries on and drops on the new days (FullCalendar keeps the drag across
+     cal.prev / next). Band = 36 px inside the day columns (left band includes the time axis). Edge glow = cp-edgeL / R. */
+  const EDGE_WAIT = 450, EDGE_EVERY = 650, EDGE_BAND = 36;
+  function edgeSide(){
+    if(!full || !panel.classList.contains('cp-full3') || !edge.x || !document.querySelector('.fc-event-dragging,.fc-event-mirror')) return 0;
+    const cols = mount.querySelector('.fc-timegrid-cols'), sc = edgeScroller(); if(!cols || !sc) return 0;
+    const r = cols.getBoundingClientRect(), d = cols.querySelector('.fc-timegrid-col:not(.fc-timegrid-axis)'), s = sc.getBoundingClientRect();
+    if(edge.y < s.top - 40 || edge.y > s.bottom) return 0;
+    const L = d ? d.getBoundingClientRect().left : r.left;
+    return edge.x < L + EDGE_BAND && edge.x > r.left - 4 ? -1 : edge.x > r.right - EDGE_BAND && edge.x < r.right + 30 ? 1 : 0;
+  }
+  function edgeFlip(now){
+    const side = edgeSide();
+    if(side !== edge.side){ edge.side = side; edge.since = now; edge.steps = 0; panel.classList.toggle('cp-edgeL', side < 0); panel.classList.toggle('cp-edgeR', side > 0); return; }
+    if(!side || now - edge.since < EDGE_WAIT + edge.steps * EDGE_EVERY) return;
+    edge.steps++;
+    try { if(side > 0) cal.next(); else cal.prev(); } catch (e) {}
+  }
+  window.fwEdgeFlip = {wait: EDGE_WAIT, every: EDGE_EVERY, band: EDGE_BAND, side: () => edgeSide(), st: () => ({on: edge.on, x: edge.x, y: edge.y, full, f3: panel.classList.contains('cp-full3'), drag: !!document.querySelector('.fc-event-dragging,.fc-event-mirror')})};
+  function edgeScroller(){ const sl = mount.querySelector('.fc-timegrid-slots'); return sl && sl.closest('.fc-scroller'); }
+  function edgeTick(now){
+    if(!edge.on){ edge.raf = 0; return; }
+    const dt = Math.min(50, now - (edge.last || now)); edge.last = now;
+    const sc = edgeScroller();
+    if(sc && edge.y){
+      // Only inside the hours (a drag from the all-day row starts above them), and only once the finger has been in
+      // the middle part, so picking up an event near an edge doesn't start a scroll by itself.
+      const r = sc.getBoundingClientRect(), Z = Math.min(60, r.height / 5), MAX = 1600;
+      if(edge.y > r.top + Z && edge.y < r.bottom - Z) edge.armed = true;
+      const up = r.top + Z - edge.y, dn = edge.y - (r.bottom - Z);
+      const k = !edge.armed || edge.y < r.top || edge.y > r.bottom ? 0 : up > 0 ? -Math.min(1, up / Z) : dn > 0 ? Math.min(1, dn / Z) : 0;
+      if(k) sc.scrollTop += k * Math.abs(k) * MAX * dt / 1000;
+    }
+    edgeFlip(now);
+    edge.raf = requestAnimationFrame(edgeTick);
+  }
+  function edgeScroll(on){
+    edge.on = on; edge.last = 0; edge.armed = false; edge.side = 0; edge.steps = 0; panel.classList.remove('cp-edgeL', 'cp-edgeR');
+    if(on){ document.addEventListener('pointermove', edgeMove, true); document.addEventListener('touchmove', edgeMove, {capture: true, passive: true}); if(!edge.raf) edge.raf = requestAnimationFrame(edgeTick); }
+    else { edge.y = 0; edge.x = 0; document.removeEventListener('pointermove', edgeMove, true); document.removeEventListener('touchmove', edgeMove, {capture: true, passive: true}); }
+  }
+  let evHold = null, evHoldOpenAt = 0;
+  mount.addEventListener('pointerdown', e => {
+    if(evHold){ clearTimeout(evHold.timer); evHold = null; }
+    if(e.button !== 0 || (e.target.closest && e.target.closest('.cp-chk'))) return;
+    const v = e.target.closest && e.target.closest('.cp-ev'); if(!v) return;
+    const h = evHold = {v, x: e.clientX, y: e.clientY, id: e.pointerId, ready: false};
+    h.timer = setTimeout(() => { if(evHold === h) h.ready = true; }, window.fwHoldMs ? window.fwHoldMs() : 500);
+  }, true);
+  document.addEventListener('pointermove', e => { if(evHold && evHold.id === e.pointerId && Math.hypot(e.clientX - evHold.x, e.clientY - evHold.y) > 8){ clearTimeout(evHold.timer); evHold = null; } }, true);
+  document.addEventListener('pointercancel', () => { if(evHold){ clearTimeout(evHold.timer); evHold = null; } }, true);
+  document.addEventListener('pointerup', e => {
+    const h = evHold; if(!h || h.id !== e.pointerId) return;
+    clearTimeout(h.timer); evHold = null;
+    if(!h.ready || Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8 || !h.v.isConnected) return;
+    const cb = h.v.querySelector('.cp-chk');
+    evHoldOpenAt = Date.now();
+    if(cb && typeof showUrgencyPicker === 'function') showUrgencyPicker(cb, e.clientX, e.clientY); else askDeleteLine(h.v);
+  }, true);
+  let cpDown = null; // last press on a checkbox: {id, ms, t, held} (a hold ≥ 450 ms opens the menu, so it must not also tick)
+  mount.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.cp-chk'), v = c && c.closest('.cp-ev');
+    cpDown = v ? {id: v.dataset.ceId, ms: v.dataset.ceStart, t: Date.now(), held: false} : null; }, true);
+  document.addEventListener('pointerup', () => { if(cpDown && Date.now() - cpDown.t >= 450) cpDown.held = true; }, true);

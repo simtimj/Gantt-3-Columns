@@ -1,0 +1,96 @@
+  // Sweep on app load (cheap: once a day server side), when the device is idle.
+  setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => blLoad(false), {timeout: 5000}) : blLoad(false)), 9000);
+  function dropPlan(info){
+    const r = info.draggedEl && info.draggedEl.closest('[data-pid]'), it = r && planById(r.dataset.pid);
+    if(!it) return;
+    /* Non-blocking (2026-12-03 23:45, STATE C): only this plan row (and its event, if any) is locked while it saves;
+       the rest of the calendar stays usable (was moveBusy = whole calendar). */
+    if(moveBusy || planBusy || planDropping.has(it.id)){ moveFail('Still saving — try again in a moment.'); return; }
+    const v = planView(it), slot = slotReq(info.allDay, info.dateStr, '', planMinutes(it));
+    const isTid = it.ref.indexOf('tid:') === 0, ev = it.ev && !it.ev.gone ? it.ev : null;
+    if(!isTid && !(ev && !ev.recurring && !ev.done)) return;
+    if(ev && evSaving.has(ev.eventId)){ flash('Still saving that one — a sec'); return; }
+    planDropping.add(it.id); const key = ev ? ev.eventId : 'plan:' + it.id, t0 = saveStart(key);
+    const done = () => { planDropping.delete(it.id); saveEnd(key, t0); flash((isTid && !ev ? 'Scheduled' : 'Moved') + ' ✓'); refetchFresh(); loadPlan(true); };
+    const fail = err => { planDropping.delete(it.id); saveEnd(key, 0); moveFail('Couldn’t save — nothing changed. ' + errText(err)); refetchFresh(); };
+    if(isTid) google.script.run.withSuccessHandler(done).withFailureHandler(fail).planSchedule(Object.assign({ref: it.ref, title: v.title}, slot));
+    else google.script.run.withSuccessHandler(done).withFailureHandler(fail).calPanelMoveEvent(Object.assign({eventId: ev.eventId, startMs: ev.startMs}, slot));
+  }
+  // ── Event checkboxes (2026-11-11, Julius) ──
+  const cpCat = x => { try { return typeof calRowCat === 'function' ? calRowCat({cat: x.cat || '', title: x.title || ''}) : ''; } catch (e) { return ''; } };
+  const cpCatColor = k => { try { return k && CARD_CAT_BY_KEY[k] ? CARD_CAT_BY_KEY[k].color : ''; } catch (e) { return ''; } };
+  const CP_GROUPS = {life: 'Events', 1: 'Urgent', 2: 'Next', 3: 'Later', 4: 'Not set', done: 'Done', sched: 'Scheduled', ord: 'Ordered', unord: 'Unordered'};
+  /* Full time range on every timed card (2026-11-15 12:54, Julius: "Chill says 12 AM — show the complete range, even
+     when it's cut off from yesterday / runs past tonight"): built from the event's real start / end, not the day piece.
+     A side that's on another day gets its weekday ("Sat 10 PM – 7:45 AM"), and a cut-off card never hides its end. */
+  /* Space saver (2026-11-28, Julius): the weekday on a carried-over part ("Fri 9pm") and am / pm are optional —
+     shown when the time line fits, dropped by cpFit when it doesn't (weekday first, then am / pm). */
+  function cpRangeHtml(a){
+    const ev = a.event, cal = a.view.calendar;
+    if(!ev.start) return esc(a.timeText || '');
+    const fmt = {hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short'};
+    const apOf = s => (String(s).match(/\s?[ap]\.?m\.?$/i) || [''])[0];
+    const one = (d, other, noAp) => { const s = cal.formatDate(d, fmt), ap = apOf(s), base = ap ? s.slice(0, -ap.length) : s;
+      return (other ? '<span class="cp-opt cp-wd">' + esc(cal.formatDate(d, {weekday: 'short'})) + ' </span>' : '') + esc(base) + (ap && !noAp ? '<span class="cp-opt cp-ap">' + esc(ap) + '</span>' : ''); };
+    if(!ev.end) return one(ev.start, !a.isStart);
+    const cut = !a.isStart || !a.isEnd;
+    // Shorter range (2026-11-26): "9 – 10:30am", am/pm once when both match.
+    const same = !cut && apOf(cal.formatDate(ev.start, fmt)).trim().toLowerCase() === apOf(cal.formatDate(ev.end, fmt)).trim().toLowerCase();
+    const st = one(ev.start, !a.isStart, same), endTxt = ' – ' + one(ev.end, !a.isEnd);
+    return st + (cut ? '<span class="cp-tfull">' + endTxt + '</span>' : '<span class="cp-tend">' + endTxt + '</span>');
+  }
+  function cpEvAttrs(ev){
+    const x = ev.extendedProps || {}, k = cpCat(x), a = (n, v) => v ? ' data-' + n + '="' + esc(v) + '"' : '';
+    return a('ce-id', x.eventId) + a('ce-cal', x.calId) + a('ce-start', String(x.startMs || '')) + ' data-ce-rec="' + (x.recurring ? 1 : 0) + '"' +
+      a('urg', x.urg) + a('due', x.due) + a('dur', x.dur) + a('cat', x.cat) + a('tccat', k) + ' data-cpg="' + (isLife(x) ? 'life' : x.done ? 'done' : x.schCopy ? 'sched' : urgRank(x)) + '"' + (x.schCopy ? ' data-sch="1"' : '') + (isOrd(x) ? ' data-cpo="1"' : '');
+  }
+  /* Event list view (2026-12-08, Julius; NOTES "Event list view"): hold an event → menu → ☰ List. A title split by commas
+     is drawn one item per line (calendar card + event card); Google Calendar keeps the commas. Flag = the event's
+     eventId (iCalUID, shared by every repeat of a series) in kv key evList (getEvList / setEvList), cached on the device. */
+  let evList = new Set(), evListLoaded = false;
+  try{ (JSON.parse(localStorage.getItem('fw.evList') || '[]') || []).forEach(i => evList.add(String(i))); }catch(e){}
+  const evItems = t => String(t || '').split(',').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const evListed = ev => { const x = ev && ev.extendedProps || {}; return !!(x.eventId && evList.has(String(x.eventId)) && evItems(ev.title).length > 1); };
+  const evListHtml = ev => evItems(ev.title).map(i => '<span class="cp-li">' + esc(i) + '</span>').join('<br>');
+  function evListKeep(){ try{ localStorage.setItem('fw.evList', JSON.stringify([...evList])); }catch(e){} }
+  function evListRepaint(id){ if(!cal) return; cal.getEvents().forEach(e => { const x = e.extendedProps || {}; if(!id || x.eventId === id) e.setExtendedProp('lsv', (x.lsv || 0) + 1); }); }
+  function evListLoad(){
+    if(evListLoaded) return; evListLoaded = true;
+    google.script.run.withSuccessHandler(l => {
+      if(!Array.isArray(l)) return; const s = new Set(l.map(String));
+      if([...s].sort().join('\n') === [...evList].sort().join('\n')) return;
+      evList = s; evListKeep(); evListRepaint();
+    }).withFailureHandler(() => { evListLoaded = false; }).getEvList();
+  }
+  function evListToggle(line){
+    const ev = lineEvent(line), id = ev && (ev.extendedProps || {}).eventId; if(!id) return;
+    const on = !evList.has(String(id)); if(on) evList.add(String(id)); else evList.delete(String(id));
+    evListKeep(); evListRepaint(id);
+    if(sheetEv && (sheetEv.extendedProps || {}).eventId === id && !detail.hidden) try{ showDetail(sheetEv, cardAnchor); }catch(e){}
+    google.script.run.withFailureHandler(err => { if(typeof setStatus === 'function') setStatus('Could not save the list look: ' + (err && err.message || err)); }).setEvList(id, on);
+  }
+  function cpChk(ev){
+    const x = ev.extendedProps || {}, c = cpCatColor(cpCat(x));
+    if(isLife(x)) return '';
+    return '<span class="cp-chk' + (c ? ' cp-chk-cat' : '') + '" role="checkbox" aria-checked="' + (x.done ? 'true' : 'false') + '"' + (c ? ' style="--chk:' + esc(c) + '"' : '') +
+      ' title="Tap = done · hold = urgency, subject, due date"></span>';
+  }
+  // Tap the checkbox: Graphite (done) ⇄ back to its color. Drawn at once, then re-read from Google.
+  function toggleDone(ev){
+    // Never fail silently (2026-11-24, Julius: "tapping the box does nothing"): say why it didn't tick.
+    const x = ev.extendedProps || {}, on = !x.done;
+    if((pending && sheetEv === ev) || moveBusy || evSaving.has(x.eventId)){ flash('Still saving that one — tap again in a sec'); return; }
+    if(!x.eventId){ flash(x.fqTmp || x.blTmp ? 'Still saving — tap again in a sec' : 'This one can’t be ticked here'); return; }
+    if(!canRun()) return;
+    // A scheduled task has two faces: the timed event and its all-day "Scheduled" copy ('sch|<id>'). Tick both at once
+    // (2026-11-24, Julius: "marks it complete on the timeline, but not in the all-day box").
+    const cp = cal && cal.getEventById('sch|' + ev.id);
+    /* Instant grey (2026-12-03, Julius: "marking complete feels slow"): the tick drew at once but the event kept its color
+       until the save + re-read came back (~1–3 s). Now it turns Graphite (#808080) on the tap; undo / failure restores. */
+    const keep = e => e ? {bg: e.backgroundColor, bd: e.borderColor, fg: e.textColor} : null, k0 = keep(ev), k1 = keep(cp), gk = softColor('#808080', true);
+    const paint = (e, k, v) => { if(!e || !k) return; const c = v ? gk : k; e.setProp('backgroundColor', c.bg); e.setProp('borderColor', c.bd); e.setProp('textColor', c.fg);
+      try { mount.querySelectorAll('[data-lk-ev="' + CSS.escape(e.id) + '"]').forEach(el => { el.style.setProperty('--cp-evline', c.bd); el.style.setProperty('--cp-evbg', c.bg); }); } catch (er) {} };
+    const mark = v => { ev.setExtendedProp('done', v); ev.setProp('classNames', v ? ['cp-done'] : []); paint(ev, k0, v);
+      if(cp){ cp.setExtendedProp('done', v); cp.setProp('classNames', v ? ['cp-done', 'cp-schc'] : ['cp-schc']); paint(cp, k1, v); }
+      if(typeof fadSoon === 'function') fadSoon(); };
+    mark(on); unselEv(); setTimeout(unselEv, 0); // a tick never leaves the card picked up (its dimming overlay ate the next tap; the old full re-read used to clear it)

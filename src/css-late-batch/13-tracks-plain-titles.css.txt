@@ -1,0 +1,85 @@
+  /* Tracks plain titles (12/8 10:13, Julius: "forget about the styling of the title… number to the left… otherwise all
+     regular text… too stylized, causing issues"). Titles = the task lines' font, no bold / underline / muted color /
+     separator line; blue number (left) and count box stay. Chips off at 10:13, back on 21:23 (KC_CHIPS in Index_CardsKim): closed lists show as cells below. */
+  #kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line),
+  #kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{font-size:inherit!important;font-weight:400!important;font-style:normal!important;color:inherit!important;text-decoration:none!important;letter-spacing:normal!important;text-transform:none!important;}
+  #kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line){border:0!important;margin-top:0!important;padding-top:0!important;background:none!important;box-shadow:none!important;}
+  /* Event list view (2026-12-08, Julius; NOTES "Event list view"): a listed event's comma items = one per line
+     (Index_CalView evListHtml); the event card lists them under the title (.cp-elist). */
+  #calPanel .cp-evlist .cp-ev-t{white-space:normal!important;}
+  #calPanel .cp-evlist .cp-li{display:inline;}
+  #calPanel .fc-daygrid-event .cp-evlist,#calPanel .fc-daygrid-event .cp-evlist .cp-evb{height:auto!important;max-height:none!important;overflow:visible!important;}
+  #calPanel .cp-elist{margin:2px 0 6px 22px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:18px;}
+  #calPanel .cp-elist .cp-eli{padding-left:9px;border-left:2px solid rgba(138,180,248,.45);overflow-wrap:anywhere;}
+  /* Tracks cells (12/8 12:44, Julius): one container (the list area), no per-list / title boxes; the tapped task + its
+     subtasks get one box (.kim-tcell, Index_Cards). */
+  #kimScroll#kimScroll .kim-editor{background-image:none!important;border:1px solid var(--cp-line,rgba(128,128,128,.35));border-radius:6px;padding:4px 6px!important;box-sizing:border-box;}
+  #kimScroll#kimScroll .kg-box{display:none!important;}
+  #kimScroll .kim-tcell{position:absolute;z-index:0;pointer-events:none;border:1px solid #8ab4f8;border-radius:5px;background:rgba(138,180,248,.06);}
+  html[data-theme=light] #kimScroll .kim-tcell{border-color:#1a73e8;background:rgba(26,115,232,.05);}
+  /* Scheduled calendars menu (12/8): ⚙ on the Scheduled header, menu title */
+  #calPanel .cp-fasg[data-fa-sch]{cursor:pointer;}
+  #calPanel .cp-fasgc{opacity:.55;font-size:11px;margin-left:2px;}
+  .urg-picker[data-fad-cals] .cp-fcmh{font-size:11px;opacity:.7;padding:4px 10px 2px;}
+  /* Quick add mic (12/8): 🎤 between the box and ➤; red pulse while listening */
+  #calPanel .cp-fadmic{appearance:none;border:0;background:transparent;color:inherit;font-size:14px;padding:2px 4px;cursor:pointer;opacity:.8;border-radius:50%;}
+  #calPanel .cp-fadmic.cp-micon{opacity:1;background:rgba(234,67,53,.25);box-shadow:0 0 0 3px rgba(234,67,53,.35);animation:cpMic 1.2s ease-in-out infinite;}
+  @keyframes cpMic{50%{box-shadow:0 0 0 6px rgba(234,67,53,.12);}}
+  /* Timer groups (12/8): same name, same day = one row with a count; tap = open the entries */
+  #calPanel .cp-tm-grp{display:flex;align-items:center;gap:6px;min-height:28px;padding:2px 0 2px 2px;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer;}
+  html[data-theme=light] #calPanel .cp-tm-grp{border-bottom-color:rgba(0,0,0,.06);}
+  #calPanel .cp-tm-gn{appearance:none;flex:0 0 auto;min-width:20px;height:18px;padding:0 4px;border:1px solid #5f6368;border-radius:5px;background:#303134;color:inherit;font-size:11px;line-height:16px;cursor:pointer;}
+  #calPanel .cp-tm-grp.open .cp-tm-gn{border-color:#8ab4f8;color:#8ab4f8;}
+  html[data-theme=light] #calPanel .cp-tm-gn{border-color:#dadce0;background:#f1f3f4;}
+  #calPanel .cp-tm-row.cp-tm-sub{padding-left:28px;opacity:.9;}
+  /* Timer untracked gaps (12/8): dim dashed row + name box */
+  #calPanel .cp-tm-gap{display:flex;align-items:center;gap:6px;min-height:26px;padding:1px 0 1px 2px;opacity:.6;border-bottom:1px dashed rgba(255,255,255,.12);}
+  #calPanel .cp-tm-gap .cp-tm-gi{font-size:12px;width:18px;text-align:center;}
+  #calPanel .cp-tm-gap .cp-tm-nm{font-style:italic;}
+  #calPanel .cp-tm-gapf{display:flex;gap:6px;align-items:center;padding:3px 0 5px 24px;}
+  #calPanel .cp-tm-gapf .cp-tm-gin{flex:1;min-width:0;}
+  /* Tracks, 12/8 19:19 (Julius): no box at all until a task is tapped (the tapped task + subtasks box stays); indents a bit
+     wider (9 → 12 px a level, thread lines follow); titles bigger and bold so they read as headers. */
+  #kimScroll#kimScroll#kimScroll .kim-editor{border:0!important;}
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:12px!important;--thw:12px;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:24px!important;--thw:24px;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:36px!important;--thw:36px;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:48px!important;--thw:48px;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:60px!important;--thw:60px;}
+  #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"])::before{
+    background:linear-gradient(to right,transparent calc(100% - 4px),var(--thn) calc(100% - 4px),var(--thn) calc(100% - 3px),transparent calc(100% - 3px)),
+      repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px,transparent 9px 12px);}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line),
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{font-size:1.06em!important;font-weight:700!important;}
+  #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{
+    background:linear-gradient(to right,transparent calc(100% - 4px),var(--thn) calc(100% - 4px),var(--thn) calc(100% - 3px),transparent calc(100% - 3px)),
+      repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px,transparent 9px 12px);}
+  /* Bold titles are wider: keep the count on the title row; a long title ends in … instead of wrapping under it. */
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  /* Tracks categories as cells (12/8 21:31, Julius: "more space between categories… a dividing line… put that in a cell
+     container… color the background inside slightly different"): each list (title + tasks, .kg-box from paintGroups)
+     = a tinted box with a border; blank lines between lists taller. The top list area itself stays borderless (19:19). */
+  #kimScroll#kimScroll#kimScroll .kg-box{display:block!important;opacity:1!important;border:1px solid transparent!important;border-radius:6px!important;background:rgba(138,180,248,.055)!important;}
+  html[data-theme=light] #kimScroll#kimScroll#kimScroll .kg-box{background:rgba(26,115,232,.04)!important;}
+  #kimScroll#kimScroll .kim-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){min-height:30px!important;}
+  #kimScroll#kimScroll .kim-editor{padding:6px 8px!important;}
+  /* Count = open / closed arrow (▾ / ▸, 12/8 21:33) and fills its title line top to bottom. */
+  #kimScroll .kim-editor > [data-tlon="o"][data-tlv]::before{content:"▾ " attr(data-tlv)!important;}
+  #kimScroll .kim-editor > [data-tlon="c"][data-tlv]::before{content:"▸ " attr(data-tlv)!important;}
+  #kimScroll .kim-editor > .check-line[data-tlon][data-tlv]::before{line-height:20px!important;}
+  #kimScroll .kg-cnt{display:inline-flex;align-items:center;}
+  /* 21:40: no category borders except the active one (caret inside, .kg-on); a colored list shows its color only then.
+     Titles get a full-width band so the header stands out. */
+  #kimScroll#kimScroll#kimScroll .kg-box:not(.kg-on){border-color:transparent!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box.kg-on{border-color:rgba(154,160,166,.55)!important;}
+  html[data-theme=light] #kimScroll#kimScroll#kimScroll .kg-box.kg-on{border-color:rgba(60,64,67,.35)!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box.kg-on[data-col]{border-color:var(--kgc)!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-render-kd]){background:rgba(138,180,248,.10)!important;border-radius:4px!important;}
+  html[data-theme=light] #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-render-kd]){background:rgba(26,115,232,.07)!important;}
+  /* Title number moved right of the ＋ (12/8 22:11): the counter number before the title text takes no space now;
+     .kg-num-r (paintGroups) draws it after the buttons. */
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{display:none!important;}
+  #kimScroll .kg-num.kg-num-r{transform:translateY(-50%)!important;}
+</style>

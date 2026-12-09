@@ -1,0 +1,92 @@
+    /* Thoughts pad (2026-11-12, Julius): freeform, no rules, bottom-left slot where Blocks used to be. */
+    .thought-pad{display:none;}
+    /* Timer slot (2026-11-12): bottom-left, empty for now. */
+    .timer-slot{display:none;}
+    body.one-day #todayScroll .od-on > .timer-slot{display:block;flex:var(--od-b,1) 1 0;min-height:0;}
+    body.one-day #blocksScroll > .thought-pad{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none;font-size:var(--paragraph-size);font-family:var(--paragraph-font);line-height:1.18;padding:3px 3px 24px;word-break:break-word;}
+    .thought-pad:empty::before{content:attr(data-placeholder);color:var(--muted,#999);pointer-events:none;font-style:italic;}
+    /* Blocks docked in the middle column (2026-11-12): the active day's pad lives in #blocksScroll. */
+    body.one-day #blocksScroll > .plan-pad{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none;font-size:var(--paragraph-size);font-family:var(--paragraph-font);line-height:1.18;padding:2px 2px 24px;word-break:break-word;}
+    #blocksScroll > .blocks-head{display:block;flex:0 0 auto;font-size:.72em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#777);margin:3px 0 2px;padding:0 2px;border:0;cursor:default;}
+    #blocksScroll{position:relative;flex-direction:column;overflow:hidden;}
+
+    /* One text size everywhere (Julius, 2026-10-29): Reference panels (Urgent, Inbox, Calendar) and the Plan
+       pad use the same font, size and line height as the Today / Notes / Reference cells
+       (Text size × Scale). Small labels (dates, counts, sub-headers) are sized relative to it. */
+    :root{--fw-text:calc(var(--paragraph-size) * var(--workspace-scale,1));}
+    #urgentPanel,#inboxPanel,#calPanel{font-family:var(--paragraph-font);font-size:var(--fw-text);}
+    #urgentPanel :is(.urg-row,.urg-text,.urg-subtask,.urg-head),
+    #inboxPanel :is(.urg-row,.urg-text,.inbox-text,.urg-head),
+    #calPanel :is(.cal-row,.urg-head),
+    .urg-create input,.inbox-add input{font-family:var(--paragraph-font)!important;font-size:var(--fw-text)!important;line-height:1.3;}
+    #urgentPanel .urg-row,#inboxPanel .urg-row{padding-top:2px;padding-bottom:2px;}
+    #urgentPanel .urg-subtask{color:inherit;}
+    .urg-date,.cal-time,.cal-arch-item,.cal-auto,.urg-empty,.urg-due-chip{font-size:.85em;}
+    .urg-sub,.urg-arch-head,.urg-arch .urg-arch-day,.cal-sub.cal-block{font-size:.8em;}
+    .urg-made,.inbox-from,.cal-now{font-size:.72em;}
+    #urgentPanel .urg-fold{font-size:.9em;}
+    #urgentPanel .urg-fold small{font-size:.8em;}
+    .urg-head .urg-sub{font-size:.8em;}
+    .dash-chip{font-size:.85em;}
+    /* Plan / think = same spacing as Today (Julius, 2026-11-01): same text size + line height as the Today cell,
+       so checkboxes and lines sit the same. Cards always show a faint outline in their urgency color
+       (gray if none, follows light / dark); the line you're on gets the stronger ring. */
+    body.one-day #todayScroll .od-on > .plan-pad{font-size:var(--paragraph-size);line-height:1.18;}
+    .plan-pad .check-line[data-tc]:not([data-urg="1"],[data-urg="2"],[data-urg="3"]){--urg:#8a8f98;}
+    .plan-pad .check-line[data-tc]{border-color:color-mix(in srgb,var(--urg,#8a8f98) 32%,transparent)!important;}
+    .plan-pad .check-line[data-tcfocus]{box-shadow:0 0 0 1.5px var(--urg,#8a8f98);}
+    /* Resize handles (2026-11-03, Julius): one rounded gray pill, centered on its line. Column pills sit a quarter of the way down so they never land on a section line. Hit areas unchanged. */
+    .column-resizer::after,#refSplitBar::after,#notesSplitBar::after,
+    body.one-day #todayScroll .od-on > .od-pad-head::after,
+    #mobileSplitResizer[data-dir]::after,#mobileSplitResizerThird[data-dir]::after{
+      left:50%!important;right:auto!important;top:50%!important;margin:0!important;transform:translate(-50%,-50%);
+      border-radius:999px!important;background:var(--grip-day,#6b7280)!important;opacity:1!important;
+      box-shadow:none!important;pointer-events:none;transition:background-color .12s,transform .12s;
+    }
+    .column-resizer::after,#mobileSplitResizer[data-dir="col"]::after,#mobileSplitResizerThird[data-dir="col"]::after{width:5px!important;height:28px!important;top:25%!important;}
+    #refSplitBar::after,#notesSplitBar::after,body.one-day #todayScroll .od-on > .od-pad-head::after,
+    #mobileSplitResizer[data-dir="row"]::after,#mobileSplitResizerThird[data-dir="row"]::after{width:28px!important;height:5px!important;}
+    body.one-day #todayScroll .od-on > .od-pad-head::after{top:-1px!important;}
+    html body.split-dragging :is(#refSplitBar,#notesSplitBar)::after,html body.split-dragging.one-day #todayScroll .od-on > .od-pad-head::after,
+    html .column-resizer:is(.dragging,:active)::after,html :is(#mobileSplitResizer,#mobileSplitResizerThird):active::after{background:#3b82f6!important;}
+    .column-resizer::before,#mobileSplitResizer[data-dir="col"]::before,#mobileSplitResizerThird[data-dir="col"]::before{
+      top:25%!important;bottom:auto!important;height:46px!important;margin-top:-23px!important;
+    }
+    #refSplitBar::before,#notesSplitBar::before,body.one-day #todayScroll .od-on > .od-pad-head::before,
+    #mobileSplitResizer[data-dir="row"]::before,#mobileSplitResizerThird[data-dir="row"]::before{
+      left:50%!important;right:auto!important;width:46px!important;margin-left:-23px!important;
+    }
+    /* Grips = 3 small dots ON the line, centered on it (2026-11-08, Julius: "no extra material, right in the middle").
+       Same hit areas, now also centered. */
+    .column-resizer::after,#mobileSplitResizer[data-dir="col"]::after,#mobileSplitResizerThird[data-dir="col"]::after{
+      width:5px!important;height:19px!important;top:50%!important;border-radius:0!important;
+      background:radial-gradient(circle,var(--grip-day,#6b7280) 1.6px,transparent 2px) center/5px 6.5px repeat-y!important;
+    }
+    #refSplitBar::after,#notesSplitBar::after,body.one-day #todayScroll .od-on > .od-pad-head::after,
+    #mobileSplitResizer[data-dir="row"]::after,#mobileSplitResizerThird[data-dir="row"]::after{
+      width:19px!important;height:5px!important;border-radius:0!important;
+      background:radial-gradient(circle,var(--grip-day,#6b7280) 1.6px,transparent 2px) center/6.5px 5px repeat-x!important;
+    }
+    .column-resizer::before,#mobileSplitResizer[data-dir="col"]::before,#mobileSplitResizerThird[data-dir="col"]::before{top:50%!important;}
+    html .column-resizer:is(.dragging,:active)::after,html :is(#mobileSplitResizer,#mobileSplitResizerThird)[data-dir="col"]:active::after{
+      background:radial-gradient(circle,#3b82f6 1.8px,transparent 2.2px) center/5px 6.5px repeat-y!important;
+    }
+    html body.split-dragging :is(#refSplitBar,#notesSplitBar)::after,html body.split-dragging.one-day #todayScroll .od-on > .od-pad-head::after,
+    html :is(#mobileSplitResizer,#mobileSplitResizerThird)[data-dir="row"]:active::after{
+      background:radial-gradient(circle,#3b82f6 1.8px,transparent 2.2px) center/6.5px 5px repeat-x!important;
+    }
+
+/* Floating Focus View: retain the live editor DOM and its autosave listeners. */
+/* Held-open cell (2026-11-04, Julius): same color as the cell it came from (set when it opens), a light dim behind it, a smaller window. */
+body{--fw-focus-bg:var(--dm-cell,var(--panel,#fff));}
+body.fw-focus-on .fw-focus-target{--panel:var(--fw-focus-bg);}
+/* Tucked strip + pull tab (2026-11-06, Julius). */
+.fw-tucked{overflow:hidden!important;} .fw-tucked > *{visibility:hidden!important;}
+.fw-tuck-tab{position:fixed;z-index:60;width:16px;height:46px;padding:0;border:1px solid var(--divider,#777);border-radius:6px;background:var(--panel,#fff);color:var(--text,#333);font:700 13px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;touch-action:manipulation;}
+.fw-tuck-tab.y{width:46px;height:16px;font-size:11px;}
+body.fw-focus-on .fw-tuck-tab{display:none;}
+#fwFocusBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:9000;display:none;}
+.hz-bar{position:fixed;top:calc(5dvh + 6px);right:calc(4vw + 14px);z-index:9003;display:flex;gap:3px;padding:2px;border-radius:7px;background:var(--panel,#fff);box-shadow:0 2px 8px rgba(0,0,0,.25);}
+.hz-bar button{font:inherit;font-size:12px;line-height:1;padding:3px 7px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
+.hz-bar button[aria-pressed="true"]{background:var(--text,#333);color:var(--bg,#fff);border-color:var(--text,#333);}
+body.fw-focus-on #fwFocusBackdrop{display:block;}

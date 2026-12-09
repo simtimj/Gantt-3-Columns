@@ -1,0 +1,72 @@
+  /* ↑ promote in the full calendar's All day box (12/7): Unordered row → end of Ordered; same look as Prev / Focus ↑ */
+  #calPanel .cp-fai .cp-faup{align-self:center;margin-left:auto;}
+  /* Tracks friction batch (12/7, Julius; notes/2026-12 "Tracks friction batch — main view"). Dark first, phone + desktop. */
+  /* 5. Chips (cells) sit at the bottom of the box: the list area grows, the chip grid goes under it. */
+  #journalPane[data-ctab="focus"] #kimScroll{display:flex;flex-direction:column;}
+  #calPanel .cp-kimv > #kimScroll{display:flex!important;flex-direction:column;min-height:100%;box-sizing:border-box;}
+  #kimScroll > .kim-editor{flex:1 0 auto;min-height:0!important;}
+  #kimScroll > .kim-chips{flex:0 0 auto;margin-top:auto;}
+  /* 2. Divider between the open track lists and the chip row; the tab row keeps its line on phone too. */
+  #kimScroll > .kim-chips{border-top:1px solid var(--cp-line,#3c4043);margin-top:6px;padding:6px 0 2px!important;gap:4px!important;}
+  html[data-theme=light] #kimScroll > .kim-chips{border-top-color:#dadce0;}
+  #calPanel.cp-full .cp-blh{border-bottom:1px solid var(--cp-line,#3c4043)!important;padding-bottom:3px!important;}
+  /* 3. Rounded squares, not pills (tabs + chips), less margin. 4. Even edges: a colored chip gets an even 1 px colored
+     border, no thicker left stripe; same padding both sides. */
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){border-radius:5px!important;}
+  #calPanel.cp-full .cp-blh{gap:2px!important;padding-left:3px!important;padding-right:3px!important;}
+  #kimScroll .kim-chip{border-radius:6px;padding:3px 6px;box-shadow:none!important;line-height:16px;}
+  #kimScroll .kim-chip[data-col]{box-shadow:none!important;border-width:1px;}
+  #kimScroll .kim-chip-t{overflow-wrap:break-word;word-break:normal;hyphens:auto;}
+  /* Up to 3 columns, but never narrower than ~84 px (the phone's half-width task log gets 2, so words aren't cut). */
+  #kimScroll > .kim-chips{grid-template-columns:repeat(auto-fill,minmax(max(84px,calc((100% - 8px) / 3)),1fr))!important;}
+  /* 1. ＋ Track cell (always last) + category titles a bit bigger. */
+  #kimScroll .kim-chip.kim-chip-add{border-style:dashed;background:transparent;color:var(--cp-muted,#9aa0a6);text-align:center;}
+  #kimScroll .kim-chip.kim-chip-add:hover{color:#8ab4f8;border-color:#8ab4f8;}
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]):not(.check-line){font-size:13.5px;font-weight:700;}
+  #kimScroll .kim-editor > [data-tl="1"].check-line:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]) > .check-text{font-size:13.5px;font-weight:700;}
+  /* 7. Title header spaced out: number · 6 px · title · 8 px · count · 8 px · ＋ (paintGroups places the overlays to match). */
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{margin-right:6px!important;}
+  #kimScroll .kim-editor > [data-tlon].check-line > .check-text{margin-right:8px!important;}
+  #kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon]{column-gap:8px!important;}
+  #kimScroll .kim-editor > [data-tlon][data-tl="1"]{padding-right:26px!important;}
+  #kimScroll .kg-add{width:20px!important;height:18px!important;line-height:16px!important;border-radius:5px!important;}
+  #kimScroll .kg-add::after{content:'';position:absolute;inset:-4px -4px -4px -3px;}
+  /* 6. Fold arrows (▾ open / ▸ closed) on lines with subtasks: full strength, bigger, on desktop and phone. */
+  #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{font-size:15px!important;opacity:1!important;padding:0 4px!important;color:#8ab4f8!important;cursor:pointer;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-tlsub][data-tlon]::before{color:#1a73e8!important;}
+  /* 9. Task log box (every tab, Focus too): lighter gray, so white text is softer. Dark only. */
+  html:not([data-theme=light]) #calPanel .cp-bl{background:#2a2b2e!important;}
+  html:not([data-theme=light]) #calPanel .cp-bl :is(.cp-kimv,.cp-focv,.cp-buyv,.cp-tmrv,.cp-blb,.thought-pad,.thought-editor,.cp-buyhost,.ref-cell){background-color:transparent!important;}
+  html:not([data-theme=light]) #calPanel .cp-bl .kim-chip:not([data-col]):not(.kim-chip-add){background:#35363a;border-color:#4a4d51;}
+  /* Tracks cells (12/8, Julius: "keep them all gray, and if they're clicked or activated, they still stay there in the
+     cells… lit up… a number too"): every list keeps its cell; closed = gray, open = lit blue with the list's number. The
+     hold-to-color choice no longer tints the cell. */
+  #kimScroll .kim-chip[data-col]{border-color:#3c4043;background:#202124;}
+  html:not([data-theme=light]) #calPanel .cp-bl .kim-chip[data-col]:not([data-on]){background:#35363a;border-color:#4a4d51;}
+  #kimScroll .kim-chip[data-on]{border-color:#8ab4f8!important;background:rgba(138,180,248,.18)!important;color:#e8f0fe;box-shadow:0 0 0 1px rgba(138,180,248,.35)!important;}
+  html[data-theme=light] #kimScroll .kim-chip[data-col]{background:#f1f3f4;border-color:#dadce0;}
+  html[data-theme=light] #kimScroll .kim-chip[data-on]{border-color:#1a73e8!important;background:#e8f0fe!important;color:#174ea6;box-shadow:none!important;}
+  #kimScroll .kim-chip-n{display:inline-block;min-width:14px;height:14px;line-height:14px;padding:0 2px;margin-right:5px;box-sizing:border-box;border-radius:4px;background:#8ab4f8;color:#0b1a33;font-size:10px;font-weight:700;text-align:center;vertical-align:1px;}
+  html[data-theme=light] #kimScroll .kim-chip-n{background:#1a73e8;color:#fff;}
+  /* Focus tab: "Goals for Today" + half the line spacing (12/2 friction; 21 px → 19 px pitch: box margin was the gap) */
+  #calPanel .cp-focv > .thought-editor > .check-line{min-height:19px!important;}
+  #calPanel .cp-focv > .thought-editor > .check-line > input[type=checkbox]{margin:2px 0 0!important;}
+  /* Prev: Upcoming / Earlier sections + "+ 7 more days" (12/8) */
+  #calPanel .cp-prevsec{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75;padding:5px 2px 2px;cursor:pointer;user-select:none;}
+  #calPanel .cp-prevsecw + .cp-prevsecw > .cp-prevsec{margin-top:6px;border-top:1px solid rgba(127,127,127,.25);padding-top:6px;}
+  #calPanel .cp-prevsecw.cp-fold > :not(.cp-prevsec){display:none!important;}
+  #calPanel .cp-prevtoday{font-size:10px;font-weight:700;padding:0 4px;margin-left:4px;border-radius:4px;background:#8ab4f8;color:#0b1a33;vertical-align:1px;}
+  html[data-theme=light] #calPanel .cp-prevtoday{background:#1a73e8;color:#fff;}
+  #calPanel .cp-prevmore{display:flex;gap:6px;padding:4px 2px 2px;}
+  #calPanel .cp-prevmore button{font:inherit;font-size:12px;padding:2px 8px;border-radius:5px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer;}
+  /* ↻ right of the date in the full calendar's All day header (12/8, Julius) */
+  #calPanel .cp-fadref{appearance:none;border:0;background:transparent;color:inherit;opacity:.7;font-size:15px;line-height:1;padding:2px 4px;margin-left:2px;cursor:pointer;flex:0 0 auto;}
+  #calPanel .cp-fadref:hover,#calPanel .cp-fadref:active{opacity:1;}
+  #calPanel .cp-fadtoday{font-size:12px;font-weight:500;border:1px solid currentColor;border-radius:6px;padding:1px 6px;margin-left:4px;}
+  /* 3D edge flip glow (12/8): an event held at the days' left / right edge flips a day */
+  #calPanel.cp-edgeL .fc-timegrid-body,#calPanel.cp-edgeR .fc-timegrid-body{position:relative;}
+  #calPanel.cp-edgeL .fc-timegrid-body::after,#calPanel.cp-edgeR .fc-timegrid-body::after{content:"";position:absolute;top:0;bottom:0;width:22px;pointer-events:none;z-index:6;}
+  #calPanel.cp-edgeL .fc-timegrid-body::after{left:0;background:linear-gradient(90deg,rgba(100,160,255,.45),transparent);}
+  #calPanel.cp-edgeR .fc-timegrid-body::after{right:0;background:linear-gradient(270deg,rgba(100,160,255,.45),transparent);}

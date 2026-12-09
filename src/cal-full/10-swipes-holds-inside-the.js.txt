@@ -1,0 +1,160 @@
+  // Swipes / holds inside the panel never reach the workspace's own swipe and hold-to-zoom handlers.
+  // touchmove is let through (like pointermove): FullCalendar cancels page scrolling during a touch drag from a
+  // window listener (phase 3b). The workspace never saw the touchstart, so its swipe handlers stay idle.
+  ['touchstart','pointerdown','keydown','keyup','input'].forEach(n => panel.addEventListener(n, e => e.stopPropagation(), {passive: true}));
+  window.addEventListener('resize', () => { if(cal && (isOpen() || docked)) cal.updateSize(); });
+  /* Full calendar = home on the PWA (2026-11-30 night, Julius): every open lands on the full calendar; slide right on
+     the left boxes (from Day) = Home. /dev unchanged. Test pages (webdriver / not https) skip it unless fw.homeCalTest = 1. */
+  (function homeCal(){
+    if(!window.__PWA__) return;
+    let test = false; try { test = localStorage.getItem('fw.homeCalTest') === '1'; } catch (e) {}
+    if((navigator.webdriver || location.protocol !== 'https:') && !test) return; // local test pages stay on Home
+    let n = 0;
+    // Reveal the page once the full calendar has laid out (shim cover, 2026-12-01 21:36); also on give-up.
+    /* Reveal once it has settled (2026-12-01 22:10, Julius: "still jumping around when I turn it on… just show up when
+       it needs to"): after openFull, wait until the panel and the app's scroll have been quiet for 300 ms (events from
+       the device copy, scroll to now, zoom fit, dock / box placement), 3 s at most; then show it. */
+    let revealing = false;
+    const reveal = () => {
+      if(revealing || typeof window.fwBootDone !== 'function' || !document.documentElement.classList.contains('fw-bootcal')) return;
+      revealing = true;
+      const t0 = Date.now(), ws0 = document.getElementById('workspace');
+      let quietT = 0, capT = 0, mo = null;
+      const done = () => { clearTimeout(quietT); clearTimeout(capT); try { mo && mo.disconnect(); } catch (e) {}
+        document.removeEventListener('scroll', poke, true); window.fwBootDone(); };
+      const poke = () => { clearTimeout(quietT); quietT = setTimeout(done, Date.now() - t0 < 150 ? 450 : 300); };
+      try { mo = new MutationObserver(poke); mo.observe(panel, {subtree: true, childList: true, attributes: true, characterData: true}); if(ws0) mo.observe(ws0, {attributes: true, attributeFilter: ['class', 'style']}); } catch (e) {}
+      document.addEventListener('scroll', poke, true);
+      capT = setTimeout(done, 3000); poke();
+    };
+    const go = () => { if(full){ reveal(); return; } if(cal) { openFull(true); reveal(); return; } open(); (function t(){ if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 150) setTimeout(t, 100); else reveal(); })(); };
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0)); else setTimeout(go, 0);
+  })();
+})();
+</script>
+<!-- Big Three strip (2026-11-08, Julius: "Big Three / Biggest Return"). A thin standing list at the top of Today:
+     up to 3 links (a Gantt task by tid, or a project = Reference card) from the Plan tab group 'big' (no date, same
+     every day), plus the Waiting list ('next', ranked). Nothing is copied. When a Big Three task is ticked done the strip
+     suggests the top waiting item; Julius confirms (✓) or dismisses (✕). Bubbling is silent otherwise.
+     Adding: hold a task's checkbox → ★ Big Three / ⏳ Waiting list; ★ on a Reference card adds the card as a project.
+     Server: getPlan / planSave (types upsert / remove / moveup) in Code.gs. Design: docs/NOTES.md → "Planning model". -->
+<!-- style moved to Index_LateCss.html (2026-11-24: first paint = final look) -->
+<script>
+(function(){
+  const strip = document.getElementById('b3Strip');
+  if(!strip) return;
+  const today = () => { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date()); } catch(e){ return new Date().toISOString().slice(0,10); } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const say = m => { if(typeof setStatus === 'function') setStatus(m); };
+  let data = null, busy = false, dismissed = new Set(), loadedAt = 0;
+  // A Reference card as a project: its title + urgency ceiling (most urgent open line; stored 1 = red).
+  window.fwCardInfo = function(id){
+    const w = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="' + CSS.escape(id) + '"]');
+    if(!w) return {title:'', urg:0, el:null};
+    const cell = w.querySelector(':scope > .ref-cell');
+    const h = cell && cell.querySelector('h1,h2,h3,[data-title]');
+    const title = ((h ? h.textContent : (cell ? cell.textContent : '')) || '').replace(/\s+/g,' ').trim().slice(0,120);
+    let urg = 0;
+    if(cell) cell.querySelectorAll('.check-line[data-urg]').forEach(l => {
+      const u = Number(l.dataset.urg), on = l.classList.contains('done') || (l.querySelector(':scope > input[type=checkbox]') || {}).checked;
+      if(!on && u >= 1 && u <= 3 && (!urg || u < urg)) urg = u;
+    });
+    return {title, urg, el:w};
+  };
+  const liveLine = tid => document.querySelector('#todayScroll .check-line[data-tid="' + CSS.escape(tid) + '"], #journalScroll .check-line[data-tid="' + CSS.escape(tid) + '"], #referenceTree .check-line[data-tid="' + CSS.escape(tid) + '"]');
+  function view(it){
+    if(it.ref.indexOf('card:') === 0){
+      const c = window.fwCardInfo(it.ref.slice(5));
+      return {title: c.title || it.title || 'Project', urg: c.urg, kind: 'project', done: false, tick: false};
+    }
+    if(it.ref.indexOf('tid:') === 0){
+      const tid = it.ref.slice(4), inf = window.fwTasks ? window.fwTasks.info(tid) : null, l = liveLine(tid);
+      return {title: (inf && inf.text) || it.title || '(task)', urg: l ? Number(l.dataset.urg) || 0 : 0, kind: 'task', done: !!(inf && inf.done), tick: !!inf};
+    }
+    return {title: it.title || '(event)', urg: 0, kind: 'event', done: !!(it.ev && it.ev.done), tick: false};
+  }
+  const group = g => ((data && data.items) || []).filter(x => x.group === g).sort((a,b) => (!!view(a).done - !!view(b).done) || a.rank - b.rank); // done last (2026-11-10)
+  function render(){
+    const big = group('big'), wait = group('next');
+    if(!data){ strip.hidden = true; return; }
+    strip.hidden = false;
+    let h = '';
+    if(!big.length) h = '<div class="b3-e" title="Hold a task’s checkbox → ★ Big Three, or tap ★ on a Reference card">★ Big Three — hold a task’s checkbox → ★ Big Three</div>';
+    big.forEach((it, i) => {
+      const v = view(it);
+      h += '<div class="b3-r' + (v.done ? ' done' : '') + '" data-b3-ref="' + esc(it.ref) + '" data-b3-id="' + esc(it.id) + '" title="Tap to jump to it">' +
+        (v.tick ? '<input type="checkbox" data-b3-done' + (v.done ? ' checked' : '') + ' aria-label="Done">' : '') +
+        '<span class="b3-n">★' + (i + 1) + '</span><span class="b3-t">' + esc(v.title) + '</span>' +
+        '<span class="b3-dot' + (v.urg ? ' u' + v.urg : '') + '"></span>' + (v.kind === 'project' ? '<span class="b3-k" title="Project (Reference card)">📁</span>' : '') + '</div>';
+    });
+    // Bubble up: a finished Big Three item → suggest the top of the Waiting list (confirm ✓ / dismiss ✕).
+    const fin = big.find(it => view(it).done && !dismissed.has(it.id));
+    if(fin && wait.length){
+      const up = wait[0];
+      h += '<div class="b3-up" data-b3-fin="' + esc(fin.id) + '" data-b3-upid="' + esc(up.id) + '"><span>Move up: ' + esc(view(up).title) + '?</span>' +
+        '<button type="button" data-b3-act="up" aria-label="Move it up">✓</button><button type="button" data-b3-act="dismiss" aria-label="Not now">✕</button></div>';
+    }
+    if(wait.length) h += '<div class="b3-wait">⏳ Waiting: ' + wait.length + ' · next: ' + esc(view(wait[0]).title) + '</div>';
+    if(strip.innerHTML !== h) strip.innerHTML = h;
+    document.querySelectorAll('#referenceTree .ref-cell-wrapper > .ref-b3').forEach(b => {
+      const id = b.parentElement.dataset.id, g = groupOf('card:' + id);
+      b.classList.toggle('on', !!g); b.title = g ? 'In the ' + (g === 'big' ? 'Big Three' : 'Waiting list') + ' — tap to take it out' : 'Add this project to the Big Three (or the Waiting list when full)';
+    });
+  }
+  function groupOf(ref){ const x = ((data && data.items) || []).find(it => it.ref === ref && (it.group === 'big' || it.group === 'next')); return x ? x.group : ''; }
+  function load(){
+    if(!(window.google && google.script && google.script.run)) return;
+    google.script.run.withSuccessHandler(r => { if(r && Array.isArray(r.items)){ data = r; loadedAt = Date.now(); render(); } })
+      .withFailureHandler(() => {}).getPlan(today());
+  }
+  function op(o, okMsg){
+    if(busy || !(window.google && google.script && google.script.run)) return;
+    busy = true;
+    google.script.run.withSuccessHandler(r => {
+      busy = false; if(r && Array.isArray(r.items)) data = r; render(); if(okMsg) say(okMsg);
+      if(window.fwCalendar && window.fwCalendar.isOpen() && window.fwCalendar.plan) window.fwCalendar.plan();
+    }).withFailureHandler(err => { busy = false; say('Not saved: ' + ((err && err.message) || err)); }).planSave(Object.assign({date: today()}, o));
+  }
+  function add(ref, title, g){
+    if(!data){ say('Big Three is still loading — try again in a moment'); load(); return; }
+    let target = g || 'big';
+    if(target === 'big' && group('big').filter(x => x.ref !== ref).length >= 3){ target = 'next'; say('Big Three is full — added to the Waiting list'); }
+    op({type: 'upsert', item: {group: target, ref, title}}, target === 'big' ? 'Added to the Big Three ★' : (g === 'next' ? 'Added to the Waiting list ⏳' : ''));
+  }
+  function remove(ref){
+    const x = ((data && data.items) || []).find(it => it.ref === ref && (it.group === 'big' || it.group === 'next'));
+    if(x) op({type: 'remove', id: x.id}, 'Taken out of the ' + (x.group === 'big' ? 'Big Three' : 'Waiting list'));
+  }
+  window.fwBig = {
+    load, render, add, remove, groupOf,
+    toggle(ref, title){ if(groupOf(ref)) remove(ref); else add(ref, title, 'big'); },
+    data: () => data
+  };
+  strip.addEventListener('click', e => {
+    const act = e.target.closest('[data-b3-act]');
+    if(act){
+      const box = act.closest('.b3-up');
+      if(act.dataset.b3Act === 'up') op({type: 'moveup', doneId: box.dataset.b3Fin, upId: box.dataset.b3Upid}, 'Moved up ★');
+      else { dismissed.add(box.dataset.b3Fin); render(); }
+      return;
+    }
+    const cb = e.target.closest('[data-b3-done]'), row = e.target.closest('[data-b3-ref]');
+    if(!row) return;
+    const ref = row.dataset.b3Ref;
+    if(cb){ if(ref.indexOf('tid:') === 0 && window.fwTasks){ window.fwTasks.setDone(ref.slice(4), cb.checked); setTimeout(render, 150); } return; }
+    // Tap → jump to the task / project card.
+    let el = null;
+    if(ref.indexOf('tid:') === 0) el = liveLine(ref.slice(4));
+    else if(ref.indexOf('card:') === 0) el = window.fwCardInfo(ref.slice(5)).el;
+    if(!el){ say('Not loaded on this screen'); return; }
+    el.scrollIntoView({block: 'center', behavior: 'smooth'});
+    el.classList.add('b3-flash'); setTimeout(() => el.classList.remove('b3-flash'), 1400);
+  });
+  // Keep ticks in step: any checkbox change re-reads done states (cheap; no server call).
+  let t = 0;
+  document.addEventListener('change', e => { if(e.target && e.target.type === 'checkbox' && !strip.contains(e.target)){ clearTimeout(t); t = setTimeout(render, 200); } }, true);
+  // Back in view: calm-return queue; keeps its own 5-min wait (the strip is a slow-changing suggestion list).
+  window.fwResume && fwResume.add('blocks', () => { if(Date.now() - loadedAt > 5 * 60000) load(); }, () => loadedAt);
+  setTimeout(load, 1800);
+})();
+</script>

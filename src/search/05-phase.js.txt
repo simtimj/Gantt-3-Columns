@@ -1,0 +1,110 @@
+    // Phase 2 (2026-11-01): tasks. id = the task's data-tid (same 'm-' form as Task mirrors).
+    const tid = () => 'm-' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    function findTask(id){ const r = findItem(id); return r ? r.t : null; }
+    function focusTask(id){
+      const el = document.querySelector('.fx [data-ftid="' + id + '"] [data-fx="tt"]'); if(!el) return;
+      el.focus();
+      try{ const rg = document.createRange(); rg.selectNodeContents(el); rg.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); }catch(err){}
+    }
+    const readText = el => el.textContent.replace(/\s+/g,' ').trim().slice(0,300);
+    // Structural change: keep what's typed in the current line, change the list, redraw, put the caret back.
+    let quiet = false;
+    function edit(fn,focusId){
+      const a = document.activeElement;
+      if(a && a.matches && a.matches('.fx [data-fx="tt"]')){
+        const r = findItem(a.closest('[data-ftid]').dataset.ftid), v = readText(a);
+        if(r && v !== r.t.t){ r.t.t = v; window.tidRetitle && window.tidRetitle(r.t.id, h(v)); }
+      }
+      // Anything focused inside (a line, a category name, a button) would stop the redraw.
+      if(a && a.closest && a.closest('.fx')){ quiet = true; a.blur(); quiet = false; }
+      fn(); save(); render();
+      if(typeof focusId === 'function') focusId(); else if(focusId) focusTask(focusId);
+    }
+    // A copy ticked / unticked elsewhere (Today, Plan / think, Reference) → the focus task follows.
+    // Daily plan (2026-11-08): open items for the 📅 plan's + Add list, and a lookup by id.
+    window.focusOpenItems = () => !data ? [] : data.cats.flatMap(c => itemsOf(c).filter(t => !t.n && !t.d && String(t.t || '').trim()).map(t => ({id:t.id, t:String(t.t).replace(/\s+/g,' ').trim(), cat:c.name})));
+    window.focusFindItem = id => { const t = data ? findTask(id) : null; return t ? {t:t.t, d:t.d} : null; };
+    window.focusTidToggled = (id,on) => {
+      if(!data) return;
+      const t = findTask(id); if(!t || !!t.d === on) return;
+      t.d = on ? 1 : 0; save(); render();
+    };
+    // Load-time catch-up, done wins: an open focus task whose loaded copy is ticked becomes done.
+    window.focusReconcile = anyOn => {
+      if(!data || !anyOn) return;
+      let ch = false;
+      data.cats.forEach(c => itemsOf(c).forEach(t => { if(!t.n && !t.d && anyOn(t.id)){ t.d = 1; ch = true; } }));
+      if(ch){ save(); render(); }
+    };
+    function load(){
+      loadError = false;
+      if(window.google && google.script) google.script.run.withSuccessHandler(d => {
+        const stored = draft();
+        data = valid(d) ? d : {v:1,cats:[]}; base = copy(data); snapshot();
+        if(stored && valid(stored.data) && valid(stored.base)){ data = stored.data; base = stored.base; pending = true; snapshot(); }
+        if(migrate(data) || pending) save();
+        render(); window.tidAnyOn && window.focusReconcile(window.tidAnyOn);
+      }).withFailureHandler(() => {
+        loadError = true;
+        // A failed load is not a new empty list and must never be saved as one.
+        const stored = draft();
+        if(stored && valid(stored.data) && valid(stored.base)){ data = stored.data; base = stored.base; save(); }
+        render();
+      }).getFocus();
+      else { data = {v:1,cats:[]}; base = copy(data); }
+    }
+    load();
+    render();
+    // Back to the app → pull the latest list so this device starts from the newest copy (only when idle).
+    // D2: the PWA calls this after a queued offline Focus save was merged again in the background.
+    window.fwFocusReload = () => { if(!pending && !saving && !conflict) pullFocus(); };
+    window.fwResume && fwResume.add('nextSteps', () => pullFocus(true)); // calm-return queue
+    function pullFocus(onlyVisible){
+      if((onlyVisible && document.visibilityState !== 'visible') || !data || pending || saving || conflict || !(window.google && google.script)) return;
+      const host = document.querySelector('.fx'); if(host && host.contains(document.activeElement)) return;
+      google.script.run.withSuccessHandler(d => {
+        if(!valid(d) || pending || saving) return;
+        if(JSON.stringify(d) === JSON.stringify(base)) return;
+        data = d; base = copy(d); snapshot(); render();
+      }).getFocus();
+    }
+  })();
+  /* Done → Dailies matches (2026-11-05, Julius: "a task done today should tick its daily habit, just double check").
+     Finished lines today (History / Today cell + Blocks pad) are matched by words to today's open Dailies; each match
+     shows "Stretch — done: Morning stretch 10 min? ✓ Tick / ✕ Not this" above the Notes cell. Tick = clicks the
+     daily's own checkbox (normal save). Answers are kept per device (fw.dailyMatch.v1): "yes" pairs are the start of a
+     learned map, "no" pairs never ask again. Render-only, never saved in a cell. */
+  (function initDailyMatch(){
+    const box = document.getElementById('dailyMatch'); if(!box) return;
+    const KEY = 'fw.dailyMatch.v1';
+    let mem = {yes:{}, no:{}, used:{}};
+    try{ const m = JSON.parse(localStorage.getItem(KEY) || 'null'); if(m && m.yes && m.no) mem = Object.assign({used:{}}, m); }catch(e){}
+    const keep = () => { try{ localStorage.setItem(KEY, JSON.stringify(mem)); }catch(e){} };
+    const STOP = new Set('the and for with from into this that min mins minute minutes hour hours daily done take took make sure get got all one two three oz ounces day today before after then also some more less'.split(' '));
+    const WHEN = {morning:'am', morn:'am', wake:'am', breakfast:'am', afternoon:'pm', lunch:'pm', evening:'eve', night:'eve', bed:'eve', bedtime:'eve', dinner:'eve'};
+    const SYN = {exercise:['workout','gym','lift','lifting','exercise','exercises','train','training','pushup','pushups','squat','squats'],
+      stretch:['stretch','stretching','yoga','mobility','pt'], supplement:['supplement','supplements','vitamin','vitamins','pill','pills','creatine','magnesium'],
+      water:['water','hydrate','hydration','drink'], meditate:['meditate','meditation','mindfulness','breathe','breathing'],
+      walk:['walk','walking','walked','steps'], read:['read','reading','book'], journal:['journal','journaling']};
+    const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+    const words = t => norm(t).split(' ').filter(w => w.length >= 3 && !STOP.has(w) && !/^\d+$/.test(w));
+    const stem = w => w.replace(/(ing|ings|es|s|ed)$/,'').slice(0,6);
+    const syn = w => { const st = stem(w); for(const k in SYN) if(SYN[k].some(x => stem(x) === st)) return k; return st; };
+    const txt = l => ((l.querySelector(':scope > .check-text') || l).textContent || '').replace(/\s+/g,' ').trim().replace(/^\*+/,'');
+    const isDone = l => l.classList.contains('done') || !!(l.querySelector(':scope > input[type=checkbox]') || {}).checked;
+    function dailies(date){
+      const ed = document.querySelector('#journalScroll .journal-editor[data-date="' + date + '"]'); if(!ed) return [];
+      const head = ed.querySelector(':scope > [data-nsec="must"]'); if(!head) return [];
+      const out = [];
+      for(let n = head.nextElementSibling; n && !n.matches('[data-nsec],table'); n = n.nextElementSibling)
+        if(n.matches('.check-line') && txt(n)) out.push(n);
+      return out;
+    }
+    function doneLines(date){
+      const eds = document.querySelectorAll('#todayScroll .day-editor[data-date="' + date + '"], #todayScroll .plan-editor[data-date="' + date + '"]');
+      // Only his own lines (2026-11-07, Julius: Claude's "*…no longer stretches Blocks" was matching Morning · Stretch):
+      // skip AI Done Log lines (text starts with "*") and IT study entries.
+      const ai = l => /^\s*\*/.test(((l.querySelector(':scope > .check-text') || l).textContent || '')) || l.hasAttribute('data-study');
+      const out = []; eds.forEach(ed => ed.querySelectorAll('.check-line').forEach(l => { if(isDone(l) && txt(l) && !ai(l)) out.push(l); }));
+      return out;
+    }

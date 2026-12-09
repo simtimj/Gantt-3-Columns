@@ -1,0 +1,58 @@
+  /* =========================================================
+     COLUMN RESIZING / FOCUS MODE
+     ========================================================= */
+  function applyColumnWidths(){
+    const root=document.documentElement;
+    root.style.setProperty('--col-today',columnWidths.today+'px');
+    root.style.setProperty('--col-journal',columnWidths.journal+'px');
+    root.style.setProperty('--col-reference',columnWidths.reference+'px');
+    updateWorkspaceLayout();
+  }
+  function initColumnResizers(){
+    applyColumnWidths();
+    const edge=document.getElementById('referenceEdgeResize');
+    edge?.addEventListener('pointerdown',e=>{
+      if(isMobileLayout() || isSplitActive())return;
+      e.preventDefault();e.stopPropagation();edge.setPointerCapture(e.pointerId);edge.classList.add('dragging');
+      const x=e.clientX,w=columnWidths.reference;
+      // The right edge never goes past the window (2026-11-06, Julius: a line out of reach = Reset).
+      const maxW=Math.max(120,Math.round(window.innerWidth-8-(document.getElementById('calPane')||document.getElementById('referencePane')).getBoundingClientRect().left));
+      const move=ev=>{columnWidths.reference=Math.max(120,Math.min(maxW,Math.round(w+ev.clientX-x)));applyColumnWidths();};
+      const end=()=>{edge.classList.remove('dragging');edge.removeEventListener('pointermove',move);edge.removeEventListener('pointerup',end);edge.removeEventListener('pointercancel',end);localStorage.setItem(COLUMN_STORAGE_KEY,JSON.stringify(columnWidths));};
+      edge.addEventListener('pointermove',move);edge.addEventListener('pointerup',end);edge.addEventListener('pointercancel',end);
+    });
+    document.querySelectorAll('.column-resizer').forEach(handle=>{
+      handle.addEventListener('pointerdown',e=>{
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        handle.classList.add('dragging');
+        const left=handle.dataset.left,right=handle.dataset.right,startX=e.clientX;
+        const startLeft=colPaneEl(left).getBoundingClientRect().width;
+        const startRight=colPaneEl(right).getBoundingClientRect().width;
+        const move=ev=>{
+          const dx=ev.clientX-startX;
+          // Down to a tucked strip, not 120px (2026-11-06, Julius); under TUCK_SNAP it snaps to the strip.
+          const total=startLeft+startRight;
+          let newLeft=Math.max(TUCK,Math.min(total-TUCK,startLeft+dx));
+          if(newLeft<TUCK_SNAP)newLeft=TUCK;else if(total-newLeft<TUCK_SNAP)newLeft=total-TUCK;
+          let newRight=total-newLeft;
+          columnWidths[left]=Math.round(newLeft);columnWidths[right]=Math.round(newRight);
+          applyColumnWidths();requestAnimationFrame(syncDayHeights);
+        };
+        const up=()=>{
+          handle.classList.remove('dragging');
+          handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',up);
+          localStorage.setItem(COLUMN_STORAGE_KEY,JSON.stringify(columnWidths));
+        };
+        handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',up);
+      });
+    });
+  }
+  function setFocusMode(on){
+    document.body.classList.toggle('focus-mode',!!on);
+    localStorage.setItem(FOCUS_STORAGE_KEY,on?'1':'0');
+    requestAnimationFrame(() => { updateWorkspaceLayout(); positionTypeSettings(); });
+  }
+  // Focus is shelved (2026-10-26): always start with the toolbar showing.
+  function initFocusMode(){setFocusMode(false);}
+</script>

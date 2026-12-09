@@ -1,0 +1,82 @@
+    /* Text mode right-click (2026-12-07, Julius: "when a cell shows the blinking cursor, right-click opens the browser's
+       normal menu (fix typos, copy/paste)"): a mouse right-click on the text of an editable cell that already has the
+       caret (or a selection) gets the browser's own menu (spelling fixes, copy / paste). Runs on window capture, before
+       every app menu (format menu, Tracks item menu, Next Steps text menu); checkboxes keep the urgency picker. A
+       right-click on a cell that isn't being typed in still opens the app menu. */
+    let ctxTyping; // the cell that had the caret when the right button went down (the press itself can focus a cell)
+    window.addEventListener('pointerdown',e => {
+      if(e.button !== 2){ ctxTyping = undefined; return; }
+      const a = document.activeElement;
+      ctxTyping = a && a.isContentEditable && a.contains(e.target) ? a : null;
+    },true);
+    window.addEventListener('contextmenu',e => {
+      const type = e.pointerType || lastPointerType;
+      if(type === 'touch' || type === 'pen' || e.shiftKey) return;
+      const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      if(!t || !t.isContentEditable || (t.closest && t.closest('input,[contenteditable="false"]'))) return;
+      const a = document.activeElement;
+      if(!a || !a.isContentEditable || !(a === t || a.contains(t)) || (ctxTyping !== undefined && ctxTyping !== a)) return;
+      ctxTyping = undefined;
+      const sel = window.getSelection();
+      if(!sel || !sel.rangeCount || !a.contains(sel.anchorNode)) return;
+      e.stopImmediatePropagation(); // no preventDefault: the browser's menu opens
+      cancelLongPress();
+    },true);
+    // Hold-to-expand labels open the zoomed cell, not the format menu (2026-11-04, Julius).
+    const expandLabel = n => !!n?.closest?.('.ce-head strong,.urg-head,.today-jump,.od-pad-head,[data-nsec="must"],#journalPane button[data-ctab],#referencePane button[data-rtab]');
+    document.addEventListener('contextmenu',e => {
+      if(expandLabel(e.target)){ e.preventDefault(); cancelLongPress(); return; }
+      if(urgencyCheckbox(e.target)){ e.preventDefault(); cancelLongPress(); return; }
+      // Keep In Mind item cards (2026-12-02): a held task / Completed header gets its own menu, not the format one.
+      if(!e.shiftKey && window.fwKimHold && window.fwKimHold(e.target,e.clientX,e.clientY)){ e.preventDefault(); cancelLongPress(); return; }
+      const ed = editorFromTarget(e.target);
+      if(!ed) return;
+      const type = e.pointerType || lastPointerType;
+      const touch = type === 'touch' || type === 'pen';
+      if(!touch){
+        if(e.shiftKey) return;      // Shift+right-click keeps the browser's menu.
+        e.preventDefault();
+      }
+      // Touch: leave Chrome's own selection bar alone, and show ours as well.
+      cancelLongPress();
+      const x = e.clientX, y = e.clientY;
+      // The browser may move the selection to the pressed word after this event.
+      requestAnimationFrame(() => showContextMenu(ed,x,y,touch));
+    });
+    // Fallback for touch browsers that never send a contextmenu event.
+    document.addEventListener('touchstart',e => {
+      cancelLongPress();
+      if(e.touches.length !== 1) return;
+      if(urgencyCheckbox(e.target) || expandLabel(e.target)) return;
+      const ed = editorFromTarget(e.target);
+      if(!ed) return;
+      const t = e.touches[0];
+      const press = {x:t.clientX,y:t.clientY,ed,target:e.target};
+      press.timer = setTimeout(() => {
+        if(longPress !== press) return;
+        longPress = null;
+        if(window.fwKimHold && window.fwKimHold(press.target,press.x,press.y)) return;
+        if(ctxMenu.hidden) showContextMenu(press.ed,press.x,press.y,true);
+      },650);
+      longPress = press;
+    },{capture:true,passive:true});
+    document.addEventListener('touchmove',e => {
+      if(!longPress) return;
+      const t = e.touches[0];
+      if(!t || Math.abs(t.clientX - longPress.x) > 10 || Math.abs(t.clientY - longPress.y) > 10) cancelLongPress();
+    },{capture:true,passive:true});
+    document.addEventListener('touchend',cancelLongPress,{capture:true,passive:true});
+    document.addEventListener('wheel',hideContextMenu,{capture:true,passive:true});
+    ctxMenu.addEventListener('contextmenu',e => e.preventDefault());
+    ctxMenu.querySelectorAll('[data-ctx]').forEach(btn => {
+      // Keep the text selection while the button is pressed.
+      btn.addEventListener('pointerdown',e => e.preventDefault());
+      btn.addEventListener('mousedown',e => e.preventDefault());
+      btn.addEventListener('click',() => {
+        const ed = ctxEditor;
+        hideContextMenu();
+        runEditAction(btn.dataset.ctx, ed);
+      });
+    });
+  }
+</script>

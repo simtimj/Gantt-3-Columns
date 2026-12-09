@@ -1,0 +1,85 @@
+  /* Plan box: flatter, quieter, same features. */
+  #calPanel .cp-plan{border:0;border-radius:12px;background:var(--cp-soft);margin:0 4px 8px 8px;}
+  #calPanel .cp-ph{background:var(--cp-soft);border-bottom:0;padding:4px 6px 2px;}
+  #calPanel .cp-pfold{font-weight:500;}
+  #calPanel .cp-ph .cp-padd{border:0;background:transparent;color:var(--cp-blue);font-weight:500;border-radius:999px;padding:0 12px;}
+  #calPanel .cp-ph .cp-padd:hover{background:var(--cp-hover);}
+  #calPanel .cp-pgh{font-size:11px;font-weight:500;letter-spacing:.6px;}
+  #calPanel .cp-pi{border-top:0;padding:3px 0;}
+  #calPanel .cp-pi input[type=checkbox]{accent-color:var(--cp-blue);}
+  #calPanel .cp-pbtn button{background:transparent;border:0;border-radius:50%;color:var(--cp-muted);}
+  #calPanel .cp-pbtn button:hover:not(:disabled){background:var(--cp-hover);}
+  /* Plan hidden until the toolbar's Plan button opens it; Day view puts the date in the top-left corner. */
+  #calPanel .cp-plan.folded{display:none;}
+  /* Calendars fold (2026-11-11, Julius): pick which Google calendars show; 🔒 = view-only. */
+  #calPanel .cp-cals{flex:0 0 auto;margin:0 4px 4px 8px;max-height:40%;overflow:auto;}
+  #calPanel .cp-cfold{font:inherit;font-size:13px;font-weight:500;color:var(--cp-muted);background:transparent;border:0;padding:3px 4px;cursor:pointer;}
+  #calPanel .cp-ccnt{font-weight:400;}
+  #calPanel .cp-cals.folded .cp-cbody{display:none;}
+  #calPanel .cp-zrow{float:right;display:inline-flex;gap:4px;align-items:center;}
+  /* 2026-11-13: the old "▸ Calendars" row + − + / BL are in the toolbar now (⚙ opens the list); the list rows start at the left. */
+  #calPanel .cp-cfold,#calPanel .cp-zrow{display:none!important;}
+  #calPanel .cp-cals.folded{display:none;}
+  #calPanel .cp-cals .cp-crow{justify-content:flex-start;padding-left:2px;}
+  #calPanel .fc .fc-cpCals-button{font-size:14px;}
+  #calPanel.cp-docked .fc .fc-cpCals-button{display:none;} /* one ⚙: it's in the search line's ⚙ (2026-11-13) */
+  #calPanel.cp-docked .fc .fc-header-toolbar,#calPanel.cp-docked .cp-cals{display:none!important;} /* one header row: the search line carries ◉ · date · BL · ↻ */
+  #centerDownScroll .ce-head .ce-dk{display:none;}
+  #centerDownScroll.ce-dkon{padding-inline:2px!important;}
+  #centerDownScroll.ce-dkon .ce-head{gap:3px!important;margin:2px 0 2px!important;flex-wrap:nowrap!important;}
+  #centerDownScroll.ce-dkon .ce-head .ce-dk{display:inline-flex;align-items:center;justify-content:center;}
+  #centerDownScroll.ce-dkon .ce-head button.ce-dk{appearance:none;box-sizing:border-box;height:22px!important;min-height:22px!important;min-width:20px!important;padding:0 5px!important;margin:0;font:inherit;font-size:12px!important;line-height:1;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:inherit;cursor:pointer;flex:0 0 auto;}
+  #centerDownScroll.ce-dkon .ce-head .ce-today{width:20px!important;padding:0!important;font-size:11px!important;}
+  #centerDownScroll.ce-dkon .ce-head .ce-rf{width:22px!important;padding:0!important;font-size:13px!important;border:0!important;background:none!important;}
+  #centerDownScroll.ce-dkon .ce-head .ce-bl.on{background:var(--accent-soft,rgba(66,133,244,.22));}
+  #centerDownScroll.ce-dkon .ce-head .ce-ttl{font-size:13px;font-weight:600;white-space:nowrap;flex:0 0 auto;margin:0 1px;}
+  #centerDownScroll.ce-dkon .ce-head .ce-search{flex:1 1 40px!important;min-width:34px!important;max-width:none!important;height:22px!important;}
+  #centerDownScroll.ce-dkon .ce-head .ce-tools{gap:3px!important;}
+  #centerCalendarList .ce-opt-cals .cp-crow{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:13px;cursor:pointer;}
+  #centerCalendarList .ce-opt-cals .cp-crow input{width:16px;height:16px;margin:0;accent-color:var(--cc,#1a73e8);}
+  #centerCalendarList .ce-opt-cals .cp-cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #centerCalendarList .ce-opt-cals .cp-lk{font-size:11px;opacity:.7;}
+  #centerCalendarList .ce-opt-cals .cp-cmsg{font-size:12px;color:var(--muted);}
+  #centerCalendarList .ce-bar :is(.ce-showcal,.ce-relist){font:inherit;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:inherit;padding:1px 7px;cursor:pointer;}
+  #centerCalendarList .ce-bar .ce-showcal{margin-left:auto;}
+  #calPanel .fc .fc-cpZoomOut-button,#calPanel .fc .fc-cpZoomIn-button{min-width:24px;padding:0 4px!important;}
+  #calPanel .fc .fc-header-toolbar{flex-wrap:wrap;row-gap:3px;}
+  #calPanel .fc .fc-header-toolbar .fc-toolbar-chunk:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px;min-width:0;}
+  #calPanel .fc .fc-cpPlan-button{display:none!important;}
+  #calPanel.cp-docked .fc .fc-button-group:has(.fc-timeGridDay-button){display:none!important;}
+  #calPanel.cp-docked .fc .fc-header-toolbar .fc-toolbar-chunk:last-child{flex:1 0 auto;flex-wrap:nowrap;min-width:auto;}
+  #calPanel .cp-zb,:is(#calPanel,#blCol,#calBlLeft) .cp-blbtn{font:inherit;font-size:13px;color:var(--cp-text);background:transparent;border:1px solid var(--cp-line);border-radius:999px;min-width:30px;height:26px;padding:0 8px;cursor:pointer;}
+  :is(#calPanel,#blCol,#calBlLeft) .cp-blbtn.on{background:var(--cp-soft);font-weight:600;}
+  :is(#calPanel,#blCol,#calBlLeft) .cp-blbtn{display:none;}
+  /* phone: the toolbar BL is used everywhere now (2026-11-13). */
+  /* Calendar zoom (2026-11-11, Julius): slot height 14–120px, pinch / ctrl+wheel / − +, saved per device. */
+  #calPanel .fc .fc-timegrid-slot{height:var(--cp-slot,24px)!important;}
+  /* Zoomed-out fix (2026-11-14, Julius): the time labels take no row height, so every slot is exactly --cp-slot and
+     the hours stay evenly spaced on the grid lines at any zoom (labels used to push their rows taller). */
+  #calPanel .fc .fc-timegrid-slot{line-height:0;padding:0;}
+  /* inline-block (not block) so the label's own width sets the hour column, no wider (2026-11-14, Julius: less left margin) */
+  #calPanel .fc .fc-timegrid-slot-label-cushion{display:inline-block;vertical-align:top;height:0;overflow:visible;line-height:0;}
+  #calPanel .cp-cals:not(.folded) .cp-parr{display:inline-block;transform:rotate(90deg);}
+  #calPanel .cp-crow{display:flex;align-items:center;gap:8px;padding:4px 6px;font-size:14px;cursor:pointer;}
+  #calPanel .cp-crow input{width:18px;height:18px;margin:0;accent-color:var(--cc,#1a73e8);}
+  #calPanel .cp-crow .cp-cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #calPanel .cp-crow .cp-lk{font-size:11px;opacity:.7;}
+  #calPanel .cp-cmsg{font-size:12px;color:var(--cp-muted);padding:2px 6px;}
+  #calPanel .cp-scope{display:flex;gap:12px;align-items:center;font-size:13px;margin-top:6px;}
+  #calPanel .cp-scope label{display:flex;gap:4px;align-items:center;}
+  #calPanel select[name=cal]{font:inherit;font-size:12px;margin-left:auto;max-width:55%;}
+  #calPanel .fc-timeGridDay-view .fc-scrollgrid-section-header{display:none;}
+  #calPanel .fc .fc-timegrid-axis-cushion:has(.cp-corner){padding:2px 0;max-width:none;}
+  #calPanel .cp-corner{display:flex;flex-direction:column;align-items:center;line-height:1.1;}
+  #calPanel .cp-corner .cp-dh-w{font-size:8px;font-weight:500;letter-spacing:0;color:var(--cp-muted);}
+  #calPanel .cp-corner .cp-dh-n{font-size:12px;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;color:var(--cp-text);}
+  #calPanel .cp-corner.cp-today .cp-dh-w{color:var(--cp-blue);}
+  #calPanel .cp-corner.cp-today .cp-dh-n{background:var(--cp-blue);color:#fff;}
+  html[data-theme=dark] #calPanel .cp-corner.cp-today .cp-dh-n{color:var(--cp-blue-text);}
+  #calPanel .fc .fc-cpRefresh-button,#calPanel .fc .fc-cpClose-button{width:36px;padding:0;border-radius:50%!important;color:var(--cp-muted);font-size:17px;}
+  #calPanel .fc .fc-cpPlan-button,#calPanel .fc .fc-cpBacklog-button{border:1px solid var(--cp-line);border-radius:999px!important;padding:0 12px;margin-right:4px;}
+  #calPanel .fc .fc-toolbar.fc-header-toolbar{margin:8px 4px 6px 8px;}
+  #calPanel .fc .fc-cpClose-button:focus,#calPanel .fc .fc-cpRefresh-button:focus{outline:0;box-shadow:none;}
+  #calPanel .fc .fc-cpView-button{display:inline-flex;align-items:center;border:1px solid var(--cp-line);border-radius:999px!important;padding:0 9px;}
+  #calPanel .fc .fc-toolbar-chunk .fc-button-group:has(.fc-timeGridDay-button){display:none!important;} /* one cycle button instead (3/4-day views) */
+  #calPanel .fc .fc-cpView-button[data-label]{font-size:0!important;}

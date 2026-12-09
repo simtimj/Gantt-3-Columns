@@ -1,0 +1,356 @@
+    // Prefer live loaded data, then the server's seed outside the visible window.
+    const candidates = (state.days || []).filter(d => d.date <= state.today && d.date !== targetDate).slice();
+    const live = document.querySelector('.journal-editor[data-date="' + CSS.escape(state.today) + '"]');
+    if(live && state.today !== targetDate) candidates.unshift({date:state.today,journal:cardCleanHtml(live)});
+    const seed = state.notesSeeds && state.notesSeeds[kind];
+    if(seed && seed.date !== targetDate) candidates.push(seed);
+    candidates.sort((a,b) => b.date.localeCompare(a.date));
+    for(const day of candidates){
+      const holder = document.createElement('div');
+      holder.innerHTML = storedToHtml(day.journal || '');
+      const header = holder.querySelector(':scope > [data-nsec="' + kind + '"]');
+      if(!header) continue;
+      const out = document.createElement('div');
+      let skipLevel = null;
+      for(let n = header.nextSibling; n; n = n.nextSibling){
+        if(n.nodeType === 1 && (n.matches('[data-nsec]') || (kind === 'must' && n.matches('table')))) break;
+        if(kind === 'must' && n.nodeType === 1 && n.matches('.check-line')){
+          const level = Number(n.dataset.level) || 0;
+          if(skipLevel !== null && level > skipLevel) continue;
+          skipLevel = null;
+          if(n.dataset.rep === 'off'){ skipLevel = level; continue; }
+        }
+        const copy = n.cloneNode(true);
+        if(copy.nodeType === 1){
+          if(copy.matches('[data-render-due]') || (kind === 'focus' && copy.matches('table[data-cnote]'))) continue;
+          const lines = [...(copy.matches('.check-line') ? [copy] : []), ...copy.querySelectorAll('.check-line')];
+          if(kind === 'must') lines.forEach(line => {
+            line.classList.remove('done','urg-flash');
+            line.dataset.rep = 'daily';
+            ['data-tid','data-cid','data-htid','data-at','data-dt'].forEach(a => line.removeAttribute(a));
+            const text = line.querySelector(':scope > .check-text');
+            if(text && hydrationLine(line)) text.textContent = hydrationText(text.textContent,true);
+            if(text && readingLine(line)) text.textContent = readingText(text.textContent,true);
+          });
+          if(kind === 'must') copy.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; cb.removeAttribute('checked'); cb.removeAttribute('data-wired'); });
+          if(kind === 'focus') copy.querySelectorAll('table[data-cnote]').forEach(t => t.remove());
+        }
+        out.appendChild(copy);
+      }
+      return cardCleanHtml(out);
+    }
+    if(kind === 'focus') return '<div><br></div>';
+    return MUST_DEFAULTS.map(t => '<div class="check-line" data-level="0" data-rep="daily"><input type="checkbox"><span class="check-text">' + t + '</span></div>').join('');
+  }
+  function dailySectionLines(ed){
+    const header = ed && ed.querySelector(':scope > [data-nsec="must"]');
+    const lines = [];
+    for(let n = header && header.nextElementSibling; n && !n.matches('[data-nsec],table'); n = n.nextElementSibling)
+      if(n.matches('.check-line')) lines.push(n);
+    return lines;
+  }
+  function appendHydrationToken(line,value,owner){
+    const drink = hydrationDrink(value), text = line && line.querySelector(':scope > .check-text');
+    const current = text && hydrationText(text.textContent);
+    if(!drink || current === null || !text){ setStatus('Use an amount and drink type, such as 8W or 8C'); return false; }
+    captureBeforeEdit(owner);
+    text.textContent = hydrationText(current + (/\|\s*$/.test(current) ? ' ' : ' · ') + drink.oz + drink.kind);
+    delete owner.dataset.seededNotes;
+    finishEditorEdit(owner); urgChanged(owner);
+    return true;
+  }
+  // Pages list: recalculate the total after typing (e.g. "+5" after the bar), then tick at the goal.
+  document.addEventListener('focusout',e => {
+    const line = e.target.closest && e.target.closest('.journal-editor .check-line');
+    if(!line || !readingLine(line)) return;
+    const text = line.querySelector(':scope > .check-text'), value = readingText(text.textContent);
+    if(value !== null && value !== text.textContent){
+      const owner = line.closest('.journal-editor'); captureBeforeEdit(owner);
+      text.textContent = value; delete owner.dataset.seededNotes;
+      finishEditorEdit(owner); urgChanged(owner);
+      readingAutoTick(line);
+    }
+  });
+  // Recalculate after editing a drink list, without moving the caret while typing.
+  document.addEventListener('focusout',e => {
+    const line = e.target.closest && e.target.closest('.journal-editor .check-line');
+    if(!line || !hydrationLine(line)) return;
+    const text = line.querySelector(':scope > .check-text'), value = hydrationText(text.textContent);
+    if(value !== null && value !== text.textContent){
+      const owner = line.closest('.journal-editor'); captureBeforeEdit(owner);
+      text.textContent = value; delete owner.dataset.seededNotes;
+      finishEditorEdit(owner); urgChanged(owner);
+    }
+  });
+  function refreshPersistentNotes(date){
+    const ed = document.querySelector('.journal-editor[data-date="' + CSS.escape(date) + '"]');
+    if(!ed || ed.dataset.seededNotes !== '1') return;
+    ['must'].forEach(kind => {
+      if(ed.dataset['seeded' + kind] !== '1') return;
+      const header = ed.querySelector(':scope > [data-nsec="' + kind + '"]');
+      if(!header) return;
+      let n = header.nextSibling;
+      while(n){
+        if(n.nodeType === 1 && (n.matches('[data-nsec]') || n.matches('table[data-cnote]'))) break;
+        const next = n.nextSibling;
+        if(!(n.nodeType === 1 && n.matches('[data-render-due]'))) n.remove();
+        n = next;
+      }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = persistentNotesHtml(kind, date);
+      [...tmp.childNodes].forEach(copy => ed.insertBefore(copy,n));
+    });
+    ed.querySelectorAll('input[type="checkbox"]').forEach(wireCheckbox);
+    if(typeof refreshCards === 'function') refreshCards(ed);
+  }
+  function appendDayRow(
+    day,
+    container,
+    type
+  ){
+    const today =
+      day.date === state.today;
+    const dow =
+      dateObj(day.date).getDay();
+    const row =
+      document.createElement('div');
+    row.className =
+      'day-row dow-' +
+      dow +
+      (today ? ' today' : '') +
+      (
+        type === 'day'
+          ? ' day-pane-row'
+          : ' journal-pane-row'
+      );
+    row.dataset.date =
+      day.date;
+    const label =
+      `<div class="day-label">
+        <span class="day-date"><span class="dd-long">${esc(formatDate(day.date,type === 'day'))}</span><span class="dd-short">${esc(formatDateShort(day.date,type === 'day'))}</span></span>${type === 'day' ? '<span class="day-dash" aria-label="Done today"></span>' : ''}
+      </div>`; // today ● dot removed (Julius, 2026-10-31: one-day view, no list)
+    const content =
+      type === 'day'
+        ? day.tasks
+        : day.journal;
+    row.innerHTML =
+      label +
+      `<div
+        class="editor ${
+          type === 'day'
+            ? 'day-editor'
+            : 'journal-editor'
+        }"
+        contenteditable="true"
+        data-date="${day.date}"
+        data-placeholder="${
+          type === 'day'
+            ? 'Tasks for this day…'
+            : 'Write whatever you want…'
+        }">${storedToHtml(content)}</div>`;
+    // Make sure you do (2026-11-01, Julius): today's Notes cell starts with this section header (saved with the cell
+    // once he edits it). Lines under it are normal lines: checkboxes, drag, menus all work as elsewhere.
+    // Renamed Task tracking (Julius, 2026-11-02): cells saved earlier still hold the old header text, on any day.
+    if(type === 'journal') row.querySelectorAll('.editor > [data-nsec="must"]').forEach(h => { h.textContent = 'Dailies'; });
+    if(type === 'journal') row.querySelectorAll('.editor > [data-nsec="focus"]').forEach(h => { h.textContent = 'Keep In Mind'; });
+    if(type === 'journal'){
+      const jed = row.querySelector('.editor');
+      if(!jed.querySelector(':scope > [data-nsec="must"]')){
+        jed.insertAdjacentHTML('afterbegin','<div data-nsec="must" contenteditable="false">Dailies</div>' + persistentNotesHtml('must', day.date));
+        jed.dataset.seededmust = '1';
+      }
+      // Keep In Mind is one shared list now (#kimScroll, 2026-11-13): no per-day section is seeded or carried over.
+      if(false){
+        let at = jed.querySelector(':scope > [data-nsec="must"]').nextSibling;
+        while(at && !(at.nodeType === 1 && (at.matches('table,[data-nsec]')))) at = at.nextSibling;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = '<div data-nsec="focus" contenteditable="false">Keep In Mind</div>' + persistentNotesHtml('focus', day.date);
+        [...tmp.childNodes].forEach(n => jed.insertBefore(n, at));
+        jed.dataset.seededfocus = '1';
+      }
+      if(jed.dataset.seededmust || jed.dataset.seededfocus){
+        jed.dataset.seededNotes = '1';
+        ['beforeinput','change','drop'].forEach(event => jed.addEventListener(event, () => { delete jed.dataset.seededNotes; }));
+      }
+      // Focus Tracking dashboard (phase 1): render-only host right under the Focus tracking header.
+      // data-render-due = existing render-only marker (stripped on save, skipped by drag / card code).
+      { const fh = null; // Keep In Mind dashboard (categories) removed 2026-11-13, Julius
+        if(fh && !jed.querySelector(':scope > .fx')){
+          fh.insertAdjacentHTML('afterend','<div class="fx" data-render-due contenteditable="false"></div>');
+          window.renderFocus && window.renderFocus(); } }
+      // New Dailies repeat by default; explicit opt-outs survive reloads.
+      dailySectionLines(jed).forEach(line => { if(!line.hasAttribute('data-rep')) line.dataset.rep = 'daily'; });
+      if(upgradeDailies(jed,day.date)) requestAnimationFrame(() => saveEditorOwner(jed));
+    }
+    if(type === 'day'){
+      // One-day view (2026-10-29, Julius): top = Completed (this editor), bottom = Plan pad (Days column D).
+      row.querySelector('.editor').insertAdjacentHTML('beforebegin','<div class="od-head">Completed</div>');
+      // Date + Completed scroll with the tasks (2026-11-01, Julius): one scroller around all three.
+      // display:contents outside one-day, so the multi-day layout is unchanged.
+      { const top = document.createElement('div'); top.className = 'od-top';
+        row.insertBefore(top, row.firstElementChild);
+        [...row.children].forEach(n => { if(n !== top && n.matches('.day-label,.od-head:not(.od-pad-head),.editor')) top.appendChild(n); }); }
+      // Timer slot (2026-11-12) removed with the History column (2026-12-06); the timer lives on the main calendar.
+      // Focus / Thinking (the .thought-pad, Days column E, unique to each day) is docked by odApply into
+      // #blocksScroll at the bottom of the middle column. Blocks (.plan-pad) stays built + saved but hidden.
+      row.insertAdjacentHTML('beforeend','<div class="editor thought-editor thought-pad" contenteditable="true" data-date="' + day.date + '" data-placeholder="Today\'s focus — tasks, plans, thinking."></div><div class="editor plan-editor plan-pad" contenteditable="true" data-date="' + day.date + '" data-placeholder="Add a block or task…"></div>');
+      const tpad = row.querySelector('.thought-pad');
+      tpad.innerHTML = storedToHtml(day.tho || '');
+      const pad = row.querySelector('.plan-pad');
+      pad.innerHTML = storedToHtml(day.plan || '');
+      // Blocks MVP: reuse the existing Plan column, checkbox editor, indent/outdent,
+      // drag/drop, and conflict-safe autosave. Never replace saved Plan content.
+      // A block = a title line plus the task cells under it, down to the next title or empty line.
+      const blockBlank = n => !n.classList.contains('check-line') && !n.textContent.trim();
+      const blockIsTitle = n => n.hasAttribute('data-title');
+      const blockLevel = n => Number(n.dataset.level)||0;
+      const blockGroup = line => {
+        const nodes=[line];
+        for(let next=line.nextElementSibling;next;next=next.nextElementSibling){
+          if(blockIsTitle(line) ? (blockIsTitle(next)||blockBlank(next)) : (blockIsTitle(next)||blockLevel(next)<=blockLevel(line)))break;
+          nodes.push(next);
+        }
+        return nodes;
+      };
+      const blockOwner = line => {
+        for(let n=line;n;n=n.previousElementSibling){ if(blockIsTitle(n))return n; if(blockBlank(n))break; }
+        return line;
+      };
+      let selectedBlockLine = null;
+      // + Block / + Task / Activate removed 2026-11-05 (Julius): Next Block is always there, Enter adds tasks, ▶ starts and names a block.
+      // Explicit mobile-friendly hierarchy/order controls. A selection is captured
+      // before toolbar focus changes; all mutations use the existing Plan save path.
+      pad.addEventListener('pointerup', e => {
+        const line = e.target.closest('div, p');
+        if(line && line.parentElement === pad) selectedBlockLine = line;
+      });
+      pad.addEventListener('keyup', () => {
+        const sel = window.getSelection();
+        let node = sel && sel.anchorNode;
+        if(node && node.nodeType === 3) node = node.parentElement;
+        while(node && node.parentElement !== pad) node = node.parentElement;
+        if(node && node.parentElement === pad) selectedBlockLine = node;
+      });
+      // Remove moved into the block title menu (2026-11-05, Julius): tap a block's title → Remove block.
+      pad._blkRemove=(line)=>{
+        if(!line || line.parentElement!==pad){setStatus('Tap a block title first');return;}
+        const group=blockGroup(line), name=(line.textContent||'').trim().slice(0,40)||'this line';
+        if(!window.confirm('Remove "'+name+'"'+(group.length>1?' and '+(group.length-1)+' nested line'+(group.length>2?'s':''):'')+'?'))return;
+        captureBeforeEdit(pad);
+        group.forEach(n=>n.remove());
+        selectedBlockLine=null;
+        pad.dispatchEvent(new Event('input',{bubbles:true}));
+        setStatus('Removed from Blocks');
+      };
+      // A block's title/time-range line is its handle: long-press then move.
+      // No grip icons or extra markup are inserted into saved editor content.
+      let blockHold=null, blockDrag=null;
+      const topLine=node=>{
+        let n=node && (node.nodeType===3?node.parentElement:node);
+        while(n && n.parentElement!==pad)n=n.parentElement;
+        return n && n.parentElement===pad ? n : null;
+      };
+      const isBlockTitle=line=>line && line.hasAttribute('data-title');
+      pad.addEventListener('pointerdown',e=>{
+        if(e.button!==0 || e.target.closest('input,button,a'))return;
+        const line=topLine(e.target);
+        if(!isBlockTitle(line))return;
+        const hold={line,x:e.clientX,y:e.clientY,id:e.pointerId,timer:null};
+        blockHold=hold;
+        hold.timer=setTimeout(()=>{
+          if(blockHold!==hold)return;
+          blockDrag=hold;
+          selectedBlockLine=line;
+          line.style.opacity='.65';
+          try{pad.setPointerCapture(e.pointerId);}catch(err){}
+        },500);
+      });
+      pad.addEventListener('pointermove',e=>{
+        if(blockHold && !blockDrag && Math.hypot(e.clientX-blockHold.x,e.clientY-blockHold.y)>9){
+          clearTimeout(blockHold.timer);blockHold=null;
+        }
+        if(!blockDrag || e.pointerId!==blockDrag.id)return;
+        e.preventDefault();
+        const hovered=document.elementFromPoint(e.clientX,e.clientY);
+        const over=topLine(hovered);
+        const group=blockGroup(blockDrag.line);
+        if(!over || group.includes(over))return;
+        const target=blockOwner(over); // blocks move around whole blocks, never into the middle of one
+        const dest=blockGroup(target);
+        const after=e.clientY>target.getBoundingClientRect().top+target.getBoundingClientRect().height/2;
+        const anchor=after?dest[dest.length-1].nextElementSibling:target;
+        group.forEach(n=>pad.insertBefore(n,anchor));
+      });
+      const endBlockDrag=()=>{
+        if(blockHold){clearTimeout(blockHold.timer);blockHold=null;}
+        if(!blockDrag)return;
+        blockDrag.line.style.opacity='';
+        blockDrag=null;
+        pad.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      pad.addEventListener('pointerup',endBlockDrag);
+      pad.addEventListener('pointercancel',endBlockDrag);
+      pad.querySelectorAll(':scope > [data-block-depth]').forEach(line=>{
+        line.style.marginLeft = ((parseInt(line.dataset.blockDepth,10)||0)*18)+'px';
+      });
+
+
+    }
+    container.appendChild(row);
+    const ed =
+      row.querySelector('.editor');
+    ed.style.fontSize = 'var(--paragraph-size)';
+    ed.style.fontFamily = 'var(--paragraph-font)';
+    ed.style.lineHeight = '1.18';
+    wireEditor(
+      ed,
+      type
+    );
+    if(type === 'day') requestAnimationFrame(() => { if(typeof tsecArrange === 'function') tsecArrange(ed); });
+    // Plan pad = a full editor too (checkboxes, cards, menus, urgency, drag) — Julius 2026-10-29.
+    const padEd = row.querySelector('.plan-editor');
+    if(padEd){ padEd.style.fontSize = 'var(--paragraph-size)'; padEd.style.fontFamily = 'var(--paragraph-font)'; wireEditor(padEd,'plan'); }
+    // Focus / Thinking = a full editor too (cards, checkboxes, [] + Space, menus, drag) — Julius 2026-11-13.
+    const thoEd = row.querySelector('.thought-editor');
+    if(thoEd){ thoEd.style.fontSize = 'var(--paragraph-size)'; thoEd.style.fontFamily = 'var(--paragraph-font)'; wireEditor(thoEd,'thought'); }    // New days (incl. lazily loaded weeks) pick up tasks due on them.
+    if(type === 'day'){
+      clearTimeout(appendDayRow._due);
+      appendDayRow._due = setTimeout(() => { try{ renderDueBlocks(); }catch(e){} },0);
+    }
+  }
+  /* =========================================================
+     SELECTION
+     ========================================================= */
+  function rememberSelection(ed){
+    if(!ed){
+      return;
+    }
+    const sel =
+      window.getSelection();
+    if(
+      sel &&
+      sel.rangeCount &&
+      ed.contains(sel.anchorNode)
+    ){
+      activeEditor = ed;
+      savedRange =
+        sel
+          .getRangeAt(0)
+          .cloneRange();
+    }
+  }
+  function restoreSelection(){
+    if(!savedRange){
+      return false;
+    }
+    const sel =
+      window.getSelection();
+    try{
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+      return true;
+    }catch(err){
+      return false;
+    }
+  }
+</script>

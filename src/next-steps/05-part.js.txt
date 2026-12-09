@@ -1,0 +1,140 @@
+  // (or Ctrl+Z in that cell). Asks first when it has subtasks.
+  let lastTaskDelete = null;
+  function deleteTaskLine(line,owner){
+    if(!line || !owner) return;
+    const nodes = urgSubtree(line);
+    if(nodes.length > 1 && !confirm('Delete this task and its ' + (nodes.length - 1) + ' subtask' + (nodes.length > 2 ? 's' : '') + '?')) return;
+    captureBeforeEdit(owner);
+    const html = owner.innerHTML;
+    nodes.forEach(n => n.remove());
+    if(!owner.children.length) owner.innerHTML = '<p><br></p>';
+    if(typeof refreshCards === 'function') try{ refreshCards(owner); }catch(e){}
+    finishEditorEdit(owner);
+    urgChanged(owner);
+    if(typeof renderDueBlocks === 'function') try{ renderDueBlocks(); }catch(e){}
+    lastTaskDelete = {owner,html,at:Date.now()};
+    setStatus('Deleted' + (nodes.length > 1 ? ' (' + nodes.length + ' lines)' : '') + ' — tap here to undo');
+  }
+  document.addEventListener('click',e => {
+    const st = e.target && e.target.closest ? e.target.closest('#status,#focusStatus') : null;
+    if(!st || !lastTaskDelete || Date.now() - lastTaskDelete.at > 30000) return;
+    const d = lastTaskDelete; lastTaskDelete = null;
+    if(!document.contains(d.owner)){ setStatus('Can’t undo — that cell was reloaded'); return; }
+    captureBeforeEdit(d.owner);
+    d.owner.innerHTML = d.html;
+    if(typeof normalizeEditorTasks === 'function') try{ normalizeEditorTasks(d.owner); }catch(err){}
+    if(typeof refreshCards === 'function') try{ refreshCards(d.owner); }catch(err){}
+    finishEditorEdit(d.owner);
+    urgChanged(d.owner);
+    if(typeof renderDueBlocks === 'function') try{ renderDueBlocks(); }catch(err){}
+    setStatus('Delete undone');
+  });
+  /* Urgent tick = log + archive (2026-11-05, Julius). Ticking an urgent task in the Urgent panel:
+     1) ticks the real task, 2) puts a done copy in today's History (current time section) unless the task already
+     lives in today's cell (that one is logged by its own tick), 3) archives it (Urgent → Archive).
+     Unticking it from the Archive reverses all three. The copy is tied to the task by data-ulog / data-ulogof. */
+  function urgDoneLogArchive(item,index){
+    const ed = urgEditor(item.date,item.pane);
+    const line = ed ? ed.querySelectorAll('.check-line')[index] : null;
+    const cb = line ? line.querySelector('input[type=checkbox]') : null;
+    if(!cb){ setStatus('That day isn’t loaded — scroll to ' + urgWhere(item.date)); return; }
+    const today = localToday();
+    const tEd = document.querySelector('#todayScroll .day-editor[data-date="' + CSS.escape(today) + '"]');
+    const wasDone = cb.checked;
+    if(wasDone && !item.arch){ toggleDueTask(item.date,index,item.pane); return; } // done but never archived: plain untick
+    if(!wasDone){
+      toggleDueTask(item.date,index,item.pane);
+      if(tEd && ed !== tEd){
+        if(!line.dataset.ulog) line.dataset.ulog = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+        if(!tEd.querySelector('[data-ulogof="' + CSS.escape(line.dataset.ulog) + '"]')){
+          captureBeforeEdit(tEd);
+          const n = createCheckboxLine(0);
+          const src = line.querySelector('.check-text');
+          n.querySelector('.check-text').innerHTML = src ? src.innerHTML : esc(lineText(line));
+          n.classList.add('done');
+          const c2 = n.querySelector('input'); c2.checked = true; c2.setAttribute('checked','');
+          const hm = tsecNow();
+          n.dataset.at = hm; n.dataset.dt = hm; n.dataset.ulogof = line.dataset.ulog;
+          if(line.dataset.cat) n.dataset.cat = line.dataset.cat;
+          tEd.appendChild(n);
+          tsecArrange(tEd);
+          if(typeof refreshCards === 'function') try{ refreshCards(tEd); }catch(e){}
+          saveEditorOwner(tEd);
+        }
+      }
+      setArchived(line,ed,true);
+      setStatus('Done · logged in today’s History · archived (Urgent → Archive)');
+    } else {
+      toggleDueTask(item.date,index,item.pane);
+      const copy = tEd && line.dataset.ulog ? tEd.querySelector('[data-ulogof="' + CSS.escape(line.dataset.ulog) + '"]') : null;
+      if(copy){ captureBeforeEdit(tEd); copy.remove(); saveEditorOwner(tEd); }
+      setArchived(line,ed,false);
+      setStatus('Back in Urgent · removed from today’s History');
+    }
+  }
+  function setArchived(line,owner,on){
+    const day = localToday();
+    // Title cells (2026-11-21): a title archives its whole box.
+    const grp = new Set(urgSubtree(line)); if(window.tboxTitle && tboxTitle(line)) titleCovered(line).forEach(l => grp.add(l));
+    grp.forEach(l => { if(l.nodeType === 1 && l.dataset){ if(on) l.dataset.arch = day; else delete l.dataset.arch; } });
+    urgChanged(owner);
+    setStatus(on ? 'Archived ' + md(day) + ' — in Next Steps → Archive' : 'Back in Next Steps');
+  }
+  const urgDraft = {1:'',2:'',3:''};
+  let urgAddWant = 0;
+  // After adding from the box, keep typing in the real task line (checkbox, Tab / Shift+Tab indent,
+  // hold menus, Enter = next task) instead of the box (2026-11-05, Julius).
+  function urgFocusMade(made){
+    if(!(made && made.nodeType === 1)) return;
+    const ed = made.parentElement, ok = ed && ownerKey(ed);
+    if(ok){ urgFocusWant = {date:ok.date,pane:ok.pane,index:[...ed.querySelectorAll('.check-line')].indexOf(made)}; urgAddWant = 0; }
+  }
+  function urgAdderRow(u){
+    const row = document.createElement('form');
+    row.className = 'urg-row urg-adder';
+    row.dataset.urg = u;
+    row.title = 'Type a ' + URG_NAMES[u] + ' task, Enter to add (goes in today)';
+    // Wraps onto new lines and grows downward instead of running past the cell (2026-10-31, Julius).
+    const inp = document.createElement('textarea');
+    inp.rows = 1;
+    const fit = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 'px'; };
+    inp.value = urgDraft[u] || '';
+    inp.placeholder = 'Add ' + URG_NAMES[u].toLowerCase() + ' task…';
+    inp.enterKeyHint = 'enter';
+    inp.autocomplete = 'off';
+    inp.setAttribute('aria-label','New ' + URG_NAMES[u] + ' task');
+    inp.addEventListener('input',() => { if(/\n/.test(inp.value)) inp.value = inp.value.replace(/\s*\n\s*/g,' '); urgDraft[u] = inp.value; fit(); });
+    inp.addEventListener('focus',fit);
+    requestAnimationFrame(fit);
+    inp.addEventListener('keydown',e => {
+      e.stopPropagation(); // the page's shortcuts / undo shouldn't act on this box
+      if(e.key === 'Escape'){ urgDraft[u] = ''; inp.value = ''; fit(); inp.blur(); }
+      else if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); row.requestSubmit ? row.requestSubmit() : row.dispatchEvent(new Event('submit',{cancelable:true})); }
+    });
+    row.addEventListener('pointerdown',e => { if(e.target !== inp){ e.preventDefault(); inp.focus(); } });
+    row.addEventListener('submit',e => {
+      e.preventDefault();
+      const p = splitTitle(inp.value);
+      if(!p.title && !p.details) return;
+      const was = inp.value;
+      urgDraft[u] = '';
+      urgAddWant = u; // keep typing in this level after the panel re-renders
+      const made = addTaskToBacklog(p.title,p.details,u,urgFocusMade);
+      if(made) setStatus(URG_NAMES[u] + ' task added to ' + BACKLOG_NAME);
+      else { urgDraft[u] = was; urgAddWant = 0; }
+      urgFocusMade(made);
+      renderUrgent();
+    });
+    // A checkbox in front (2026-11-05, Julius): the new task looks like the others while typing.
+    const ab = document.createElement('span'); ab.className = 'urg-box urg-addbox2'; ab.setAttribute('aria-hidden','true');
+    row.append(ab,inp); // dashed box removed: on narrow panes it sat alone on a line above the input as stray red dots (2026-10-31, Julius)
+    return row;
+  }
+  /* ---------------------------------------------------------
+     Make tasks right in the Urgent panel (2026-10-26, Julius).
+     Hold (or right-click) a level heading or the panel head, or tap
+     + Task → Create Urgent / Soon / Can be later task → type → Enter.
+     The task goes at the end of today's Today cell with that urgency.
+     "Title: details" makes the title bold.
+     --------------------------------------------------------- */
+  let urgCreating = 0, urgCreateSuppress = false, urgCreateMenu = null;

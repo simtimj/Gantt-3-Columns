@@ -1,0 +1,155 @@
+  // Clears a highlight left by a long press (only a real range; a plain caret stays).
+  function clearPressSelection(){
+    try{
+      const sel = window.getSelection();
+      if(sel && sel.rangeCount && !sel.isCollapsed) sel.removeAllRanges();
+    }catch(e){}
+  }
+  /* Hold inside an Urgent task's text (2026-10-28, Julius): a small menu opens right where
+     you are — + Task / + Subtask / ← Outdent / Indent → — with nothing highlighted.
+     (Moved here from the checkbox hold menu.) Right-click does the same on desktop. */
+  let urgTextKeepEmpty = false, urgTextPress = null;
+  function urgTextPressEnd(){
+    const p = urgTextPress; urgTextPress = null;
+    if(!p) return;
+    clearTimeout(p.lock); clearTimeout(p.timer);
+    setTimeout(() => { p.tx.classList.remove('urg-tx-hold'); if(p.opened) clearPressSelection(); },350);
+  }
+  function showUrgTextMenu(tx,x,y){
+    hideUrgencyPicker();
+    if(typeof hideContextMenu === 'function') hideContextMenu();
+    if(!dueSource(tx) || !dueSource(tx).text){ setStatus('That task isn’t loaded — scroll to ' + shortDate(tx.dataset.date)); return; }
+    clearPressSelection();
+    const p = document.createElement('div');
+    p.className = 'urg-picker urg-text-menu';
+    const sr = document.createElement('div'); sr.className = 'urg-struct-row';
+    const run = fn => {
+      hideUrgencyPicker();
+      const src = dueSource(tx);
+      if(!src || !src.line || !src.line.isConnected) return;
+      if(dueEditTimer){ clearTimeout(dueEditTimer); dueEditTimer = 0; }
+      urgTextKeepEmpty = true;            // a fresh empty line stays while it's moved
+      if(document.activeElement === tx) tx.blur();
+      urgTextKeepEmpty = false;
+      fn(src.line,src.ed);
+    };
+    const keepFocus = (line,ed) => {
+      if(ed && ed.dataset.date) urgFocusWant = {date:ed.dataset.date,pane:ed.classList.contains('journal-editor') ? 'journal' : ed.classList.contains('plan-editor') ? 'plan' : 'today',index:[...ed.querySelectorAll('.check-line')].indexOf(line)};
+    };
+    [['+ Task',(l,ed) => urgAddLine(l,ed,'task',true)],
+     ['+ Subtask',(l,ed) => urgAddLine(l,ed,'subtask',true)],
+     ['← Outdent',(l,ed) => { keepFocus(l,ed); urgIndent(l,ed,-1); }],
+     ['Indent →',(l,ed) => { keepFocus(l,ed); urgIndent(l,ed,1); }]].forEach(([label,fn]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'urg-struct'; b.textContent = label;
+      b.addEventListener('pointerdown',e => e.preventDefault());   // keyboard + caret stay put
+      b.addEventListener('mousedown',e => e.preventDefault());
+      b.addEventListener('click',() => run(fn));
+      sr.appendChild(b);
+    });
+    p.appendChild(sr);
+    // Same full menu as holding the checkbox, with these four on top (2026-10-31, Julius).
+    const box = tx.parentElement ? tx.parentElement.querySelector(':scope > .urg-box') : null;
+    if(box && urgTarget(box)){
+      showUrgencyPicker(box,x,y);
+      if(urgPicker){ urgPicker.insertBefore(sr,urgPicker.firstChild); placeUrgPicker(urgPicker,x,y); return; }
+    }
+    document.body.appendChild(p);
+    const r = p.getBoundingClientRect();
+    p.style.left = Math.max(6,Math.min(window.innerWidth - r.width - 6,x - r.width / 2)) + 'px';
+    let top = y + 24;
+    if(top + r.height > window.innerHeight - 6) top = y - 24 - r.height;
+    p.style.top = Math.max(6,top) + 'px';
+    urgPicker = p;
+  }
+  (function initUrgTextHold(){
+    const txAt = t => t && t.closest ? t.closest('#urgentPanel .urg-text[contenteditable="true"]:not(.inbox-text)') : null;
+    document.addEventListener('pointerdown',e => {
+      if(urgTextPress){ clearTimeout(urgTextPress.lock); clearTimeout(urgTextPress.timer); urgTextPress.tx.classList.remove('urg-tx-hold'); urgTextPress = null; }
+      if(e.button === 2) return;
+      const tx = txAt(e.target);
+      if(!tx) return;
+      const p = {tx,x:e.clientX,y:e.clientY};
+      // Before the phone starts its own word selection, turn selection off on this text.
+      p.lock = setTimeout(() => { if(urgTextPress === p) tx.classList.add('urg-tx-hold'); },200);
+      p.timer = setTimeout(() => {
+        if(urgTextPress !== p) return;
+        p.opened = true;
+        if(navigator.vibrate) try{ navigator.vibrate(15); }catch(err){}
+        showUrgTextMenu(tx,p.x,p.y);
+      },450);
+      urgTextPress = p;
+    },true);
+    document.addEventListener('pointermove',e => {
+      const p = urgTextPress;
+      if(p && !p.opened && (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10)){
+        clearTimeout(p.lock); clearTimeout(p.timer); p.tx.classList.remove('urg-tx-hold'); urgTextPress = null;
+      }
+    },true);
+    ['pointerup','pointercancel','touchend','touchcancel'].forEach(t => document.addEventListener(t,urgTextPressEnd,true));
+    document.addEventListener('selectstart',e => {
+      const tx = txAt(e.target);
+      if(tx && (tx.classList.contains('urg-tx-hold') || (urgTextPress && urgTextPress.opened))) e.preventDefault();
+    },true);
+    document.addEventListener('contextmenu',e => {
+      const tx = txAt(e.target);
+      if(!tx) return;
+      e.preventDefault(); e.stopPropagation();
+      if(urgTextPress && urgTextPress.tx === tx){ if(!urgTextPress.opened){ clearTimeout(urgTextPress.timer); urgTextPress.opened = true; showUrgTextMenu(tx,urgTextPress.x,urgTextPress.y); } return; }
+      showUrgTextMenu(tx,e.clientX,e.clientY);
+    },true);
+  })();
+  // Tracks task → today's calendar, all-day, linked, 10 s Undo (2026-12-05, Julius): the 📌 Today button at the top of
+  // the checkbox hold menu (open task lines only).
+  function kimTodayOk(line){
+    const cb = line && line.querySelector(':scope > input[type=checkbox]');
+    return !!(cb && line.parentElement && line.parentElement.matches('#kimScroll .kim-editor') && !cb.checked && line.dataset.tl !== '1' && (line.textContent || '').trim());
+  }
+  function kimTodayHold(cb){
+    const line = cb && cb.closest && cb.closest('.check-line');
+    if(!kimTodayOk(line)) return false;
+    const s = window.fwSendToDay;
+    if(!s || typeof s.kimToday !== 'function'){ setStatus('Calendar still loading — try again in a moment'); return true; }
+    s.kimToday(line);
+    return true;
+  }
+  window.fwKimTodayHold = kimTodayHold;
+  function hideUrgencyPicker(){
+    hideUrgCal();
+    if(urgPicker){ urgPicker.remove(); urgPicker = null; }
+  }
+  function initUrgency(){
+    document.addEventListener('pointerdown',e => {
+      const inPicker = (urgPicker && urgPicker.contains(e.target)) || (urgCal && urgCal.contains(e.target));
+      if(urgPicker && !inPicker) hideUrgencyPicker();
+      if(!inPicker) urgSuppressClick = false;
+      const cb = urgencyCheckbox(e.target);
+      if(!cb) return;
+      if(e.button === 2){ return; }
+      const press = {cb,x:e.clientX,y:e.clientY};
+      // Holding a checkbox must not highlight text (Julius, 2026-10-27): no text selection
+      // anywhere while the press lasts, and anything the phone selected anyway is cleared.
+      document.body.classList.add('urg-pressing');
+      press.timer = setTimeout(() => {
+        if(urgPress !== press) return;
+        urgPress = null;
+        urgSuppressClick = true;
+        if(navigator.vibrate) try{ navigator.vibrate(15); }catch(err){}
+        clearPressSelection();
+        showUrgencyPicker(cb,press.x,press.y);
+      },450);
+      urgPress = press;
+    },true);
+    const endPress = () => {
+      if(!document.body.classList.contains('urg-pressing')) return;
+      clearPressSelection();
+      setTimeout(() => { document.body.classList.remove('urg-pressing'); clearPressSelection(); },350);
+    };
+    ['pointerup','pointercancel','touchend','touchcancel'].forEach(t => document.addEventListener(t,endPress,true));
+    document.addEventListener('selectstart',e => { if(document.body.classList.contains('urg-pressing') || urgPress) e.preventDefault(); },true);
+    const cancel = e => {
+      if(!urgPress) return;
+      if(e.type === 'pointermove' && Math.abs(e.clientX - urgPress.x) < 10 && Math.abs(e.clientY - urgPress.y) < 10) return;
+      clearTimeout(urgPress.timer); urgPress = null;
+    };
+    ['pointerup','pointercancel','pointermove'].forEach(t => document.addEventListener(t,cancel,true));

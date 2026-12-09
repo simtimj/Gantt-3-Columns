@@ -1,0 +1,93 @@
+  /* Quick add (2026-11-15, Julius: "a button on the all-day section to make a task quickly — an empty cell with a
+     checkbox, I fill it and send, it saves"): + in the All day header → a blank row (box + text + ➤) above the list.
+     Enter / ➤ = all-day event on the day shown (main calendar, reminders off), drawn at once; a fresh blank row
+     stays open for the next one. Esc or ✕ closes it. Lives outside the re-rendered list so typing survives redraws. */
+  /* Always shown (2026-11-30, Julius: "always show the input area when I'm adding events, in the full screen
+     calendar"): the row is open from the start; + / tapping it focuses it, ✕ / Esc only clear it and drop the keyboard. */
+  /* Mic (12/8, Julius New Tasks: "tap, say a task, tap to stop, task lands on the calendar — fastest, frictionless
+     capture"): 🎤 in the always-open quick add row. Tap = listen (browser speech recognition, words appear in the box as
+     you speak); tap again = stop and save as an all-day task on the day shown (same path as ➤). Stops by itself after a
+     pause; what was heard is saved then too. No speech support (some browsers) → no button. Later idea (not built):
+     split a ramble into several tasks. */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micOk = () => !!SR || !!window.__fwMicFake;
+  let mic = null;
+  function micStop(save){ const m = mic; if(!m) return; m.save = save; try { m.rec.stop(); } catch (e) { micEnd(); } }
+  function micEnd(){
+    const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon');
+    if(m && m.save !== false){ const i = fadNew.querySelector('[data-fad-in]'); if(i && i.value.trim()){ window.__fwMicSaves = (window.__fwMicSaves || 0) + 1;
+      if(micMany(i.value) && typeof window.fwAiRun === 'function') micAi(i); else fadAddSend(); } }
+  }
+  /* A ramble = several tasks (12/8, the row's "later" half: "take a rambling and parse it into separate tasks when it
+     sounds like several"): "and" / "then" / "also" / commas / a second sentence → Gaunt AI (aiCommand: one event per
+     task, times / dates it hears, undated = the day shown). One task → the plain quick add as before. PWA only (the AI
+     runs on the Cloud Function); elsewhere the whole text is one task. */
+  const micMany = t => /,|;|\.\s+\S|\b(and|then|also|plus)\b/i.test(String(t).trim());
+  function micAi(i){
+    const text = i.value.trim(), day = viewStart, id = 'mic' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    i.value = ''; flash('🎤 Splitting into tasks…'); window.__fwMicAi = (window.__fwMicAi || 0) + 1;
+    window.fwAiRun('aiCommand', [{text: text, id: id, day: day}]).then(r => {
+      r = r || {};
+      if(r.clarify){ if(!i.value) i.value = text; flash('🎤 ' + (r.reply || 'Say it again?')); return; }
+      const n = (r.created || []).length;
+      flash(n ? '✓ Added ' + n + ' task' + (n === 1 ? '' : 's') : (r.reply || 'Nothing added'));
+      if(n) refetchFresh();
+    }, err => { if(!i.value) i.value = text; moveFail('Couldn’t split — ' + ((err && err.message) || err) + ' · the text is back in the box'); });
+  }
+  function micStart(){
+    const Rec = window.__fwMicFake || SR; if(!Rec) return;
+    const i = fadNew.querySelector('[data-fad-in]'), base = i.value ? i.value.replace(/\s+$/, '') + ' ' : '';
+    let rec; try { rec = new Rec(); } catch (e) { return; }
+    rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = ev => { let t = ''; for(let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; i.value = (base + t).replace(/\s+/g, ' ').replace(/^\s/, ''); };
+    rec.onerror = ev => { if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
+    rec.onend = micEnd;
+    mic = {rec: rec, save: true};
+    try { rec.start(); } catch (e) { mic = null; return; }
+    fadNew.querySelector('[data-fad-mic]').classList.add('cp-micon');
+  }
+  const fadNew = fadEl.querySelector('[data-fad-new]');
+  function fadAddOpen(focus){
+    fadNew.hidden = false;
+    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadmic" data-fad-mic title="Say a task (tap again to stop)" aria-label="Say a task"' + (micOk() ? '' : ' hidden') + '>🎤</button><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
+    if(focus !== false) fadNew.querySelector('[data-fad-in]').focus();
+  }
+  const fadAddClose = () => { const i = fadNew.querySelector('[data-fad-in]'); if(i){ i.value = ''; i.blur(); } };
+  fadAddOpen(false);
+  function fadAddSend(){ qaSend(fadNew.querySelector('[data-fad-in]'), viewStart); }
+  // Quick add send (full box + and the half calendar's hold, 2026-11-22): input's text → all-day task on `day`.
+  function qaSend(i, day){
+    const title = (i && i.value || '').replace(/\s+/g, ' ').trim();
+    if(!title || !day || !canRun()) { if(i) i.focus(); return; }
+    const ordNow = Date.now(), opId = 'fq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    let tmp = null;
+    if(cal) try { tmp = cal.addEvent({id: 'fqtmp-' + opId, title: title, start: day, allDay: true, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: ordNow}}); } catch (e) {}
+    i.value = ''; i.focus(); flash('Saved ✓');
+    const drop = () => { if(tmp) try { tmp.remove(); } catch (e) {} };
+    google.script.run.withSuccessHandler(out => { placeReal(tmp, out, title, day); })
+      .withFailureHandler(err => { drop(); if(!i.value) i.value = title; moveFail('Couldn’t save — ' + errText(err)); })
+      .calPanelCreateEvent({opId: opId, ord: ordNow, title: title, allDay: true, start: day, end: L().fromISO(day, {zone: TZ}).plus({days: 1}).toISODate()});
+  }
+  fadEl.addEventListener('click', e => {
+    if(e.target.closest('[data-fad-add]')){ e.stopPropagation(); fadAddOpen(); }
+    else if(e.target.closest('[data-fad-mic]')){ e.stopPropagation(); if(mic) micStop(true); else micStart(); }
+    else if(e.target.closest('[data-fad-go]')){ e.stopPropagation(); if(mic) micStop(false); fadAddSend(); }
+    else if(e.target.closest('[data-fad-x]')){ e.stopPropagation(); if(mic) micStop(false); fadAddClose(); }
+  }, true);
+  fadNew.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); fadAddSend(); } else if(e.key === 'Escape'){ e.preventDefault(); fadAddClose(); } });
+  /* Hold to quick add (2026-11-22, Julius: "hold on the empty all-day area of the half calendar → create an event"):
+     hold (fwHoldMs, finger still) on empty space in a day's all-day cell → the same blank row as the full box's +,
+     inside that cell: type, Enter / ➤ = all-day task on that day, a fresh row stays open; Esc / ✕ / another day closes.
+     All-day only (the timed grid stays tap-only so scrolling isn't affected). A quick tap still opens New event. */
+  let qaHold = null, qaRow = null, qaDay = '', qaSkipSel = 0;
+  function qaClose(){ if(qaRow){ const i = qaRow.querySelector('input'); if(i) i.blur(); qaRow.remove(); } qaRow = null; qaDay = ''; }
+  function qaOpen(cell){
+    qaClose(); const fr = cell.querySelector('.fc-daygrid-day-frame') || cell; qaDay = cell.dataset.date;
+    qaRow = document.createElement('div'); qaRow.className = 'cp-fadnew cp-adqa'; qaRow.dataset.adqa = qaDay;
+    qaRow.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadgo" data-qa-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-qa-x title="Close" aria-label="Close">✕</button>';
+    fr.appendChild(qaRow); const i = qaRow.querySelector('input'); i.focus();
+    qaRow.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); qaSend(i, qaDay); } else if(e.key === 'Escape'){ e.preventDefault(); qaClose(); } });
+    qaRow.addEventListener('pointerdown', e => e.stopPropagation()); // typing / buttons never start a hold, select or tap-to-create
+    qaRow.addEventListener('click', e => { e.stopPropagation(); if(e.target.closest('[data-qa-go]')) qaSend(i, qaDay); else if(e.target.closest('[data-qa-x]')) qaClose(); });
+    if(navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+  }

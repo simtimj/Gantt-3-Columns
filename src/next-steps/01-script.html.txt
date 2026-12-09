@@ -1,0 +1,123 @@
+<script>
+  /* =========================================================
+     URGENCY (2026-10-26, Julius — like TickTick)
+     Hold a checkbox (or right-click it) to set urgency 1 red / 2 yellow /
+     3 blue. Stored on the task line as data-urg="1|2|3", so it saves with
+     the day. The Urgent panel at the top of Reference lists every open
+     urgent task from every day, with the subtasks under it.
+     ========================================================= */
+  const URG_NAMES = {1:'Urgent',2:'Soon',3:'Can be later'};
+  const urgentSource = new Map();   // date (Today) or date+'|j' (Notes) -> html that has urgency
+  // Urgency set on a task in Notes counts too (Julius, 2026-10-27: it showed, then vanished on save).
+  function urgKey(date,pane){ return pane === 'journal' ? date + '|j' : pane === 'plan' ? date + '|p' : pane === 'backlog' ? 'backlog|b' : date; }
+  function urgKeyParts(key){ const i = key.indexOf('|'); if(i < 0) return {date:key,pane:'today'}; const t = key.slice(i + 1); return {date:key.slice(0,i),pane:t === 'b' ? 'backlog' : t === 'p' ? 'plan' : 'journal'}; }
+  /* Backlog (2026-10-28, Julius): a Reference cell titled "Backlog" holds urgent tasks that
+     aren't for any day yet. They show in Urgent like the rest (pane 'backlog', date 'backlog'). */
+  // Renamed "Undated Tasks" (Julius, 2026-11-01); the old "Backlog" title still works.
+  const BACKLOG_NAME = 'Undated Tasks';
+  function isBacklogItem(item){ return !!item && /^(backlog|undated tasks)$/i.test(referenceTitle(item)); }
+  function backlogItem(){ return (state.reference || []).find(isBacklogItem) || null; }
+  function backlogCell(){
+    const it = backlogItem();
+    return it ? document.querySelector(`#referenceTree .ref-cell-wrapper[data-id="${CSS.escape(String(it.id))}"] > .ref-cell`) : null;
+  }
+  function isBacklogCell(el){ return !!el && el === backlogCell(); }
+  function urgWhere(date){ return date === 'backlog' ? BACKLOG_NAME : shortDate(date); }
+  // Where a cell's tasks live, for the Urgent list: {date,pane} or null.
+  function ownerKey(owner){
+    if(!owner) return null;
+    if(owner.classList && (owner.classList.contains('thought-editor') || owner.classList.contains('kim-editor'))) return null; // not in Next Steps
+    if(owner.dataset && owner.dataset.date) return {date:owner.dataset.date,pane:owner.classList.contains('journal-editor') ? 'journal' : owner.classList.contains('plan-editor') ? 'plan' : 'today'};
+    if(isBacklogCell(owner)) return {date:'backlog',pane:'backlog'};
+    return null;
+  }
+  // Finds or makes the Backlog cell, then calls back with it.
+  function withBacklog(cb,fail){
+    const cell = backlogCell();
+    if(cell){ cb(cell); return; }
+    setStatus('Making the ' + BACKLOG_NAME + ' cell…');
+    google.script.run.withSuccessHandler(id => {
+      const item = {id,parentId:'',type:'item',title:BACKLOG_NAME,content:'<h2>' + BACKLOG_NAME + '</h2>',expanded:true,sort:Date.now()};
+      item._b = {c:item.content,h:null}; // base = what the server holds; without it the first save was dropped and the cell reverted (2026-10-31)
+      refBase(item);
+      state.reference.push(item);
+      document.querySelector('#referenceTree > .empty')?.remove();
+      createReferenceCell(item);
+      const c = backlogCell();
+      if(c) cb(c); else { setStatus('Couldn’t find the ' + BACKLOG_NAME + ' cell'); if(fail) fail(); }
+    }).withFailureHandler(e => { setStatus(BACKLOG_NAME + ' error: ' + e.message); if(fail) fail(); }).addReferenceItem('',BACKLOG_NAME,'<h2>' + BACKLOG_NAME + '</h2>');
+  }
+  function urgEditor(date,pane){
+    if(pane === 'backlog') return backlogCell();
+    if(pane === 'plan') return document.querySelector(`#todayScroll .plan-editor[data-date="${CSS.escape(date)}"]`);
+    return pane === 'journal'
+      ? document.querySelector(`#journalScroll .journal-editor[data-date="${CSS.escape(date)}"]`)
+      : document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(date)}"]`);
+  }
+  let urgentOpen = true;
+  try{ urgentOpen = localStorage.getItem('fw.urgentOpen') !== '0'; }catch(e){}
+  function urgencyCheckbox(t){
+    const box = t && t.closest ? t.closest('#urgentPanel .urg-box, .due-notes .di-box, #inboxPanel .inbox-box, #centerCalendarList .ce-check, #calPanel .cp-chk') : null;
+    if(box) return box;
+    // Hold anywhere on a Cal Events row opens its menu (2026-11-04, Julius): the box alone is a small target. Not while typing a title.
+    const ceRow = t && t.closest ? t.closest('#centerCalendarList .ce-event') : null;
+    if(ceRow) return ceRow.matches('[data-ce-editing]') || ceRow.querySelector('[data-ce-editing]') ? null : ceRow.querySelector('.ce-check');
+    const cb = t && t.closest ? t.closest('input[type=checkbox]') : null;
+    if(!cb) return null;
+    const line = cb.closest('.check-line');
+    if(!line || !line.closest('.editor,.ref-cell')) return null;
+    return cb;
+  }
+  function initUrgentSource(list){
+    urgentSource.clear();
+    (Array.isArray(list) ? list : []).forEach(d => { noteUrgentDay(d.date,d.tasks,false); noteUrgentDay(d.date,d.journal,false,'journal'); if(d.plan) noteUrgentDay(d.date,d.plan,false,'plan'); });
+    (state.days || []).forEach(d => { noteUrgentDay(d.date,d.tasks,false); noteUrgentDay(d.date,d.journal,false,'journal'); noteUrgentDay(d.date,d.plan || '',false,'plan'); });
+    const bl = backlogItem();
+    if(bl) noteUrgentDay('backlog',storedToHtml(stripReferenceMetadata(bl.content || '')),false,'backlog');
+    renderUrgent();
+  }
+  function noteUrgentDay(date,html,render=true,pane='today'){
+    if(!date) return;
+    const key = urgKey(date,pane);
+    if(html && /data-(urg|due|arch)=/.test(html)) urgentSource.set(key,String(html));
+    else urgentSource.delete(key);
+    if(render) renderUrgent();
+  }
+  // Open urgent tasks with their subtasks (lines below with a deeper level).
+  function collectUrgent(){
+    const out = [];
+    [...urgentSource.keys()].sort().forEach(key => {
+      const {date,pane} = urgKeyParts(key);
+      const tpl = document.createElement('template');
+      tpl.innerHTML = urgentSource.get(key);
+      const lines = [...tpl.content.querySelectorAll('.check-line')];
+      // Subtasks already shown under a listed parent aren't listed again on
+      // their own, even with the parent's urgency (2026-10-27, Julius).
+      let nestedUntil = -1;
+      lines.forEach((line,i) => {
+        if(i <= nestedUntil) return;
+        const urg = /^[123]$/.test(line.dataset.urg || '') ? line.dataset.urg : '0';
+        const hasDue = /^\d{4}-\d{2}-\d{2}$/.test(line.dataset.due || '');
+        const cb = line.querySelector('input[type=checkbox]');
+        const done = !!(cb && cb.hasAttribute('checked')); // Stays listed until urgency is cleared.
+        // Archived (2026-10-27, Julius): out of the levels, into the Archive log under them.
+        const arch = /^\d{4}-\d{2}-\d{2}$/.test(line.dataset.arch || '') ? line.dataset.arch : '';
+        // Due date but no urgency → the "Due" group at the bottom, while open (2026-10-26, Julius).
+        if(!arch && urg === '0' && (!hasDue || done)) return;
+        const level = Number(line.dataset.level) || 0;
+        const subs = [];
+        for(let j = i + 1; j < lines.length; j++){
+          const l2 = Number(lines[j].dataset.level) || 0;
+          if(l2 <= level) break;
+          subs.push({text:lineText(lines[j]),html:lineHtml(lines[j]),level:l2 - level,index:j,due:/^\d{4}-\d{2}-\d{2}$/.test(lines[j].dataset.due || '') ? lines[j].dataset.due : '',urg:/^[123]$/.test(lines[j].dataset.urg || '') ? Number(lines[j].dataset.urg) : 0,dur:durMin(lines[j].dataset.dur),done:!!(lines[j].classList.contains('done') || lines[j].querySelector('input[checked]'))});
+          nestedUntil = j;
+        }
+        const due = /^\d{4}-\d{2}-\d{2}$/.test(line.dataset.due || '') ? line.dataset.due : '';
+        // Sort by the soonest open date of the task or any of its subtasks (2026-10-28, Julius:
+        // subtasks are sometimes due before the task).
+        const soon = [due].concat(subs.filter(x => !x.done).map(x => x.due)).filter(Boolean).sort()[0] || '';
+        out.push({date,pane,arch,urg:Number(urg),index:i,text:lineText(line),html:lineHtml(line),subs,done,due,soon,dur:durMin(line.dataset.dur),cat:urgItemCat(line,subs)});
+      });
+    });
+    return out;
+  }

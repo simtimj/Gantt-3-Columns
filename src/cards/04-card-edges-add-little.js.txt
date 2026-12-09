@@ -1,0 +1,117 @@
+    // Card edges add a little height; keep the day row fitted.
+    if(changed && ed.dataset.date && typeof syncDayHeightStable === 'function') requestAnimationFrame(() => syncDayHeightStable(ed.dataset.date));
+    return changed;
+  }
+  function refreshAllCards(){ cardEditors().forEach(refreshCards); }
+  // Mini dashboard (Julius, 2026-10-27): "3 out of 9 tasks done" for today, at the very top.
+  let dashTimer = 0;
+  function updateDash(){
+    clearTimeout(dashTimer);
+    dashTimer = setTimeout(() => {
+      // (Julius, 2026-10-27) lives inside today's Today cell, right under the date line.
+      const today = (typeof state !== 'undefined' && state && state.today) || localToday();
+      const ed = document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(today)}"]`);
+      // (2026-10-31, Julius) No bar, not bold, not pinned: shown as the editor's ::before (data-dash on the
+      // editor element, never in its saved innerHTML) so it sits above Morning and scrolls away.
+      document.querySelectorAll('.dash-chip').forEach(c => c.remove());
+      if(typeof renderReview === 'function') renderReview();
+      document.querySelectorAll('.editor[data-dash]').forEach(e => { if(e !== ed) delete e.dataset.dash; });
+      // 2026-11-08 (Julius): every loaded day shows its count on the date line, not just today ("8 ✓" / "5/7 ✓";
+      // nothing on a day with no tasks).
+      document.querySelectorAll('#todayScroll .day-row[data-date] .day-dash').forEach(slot => {
+        const d = slot.closest('.day-row').dataset.date;
+        const e = document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(d)}"]`);
+        const lines = e ? [...e.querySelectorAll('.check-line')] : [];
+        const done = lines.filter(l => l.classList.contains('done') || (l.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+        const txt = lines.length ? (done === lines.length ? done : done + '/' + lines.length) + ' ✓' : '';
+        if(slot.textContent !== txt){ slot.textContent = txt; slot.title = lines.length ? done + ' of ' + lines.length + ' done' + (d === today ? ' today' : '') : ''; }
+      });
+      if(ed) delete ed.dataset.dash;
+    },120);
+  }
+  document.addEventListener('change',e => { if(e.target && e.target.matches && e.target.matches('#todayScroll input[type=checkbox]')) updateDash(); },true);
+  // Days loaded later (scrolling back a week) get their counts too.
+  (function(){
+    const box = document.getElementById('todayScroll');
+    if(!box || !window.MutationObserver) return;
+    new MutationObserver(recs => { if(recs.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches('.day-row') || n.querySelector && n.querySelector('.day-row'))))) updateDash(); })
+      .observe(box, {childList: true, subtree: true});
+  })();
+  /* ===== Review (Notes bottom half, 2026-10-31, Julius: option A) =====
+     Live wrap-up of the day shown in Today (one-day date, else today), rebuilt
+     whenever updateDash runs (edits, ticks) and on day change. Reads top-level
+     check-lines of that day's .day-editor: Done n/m, what got focus (done by
+     time section), what's still open / slipped, and tomorrow's top 3 (open,
+     urgency 1 → 2 → 3 → none). Tap a line to jump to the task. Not saved. */
+  let reviewTimer = null, reviewSrc = [];
+  function reviewDate(){
+    const t = (typeof state !== 'undefined' && state && state.today) || localToday();
+    return (document.body.classList.contains('one-day') && window.odDate) || t;
+  }
+  function renderReview(){
+    if(window.renderDayReview) renderDayReview();
+    clearTimeout(reviewTimer);
+    reviewTimer = setTimeout(() => {
+      const box = document.getElementById('reviewScroll');
+      if(!box || !box.offsetParent) return; // hidden (Review off for now)
+      const date = reviewDate(), today = (typeof state !== 'undefined' && state && state.today) || localToday();
+      const ed = document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(date)}"]`);
+      const lvl = el => Math.floor(Number(el.dataset && el.dataset.level) || 0);
+      const lines = ed ? [...ed.querySelectorAll(':scope > .check-line')].filter(l => !lvl(l)) : [];
+      const isDone = l => l.classList.contains('done') || !!(l.querySelector(':scope > input[type=checkbox]') || {}).checked;
+      const txt = l => ((l.querySelector(':scope > .check-text') || l).textContent || '').replace(/\s+/g,' ').trim();
+      const items = lines.map(l => ({l, t:txt(l), done:isDone(l), urg:+(l.dataset.urg || 0)})).filter(x => x.t);
+      const done = items.filter(x => x.done), open = items.filter(x => !x.done);
+      reviewSrc = [];
+      const line = (x,cls) => { reviewSrc.push(x.l); return `<div class="rv-line ${cls || ''}" data-ri="${reviewSrc.length - 1}"${x.urg ? ` data-urg="${x.urg}"` : ''}>${esc(x.t)}</div>`; };
+      const list = (arr,cls,max) => !arr.length ? '<div class="rv-empty">none</div>'
+        : arr.slice(0,max).map(x => line(x,cls)).join('') + (arr.length > max ? `<div class="rv-more">+${arr.length - max} more</div>` : '');
+      const label = date === today ? 'Today' : (typeof formatDateShort === 'function' ? formatDateShort(date) : date);
+      let h = `<div class="rv-head">Review · ${esc(label)}</div>`;
+      h += `<div><span class="rv-count">Done ${done.length}/${items.length}</span></div>`;
+      // Focus: done tasks grouped by the time section they were checked in.
+      const secName = {morning:'Morning',gap:'Nap gap',afternoon:'Afternoon',evening:'Evening'};
+      const bySec = {};
+      done.forEach(x => { const dt = x.l.dataset.dt; const k = /^\d\d:\d\d$/.test(dt || '') && typeof tsecOf === 'function' ? tsecOf(dt) : 'other'; (bySec[k] = bySec[k] || []).push(x); });
+      const secs = ['morning','gap','afternoon','evening','other'].filter(k => bySec[k]);
+      h += '<div class="rv-sec">Got focus</div>';
+      if(!secs.length) h += '<div class="rv-empty">nothing done yet</div>';
+      secs.forEach(k => { h += `<div class="rv-more">${k === 'other' ? 'Done' : secName[k]} · ${bySec[k].length}</div>` + list(bySec[k],'rv-done',6); });
+      // Slipped: open urgent (1–2) tasks, or any open task on a past day.
+      const past = date < today;
+      const byUrg = arr => arr.slice().sort((a,b) => (a.urg || 9) - (b.urg || 9));
+      const slipped = byUrg(open.filter(x => past || x.urg === 1 || x.urg === 2));
+      h += `<div class="rv-sec">${past ? 'Slipped' : 'At risk / still open'} · ${past ? open.length : slipped.length}</div>` + list(slipped,'',8);
+      // Tomorrow's top 3.
+      h += '<div class="rv-sec">Tomorrow\'s top 3</div>' + list(byUrg(open),'',3);
+      if(box.innerHTML !== h) box.innerHTML = h;
+    },150);
+  }
+  (function initReview(){
+    const box = document.getElementById('reviewScroll');
+    if(!box) return;
+    box.addEventListener('click',e => {
+      const r = e.target.closest && e.target.closest('.rv-line');
+      const src = r && reviewSrc[+r.dataset.ri];
+      if(!src || !src.isConnected) return;
+      src.scrollIntoView({block:'center',behavior:'smooth'});
+    });
+    setInterval(renderReview,60000);
+    renderReview();
+  })();
+  /* Day Review tab (2026-11-03, Julius): finished lines of the day shown, collected by subject → group
+     (a Done Log project or a title line), with counts; tap to expand. Read-only, never saved. */
+  (function initDayReview(){
+    const box = document.getElementById('dayReviewScroll'), pane = document.getElementById('journalPane');
+    if(!box || !pane) return;
+    const closedCats = new Set(), openGroups = new Set();
+    let timer = null;
+    /* − / + levels (2026-11-05, Julius): 0 = categories only, 1 = categories + their groups
+       ("Gantt: New 7 · Fixes 3 · Tweaks 11"), 2 = everything open. Per device; a tap on a header still opens / closes it. */
+    let drLevel = 1; try{ const v = localStorage.getItem('fw.drLevel'); if(v !== null) drLevel = Math.max(0,Math.min(2,+v || 0)); }catch(e){}
+    const setLevel = lv => {
+      drLevel = Math.max(0,Math.min(2,lv)); try{ localStorage.setItem('fw.drLevel',String(drLevel)); }catch(e){}
+      closedCats.clear(); openGroups.clear(); box.dataset.h = ''; draw();
+    };
+    const txt = n => ((n.querySelector(':scope > .check-text') || n).textContent || '').replace(/\s+/g,' ').trim().replace(/^\*/,'');
+    const isDone = l => l.classList.contains('done') || !!(l.querySelector(':scope > input[type=checkbox]') || {}).checked;

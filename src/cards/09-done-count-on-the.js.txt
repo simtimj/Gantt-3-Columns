@@ -1,0 +1,135 @@
+  /* Done count on the date line (2026-11-11, Julius): tap it to step Mini (sections + "Gantt 10") → Types ("Gantt: 4 new ·
+     1 fix") → Full (every line) → Mini. Display only, per device, like the date tap. */
+  const HIST_COUNT_CYCLE = ['mini','types','full'];
+  document.addEventListener('click',e => {
+    const d = e.target && e.target.closest ? e.target.closest('#todayScroll .day-label .day-dash') : null;
+    if(!d || !d.textContent.trim()) return;
+    e.preventDefault(); e.stopPropagation();
+    const i = HIST_COUNT_CYCLE.indexOf(histMode), next = HIST_COUNT_CYCLE[(i + 1) % HIST_COUNT_CYCLE.length];
+    setHistMode(next);
+    if(typeof setStatus === 'function') setStatus('History: ' + HIST_NAME[next] + ' · tap the count again to switch');
+  },true);
+  // Old-style day sections (data-sec) and project groups (data-cgrp) follow the mode too.
+  function histKey(n){
+    if(n.dataset.sec) return 'sec:' + n.dataset.sec;
+    if(n.hasAttribute('data-cgrp')) return 'grp:' + (n.dataset.cgrp || '') + ':' + [...n.parentElement.querySelectorAll(':scope > [data-cgrp]')].indexOf(n);
+    return '';
+  }
+  function histForced(n,ed){ return histMode !== 'full' && !!ed && ed.classList.contains('day-editor') && !!ed.closest('#todayScroll') && !!histKey(n); }
+  function histIsOpen(ed,key){ return histZoomAll || !!((tsecFolds()[ed.dataset.date] || {})['open:' + key]); }
+  function histToggleOpen(ed,key){
+    const all = tsecFolds(), d = ed.dataset.date, day = all[d] = all[d] || {}, k = 'open:' + key;
+    if(day[k]) delete day[k]; else day[k] = 1;
+    if(!Object.keys(day).length) delete all[d];
+    try{ localStorage.setItem(TSEC_FOLD_KEY,JSON.stringify(all)); }catch(e){}
+    histRefresh(ed);
+  }
+  function titleSummary(cov){
+    const labs = [];
+    cov.forEach(x => {
+      if(x.tagName === 'TABLE' || x.hasAttribute('data-cgrp') || +(x.dataset && x.dataset.level || 0) > 0) return;
+      labs.push(histItemLabel(x));
+    });
+    return histList(labs).map(l => '• ' + l).join('\n'); // one per line (CSS white-space: pre-line)
+  }
+  /* Condensed Morn / After / Night (2026-11-04, Julius): tap a header to fold its tasks into the same one-line
+     summary title lines use. Fold state is per device and day (localStorage), so viewing it never saves a cell. */
+  const TSEC_FOLD_KEY = 'fw.tsecFold';
+  function tsecFolds(){ try{ return JSON.parse(localStorage.getItem(TSEC_FOLD_KEY)) || {}; }catch(e){ return {}; } }
+  function tsecToggleFold(h,ed){
+    if(histMode !== 'full'){ histToggleOpen(ed,h.dataset.tsec); return; }
+    const all = tsecFolds(), d = ed.dataset.date, k = h.dataset.tsec, day = all[d] = all[d] || {};
+    if(day[k]) delete day[k]; else day[k] = 1;
+    if(!Object.keys(day).length) delete all[d];
+    Object.keys(all).sort().slice(0,-30).forEach(x => delete all[x]);
+    try{ localStorage.setItem(TSEC_FOLD_KEY,JSON.stringify(all)); }catch(e){}
+    refreshTitleLines(ed);
+    if(ed.dataset.date && typeof syncDayHeightStable === 'function') try{ syncDayHeightStable(ed.dataset.date); }catch(e){}
+    requestAnimationFrame(() => paintDaySecs(ed));
+  }
+  /* Folded section = one row per project (a Claude group header) or subject: name, a count button, its task names.
+     The count button hides / shows that row's names (2026-11-04, Julius). The rows are render-only children of the header. */
+  /* History log types (2026-11-04, Julius: option 1). A done line's type: data-ltype from the Done Log's Type
+     column (Code.gs normLogType_), else guessed from its wording, only for Done Log lines (data-cid) so his own
+     tasks stay untyped. Same rules as guessLogType_ in Code.gs. Display only: lines keep their saved order. */
+  const LOG_TYPES = [['new','New'],['fix','Fixes'],['tweak','Tweaks']];
+  function logTypeOf(x){
+    const t = x.dataset && x.dataset.ltype;
+    if(t === 'new' || t === 'fix' || t === 'tweak') return t;
+    if(!x.hasAttribute || !x.hasAttribute('data-cid')) return '';
+    const s = (x.textContent || '').replace(/^\s*\*+/,'');
+    if(/\b(fix|fixe[ds]|fixing|bug|broken|repair|restor|recover|prevent|correct|resolv|crash|fail|missing|stuck|wrong|glitch)/i.test(s)) return 'fix';
+    if(/\b(add|adds|added|adding|new|build|built|creat|implement|enable|introduc|support|allow|launch|set up|setup)/i.test(s)) return 'new';
+    if(/\b(tweak|adjust|move|moved|renam|smaller|larger|bigger|lighten|lighter|darker|tight|shrink|spacing|colou?r|align|match|simplif|polish|thinner|thicker|softer|reorder|sort|capitaliz|abbreviat|change|refine|compact|condens|swap|replace|font|typograph|border|tint|gap|padding|margin)/i.test(s)) return 'tweak';
+    return '';
+  }
+  // [{k,name,items}] for New / Fixes / Tweaks (+ Other), or null when nothing in the list has a type.
+  function logTypeBuckets(lines,label){
+    const by = {new:[],fix:[],tweak:[],'':[]};
+    lines.forEach(x => by[logTypeOf(x)].push(label(x)));
+    if(!by.new.length && !by.fix.length && !by.tweak.length) return null;
+    return LOG_TYPES.concat([['','Other']]).filter(([k]) => by[k].length).map(([k,name]) => ({k,name,items:by[k].filter(Boolean)}));
+  }
+  function tsecGroups(cov){
+    const map = new Map(); let cur = null;
+    const get = name => { if(!map.has(name)) map.set(name,[]); return map.get(name); };
+    cov.forEach(x => {
+      if(x.hasAttribute('data-cgrp')){ cur = get((x.dataset.cgrp || tcText(x) || '').trim() || 'Other'); return; }
+      const c = typeof CARD_CAT_BY_KEY !== 'undefined' && x.dataset.tccat ? CARD_CAT_BY_KEY[x.dataset.tccat] : null;
+      (cur || get(c ? c.name : 'Other')).push(x);
+    });
+    return [...map].map(([name,lines]) => {
+      const tasks = lines.filter(x => x.classList.contains('check-line') && !(+(x.dataset.level || 0) > 0));
+      const done = tasks.filter(x => x.classList.contains('done') || (x.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+      const types = logTypeBuckets(tasks,histItemLabel);
+      const items = histList(lines.filter(x => x.tagName !== 'TABLE' && !x.hasAttribute('data-cgrp') && !(+(x.dataset.level || 0) > 0)).map(histItemLabel));
+      return {name,count:tasks.length ? (done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : lines.length + ' lines',items,
+        types:types ? types.map(t => ({name:t.name,n:t.items.length,items:histList(t.items)})) : null};
+    });
+  }
+  function tsecDrawSum(n,rows,folds){
+    const k = n.dataset.tsec;
+    const shutOf = r => HIST_SHUT() ? !folds['show:' + k + ':' + r.name] : !!folds[k + ':' + r.name];
+    const sig = rows ? JSON.stringify([histMode,rows.map(r => [r.name,r.count,r.items,r.types,shutOf(r),hxIs(n.parentElement || n,'ts:' + k + ':' + r.name)])]) : '';
+    if((n.dataset.tssum || '') === sig && !!n.querySelector(':scope > .ts-sum') === !!rows) return;
+    n.querySelectorAll(':scope > .ts-sum').forEach(x => x.remove());
+    setAttr(n,'data-tssum',sig);
+    if(!rows) return;
+    const box = document.createElement('div'); box.className = 'ts-sum';
+    rows.forEach(r => {
+      const row = document.createElement('div'); row.className = 'ts-row';
+      const name = document.createElement('b'); name.textContent = r.name;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ts-count'; b.dataset.proj = r.name;
+      const shut = shutOf(r);
+      b.textContent = r.count + (shut ? ' +' : ' −'); b.title = shut ? 'Show the list' : 'Hide the list';
+      row.append(name,b);
+      // Types view (2026-11-11): the type counts on the row itself.
+      if(histMode === 'types' && r.types){ const tc = document.createElement('span'); tc.className = 'ts-tc'; tc.textContent = r.types.map(t => t.n + ' ' + t.name.toLowerCase().replace(/^fixes$/,'fix').replace(/^tweaks$/,'tweak')).join(' · '); row.insertBefore(tc,b); }
+      // Short lists (2026-11-07): 3 rows + scroll; ⤢ next to the count shows the whole list.
+      const hxk = 'ts:' + k + ':' + r.name, hxOpen = hxIs(n.parentElement || n,hxk), nItems = r.types ? r.types.reduce((a,t) => a + t.items.length + 1,0) : r.items.length;
+      if(!shut && nItems > 3){ const xb = hxButton(hxOpen,r.count); xb.dataset.hxk = hxk; row.appendChild(xb); }
+      // One item per line (2026-11-04, Julius). Typed lines (New / Fixes / Tweaks) get a heading per type.
+      const list = (items,cls) => { const t = document.createElement('div'); t.className = 'ts-items' + (cls ? ' ' + cls : '');
+        items.forEach(l => { const it = document.createElement('div'); it.className = 'ts-it'; it.textContent = l; t.appendChild(it); }); return t; };
+      if(r.types && !shut){
+        const wrap = document.createElement('div'); wrap.className = 'ts-items' + (hxOpen ? '' : ' hx-cap');
+        r.types.forEach(ty => {
+          const t = list(ty.items,'ts-type');
+          const h = document.createElement('b'); h.textContent = ty.name + ' ' + ty.n;
+          t.prepend(h); wrap.appendChild(t);
+        });
+        row.appendChild(wrap);
+      }
+      else if(r.items.length && !shut) row.appendChild(list(r.items,hxOpen ? '' : 'hx-cap'));
+      box.appendChild(row);
+    });
+    n.appendChild(box);
+  }
+  function tsecToggleList(h,ed,proj){
+    const all = tsecFolds(), d = ed.dataset.date, key = (HIST_SHUT() ? 'show:' : '') + h.dataset.tsec + ':' + proj, day = all[d] = all[d] || {};
+    if(day[key]) delete day[key]; else day[key] = 1;
+    try{ localStorage.setItem(TSEC_FOLD_KEY,JSON.stringify(all)); }catch(e){}
+    refreshTitleLines(ed);
+    if(ed.dataset.date && typeof syncDayHeightStable === 'function') try{ syncDayHeightStable(ed.dataset.date); }catch(e){}
+    requestAnimationFrame(() => paintDaySecs(ed));
+  }

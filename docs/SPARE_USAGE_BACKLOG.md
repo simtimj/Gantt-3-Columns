@@ -55,7 +55,7 @@ notes 2026-11 273 KB / 2026-12 115 KB, README 43 KB (edited every feature commit
 | B4 | Defer hidden panes' init (Search, Fun, New things, weather, Day Review) to first use | `ready` −20 % | med | open |
 | B5 | calSave: skip the event lookup call (`find`) — keep Google's event id in the copy, use events.get / patch by id | −1 call (~150–300 ms) per tick / move | low | open (after A1 shows `find` cost) |
 | B6 | Function cold start: compare `fn` ms at 6–7 am vs midday; if cold starts show, `minInstances: 1` on `cal` (~$2–4 / month) or widen calWarm hours | no 1–3 s first save of the day | low (cost) | needs Julius (cost OK?) |
-| B7 | Calendar copy month docs → smaller (strip unused fields: link, desc beyond 200 chars) | fewer KB per listener update | low | open |
+| B7 | Calendar copy month docs → smaller (strip unused fields: link, desc beyond 200 chars) | fewer KB per listener update | low | parked 2026-12-08: desc + link are used (event card notes, "Open in Google Calendar", archive lists in desc); trimming would lose them for a few KB |
 | B9 | Returns: imports part of the sync at most every 5 min (was after 1 min away) | fewer server calls on window switches | low | done 2026-12-08 |
 | B8 | Speed Log: fewer Apps Script calls (batch rows in localStorage, send every 10 min / on hide) | less background server time | low | done 2026-12-08: sync / imports rows queue on the device (fw.speedQ) → one logSpeedMany call every 10 min / on hide / at 10 rows (desktop sent one every ~70 s); load / resume / save rows still go at once |
 
@@ -65,7 +65,7 @@ notes 2026-11 273 KB / 2026-12 115 KB, README 43 KB (edited every feature commit
 |---|---|---|---|---|
 | C1 | Offline calendar edits: queue ticks / moves / adds while offline, replay in order online (same opIds) | calendar usable on the dog walk with no signal | med–high | v1 done 2026-12-08: ticks + new all-day tasks queue (shim `pwa.calQueue`, overlay on the copy, replay in order online); C1b done same night: moves (one occurrence), renames, deletes; card edits (calPanelUpdateEvent) + series still online-only |
 | C2 | Function down drill: smoke that forces every calendar op to fail on the function → Apps Script fallback works for each | proof every op has a working fallback | low | done 2026-12-08: smoke pwa-d2 drill (all 20 ops, refused + down → Apps Script) + check.mjs fails if an op has no Code.gs function |
-| C3 | Firestore down drill: smoke with the database refusing → app opens from device copy, edits queue, banner says so | proof of the offline story | low | open |
+| C3 | Firestore down drill: smoke with the database refusing → app opens from device copy, edits queue, banner says so | proof of the offline story | low | done 2026-12-08: pwa-fb drill — database refuses every read / write / listener → Tracks opens (device copy, server answer) and an edit is saved through the server |
 | C4 | Backup tab watch: Monday review line counts new Backup rows (lost "newest wins" edits) | catch silent conflicts | none | open |
 | C5 | Watch app offline queue for several items (now: one pending text) | no lost voice adds | low | done 2026-12-08: queue of waiting adds (oldest first), sent one by one on open; kept through a re-pair |
 | C6 | Daily Firestore → Sheet mirror check: compare doc counts / hashes, log mismatches | the Sheet stays a true backup | low | open |

@@ -441,7 +441,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
 | tools/smoke/pwa-d2.mjs | 25 | 277 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
-| tools/smoke/pwa-fb.mjs | 9 | 108 |
+| tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
 | tools/smoke/pwa.mjs | 15 | 158 |

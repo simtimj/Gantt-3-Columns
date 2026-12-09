@@ -12,12 +12,13 @@ if (only('pwa-fb')) {
   execFileSync('node', ['tools/build-pwa.mjs', dist], { env: { ...process.env, PWA_API_URL: 'https://api.test/exec', PWA_FIREBASE_CONFIG: JSON.stringify(cfg) }, stdio: 'pipe' });
   const FAKE = `if (!window.firebase) window.firebase = (function () {
     const S = window.__fs = { doc: { html: '<div>Gloves from db</div>', at: 100, base: 0, dev: 'x' }, backups: [], cb: null, sets: 0 };
+    const DOWN = !!localStorage.getItem('fake.down'); // C3 drill: the database refuses everything
     const snap = () => ({ exists: !!S.doc, data: () => S.doc, metadata: { fromCache: false, hasPendingWrites: false } });
     S.push = () => S.cb && S.cb(snap());
     const docApi = {
-      get: () => Promise.resolve(snap()),
-      set: rec => { S.sets++; if (S.doc && !(rec.at > S.doc.at)) return Promise.reject({ code: 'permission-denied' }); S.doc = rec; setTimeout(S.push, 10); return Promise.resolve(); },
-      onSnapshot: (o, cb) => { S.cb = cb; setTimeout(S.push, 0); return () => {}; }
+      get: () => DOWN ? Promise.reject({ code: 'permission-denied' }) : Promise.resolve(snap()),
+      set: rec => { S.sets++; if (DOWN) return Promise.reject({ code: 'permission-denied' }); if (S.doc && !(rec.at > S.doc.at)) return Promise.reject({ code: 'permission-denied' }); S.doc = rec; setTimeout(S.push, 10); return Promise.resolve(); },
+      onSnapshot: (o, cb, bad) => { if (DOWN) { setTimeout(() => (typeof bad === 'function' ? bad : () => {})({ code: 'permission-denied' }), 0); return () => {}; } S.cb = cb; setTimeout(S.push, 0); return () => {}; }
     };
     const auth = () => ({ onAuthStateChanged: cb => setTimeout(() => cb({ email: 'JuliusSimtim@gmail.com' }), 0), signOut: () => {} });
     auth.GoogleAuthProvider = function () { this.setCustomParameters = () => {}; };
@@ -88,6 +89,18 @@ if (only('pwa-fb')) {
     if (!/Gloves from db/.test(late) || /Device copy/.test(late)) errs.push('instant Keep In Mind: newer database copy did not replace it: ' + JSON.stringify(late.slice(0, 80)));
     await p2.close();
   }
+  // C3 drill (12/8): the database refuses everything (rules / outage) → Tracks still opens (device copy, then the
+  // server's answer) and edits go to the server instead of being lost.
+  { await pg.evaluate(() => localStorage.setItem('fake.down', '1'));
+    const p3 = await ctx.newPage(); p3.on('pageerror', e => errs.push('page error (database down): ' + e.message));
+    const n0 = calls.length; await p3.goto(base + '#k=smokekey'); await p3.waitForTimeout(3500);
+    const t3 = await p3.evaluate(() => (document.querySelector('#kimScroll .kim-editor') || {}).innerText || '');
+    if (!t3.trim()) errs.push('database down: Tracks opened empty');
+    if (!calls.slice(n0).includes('getKim')) errs.push('database down: Tracks did not ask the server (' + calls.slice(n0).join() + ')');
+    await p3.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); ed.insertAdjacentHTML('beforeend', '<div>Down edit</div>'); if (window.kimSave) window.kimSave(); if (window.kimFlush) setTimeout(window.kimFlush, 50); });
+    await p3.waitForTimeout(2500);
+    if (!calls.slice(n0).includes('saveKim')) errs.push('database down: the edit did not go to the server (' + calls.slice(n0).join() + ')');
+    await p3.close(); await pg.evaluate(() => localStorage.removeItem('fake.down')); }
   // Offline: Keep In Mind can still be typed in, other editors stay read-only.
   netOff = true; await ctx.setOffline(true); await pg.waitForTimeout(300);
   const off = await pg.evaluate(() => {
@@ -101,7 +114,7 @@ if (only('pwa-fb')) {
   if (!/Keep In Mind saves/.test(off.bar || '')) errs.push('offline banner text: ' + off.bar);
   await ctx.close(); srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa-fb:\n  ' + errs.join('\n  ')); }
-  else console.log('✓ pwa-fb: Keep In Mind loads/saves on Firestore + live sync + newest-wins backup + instant device copy + offline editing');
+  else console.log('✓ pwa-fb: Keep In Mind loads/saves on Firestore + live sync + newest-wins backup + instant device copy + offline editing + database-down drill');
 }
 return fails;
 }

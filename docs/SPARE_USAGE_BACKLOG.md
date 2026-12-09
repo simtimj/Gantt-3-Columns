@@ -18,7 +18,7 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | A2 | Speed summary tool | one command per check instead of hand math | none | done 2026-12-08: `node tools/speed-read.mjs speed.json [--since "12/8/2026 20:30"]` (save the Sheets answer as JSON first): p50 / p95 per kind + init / fb / ap / calSave splits + why syncs went to Apps Script |
 | A3 | Weekly health line: function `?check=2` + Backup tab size + Firestore usage → one line in docs/state/log.md on Mondays | catch silent breakage (copy stale, fallbacks rising) | none | open |
 
-| A4 | Why syncs go to Apps Script: 12/7–12/8 rows show most logged sync / imports answers came from Apps Script (3.6–16 s). Rows now carry `why` {days / ref / inbox missing, timeout, off} — fix the cause it shows | most syncs from the database | low | open (needs rows) |
+| A4 | Why syncs go to Apps Script: 12/7–12/8 rows show most logged sync / imports answers came from Apps Script (3.6–16 s). Rows now carry `why` {days / ref / inbox missing, timeout, off} — fix the cause it shows | most syncs from the database | low | open — 12/8 20:00–20:28 desktop (w 885) rows: every sync went to Apps Script (4–15 s, about every 70 s on window switches) and none carried `why` → most likely the desktop app isn't signed in to the database (`fb.user` + `why.nouser` now logged). Fix = sign in on desktop (bottom-left Sign in); then cut resume imports to ≥ 5 min |
 
 ## B. App speed (user-felt)
 

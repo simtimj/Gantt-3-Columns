@@ -188,7 +188,7 @@
       return new Promise(function (ok) {
         firebase.auth().onAuthStateChanged(function (u) {
           if (u && String(u.email || '').toLowerCase() !== OWNER) { firebase.auth().signOut(); u = null; }
-          user = u || null; if (!FBT.auth) FBT.auth = Math.round(performance.now());
+          user = u || null; if (!FBT.auth) FBT.auth = Math.round(performance.now()); FBT.user = !!user; // signed in? (12/8: desktop rows suggest not)
           signButton(!user);
           if (user) { if (KIM) watch(); if (DAYS) days.watch(); if (REF) refs.watch(); if (CAL) { cal.watch(); setTimeout(pullSoon, 1500); } }
           ok();
@@ -1668,7 +1668,7 @@
     // The database answer, or null (→ the server).
     function dbRun(name, args) {
       return withTimeout(boot, 4000).then(function () {
-        if (!user) return null;
+        if (!user) { if (name === 'getSyncState') window.__fwSyncWhy = { nouser: 1, at: Date.now() }; return null; } // not signed in → everything goes to Apps Script
         if (name === 'getWorkspaceData') return withTimeout(opening(args[0]), 6000);
         if (name === 'getDaysRange') return withTimeout(days.range(String(args[0]), String(args[1])), 5000);
         if (name === 'getSyncState') return withTimeout(syncDb(args[0]), 6000).catch(function (e) { window.__fwSyncWhy = { timeout: String(e && e.message || e).slice(0, 40), at: Date.now() }; throw e; });

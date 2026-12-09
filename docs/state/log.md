@@ -57,3 +57,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-09 01:00 · Load rows: `init` split (days / Reference / rest ms) for B3/B4; D12 parked · — · SPARE_USAGE_BACKLOG
 2026-12-09 01:30 · A2 tools/speed-read.mjs; sync rows carry `why` the database didn't answer (A4) · ✅ tooling · SPARE_USAGE_BACKLOG A2 / A4
 2026-12-09 02:00 · Tracks: no box until a task is tapped, indents 12 px, bold bigger titles · 🧪 · notes/2026-12 "Tracks: no container, wider indents, bold titles"
+2026-12-09 05:00 · Speed Log 20:00–20:28: desktop syncs all via Apps Script, no `why` → likely not signed in; rows now log fb.user + why.nouser · — · SPARE_USAGE_BACKLOG A4

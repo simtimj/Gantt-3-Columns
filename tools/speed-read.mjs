@@ -2,7 +2,7 @@
 // Usage: save a Sheets range answer (Speed Log!A1:F) as JSON, then
 //   node tools/speed-read.mjs speed.json [--since "12/8/2026 20:30"]
 // Prints, per kind: n, p50, p95 of the total, then the medians of each split:
-//   load: init.days / init.ref / init.rest / screen / fb.start / fb.sdk / fb.auth
+//   load: init.days / init.ref / init.rest / screen / fb.start / fb.sdk / fb.auth / fb.ready (B2b: app side ready)
 //   imports + sync: rpcMs, applyMs, ap.d / ap.r / ap.i (+ how often Reference / manifest came along)
 //   calSave: tok / fn / net / find / gup / copy
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ for (const k of Object.keys(by).sort()) {
   if (k === 'load') {
     line('screen', a.map(x => x.c.screen));
     ['days', 'ref', 'rest'].forEach(s => line('init.' + s, a.map(x => x.c.init && x.c.init[s])));
-    ['start', 'sdk', 'auth'].forEach(s => line('fb.' + s, a.map(x => x.c.fb && x.c.fb[s])));
+    ['start', 'sdk', 'auth', 'ready'].forEach(s => line('fb.' + s, a.map(x => x.c.fb && x.c.fb[s])));
   }
   if (k === 'imports' || k === 'sync') {
     line('rpcMs', a.map(x => x.c.rpcMs)); line('applyMs', a.map(x => x.c.applyMs));

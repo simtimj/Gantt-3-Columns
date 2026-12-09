@@ -176,12 +176,16 @@
     /* B2 (12/8, SPARE_USAGE_BACKLOG): start the database right after the page's scripts ran and the first frame drew
        (DOMContentLoaded + 2 frames) instead of `load` + 200 ms. Speed Log 12/8: load came ~1.9 s after open, the SDK
        itself took ~55 ms (cached) and sign-in ~75 ms, so the database side was idle for most of the first 2 s. */
-    var boot = new Promise(function (ok) {
+    /* B2b (12/8 23:05, Speed Log 21:00–22:30: fb.start still ~1.8 s = when the page's own scripts finish on the phone):
+       the SDK download + init + sign-in now start at once, in parallel with the page; only what touches the app
+       (sign-in button, live listeners) waits for the page to be ready (DOMContentLoaded + 2 frames, ≤ 3 s). */
+    var pageReady = new Promise(function (ok) {
       var go = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(ok, 0); }); }); };
       if (document.readyState !== 'loading') go();
       else document.addEventListener('DOMContentLoaded', go);
-      setTimeout(ok, 3000); // never later than before
-    }).then(function () {
+      setTimeout(ok, 3000);
+    });
+    var boot = Promise.resolve().then(function () {
       FBT.start = Math.round(performance.now());
       return Promise.all(['fb/firebase-app-compat.js', 'fb/firebase-auth-compat.js', 'fb/firebase-firestore-compat.js'].map(load));
     }).then(function () {
@@ -192,11 +196,14 @@
     }).then(function () {
       return new Promise(function (ok) {
         firebase.auth().onAuthStateChanged(function (u) {
-          if (u && String(u.email || '').toLowerCase() !== OWNER) { firebase.auth().signOut(); u = null; }
-          user = u || null; if (!FBT.auth) FBT.auth = Math.round(performance.now()); FBT.user = !!user; // signed in? (12/8: desktop rows suggest not)
-          signButton(!user);
-          if (user) { if (KIM) watch(); if (DAYS) days.watch(); if (REF) refs.watch(); if (CAL) { cal.watch(); setTimeout(pullSoon, 1500); } }
-          ok();
+          if (!FBT.auth) FBT.auth = Math.round(performance.now());
+          pageReady.then(function () {
+            if (u && String(u.email || '').toLowerCase() !== OWNER) { firebase.auth().signOut(); u = null; }
+            user = u || null; if (!FBT.ready) FBT.ready = Math.round(performance.now()); FBT.user = !!user; // signed in? (12/8: desktop rows say no)
+            signButton(!user);
+            if (user) { if (KIM) watch(); if (DAYS) days.watch(); if (REF) refs.watch(); if (CAL) { cal.watch(); setTimeout(pullSoon, 1500); } }
+            ok();
+          });
         });
       });
     });

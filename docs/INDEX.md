@@ -46,7 +46,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
-|  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:67 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
+|  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
 | Speed Log | `logSpeed` | src/main/02-narrow-panes-use-sat.js.txt:110 ×2 · src/server/02-speed-plan.gs.txt:101 |
 |  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:94 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
@@ -403,7 +403,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 8 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 80 |
 | src/pwa-shim/01-gantt-pwa-shim.js.txt | 8 | 132 |
-| src/pwa-shim/02-calendar-copy.js.txt | 8 | 116 |
+| src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
 | src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
 | src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
 | src/pwa-shim/05-focus-inbox-plan-cal.js.txt | 22 | 328 |
@@ -441,7 +441,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
 | tools/smoke/pwa-d2.mjs | 25 | 272 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
-| tools/smoke/pwa-fb.mjs | 9 | 106 |
+| tools/smoke/pwa-fb.mjs | 9 | 108 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
 | tools/smoke/pwa.mjs | 15 | 158 |
@@ -771,6 +771,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 555 P13 step 2: every client part ≥ 50 KB comes from src/ (2026-12-08 ~22:35)
 - 561 P13 step 3: PWA shim + Code.gs from src/ (2026-12-08 ~22:45, Julius: "do all those optimizations")
 - 565 P12 fast logic tests + P6 test files from src/ (2026-12-08 ~23:00)
+- 570 Backlog run after the dev pipeline (2026-12-08 23:00, Julius: "do the ones that are not done")
 
 ## Functions (one per line: name file:line)
 
@@ -3225,16 +3226,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/pwa-shim/02-calendar-copy.js.txt
 
 - load src/pwa-shim/02-calendar-copy.js.txt:35
-- go src/pwa-shim/02-calendar-copy.js.txt:49
-- withTimeout src/pwa-shim/02-calendar-copy.js.txt:74
-- doc src/pwa-shim/02-calendar-copy.js.txt:77
-- shape src/pwa-shim/02-calendar-copy.js.txt:78
-- refused src/pwa-shim/02-calendar-copy.js.txt:84
-- read src/pwa-shim/02-calendar-copy.js.txt:85
-- cacheOnly src/pwa-shim/02-calendar-copy.js.txt:86
-- backup src/pwa-shim/02-calendar-copy.js.txt:89
-- unconf src/pwa-shim/02-calendar-copy.js.txt:93
-- save src/pwa-shim/02-calendar-copy.js.txt:94
+- go src/pwa-shim/02-calendar-copy.js.txt:52
+- withTimeout src/pwa-shim/02-calendar-copy.js.txt:81
+- doc src/pwa-shim/02-calendar-copy.js.txt:84
+- shape src/pwa-shim/02-calendar-copy.js.txt:85
+- refused src/pwa-shim/02-calendar-copy.js.txt:91
+- read src/pwa-shim/02-calendar-copy.js.txt:92
+- cacheOnly src/pwa-shim/02-calendar-copy.js.txt:93
+- backup src/pwa-shim/02-calendar-copy.js.txt:96
+- unconf src/pwa-shim/02-calendar-copy.js.txt:100
+- save src/pwa-shim/02-calendar-copy.js.txt:101
 
 ### src/pwa-shim/03-live-sync-another-device.js.txt
 

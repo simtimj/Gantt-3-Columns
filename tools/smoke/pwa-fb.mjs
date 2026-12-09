@@ -80,7 +80,9 @@ if (only('pwa-fb')) {
     const k2 = () => p2.evaluate(() => (document.querySelector('#kimScroll .kim-editor') || {}).innerText || '');
     let early = ''; for (let i = 0; i < 40 && !early; i++) { early = await k2(); if (!early) await p2.waitForTimeout(25); }
     const fbUp = await p2.evaluate(() => !!window.__fs);
-    if (!/Device copy/.test(early) || fbUp) errs.push('instant Keep In Mind: not painted from the device copy before Firebase (' + JSON.stringify(early.slice(0, 40)) + ', fb up ' + fbUp + ')');
+    // B2b (12/8 23:05): Firebase now starts in parallel with the page; the fake database answers at once, so the newer
+    // copy may already have replaced the device copy by the first look. Either is fine; an empty list is not.
+    if (!(/Device copy/.test(early) || (fbUp && /Gloves from db/.test(early)))) errs.push('instant Keep In Mind: nothing painted early (' + JSON.stringify(early.slice(0, 40)) + ', fb up ' + fbUp + ')');
     await p2.waitForTimeout(3000);
     const late = await k2();
     if (!/Gloves from db/.test(late) || /Device copy/.test(late)) errs.push('instant Keep In Mind: newer database copy did not replace it: ' + JSON.stringify(late.slice(0, 80)));

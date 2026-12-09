@@ -73,3 +73,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-09 · dev speed: D18 test setup self-heals (harness finds Chromium, start.mjs installs esbuild + FullCalendar), D16 flake cause fixed (tap hit the sticky header), D19 quick-check --visual · ✅ · notes "Dev speed B / A / E"
 - 2026-12-09 · D20 dead CSS (tools/css-coverage.mjs, 50 rules) + D21 Tracks CSS one block on --g-trk-* tokens; CSS 464.3 → 457.8 KB · ✅ no visual change (20 views) · notes "D20 dead CSS" / "D21 Tracks CSS"
 - 2026-12-09 · Focus tab: date header like earlier days, Goals for Today = underlined subtitle, earlier-day checkbox taps fixed (pointer-events) · 🧪 · notes "Focus tab day header + earlier-day ticks"
+- 2026-12-09 · B5 / E2 / unseen CSS measured: none worth building now (no function-path calSave rows; lazy parts ≈ 25–50 ms at 4× CPU; 146 KB unseen CSS = no measurable open time); tools/startup-profile.mjs · ✅ docs only · notes "B5 / E2 / unseen-CSS check"

@@ -1,6 +1,6 @@
 // CSS no-visual-change check (2026-12-09, SPARE_USAGE_BACKLOG D14 design tokens). Loads the smoke page (same build +
 // stub data as tools/smoke) in dark + light, desktop + phone, in a few views (main + docked calendar, Tracks tab, full
-// calendar day + week), with a fixed clock, and saves every element's computed style (+ ::before / ::after) and a screenshot.
+// calendar day + week, Tracks sample in the full calendar's task log; states in tools/css-page.mjs), with a fixed clock, and saves every element's computed style (+ ::before / ::after) and a screenshot.
 // Compare two runs: same computed values = no visual change (the screenshots are for a human look).
 //   node tools/css-snap.mjs /tmp/before          → snapshot the current code
 //   node tools/css-snap.mjs /tmp/after --cmp /tmp/before → snapshot + list every computed difference (exit 1 if any)

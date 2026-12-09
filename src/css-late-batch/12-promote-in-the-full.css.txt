@@ -22,8 +22,6 @@
   /* 1. ＋ Track cell (always last) + category titles a bit bigger. */
   #kimScroll .kim-chip.kim-chip-add{border-style:dashed;background:transparent;color:var(--cp-muted,var(--g-grey-500));text-align:center;}
   #kimScroll .kim-chip.kim-chip-add:hover{color:var(--g-blue-dk);border-color:var(--g-blue-dk);}
-  #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]):not(.check-line){font-size:13.5px;font-weight:700;}
-  #kimScroll .kim-editor > [data-tl="1"].check-line:not([data-level]:not([data-level="0"])):not([data-tlsub]):not([data-kpin]) > .check-text{font-size:13.5px;font-weight:700;}
   /* 7. Title header spaced out: number · 6 px · title · 8 px · count · 8 px · ＋ (paintGroups places the overlays to match). */
   #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
   #kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,

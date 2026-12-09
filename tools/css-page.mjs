@@ -26,14 +26,19 @@ export const FIXED = new Date(today + 'T10:20:00-08:00');
 export const VIEWS = [['desktop', { width: 1300, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]];
 export const STATES = {
   main: async () => {},
-  tracks: async pg => { // the TRACKS_SHOT sample (tools/smoke/main.mjs): titles, levels, done lines
-    return pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); const ed = document.querySelector('#kimScroll .kim-editor');
-        const L = (t, lv, tl, on) => '<div class="check-line' + (on ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
-        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + L('Mic check', 2) + L('Levels', 2, false, true) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + L('Apply to jobs', 1) + L('Write cover letter', 2) + L('Send it', 3) + '<div><br></div>');
-        refreshCards(ed); await new Promise(r => setTimeout(r, 500)); if (window.kimRepaintGroups) window.kimRepaintGroups(); await new Promise(r => setTimeout(r, 200)); }); },
+  tracks: async pg => trackSample(pg, () => document.querySelector('[data-ctab="focus"]').click()),
   full: async pg => pg.evaluate(() => { try { window.fwCalendar.openFull(true); } catch (e) {} }),
   week: async pg => pg.evaluate(() => { try { window.fwCalendar.openFull(true); window.fwCalendar.api().changeView('timeGridWeek'); } catch (e) {} }),
+  fulltracks: async pg => trackSample(pg, () => { try { window.fwCalendar.openFull(true); } catch (e) {} document.querySelector('[data-bl-tab="kim"]').click(); }, 800), // D21: Tracks in the full calendar's task log (.cp-kimv)
 };
+// the TRACKS_SHOT sample (tools/smoke/main.mjs): titles, levels, done lines, after `open` shows the Tracks editor
+async function trackSample(pg, open, wait = 0) {
+    await pg.evaluate(open); if (wait) await pg.waitForTimeout(wait);
+    return pg.evaluate(async () => { const ed = document.querySelector('#kimScroll .kim-editor');
+        const L = (t, lv, tl, on) => '<div class="check-line' + (on ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
+        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + L('Mic check', 2) + L('Levels', 2, false, true) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + L('Apply to jobs', 1) + L('Write cover letter', 2) + L('Send it', 3) + '<div><br></div>');
+        refreshCards(ed); await new Promise(r => setTimeout(r, 500)); if (window.kimRepaintGroups) window.kimRepaintGroups(); await new Promise(r => setTimeout(r, 200)); });
+}
 
 // One page in a theme + viewport, clock fixed, CDN libs served from the local copy, ~3.5 s settle.
 export async function openPage(theme, view, { before } = {}) {

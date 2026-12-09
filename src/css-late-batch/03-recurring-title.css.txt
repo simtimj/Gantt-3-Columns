@@ -1,8 +1,6 @@
   /* ↻ recurring title (12/1 23:42): the ↻ is the reset button. */
   #kimScroll .kim-editor > :not(.check-line)[data-tl],#kimScroll .kim-editor > div:not(.check-line){-webkit-tap-highlight-color:transparent;}
   .kd-menu{min-width:190px;}
-  /* Keep In Mind boxes (2026-11-22, Julius): thinner line, squarer corners to match the checkboxes. */
-  #kimScroll .kg-box{border-radius:var(--g-radius-sm)!important;}
   /* Dark mode (2026-11-22, Julius: "a little too dark, brighten it up"; "Focus / Thinking should be the same gray, not
      the day color"): Keep In Mind and the Focus / Thinking box share one lighter dark gray. The inline day tint that
      blocksDock puts on #blocksScroll is overridden here (light mode keeps the day color). */

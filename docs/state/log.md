@@ -71,3 +71,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-09 · D14 design tokens: ~1,000 CSS literals → --g-* tokens (radius, gap, font size, urgency, Google palette, dim grey); computed styles identical in 16 views (tools/css-snap.mjs); check.mjs token guard + tools/css-literals.mjs · ✅ no visual change · notes "D14 design tokens"
 - 2026-12-09 · Tracks always-open line: lists with no open task get an empty task line under the title (render-only until typed) · 🧪 · notes "Tracks always-open line"
 - 2026-12-09 · dev speed: D18 test setup self-heals (harness finds Chromium, start.mjs installs esbuild + FullCalendar), D16 flake cause fixed (tap hit the sticky header), D19 quick-check --visual · ✅ · notes "Dev speed B / A / E"
+- 2026-12-09 · D20 dead CSS (tools/css-coverage.mjs, 50 rules) + D21 Tracks CSS one block on --g-trk-* tokens; CSS 464.3 → 457.8 KB · ✅ no visual change (20 views) · notes "D20 dead CSS" / "D21 Tracks CSS"

@@ -7,9 +7,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
-| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:56 ×2 · src/css-late-batch/06-part.css.txt:29 ×2 · +2 |
+| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:54 ×2 · src/css-late-batch/06-part.css.txt:29 ×2 · +2 |
 |  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:96 |
-| big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:49 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +14 |
+| big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:47 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +14 |
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
 | 3D view (full screen) | `cp-full3` | Index_LateCssCal.html:165 ×15 · src/css-late-batch/04-app-name.css.txt:56 · src/cal-full/01-full-screen-calendar.js.txt:16 · src/cal-full/02-left-column-calendar-line.js.txt:11 · src/cal-view/03-keep-the-device-copy.html.txt:77 · +3 |
 |  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:150 |
@@ -17,8 +17,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-equick` | Index_CalCard.html:136 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-part.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +2 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-part.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:74 · src/css-late-batch/06-part.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
-|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:89 · src/css-late-batch/03-recurring-title.css.txt:21 · +6 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-part.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
+|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:89 · src/css-late-batch/03-recurring-title.css.txt:19 · +6 |
 |  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:75 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +12 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
@@ -85,15 +85,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cards/12-tap-the.js.txt ×7: hit __tlFoldAt editorOf
   - src/css-late-batch/01-from-index-layout.html.txt ×1
   - src/css-late-batch/02-history-log-title-left.css.txt ×8
-  - src/css-late-batch/03-recurring-title.css.txt ×15
-  - src/css-late-batch/04-app-name.css.txt ×7
-  - src/css-late-batch/05-fun-on-break.css.txt ×6
+  - src/css-late-batch/03-recurring-title.css.txt ×14
+  - src/css-late-batch/04-app-name.css.txt ×4
+  - src/css-late-batch/05-fun-on-break.css.txt ×5
   - src/css-late-batch/06-part.css.txt ×13
   - src/css-late-batch/07-tracks-sizes.css.txt ×4
   - src/css-late-batch/08-tracks-lists-as-chips.css.txt ×52
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
-  - src/css-late-batch/12-promote-in-the-full.css.txt ×32
-  - src/css-late-batch/13-tracks-plain-titles.css.txt ×38
+  - src/css-late-batch/12-promote-in-the-full.css.txt ×30
+  - src/css-late-batch/13-tracks-plain-titles.css.txt ×39
   - src/editors/04-part.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
   - src/sync/03-auto-restore.js.txt ×3: pickMode hitAt
@@ -258,9 +258,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 445 |
 | Index_CardsPanes.html | 36 | 614 |
-| Index_Css.html | 21 | 530 |
+| Index_Css.html | 21 | 531 |
 | Index_CssMisc.html | 41 | 444 |
-| Index_CssRef.html | 42 | 561 |
+| Index_CssRef.html | 41 | 561 |
 | Index_Extras.html | 28 | 452 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
@@ -308,17 +308,17 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/13-subject-editor-in-options.js.txt | 8 | 131 |
 | src/css-late-batch/01-from-index-layout.html.txt | 9 | 101 |
 | src/css-late-batch/02-history-log-title-left.css.txt | 8 | 91 |
-| src/css-late-batch/03-recurring-title.css.txt | 9 | 76 |
-| src/css-late-batch/04-app-name.css.txt | 8 | 73 |
-| src/css-late-batch/05-fun-on-break.css.txt | 8 | 83 |
+| src/css-late-batch/03-recurring-title.css.txt | 8 | 74 |
+| src/css-late-batch/04-app-name.css.txt | 8 | 70 |
+| src/css-late-batch/05-fun-on-break.css.txt | 8 | 82 |
 | src/css-late-batch/06-part.css.txt | 9 | 79 |
 | src/css-late-batch/07-tracks-sizes.css.txt | 9 | 68 |
 | src/css-late-batch/08-tracks-lists-as-chips.css.txt | 9 | 80 |
 | src/css-late-batch/09-stopwatch-on-the-main.css.txt | 7 | 57 |
 | src/css-late-batch/10-start-now-in-the.css.txt | 8 | 69 |
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
-| src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 73 |
-| src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 86 |
+| src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
+| src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 84 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 106 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -776,6 +776,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 578 D14 design tokens (2026-12-09 morning, implemented + tested in smoke; no visual change by design)
 - 585 Tracks always-open line (2026-12-09 09:47, Julius; implemented, 🧪)
 - 590 Dev speed B / A / E (2026-12-09 10:12, Julius picked B + A + E, then C + D as own sessions)
+- 596 D20 dead CSS (2026-12-09 ~11:15, "keep it rolling"; implemented, ✅ no visual change)
+- 602 D21 Tracks CSS (2026-12-09 ~11:30; implemented, ✅ no visual change)
 
 ## Functions (one per line: name file:line)
 

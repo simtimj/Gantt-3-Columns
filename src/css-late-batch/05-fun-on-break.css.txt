@@ -19,7 +19,6 @@
   /* Tracks (renamed from Keep In Mind, 2026-12-03 08:46, Julius: "the simplistic style of Prev, we'll adjust from there"):
      the half calendar's Tracks pane shares the task log's flat header rules (above); group boxes invisible. Titled
      checkbox sections still draw their box (removing it breaks title-row layout; next pass). */
-  #journalPane[data-ctab="focus"] .kim-editor > [data-tl]:not(.check-line){font-size:12.5px!important;color:var(--text,inherit)!important;}
   /* Desktop event text (2026-12-03, Julius on his Mac: "events are really small, the font is hard to read"; 20:40
      "still too small" + "align to the top left, some are centered"). Desktop only (mouse/trackpad + window 900px+):
      titles 13.5px / 500 (no shrinking with card width), time 12.5px, short cards no smaller than 11.5–12px; every

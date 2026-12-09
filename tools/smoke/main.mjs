@@ -169,12 +169,15 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           const nb = getComputedStyle(tx, '::before').content; if (!/counter/.test(nb)) out.push('plain Tracks: title number gone (' + nb + ')'); }
         // Tracks cells (12/8 12:44): one container, no per-list boxes; caret in a task → one box over it + its subtasks.
         { const sc = document.getElementById('kimScroll');
-          if ([...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent)) out.push('Tracks cells: a per-list box still shows');
+          if (!sc.querySelector('.kg-box') || ![...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)')) out.push('Tracks categories: no tinted cell per list (12/8 21:31)');
+          { const tc = ha.querySelector('.check-text'), nb = getComputedStyle(ha, '::before').content; if (!/▾/.test(nb)) out.push('Tracks count: no ▾ open arrow (' + nb + ')'); }
           if (getComputedStyle(ed).backgroundImage !== 'none') out.push('Tracks cells: title boxes still drawn');
           if (parseFloat(getComputedStyle(ed).borderTopWidth) > 0) out.push('Tracks cells: container border shows while nothing is tapped (12/8 19:19: none)');
           const tk = ha.nextElementSibling; ed.focus(); const r = document.createRange(); r.selectNodeContents(ha.querySelector('.check-text')); r.collapse(false);
           getSelection().removeAllRanges(); getSelection().addRange(r); window.fwKimCellPaint();
           const c = sc.querySelector('.kim-tcell'), k = window.__fwKimCell;
+          { const on = [...sc.querySelectorAll('.kg-box.kg-on')]; if (on.length !== 1 || on[0]._a !== ha) out.push('Tracks categories: active list has no border (' + on.length + ')');
+            const off = [...sc.querySelectorAll('.kg-box:not(.kg-on)')].find(b => b.offsetParent); if (off && parseFloat(getComputedStyle(off).borderTopWidth) && getComputedStyle(off).borderTopColor !== 'rgba(0, 0, 0, 0)') out.push('Tracks categories: an inactive list has a border'); }
           if (!c || !c.offsetHeight) out.push('Tracks cells: no box on the tapped task');
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }
@@ -649,9 +652,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           if (f('ColT').getAttribute('data-tbc') !== '#fdd835') out.push('yellow not saved on the title');
           if (!/data-tbc="#fdd835"/.test(cardCleanHtml(ed))) out.push('color dropped from the saved cell');
           if (!/fdd835/i.test(decodeURIComponent(ed.style.backgroundImage || ''))) out.push('title box not drawn in the color');
-          // One border per section (2026-11-22): the title cell's box is the section's only box, no group box on top.
+          // 12/8 21:31: title cells are off; the section's group box is its one cell and carries the color.
           const tr = f('ColT').getBoundingClientRect();
-          if ([...document.querySelectorAll('#kimScroll .kg-box')].some(x => { const r = x.getBoundingClientRect(); return r.top <= tr.top + 2 && r.bottom >= tr.bottom - 2; })) out.push('titled section has a second (group) border');
+          const cov = [...document.querySelectorAll('#kimScroll .kg-box')].filter(x => { const r = x.getBoundingClientRect(); return r.top <= tr.top + 2 && r.bottom >= tr.bottom - 2; });
+          if (cov.length !== 1 || !/fdd835/i.test(cov[0].style.getPropertyValue('--kgc'))) out.push('titled section: want one cell in the color (' + cov.length + ')');
           b = open('ColT'); b.click(); await wait(100);
           const inp = document.querySelector('.kc-pop input[type=color]'); inp.value = '#123abc'; inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change')); await wait(100);
           if (f('ColT').getAttribute('data-tbc') !== '#123abc') out.push('color wheel value not applied');
@@ -666,7 +670,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       else { b.click(); await wait(100); const p2 = document.querySelector('.kc-pop');
         if (!p2) out.push('no picker for a header line'); else { p2.querySelector('[data-c="#43a047"]').click(); await wait(200);
           if (f('ColH').getAttribute('data-tbc') !== '#43a047') out.push('header line did not get the color');
-          if (![...document.querySelectorAll('#kimScroll .kg-box')].some(x => /67, 160, 71/.test(getComputedStyle(x).borderTopColor))) out.push('header group box not in the color'); } }
+          if (![...document.querySelectorAll('#kimScroll .kg-box')].some(x => /43a047/i.test(x.style.getPropertyValue('--kgc')))) out.push('header group box not in the color'); } }
       captureBeforeEdit(ed); ['ColT', 'ColT kid', 'ColLone', 'ColH', 'ColH kid'].forEach(t => { const n = f(t); n && n.remove(); });
       while (ed.lastElementChild && isEmptyLine(ed.lastElementChild) && ed.lastElementChild.previousElementSibling && isEmptyLine(ed.lastElementChild.previousElementSibling)) ed.lastElementChild.remove();
       finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await wait(200);

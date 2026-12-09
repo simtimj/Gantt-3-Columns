@@ -17,9 +17,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-equick` | Index_CalCard.html:136 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_CardsKim.html:711 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
-|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_CardsKim.html:430 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
-|  | `kimItemMenu` | Index_CardsKim.html:416 ×2 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_CardsKim.html:713 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
+|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_CardsKim.html:432 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
+|  | `kimItemMenu` | Index_CardsKim.html:418 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×10 · Index_CardsDrag.html:4 · Index_Editors.html:897 · Index_Extras.html:10 · +5 |
 |  | `focusDock` | Index_CalView.html:686 · Index_CardsPanes.html:399 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
@@ -75,7 +75,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Calendar.html | 33 | 429 |
 | Index_Cards.html | 108 | 1611 |
 | Index_CardsDrag.html | 26 | 445 |
-| Index_CardsKim.html | 61 | 773 |
+| Index_CardsKim.html | 62 | 780 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 20 | 518 |
 | Index_CssDark.html | 72 | 686 |
@@ -87,7 +87,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_ExtrasMisc.html | 20 | 294 |
 | Index_ExtrasTimer.html | 49 | 603 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 108 | 1012 |
+| Index_LateCssBatch.html | 110 | 1032 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -116,7 +116,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/calendar.mjs | 317 | 2916 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 134 | 1429 |
+| tools/smoke/main.mjs | 134 | 1433 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
 | tools/smoke/pwa-d2.mjs | 25 | 272 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
@@ -414,6 +414,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 526 Tracks: no container, wider indents, bold titles (2026-12-08 19:19, Julius: "unless it is clicked and activate
 - 530 Queued after optimizations: Tracks number + count spacing (2026-12-08 21:13, Julius: "hold those for now until
 - 535 Tracks: cells at the bottom back (2026-12-08 21:23, Julius: "I didn't want to get rid of those cells at the bo
+- 539 Tracks categories as cells (2026-12-08 21:31–21:40, Julius: "more space between categories… a dividing line… p
 
 ## Functions (one per line: name file:line)
 
@@ -1460,75 +1461,75 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - paintGroups Index_CardsKim.html:148
 - blank Index_CardsKim.html:152
 - kcNumOf Index_CardsKim.html:180
-- kdFold Index_CardsKim.html:239
-- kdKey Index_CardsKim.html:240
-- kdLayout Index_CardsKim.html:241
-- isHead Index_CardsKim.html:243
-- blank Index_CardsKim.html:244
-- fwKimDoneLayout Index_CardsKim.html:293
-- kdFoldFlip Index_CardsKim.html:294
-- kdMenu Index_CardsKim.html:299
-- item Index_CardsKim.html:302
-- kdDeleteAll Index_CardsKim.html:312
-- put Index_CardsKim.html:320
-- kimRecurring Index_CardsKim.html:328
-- kimRecurring Index_CardsKim.html:329
-- recurGroup Index_CardsKim.html:330
-- recurReset Index_CardsKim.html:333
-- set Index_CardsKim.html:337
-- kLv Index_CardsKim.html:348
-- kUnit Index_CardsKim.html:349
-- kName Index_CardsKim.html:350
-- kAfterEdit Index_CardsKim.html:351
-- kUndo Index_CardsKim.html:352
-- kTakeOut Index_CardsKim.html:356
-- kimItemIndent Index_CardsKim.html:361
-- kimItemDelete Index_CardsKim.html:370
-- kArchHead Index_CardsKim.html:377
-- kimItemArchive Index_CardsKim.html:378
-- kimItemEdit Index_CardsKim.html:395
-- fwKimAddTo Index_CardsKim.html:399
-- kimItemMenu Index_CardsKim.html:416
-- item Index_CardsKim.html:421
-- inArch Index_CardsKim.html:423
-- fwKimHold Index_CardsKim.html:442
-- isBlankK Index_CardsKim.html:480
-- kfGroups Index_CardsKim.html:481
-- kfLayout Index_CardsKim.html:483
-- isTaskOnly Index_CardsKim.html:511
-- kfSoon Index_CardsKim.html:513
-- fwKimFocusLayout Index_CardsKim.html:515
-- kcOpen Index_CardsKim.html:528
-- kcSave Index_CardsKim.html:529
-- kcTitle Index_CardsKim.html:532
-- kcIsList Index_CardsKim.html:533
-- kcStamp Index_CardsKim.html:535
-- kimTitleCopies Index_CardsKim.html:551
-- fwKimTitleCopies Index_CardsKim.html:588
-- kcLayout Index_CardsKim.html:589
-- kcSoon Index_CardsKim.html:640
-- kcHoldOff Index_CardsKim.html:647
-- fwKimChipColor Index_CardsKim.html:660
-- fwKimMinimize Index_CardsKim.html:678
-- fwKimChipLayout Index_CardsKim.html:686
-- kimNewTrack Index_CardsKim.html:689
-- fwKimNewTrack Index_CardsKim.html:703
-- kdRun Index_CardsKim.html:705
-- kdSoon Index_CardsKim.html:707
-- fwKimDoneLayout Index_CardsKim.html:709
-- repaint Index_CardsKim.html:710
-- kimRepaintGroups Index_CardsKim.html:711
-- squeezeBlanks Index_CardsKim.html:717
-- kimSave Index_CardsKim.html:728
-- kimUnsaved Index_CardsKim.html:729
-- kimFlush Index_CardsKim.html:730
-- start Index_CardsKim.html:732
-- lvl Index_CardsKim.html:740
-- lineAt Index_CardsKim.html:742
-- paint Index_CardsKim.html:748
-- __fwKimCell Index_CardsKim.html:764
-- soon Index_CardsKim.html:766
-- fwKimCellPaint Index_CardsKim.html:771
+- kdFold Index_CardsKim.html:241
+- kdKey Index_CardsKim.html:242
+- kdLayout Index_CardsKim.html:243
+- isHead Index_CardsKim.html:245
+- blank Index_CardsKim.html:246
+- fwKimDoneLayout Index_CardsKim.html:295
+- kdFoldFlip Index_CardsKim.html:296
+- kdMenu Index_CardsKim.html:301
+- item Index_CardsKim.html:304
+- kdDeleteAll Index_CardsKim.html:314
+- put Index_CardsKim.html:322
+- kimRecurring Index_CardsKim.html:330
+- kimRecurring Index_CardsKim.html:331
+- recurGroup Index_CardsKim.html:332
+- recurReset Index_CardsKim.html:335
+- set Index_CardsKim.html:339
+- kLv Index_CardsKim.html:350
+- kUnit Index_CardsKim.html:351
+- kName Index_CardsKim.html:352
+- kAfterEdit Index_CardsKim.html:353
+- kUndo Index_CardsKim.html:354
+- kTakeOut Index_CardsKim.html:358
+- kimItemIndent Index_CardsKim.html:363
+- kimItemDelete Index_CardsKim.html:372
+- kArchHead Index_CardsKim.html:379
+- kimItemArchive Index_CardsKim.html:380
+- kimItemEdit Index_CardsKim.html:397
+- fwKimAddTo Index_CardsKim.html:401
+- kimItemMenu Index_CardsKim.html:418
+- item Index_CardsKim.html:423
+- inArch Index_CardsKim.html:425
+- fwKimHold Index_CardsKim.html:444
+- isBlankK Index_CardsKim.html:482
+- kfGroups Index_CardsKim.html:483
+- kfLayout Index_CardsKim.html:485
+- isTaskOnly Index_CardsKim.html:513
+- kfSoon Index_CardsKim.html:515
+- fwKimFocusLayout Index_CardsKim.html:517
+- kcOpen Index_CardsKim.html:530
+- kcSave Index_CardsKim.html:531
+- kcTitle Index_CardsKim.html:534
+- kcIsList Index_CardsKim.html:535
+- kcStamp Index_CardsKim.html:537
+- kimTitleCopies Index_CardsKim.html:553
+- fwKimTitleCopies Index_CardsKim.html:590
+- kcLayout Index_CardsKim.html:591
+- kcSoon Index_CardsKim.html:642
+- kcHoldOff Index_CardsKim.html:649
+- fwKimChipColor Index_CardsKim.html:662
+- fwKimMinimize Index_CardsKim.html:680
+- fwKimChipLayout Index_CardsKim.html:688
+- kimNewTrack Index_CardsKim.html:691
+- fwKimNewTrack Index_CardsKim.html:705
+- kdRun Index_CardsKim.html:707
+- kdSoon Index_CardsKim.html:709
+- fwKimDoneLayout Index_CardsKim.html:711
+- repaint Index_CardsKim.html:712
+- kimRepaintGroups Index_CardsKim.html:713
+- squeezeBlanks Index_CardsKim.html:719
+- kimSave Index_CardsKim.html:730
+- kimUnsaved Index_CardsKim.html:731
+- kimFlush Index_CardsKim.html:732
+- start Index_CardsKim.html:734
+- lvl Index_CardsKim.html:742
+- lineAt Index_CardsKim.html:744
+- paint Index_CardsKim.html:750
+- __fwKimCell Index_CardsKim.html:771
+- soon Index_CardsKim.html:773
+- fwKimCellPaint Index_CardsKim.html:778
 
 ### Index_CardsPanes.html
 
@@ -3313,6 +3314,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 987 Timer untracked gaps (12/8): dim dashed row + name box
 - 993 Tracks, 12/8 19:19 (Julius): no box at all until a task is tapped (the tapped task + subtasks box st
 - 1009 Bold titles are wider: keep the count on the title row; a long title ends in … instead of wrapping u
+- 1011 Tracks categories as cells (12/8 21:31, Julius: "more space between categories… a dividing line… put
+- 1018 Count = open / closed arrow (▾ / ▸, 12/8 21:33) and fills its title line top to bottom.
+- 1023 21:40: no category borders except the active one (caret inside, .kg-on); a colored list shows its co
 
 ### Index_LateCssCal.html
 

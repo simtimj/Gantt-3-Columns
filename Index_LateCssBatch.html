@@ -1008,4 +1008,24 @@
       repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px,transparent 9px 12px);}
   /* Bold titles are wider: keep the count on the title row; a long title ends in … instead of wrapping under it. */
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  /* Tracks categories as cells (12/8 21:31, Julius: "more space between categories… a dividing line… put that in a cell
+     container… color the background inside slightly different"): each list (title + tasks, .kg-box from paintGroups)
+     = a tinted box with a border; blank lines between lists taller. The top list area itself stays borderless (19:19). */
+  #kimScroll#kimScroll#kimScroll .kg-box{display:block!important;opacity:1!important;border:1px solid transparent!important;border-radius:6px!important;background:rgba(138,180,248,.055)!important;}
+  html[data-theme=light] #kimScroll#kimScroll#kimScroll .kg-box{background:rgba(26,115,232,.04)!important;}
+  #kimScroll#kimScroll .kim-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){min-height:30px!important;}
+  #kimScroll#kimScroll .kim-editor{padding:6px 8px!important;}
+  /* Count = open / closed arrow (▾ / ▸, 12/8 21:33) and fills its title line top to bottom. */
+  #kimScroll .kim-editor > [data-tlon="o"][data-tlv]::before{content:"▾ " attr(data-tlv)!important;}
+  #kimScroll .kim-editor > [data-tlon="c"][data-tlv]::before{content:"▸ " attr(data-tlv)!important;}
+  #kimScroll .kim-editor > .check-line[data-tlon][data-tlv]::before{line-height:20px!important;}
+  #kimScroll .kg-cnt{display:inline-flex;align-items:center;}
+  /* 21:40: no category borders except the active one (caret inside, .kg-on); a colored list shows its color only then.
+     Titles get a full-width band so the header stands out. */
+  #kimScroll#kimScroll#kimScroll .kg-box:not(.kg-on){border-color:transparent!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box.kg-on{border-color:rgba(154,160,166,.55)!important;}
+  html[data-theme=light] #kimScroll#kimScroll#kimScroll .kg-box.kg-on{border-color:rgba(60,64,67,.35)!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box.kg-on[data-col]{border-color:var(--kgc)!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-render-kd]){background:rgba(138,180,248,.10)!important;border-radius:4px!important;}
+  html[data-theme=light] #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-render-kd]){background:rgba(26,115,232,.07)!important;}
 </style>

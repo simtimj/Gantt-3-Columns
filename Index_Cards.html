@@ -1390,7 +1390,7 @@
         if(rr && rr.width) right = Math.max(right,rr.right);
       });
       if(right === -Infinity) right = t.getBoundingClientRect().left;
-      meas.textContent = t.dataset.tlv ? (t.dataset.tlon === 'c' ? '+ ' : '') + t.dataset.tlv : t.dataset.tlon === 'c' ? '+  ' + (t.dataset.tlinfo || '') : '−' + (t.dataset.tlcnt ? '  ' + t.dataset.tlcnt : '');
+      meas.textContent = t.dataset.tlv ? (t.dataset.tlon === 'c' ? (t.closest('.kim-editor') ? '▸ ' : '+ ') : (t.closest('.kim-editor') ? '▾ ' : '')) + t.dataset.tlv : t.dataset.tlon === 'c' ? '+  ' + (t.dataset.tlinfo || '') : '−' + (t.dataset.tlcnt ? '  ' + t.dataset.tlcnt : '');
       const w = Math.max(22,meas.getBoundingClientRect().width + 4);
       if(e.clientX >= right - 2 && e.clientX <= right + 6 + w + 6) return t;
       // Tracks: the pill sat at the row's right end 12/3–12/5; it's back right after the text (12/5), so the check above covers it.

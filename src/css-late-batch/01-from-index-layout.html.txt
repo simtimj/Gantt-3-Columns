@@ -13,7 +13,7 @@
   #referenceEdgeResize{display:none!important;}
 
   /* 2 + 4. One height for the tabs row and the calendar header so their bottom lines meet; a slimmer top button row. */
-  #toolbar{min-height:34px!important;padding:3px 6px!important;gap:4px!important;}
+  #toolbar{min-height:34px!important;padding:3px 6px!important;gap:var(--g-gap-2)!important;}
   #toolbar :is(.btn,.top-select){min-height:26px!important;height:26px;padding-top:0!important;padding-bottom:0!important;padding-left:7px!important;padding-right:7px!important;box-sizing:border-box;}
   /* (Header strips themselves: section 8, one style for every cell.) */
   #centerDownScroll .ce-head :is(button,.btn){min-height:22px!important;height:22px!important;max-height:22px!important;}
@@ -45,17 +45,17 @@
      button. Click-through unless it offers a tap (undo after a delete). The PWA "Offline" tag sits just above it. */
   #status.status{position:fixed!important;top:auto!important;left:auto!important;right:calc(8px + env(safe-area-inset-right))!important;
     bottom:calc(58px + env(safe-area-inset-bottom))!important;z-index:2147482000;flex:none!important;min-width:0!important;
-    max-width:min(62vw,340px);margin:0!important;padding:3px 9px!important;border-radius:999px;font-size:11px!important;line-height:1.35;
+    max-width:min(62vw,340px);margin:0!important;padding:3px 9px!important;border-radius:var(--g-pill);font-size:var(--g-fs-sm)!important;line-height:1.35;
     background:rgba(40,42,48,.85)!important;color:#fff!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;pointer-events:none;}
   /* Subtler (2026-11-22, Julius): smaller, see-through, no shadow; fades out (setStatus timer). */
-  #status.status{font-size:10px!important;padding:2px 7px!important;background:rgba(40,42,48,.55)!important;color:rgba(255,255,255,.78)!important;
+  #status.status{font-size:var(--g-fs-xs)!important;padding:2px 7px!important;background:rgba(40,42,48,.55)!important;color:rgba(255,255,255,.78)!important;
     box-shadow:none!important;transition:opacity .35s ease;opacity:1;}
   #status.status.st-gone{opacity:0;}
   #status.status.st-tap{pointer-events:auto;cursor:pointer;}
   #status.status:empty{display:none;}
   #pwaOffline{top:auto!important;left:auto!important;transform:none!important;right:calc(8px + env(safe-area-inset-right))!important;
-    bottom:calc(86px + env(safe-area-inset-bottom))!important;font-size:11px!important;padding:4px 9px!important;}
+    bottom:calc(86px + env(safe-area-inset-bottom))!important;font-size:var(--g-fs-sm)!important;padding:4px 9px!important;}
   /* 8. Workspace shell (2026-11-21, Julius: "cells in one workspace"; redo of the unpushed first attempt). The frame and
      the --ws-* tokens are in the head (Index_Css #wsFrame). Here: 1px dividers, one header strip for every cell
      (title left, existing actions right), cell padding 16 / 12 / 8 px, drawer = right half of the frame. */
@@ -80,7 +80,7 @@
   /* One header strip for every cell. */
   html body #workspace :is(.pane > .pane-header,#centerDownScroll > .ce-head,#blocksScroll > .blocks-head,#referenceScroll > .ref-toolbar),
   html body.one-day #workspace #todayScroll .od-on > .od-pad-head{
-    box-sizing:border-box!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:6px!important;
+    box-sizing:border-box!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:var(--g-gap-3)!important;
     flex:0 0 var(--ws-head-h)!important;height:var(--ws-head-h)!important;min-height:var(--ws-head-h)!important;
     padding:0 var(--ws-cell-x)!important;background:var(--ws-head-bg)!important;color:var(--ws-head-fg);
     border-top:0!important;border-bottom:1px solid var(--ws-line)!important;border-radius:0!important;box-shadow:none!important;
@@ -92,7 +92,7 @@
   }
   html body #workspace :is(.pane > .pane-header,#referenceScroll > .ref-toolbar) :is(.btn,button:not(.hist-mode):not([data-ctab]):not([data-rtab]),input){
     height:calc(var(--ws-head-h) - 8px)!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;
-    font-size:12px!important;line-height:1!important;box-sizing:border-box;
+    font-size:var(--g-fs)!important;line-height:1!important;box-sizing:border-box;
   }
   html body #workspace .pane > .pane-header .center-tabs button{width:calc(var(--ws-head-h) - 10px)!important;height:calc(var(--ws-head-h) - 10px)!important;}
   #centerDownScroll .ce-head :is(button,.btn){min-height:22px!important;height:22px!important;max-height:22px!important;}

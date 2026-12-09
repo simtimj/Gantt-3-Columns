@@ -21,7 +21,7 @@
   #rdBackdrop{position:fixed;inset:0;z-index:2390;background:rgba(0,0,0,.28);display:none;touch-action:none;}
   body.rd-open #rdBackdrop{display:block;}
   #rdTab{position:fixed;right:0;top:50%;z-index:2410;width:20px;height:64px;margin-top:-32px;padding:0;
-    display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;font-size:var(--g-fs-sm);line-height:1;color:var(--muted);
     background:var(--panel);border:1px solid var(--border);border-right:0;border-radius:8px 0 0 8px;
     box-shadow:-2px 0 6px rgba(0,0,0,.12);opacity:.9;cursor:pointer;transition:right .2s ease;}
   body.rd-open #rdTab{right:min(var(--rd-w,340px),calc(100vw - 32px));opacity:1;}
@@ -38,22 +38,22 @@
     border:1px solid var(--border);border-top:0;border-radius:0 0 8px 8px;background:var(--panel);opacity:.85;cursor:pointer;touch-action:manipulation;}
   body.tb-hidden #tbStrip::after{content:'';position:absolute;inset:-8px -10px -10px;} /* bigger tap area */
   /* Keep In Mind border color picker (2026-11-21) */
-  .kc-pop{position:fixed;z-index:3250;padding:8px;border-radius:10px;background:var(--panel);color:inherit;border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 16px);}
-  .kc-pop .kc-sw{display:grid;grid-template-columns:repeat(9,28px);gap:6px;}
+  .kc-pop{position:fixed;z-index:3250;padding:8px;border-radius:var(--g-radius-xl);background:var(--panel);color:inherit;border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 16px);}
+  .kc-pop .kc-sw{display:grid;grid-template-columns:repeat(9,28px);gap:var(--g-gap-3);}
   .kc-pop .kc-sw button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.15);padding:0;cursor:pointer;}
-  .kc-pop .kc-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
-  .kc-pop .kc-wheel{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;flex:1;}
+  .kc-pop .kc-row{display:flex;align-items:center;gap:var(--g-gap-4);margin-top:8px;flex-wrap:wrap;}
+  .kc-pop .kc-wheel{display:flex;align-items:center;gap:var(--g-gap-3);font-size:var(--g-fs-md);cursor:pointer;flex:1;}
   .kc-pop .kc-wheel input{width:40px;height:30px;padding:0;border:0;background:none;cursor:pointer;}
   @media (max-width:420px){ .kc-pop .kc-sw{grid-template-columns:repeat(5,34px);} .kc-pop .kc-sw button{width:34px;height:34px;} }
   /* Keep In Mind pin (2026-11-21). */
   /* (the 📌 is painted by paintGroups in Index_Cards since 2026-11-22: tap it to unpin) */
   /* Reference → Keep In Mind drag (2026-11-21) */
-  .rk-ghost{position:fixed;z-index:3300;pointer-events:none;max-width:70vw;padding:6px 10px;border-radius:8px;background:var(--panel);
-    color:inherit;border:2px solid var(--urg,#3b82f6);box-shadow:0 6px 18px rgba(0,0,0,.3);font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rk-ghost{position:fixed;z-index:3300;pointer-events:none;max-width:70vw;padding:6px 10px;border-radius:var(--g-radius-lg);background:var(--panel);
+    color:inherit;border:2px solid var(--urg,#3b82f6);box-shadow:0 6px 18px rgba(0,0,0,.3);font-weight:600;font-size:var(--g-fs-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ref-cell-wrapper.rk-armed{outline:2px solid var(--urg,#3b82f6);outline-offset:1px;}
   body.rk-dragging,body.rk-dragging *{user-select:none!important;-webkit-user-select:none!important;}
   /* Keep In Mind "Completed · n" (2026-11-24, Julius): render-only header under each category, tap = fold. */
-  #kimScroll .kim-editor > .kim-done-head{font-size:.78em;color:var(--muted,#888);padding:3px 2px 1px 6px;margin-top:2px;border-top:1px dashed var(--line,rgba(128,128,128,.35));cursor:pointer;user-select:none;-webkit-user-select:none;}
+  #kimScroll .kim-editor > .kim-done-head{font-size:.78em;color:var(--muted,var(--g-text-dim));padding:3px 2px 1px 6px;margin-top:2px;border-top:1px dashed var(--line,rgba(128,128,128,.35));cursor:pointer;user-select:none;-webkit-user-select:none;}
   #kimScroll .kim-editor > [data-kdhid]{display:none!important;}
   #kimScroll .kim-editor > .rk-drop-before{box-shadow:0 -3px 0 0 var(--urg,#3b82f6);}
   #kimScroll .kim-editor > .rk-drop-after{box-shadow:0 3px 0 0 var(--urg,#3b82f6);}
@@ -81,19 +81,19 @@
   #centerCalendarList.ce-has-day > .ce-day{flex:1 1 0;height:auto;min-height:60px;margin-top:0;border:0;border-radius:0;}
   /* Docked big calendar (2026-11-13, Julius): the 📅 panel itself fills the timeline spot, Day view, same look. */
   #centerCalendarList.ce-has-day > .ce-dock{flex:1 1 0;min-height:120px;display:flex;flex-direction:column;position:relative;}
-  #centerCalendarList .ce-dock-away{align-items:center;justify-content:center;color:var(--muted);font-size:13px;}
+  #centerCalendarList .ce-dock-away{align-items:center;justify-content:center;color:var(--muted);font-size:var(--g-fs-md);}
   #calPanel.cp-docked{position:relative;inset:auto;z-index:auto;flex:1 1 0;min-height:0;width:auto!important;max-width:none;margin:0;padding:0;
-    transform:none;visibility:visible;transition:none;box-shadow:none;border:0;border-radius:0;font-size:13px;}
+    transform:none;visibility:visible;transition:none;box-shadow:none;border:0;border-radius:0;font-size:var(--g-fs-md);}
   #calPanel.cp-docked .cp-resize,#calPanel.cp-docked .cp-head,
   #calPanel.cp-docked .fc-cpClose-button,#calPanel.cp-docked .fc-timeGridDay-button,#calPanel.cp-docked .fc-timeGridWeek-button,#calPanel.cp-docked .fc-cpView-button{display:none!important;}
   #calPanel.cp-docked .cp-body{padding:0 2px 2px 0;}
-  #calPanel.cp-docked .fc .fc-toolbar{gap:4px;margin-bottom:4px;}
+  #calPanel.cp-docked .fc .fc-toolbar{gap:var(--g-gap-2);margin-bottom:4px;}
   #calPanel.cp-docked .fc .fc-toolbar-title{font-size:15px;}
-  #calPanel.cp-docked .fc .fc-button{padding:.25em .5em;min-height:28px;font-size:12px;}
+  #calPanel.cp-docked .fc .fc-button{padding:.25em .5em;min-height:28px;font-size:var(--g-fs);}
   #calPanel.cp-blout .cp-body.bl-open{padding-left:0;}
   /* Compact calendar (2026-11-13, Julius: buttons cut off): tighter toolbar, ◉ Today, BL n, close − +, stacked times. */
   #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1;}
-  #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-weight:500;font-size:11px;}
+  #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-weight:500;font-size:var(--g-fs-sm);}
   #calPanel .fc .fc-timegrid-slot-label-cushion .cp-sl i{font-style:normal;font-size:8px;opacity:.85;}
   #calPanel .fc .fc-timegrid-slot-label-cushion{padding:0 5px 0 0;} /* room before the axis line, no extra margin (2026-11-21 12:37 / 12:55, Julius) */
   /* 12 AM sits at the very top edge, so its label (centered on the line) was cut off (2026-11-15, Julius): drop it below the line. */
@@ -102,7 +102,7 @@
   #calPanel.cp-docked .cp-corner{display:none!important;}
   #calPanel.cp-docked .fc .fc-timegrid-axis-cushion{padding:0!important;min-width:0!important;}
   #calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion{padding:0 9px 0 0!important;}
-  #calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:10px;}
+  #calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl b{font-size:var(--g-fs-xs);}
   #calPanel.cp-docked .fc .fc-timegrid-slot-label-cushion .cp-sl i{font-size:7px;}
   #calPanel.cp-docked .fc .fc-daygrid-body-natural .fc-daygrid-day-events{margin-bottom:0;}
   /* All-day row (2026-11-15 13:21, Julius: "the line under the all-day tasks is basically invisible, make it white;
@@ -110,7 +110,7 @@
      section itself (axis-line color: white in dark), not the thin divider row. Docked: the empty time-axis cell left
      of the all-day tasks is gone (they start at the panel's left edge) and the cards sit tight. */
   /* 2026-11-21 10:57 (Julius: "brighter, wider, more obvious, it's hard to see"): full-strength color + soft glow; 11:09 "too thick" → back to 3 px. */
-  #calPanel{--cp-ad-line:#202124;--cp-ad-glow:rgba(32,33,36,.25);}
+  #calPanel{--cp-ad-line:var(--g-grey-900);--cp-ad-glow:rgba(32,33,36,.25);}
   html[data-theme=dark] #calPanel{--cp-ad-line:#fff;--cp-ad-glow:rgba(255,255,255,.35);}
   #calPanel .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) > td{border-bottom:3px solid var(--cp-ad-line)!important;box-shadow:0 2px 6px var(--cp-ad-glow)!important;}
   #calPanel .fc .fc-timegrid-divider{display:none!important;}
@@ -124,25 +124,25 @@
   #calPanel.cp-docked .fc .fc-daygrid-event{margin:0 1px 1px 1px!important;padding:0;}
   #calPanel.cp-docked .fc .fc-daygrid-event .fc-event-main{padding:1px 4px!important;}
   #calPanel.cp-docked .cp-body{padding:0 1px 1px 0!important;}
-  #calPanel.cp-docked .fc .fc-toolbar.fc-header-toolbar{margin:4px 2px 4px 4px;gap:2px;flex-wrap:wrap;} /* one row when it fits, else two (2026-11-13) */
-  #calPanel.cp-docked .fc .fc-toolbar-chunk{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;}
-  #calPanel.cp-docked .fc .fc-toolbar-title{font-size:13px;margin:0 2px;white-space:nowrap;}
-  #calPanel.cp-docked .fc .fc-button{padding:0 6px!important;min-height:24px;height:24px;font-size:12px;margin:0!important;}
-  #calPanel.cp-docked .fc .fc-today-button{padding:0 5px!important;font-size:13px;}
+  #calPanel.cp-docked .fc .fc-toolbar.fc-header-toolbar{margin:4px 2px 4px 4px;gap:var(--g-gap-1);flex-wrap:wrap;} /* one row when it fits, else two (2026-11-13) */
+  #calPanel.cp-docked .fc .fc-toolbar-chunk{display:flex;align-items:center;gap:var(--g-gap-1);flex-wrap:nowrap;}
+  #calPanel.cp-docked .fc .fc-toolbar-title{font-size:var(--g-fs-md);margin:0 2px;white-space:nowrap;}
+  #calPanel.cp-docked .fc .fc-button{padding:0 6px!important;min-height:24px;height:24px;font-size:var(--g-fs);margin:0!important;}
+  #calPanel.cp-docked .fc .fc-today-button{padding:0 5px!important;font-size:var(--g-fs-md);}
   #calPanel.cp-docked .fc .fc-prev-button,#calPanel.cp-docked .fc .fc-next-button{width:20px;padding:0!important;}
-  #calPanel.cp-docked .fc .fc-cpRefresh-button{width:24px;font-size:14px;}
-  #calPanel.cp-docked span.cp-zrow{gap:2px;}
-  #calPanel.cp-docked .cp-zb,#calPanel.cp-docked .cp-blbtn{min-width:22px;height:22px;padding:0 5px;font-size:12px;margin:0;}
+  #calPanel.cp-docked .fc .fc-cpRefresh-button{width:24px;font-size:var(--g-fs-lg);}
+  #calPanel.cp-docked span.cp-zrow{gap:var(--g-gap-1);}
+  #calPanel.cp-docked .cp-zb,#calPanel.cp-docked .cp-blbtn{min-width:22px;height:22px;padding:0 5px;font-size:var(--g-fs);margin:0;}
   #calPanel .fc .fc-cpBacklog-button[data-n]::after{content:" " attr(data-n);white-space:pre;}
   #calPanel .cp-zfloat{display:none;}
-  #calPanel.cp-docked .cp-zfloat{display:flex;gap:4px;position:absolute;right:8px;bottom:8px;z-index:6;}
+  #calPanel.cp-docked .cp-zfloat{display:flex;gap:var(--g-gap-2);position:absolute;right:8px;bottom:8px;z-index:6;}
   #calPanel.cp-docked .cp-zfloat button{font:inherit;font-size:15px;line-height:1;width:28px;height:28px;border-radius:50%;border:1px solid var(--cp-line);background:var(--cp-bg);color:var(--cp-text);opacity:.85;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer;padding:0;}
   #calPanel.cp-docked .fc .fc-prev-button,#calPanel.cp-docked .fc .fc-next-button,#calPanel.cp-docked .fc .fc-cpZoomOut-button,#calPanel.cp-docked .fc .fc-cpZoomIn-button{display:none!important;}
   /* the calendar keeps sideways finger swipes for itself (day change), so the app doesn't slide from there */
   #calPanel.cp-docked #calMount{touch-action:pan-y pinch-zoom;}
   #calPark{display:none;}
   /* Backlog column left of Cal Events: the app slides left by its width (2026-11-13, Julius). */
-  #blCol,#calBlLeft{display:none;--cp-bg:var(--panel,#fff);--cp-text:var(--text,#202124);--cp-muted:var(--muted,#5f6368);--cp-line:var(--divider,#dadce0);--cp-soft:color-mix(in srgb,var(--divider,#ccc) 40%,transparent);}
+  #blCol,#calBlLeft{display:none;--cp-bg:var(--panel,#fff);--cp-text:var(--text,var(--g-grey-900));--cp-muted:var(--muted,var(--g-grey-700));--cp-line:var(--divider,var(--g-grey-300));--cp-soft:color-mix(in srgb,var(--divider,#ccc) 40%,transparent);}
   body.bl-push #blCol{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--divider);overflow:hidden;}
   body.bl-push #workspace:not(.view-single){grid-template-columns:var(--col-today) 1px var(--col-journal) 1px var(--bl-w,260px) var(--col-reference)!important;}
   body.bl-push #workspace #blCol{grid-column:5;grid-row:1;}
@@ -161,23 +161,23 @@
   body.bl-left #calPane:not(.view-hidden){display:flex!important;flex-direction:row;}
   body.bl-left #calBlLeft{display:flex;flex-direction:column;flex:0 0 44%;min-width:0;border-right:1px solid var(--divider);overflow:hidden;}
   body.bl-left #calPane > #centerDownScroll{flex:1 1 0;min-width:0;}
-  :is(#blCol,#calBlLeft) > .cp-bl{flex:1 1 auto;margin:0;border-top:0;font-size:13px;}
-  .cp-blside,.cp-blclose{appearance:none;border:1px solid var(--cp-line);background:transparent;color:inherit;font:inherit;font-size:11px;border-radius:6px;padding:1px 6px;cursor:pointer;}
+  :is(#blCol,#calBlLeft) > .cp-bl{flex:1 1 auto;margin:0;border-top:0;font-size:var(--g-fs-md);}
+  .cp-blside,.cp-blclose{appearance:none;border:1px solid var(--cp-line);background:transparent;color:inherit;font:inherit;font-size:var(--g-fs-sm);border-radius:var(--g-radius);padding:1px 6px;cursor:pointer;}
   .cp-blside{margin-left:4px;}
-  .cp-blsort{appearance:none;margin-left:6px;border:1px solid var(--cp-line);background:transparent;color:inherit;font:inherit;font-size:11px;border-radius:999px;padding:0 8px;cursor:pointer;opacity:.75;}
+  .cp-blsort{appearance:none;margin-left:6px;border:1px solid var(--cp-line);background:transparent;color:inherit;font:inherit;font-size:var(--g-fs-sm);border-radius:var(--g-pill);padding:0 8px;cursor:pointer;opacity:.75;}
   .cp-blsort.on{opacity:1;background:var(--cp-soft);font-weight:600;}
-  .cp-blck{margin-right:4px;font-size:14px;line-height:1;}
-  .cp-bli.cp-blon{outline:2px solid #1a73e8;outline-offset:-2px;}
+  .cp-blck{margin-right:4px;font-size:var(--g-fs-lg);line-height:1;}
+  .cp-bli.cp-blon{outline:2px solid var(--g-blue);outline-offset:-2px;}
   .cp-blselon .cp-blx{display:none;}
-  .cp-bldday{flex:1 0 100%;display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12px;}
-  .cp-bldday input{flex:1;min-width:0;font:inherit;padding:2px 4px;border:1px solid var(--border);border-radius:6px;background:transparent;color:inherit;}
-  .cp-bltoast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:8px 10px 8px 14px;border-radius:10px;background:#323232;color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);}
+  .cp-bldday{flex:1 0 100%;display:flex;align-items:center;gap:var(--g-gap-3);margin-top:2px;font-size:var(--g-fs);}
+  .cp-bldday input{flex:1;min-width:0;font:inherit;padding:2px 4px;border:1px solid var(--border);border-radius:var(--g-radius);background:transparent;color:inherit;}
+  .cp-bltoast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:var(--g-gap-5);max-width:calc(100vw - 32px);padding:8px 10px 8px 14px;border-radius:var(--g-radius-xl);background:#323232;color:#fff;font-size:var(--g-fs-md);box-shadow:0 4px 14px rgba(0,0,0,.3);}
   .cp-bltoast[hidden]{display:none;}
-  .cp-bltoast button{border:0;background:transparent;color:#8ab4f8;font:inherit;font-weight:700;padding:4px 6px;cursor:pointer;}
-  .cp-blbar{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:6px;padding:5px 6px;background:var(--cp-bg,#fff);border-top:2px solid #1a73e8;font-size:12px;}
+  .cp-bltoast button{border:0;background:transparent;color:var(--g-blue-dk);font:inherit;font-weight:700;padding:4px 6px;cursor:pointer;}
+  .cp-blbar{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:var(--g-gap-3);padding:5px 6px;background:var(--cp-bg,#fff);border-top:2px solid var(--g-blue);font-size:var(--g-fs);}
   .cp-blbar[hidden]{display:none;}
   .cp-blbar .cp-blbn{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .cp-blbar button{appearance:none;border:0;border-radius:999px;padding:4px 10px;background:#1a73e8;color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .cp-blbar button{appearance:none;border:0;border-radius:var(--g-pill);padding:4px 10px;background:var(--g-blue);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;}
   .cp-blbar button:disabled{opacity:.45;cursor:default;}
   body:not(.bl-phone) .cp-blside{display:none;}
   #calPanel:not(.cp-blout) .cp-blclose{display:none;}
@@ -194,24 +194,24 @@
   #centerCalendarList .ce-fold{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:2px 4px 2px 0;cursor:pointer;white-space:nowrap;}
   #centerCalendarList .ce-fold small{font-weight:500;color:var(--muted);margin-left:2px;}
   #centerCalendarList .ce-farr{display:inline-block;width:1em;color:var(--muted);}
-  #centerCalendarList .ce-hidn{appearance:none;border:1px solid var(--border);background:transparent;color:var(--muted);font:inherit;font-size:11px;border-radius:999px;padding:1px 7px;cursor:pointer;white-space:nowrap;}
+  #centerCalendarList .ce-hidn{appearance:none;border:1px solid var(--border);background:transparent;color:var(--muted);font:inherit;font-size:var(--g-fs-sm);border-radius:var(--g-pill);padding:1px 7px;cursor:pointer;white-space:nowrap;}
   #centerCalendarList .ce-hidn.on{background:var(--accent-soft,rgba(66,133,244,.18));color:inherit;}
   /* − / + live on the timeline itself (2026-11-11, Julius): stuck to its top-right corner, always next to the calendar. */
   #centerCalendarList{position:relative;}
-  #centerCalendarList .ce-zoom{position:absolute;right:6px;bottom:8px;z-index:4;display:flex;gap:4px;pointer-events:none;}
+  #centerCalendarList .ce-zoom{position:absolute;right:6px;bottom:8px;z-index:4;display:flex;gap:var(--g-gap-2);pointer-events:none;}
   #centerCalendarList .ce-zoom button{pointer-events:auto;appearance:none;width:24px;height:24px;border:1px solid color-mix(in srgb,var(--border) 45%,transparent);border-radius:7px;background:color-mix(in srgb,var(--panel) 40%,transparent);color:inherit;font-size:15px;line-height:1;cursor:pointer;opacity:.55;display:inline-flex;align-items:center;justify-content:center;padding:0;}
   #centerCalendarList .ce-zoom [data-ce-now] i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor;display:block;box-sizing:border-box;} /* plain ring, same color as − / + (2026-11-11) */
   #centerCalendarList .ce-zoom button:active,#centerCalendarList .ce-zoom button:hover{opacity:1;background:var(--panel);}
-  #centerCalendarList .ce-opt{border:1.5px solid var(--divider);border-radius:10px;padding:8px 9px;margin:2px 0 6px;font-size:13px;background:var(--panel);}
-  #centerCalendarList .ce-opt-h{display:flex;align-items:center;justify-content:space-between;gap:6px;}
-  #centerCalendarList .ce-opt-s{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:8px 0 3px;}
-  #centerCalendarList .ce-opt-c{display:flex;align-items:center;gap:6px;padding:3px 0;}
-  #centerCalendarList .ce-opt-w{display:flex;flex-wrap:wrap;gap:4px;}
-  #centerCalendarList .ce-chip{display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--border);background:transparent;color:var(--muted);cursor:pointer;}
+  #centerCalendarList .ce-opt{border:1.5px solid var(--divider);border-radius:var(--g-radius-xl);padding:8px 9px;margin:2px 0 6px;font-size:var(--g-fs-md);background:var(--panel);}
+  #centerCalendarList .ce-opt-h{display:flex;align-items:center;justify-content:space-between;gap:var(--g-gap-3);}
+  #centerCalendarList .ce-opt-s{font-size:var(--g-fs-sm);font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:8px 0 3px;}
+  #centerCalendarList .ce-opt-c{display:flex;align-items:center;gap:var(--g-gap-3);padding:3px 0;}
+  #centerCalendarList .ce-opt-w{display:flex;flex-wrap:wrap;gap:var(--g-gap-2);}
+  #centerCalendarList .ce-chip{display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:var(--g-fs);padding:2px 8px;border-radius:var(--g-pill);border:1px dashed var(--border);background:transparent;color:var(--muted);cursor:pointer;}
   #centerCalendarList .ce-chip.on{border-style:solid;color:inherit;background:var(--accent-soft,rgba(66,133,244,.18));cursor:default;}
-  #centerCalendarList .ce-chip button{appearance:none;border:0;background:transparent;color:inherit;font-size:11px;padding:0 0 0 2px;cursor:pointer;}
-  #centerCalendarList .ce-opt-f{display:flex;gap:4px;margin-top:6px;}
-  #centerCalendarList .ce-opt-f input{flex:1 1 auto;min-width:0;font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:inherit;}
+  #centerCalendarList .ce-chip button{appearance:none;border:0;background:transparent;color:inherit;font-size:var(--g-fs-sm);padding:0 0 0 2px;cursor:pointer;}
+  #centerCalendarList .ce-opt-f{display:flex;gap:var(--g-gap-2);margin-top:6px;}
+  #centerCalendarList .ce-opt-f input{flex:1 1 auto;min-width:0;font:inherit;font-size:var(--g-fs-md);padding:3px 6px;border:1px solid var(--border);border-radius:var(--g-radius);background:var(--panel);color:inherit;}
   /* Narrow Cal Events column (phone, 3 columns): tighter header so 🔍 still fits. */
-  @container (max-width:150px){#centerDownScroll .ce-head{gap:2px!important;}#centerDownScroll .ce-tools{gap:2px!important;}}
+  @container (max-width:150px){#centerDownScroll .ce-head{gap:var(--g-gap-1)!important;}#centerDownScroll .ce-tools{gap:var(--g-gap-1)!important;}}
 </style>

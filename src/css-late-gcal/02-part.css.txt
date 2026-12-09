@@ -5,8 +5,8 @@
   #calPanel .fc .fc-scrollgrid-section-header > th,#calPanel .fc .fc-scrollgrid-section-header td{border-bottom:0;}
   #calPanel .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) > td{border-bottom:1px solid var(--cp-line);box-shadow:0 2px 3px -2px rgba(60,64,67,.25);}
   /* Day header: small weekday over a big number; today's number in a blue circle. */
-  #calPanel .fc .fc-col-header-cell-cushion{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0 6px;text-decoration:none;color:var(--cp-muted);}
-  #calPanel .cp-dh-w{font-size:11px;font-weight:500;letter-spacing:.8px;}
+  #calPanel .fc .fc-col-header-cell-cushion{display:flex;flex-direction:column;align-items:center;gap:var(--g-gap-1);padding:4px 0 6px;text-decoration:none;color:var(--cp-muted);}
+  #calPanel .cp-dh-w{font-size:var(--g-fs-sm);font-weight:500;letter-spacing:.8px;}
   #calPanel .cp-dh-n{font-size:22px;font-weight:400;color:var(--cp-text);width:40px;height:40px;line-height:40px;text-align:center;border-radius:50%;transition:background .15s;}
   #calPanel .fc .fc-col-header-cell-cushion:hover .cp-dh-n{background:var(--cp-hover);}
   #calPanel .fc .fc-day-today .cp-dh-w{color:var(--cp-blue);}
@@ -14,13 +14,13 @@
   html[data-theme=dark] #calPanel .fc .fc-day-today .cp-dh-n{color:var(--cp-blue-text);}
   #calPanel .fc .fc-day-past .cp-dh-n{color:var(--cp-muted);}
   /* Events: rounded, title first (500), time under it, thin page-colored gap between overlaps. */
-  #calPanel .fc .fc-event{border:0;border-radius:4px;box-shadow:none;}
+  #calPanel .fc .fc-event{border:0;border-radius:var(--g-radius-sm);box-shadow:none;}
   #calPanel .fc .fc-timegrid-col-events{margin:0 10px 0 1px;}
   /* 3-day view tight (2026-11-24, Julius: "make full use of the space"): one-line "Mon 23" header, slim time column,
      events nearly to the column edges. */
-  #calPanel .fc-timeGrid3-view .fc-col-header-cell-cushion{flex-direction:row;align-items:baseline;justify-content:center;gap:4px;padding:1px 0 2px!important;}
-  #calPanel .fc-timeGrid3-view .cp-dh-w{font-size:12px;letter-spacing:0;}
-  #calPanel .fc-timeGrid3-view .cp-dh-n{font-size:13px!important;font-weight:600;width:auto!important;min-width:20px;height:20px!important;line-height:20px!important;padding:0 5px;border-radius:10px;box-sizing:border-box;}
+  #calPanel .fc-timeGrid3-view .fc-col-header-cell-cushion{flex-direction:row;align-items:baseline;justify-content:center;gap:var(--g-gap-2);padding:1px 0 2px!important;}
+  #calPanel .fc-timeGrid3-view .cp-dh-w{font-size:var(--g-fs);letter-spacing:0;}
+  #calPanel .fc-timeGrid3-view .cp-dh-n{font-size:var(--g-fs-md)!important;font-weight:600;width:auto!important;min-width:20px;height:20px!important;line-height:20px!important;padding:0 5px;border-radius:var(--g-radius-xl);box-sizing:border-box;}
   #calPanel .fc .fc-timeGrid3-view .fc-timegrid-slot-label-cushion{padding:0 2px 0 0!important;}
   #calPanel.cp-full .fc .fc-timeGrid3-view .fc-timegrid-slot-label .fc-timegrid-slot-label-cushion{padding:0 6px 0 0!important;} /* 5 px sky stripe */
   #calPanel .fc .fc-timeGrid3-view .fc-timegrid-col-events{margin:0 1px 0 0!important;}
@@ -33,7 +33,7 @@
      drawn solid with a page-colored outline (cp-ovl, set in cpGroups; FullCalendar's -inset class only means "has events stacked over it"); a short event is at least one text line tall (eventMinHeight is 1 so it
      doesn't push the next event sideways) and sits on top, covering a sliver of the next one. */
   #calPanel .fc .fc-timegrid-event-harness>.fc-timegrid-event{bottom:2px;margin-bottom:0;}
-  #calPanel .fc .fc-timegrid-event-harness.cp-ovl>.fc-timegrid-event.cp-glass{background:var(--cp-evbg,#1a73e8)!important;box-shadow:0 0 0 1.5px var(--cp-bg)!important;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-ovl>.fc-timegrid-event.cp-glass{background:var(--cp-evbg,var(--g-blue))!important;box-shadow:0 0 0 1.5px var(--cp-bg)!important;}
   #calPanel .fc .fc-timegrid-event.fc-timegrid-event-short{min-height:22px;}
   #calPanel .fc .fc-timegrid-event.cp-tiny{min-height:22px;}
   /* Right after (2026-11-30, Julius): an event beside the one before it only because that one is short (no real overlap)
@@ -52,9 +52,9 @@
   #calPanel .fc .fc-daygrid-event{margin:1px 10px 1px 2px!important;padding:1px 0;}
   #calPanel .fc .fc-daygrid-event .fc-event-main{padding:1px 6px;}
   /* Event text like the Google Calendar app (2026-11-10, Julius, from his screenshot): regular weight, bigger on the phone. */
-  #calPanel .cp-ev{line-height:1.25;overflow:hidden;font-size:12px;letter-spacing:.1px;}
+  #calPanel .cp-ev{line-height:1.25;overflow:hidden;font-size:var(--g-fs);letter-spacing:.1px;}
   #calPanel .cp-ev-t{font-weight:500;overflow:hidden;text-overflow:ellipsis;}
-  @media (max-width:720px){ #calPanel .cp-ev{font-size:12px;} #calPanel .cp-ev-m{font-size:10.5px;} #calPanel .fc .fc-daygrid-event .fc-event-main{padding:3px 8px;} }
+  @media (max-width:720px){ #calPanel .cp-ev{font-size:var(--g-fs);} #calPanel .cp-ev-m{font-size:10.5px;} #calPanel .fc .fc-daygrid-event .fc-event-main{padding:3px 8px;} }
   #calPanel .cp-ev-m{opacity:.9;font-size:10.5px;}
   #calPanel .cp-ev-1{white-space:nowrap;text-overflow:ellipsis;}
   #calPanel .fc .cp-tiny .fc-event-main{padding:0 6px;}

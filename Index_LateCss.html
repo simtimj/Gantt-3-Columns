@@ -21,9 +21,9 @@
   /* A tapped / typed-in subtask gets its own indented cell ring (starts at its checkbox), not the full card width. */
   .check-line[data-tc][data-tcrel][data-tcfocus]:not([data-tlon]){box-shadow:none;}
   .check-line[data-tc][data-tcrel][data-tcfocus]:not([data-tlon])::before{content:"";position:absolute;top:0;bottom:0;right:0;
-    left:calc(8px * var(--side-k,1) + var(--tcr,0) * 22px - 5px);border:1px solid var(--urg,#8a8f98);border-radius:5px;pointer-events:none;}
-  .check-line[data-tc^="f"]{border-top:1px solid var(--tc-bd);border-top-left-radius:8px;border-top-right-radius:8px;margin-top:5px;padding-top:4px;}
-  .check-line[data-tc$="l"]{border-bottom:1px solid var(--tc-bd);border-bottom-left-radius:8px;border-bottom-right-radius:8px;margin-bottom:5px;padding-bottom:4px;}
+    left:calc(8px * var(--side-k,1) + var(--tcr,0) * 22px - 5px);border:1px solid var(--urg,var(--g-urg-0));border-radius:5px;pointer-events:none;}
+  .check-line[data-tc^="f"]{border-top:1px solid var(--tc-bd);border-top-left-radius:var(--g-radius-lg);border-top-right-radius:var(--g-radius-lg);margin-top:5px;padding-top:4px;}
+  .check-line[data-tc$="l"]{border-bottom:1px solid var(--tc-bd);border-bottom-left-radius:var(--g-radius-lg);border-bottom-right-radius:var(--g-radius-lg);margin-bottom:5px;padding-bottom:4px;}
   .check-line[data-tccat]{--tc-tint:color-mix(in srgb,var(--tc-cat) var(--tc-mix),transparent);}
   .check-line[data-tcdrag]{opacity:.3;}
   /* Side space (Julius, 2026-10-28): one multiplier for the left/right room in cells, section boxes and
@@ -34,10 +34,10 @@
      nothing shifts. The line you're typing in gets a thin ring in its urgency color (gray if none),
      like editing a task in Urgent. data-tcfocus is render-only (stripped on save). */
   .check-line[data-tc]{border-color:transparent!important;}
-  .check-line[data-tcfocus]{box-shadow:0 0 0 1px var(--urg,#8a8f98);border-radius:5px;}
+  .check-line[data-tcfocus]{box-shadow:0 0 0 1px var(--urg,var(--g-urg-0));border-radius:5px;}
   /* Drag grip on the focused card line (Julius, 2026-10-28) — overlay, never part of the cell. */
   #tcGrip{position:fixed;z-index:2900;width:26px;height:14px;display:grid;place-items:center;border-radius:7px;
-    font-size:11px;line-height:1;letter-spacing:-1px;color:#555;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.18);
+    font-size:var(--g-fs-sm);line-height:1;letter-spacing:-1px;color:#555;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.18);
     box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;}
   #tcGrip[hidden]{display:none;}
   @media (prefers-color-scheme: dark){#tcGrip{color:#ccc;background:rgba(30,30,30,.92);border-color:rgba(255,255,255,.2);}}
@@ -107,24 +107,24 @@
   /* Subject-only border mode: no subject fill; urgency remains independently marked. */
   body.tc-borderonly .check-line[data-tccat]{--tc-tint:transparent!important;border:1px solid color-mix(in srgb,var(--tc-cat) 38%,transparent)!important;border-radius:7px;}
   /* Keep subject colors readable without the bright outlines/fold controls. */
-  .tmr-qa{display:flex;gap:6px;align-items:center;margin:4px 0 6px;}
-  .tmr-qa input{flex:1 1 auto;min-width:0;font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);}
-  .tmr-qa button{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;white-space:nowrap;}
+  .tmr-qa{display:flex;gap:var(--g-gap-3);align-items:center;margin:4px 0 6px;}
+  .tmr-qa input{flex:1 1 auto;min-width:0;font:inherit;font-size:var(--g-fs-lg);padding:5px 8px;border-radius:var(--g-radius-lg);border:1px solid var(--border);background:var(--bg);color:var(--text);}
+  .tmr-qa button{font:inherit;font-size:var(--g-fs-md);padding:4px 8px;border-radius:var(--g-radius-lg);border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;white-space:nowrap;}
   .gap-view{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 12px 12px;overflow:auto;}
-  .gap-card{width:min(440px,100%);background:var(--panel,#222);color:var(--text,#eee);border:1px solid var(--border,#444);border-radius:14px;padding:10px 12px 12px;box-shadow:0 10px 32px rgba(0,0,0,.4);font-size:14px;}
-  .gap-h{display:flex;align-items:center;gap:4px;margin-bottom:4px;}
-  .gap-x{margin-left:auto;border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer;}
-  .gap-sum,.gap-note,.gap-msg{font-size:12px;color:var(--muted,#999);margin:2px 0 8px;}
+  .gap-card{width:min(440px,100%);background:var(--panel,#222);color:var(--text,#eee);border:1px solid var(--border,#444);border-radius:14px;padding:10px 12px 12px;box-shadow:0 10px 32px rgba(0,0,0,.4);font-size:var(--g-fs-lg);}
+  .gap-h{display:flex;align-items:center;gap:var(--g-gap-2);margin-bottom:4px;}
+  .gap-x{margin-left:auto;border:0;background:transparent;color:inherit;font-size:var(--g-fs-xl);cursor:pointer;}
+  .gap-sum,.gap-note,.gap-msg{font-size:var(--g-fs);color:var(--muted,#999);margin:2px 0 8px;}
   .gap-note{margin:10px 0 0;}
   .gap-row{border-top:1px solid var(--border,#444);padding:7px 0;}
   .gap-t{font-weight:600;margin-bottom:4px;}
-  .gap-f{display:flex;gap:6px;}
-  .gap-f input{flex:1 1 auto;min-width:0;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--border,#444);background:var(--bg,#111);color:inherit;}
-  .gap-f button,.gap-a button{font:inherit;font-size:13px;padding:4px 9px;border-radius:8px;border:1px solid var(--border,#444);background:transparent;color:inherit;cursor:pointer;}
+  .gap-f{display:flex;gap:var(--g-gap-3);}
+  .gap-f input{flex:1 1 auto;min-width:0;font:inherit;padding:5px 8px;border-radius:var(--g-radius-lg);border:1px solid var(--border,#444);background:var(--bg,#111);color:inherit;}
+  .gap-f button,.gap-a button{font:inherit;font-size:var(--g-fs-md);padding:4px 9px;border-radius:var(--g-radius-lg);border:1px solid var(--border,#444);background:transparent;color:inherit;cursor:pointer;}
   .gap-done .gap-a{color:var(--muted,#999);}
   .msel-on > *{cursor:pointer;}
-  .msel-on > [data-msel]{outline:2px solid #4a90e2;outline-offset:-1px;background:color-mix(in srgb,#4a90e2 18%,transparent);border-radius:4px;}
-  .msel-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--panel,#222);color:var(--text,#eee);border:1px solid var(--border,#444);box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:14px;max-width:calc(100vw - 24px);}
+  .msel-on > [data-msel]{outline:2px solid #4a90e2;outline-offset:-1px;background:color-mix(in srgb,#4a90e2 18%,transparent);border-radius:var(--g-radius-sm);}
+  .msel-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:var(--g-gap-4);padding:8px 10px;border-radius:12px;background:var(--panel,#222);color:var(--text,#eee);border:1px solid var(--border,#444);box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:var(--g-fs-lg);max-width:calc(100vw - 24px);}
   .msel-bar [data-ms-n]{min-width:7em;}
   .msel-bar button[disabled]{opacity:.45;}
   [data-tlsub][data-tlon="o"]::before{opacity:.5;} /* subtask fold (2026-11-25): quieter than a title's − */
@@ -136,7 +136,7 @@
 
   body.tc-boxfill .check-line[data-tccat] > input[type=checkbox]{
     -webkit-appearance:none!important;appearance:none!important;box-sizing:border-box;
-    width:1.05em;height:1.05em;border:2px solid var(--urg,#8a8f98)!important;border-radius:3px;
+    width:1.05em;height:1.05em;border:2px solid var(--urg,var(--g-urg-0))!important;border-radius:var(--g-radius-xs);
     background:var(--tc-cat)!important;display:inline-grid;place-content:center;cursor:pointer;
   }
   /* Urgency stands out (Julius, 2026-10-27): thicker colored border + a dark gap before the subject fill, plus a soft glow. */
@@ -152,7 +152,7 @@
      body.urg-mark-bar (default) = thin bar left of the box, box height; urg-mark-under = line under the box;
      urg-mark-text = colored underline under the task text; urg-mark-box = the old colored border.
      The box itself keeps a plain border (subject-tinted gray, or gray). Option "Urgency mark", localStorage fw.urgMark. */
-  body:not(.urg-mark-box) .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]{position:relative;overflow:visible;box-shadow:none!important;border-color:#8a8f98!important;}
+  body:not(.urg-mark-box) .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]{position:relative;overflow:visible;box-shadow:none!important;border-color:var(--g-urg-0)!important;}
   body.tc-boxfill:not(.urg-mark-box) .check-line[data-tccat]:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]{border-color:color-mix(in srgb,var(--tc-cat) 55%,#555)!important;}
   body:is(.urg-mark-bar,.urg-mark-under) .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]::before{content:"";position:absolute;background:var(--urg);border-radius:2px;pointer-events:none;}
   body.urg-mark-bar .check-line:is([data-urg="1"],[data-urg="2"],[data-urg="3"]) > input[type=checkbox]::before{left:-7px;top:-2px;bottom:-2px;width:3px;}
@@ -165,14 +165,14 @@
   /* Drag the checkbox to move the card; the page doesn't scroll from a checkbox. */
   .editor .check-line > input[type=checkbox],.ref-cell .check-line > input[type=checkbox]{touch-action:none;}
   /* Hold-to-drag ready (2026-10-28): the held card gets a ring; move to drag. */
-  .check-line.tc-holdready,.urg-row.tc-holdready,.di-line.tc-holdready{box-shadow:0 0 0 2px var(--urg,#8a8f98)!important;border-radius:6px;}
+  .check-line.tc-holdready,.urg-row.tc-holdready,.di-line.tc-holdready{box-shadow:0 0 0 2px var(--urg,var(--g-urg-0))!important;border-radius:var(--g-radius);}
   body.tc-dragging,body.tc-dragging *{-webkit-user-select:none!important;user-select:none!important;cursor:grabbing!important;}
-  .tc-ghost{position:fixed;z-index:4000;pointer-events:none;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.28);border-radius:8px;transform:rotate(1deg);}
+  .tc-ghost{position:fixed;z-index:4000;pointer-events:none;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.28);border-radius:var(--g-radius-lg);transform:rotate(1deg);}
   .tc-ghost .check-line{margin-top:0!important;margin-bottom:0!important;}
   .tc-drop{position:fixed;z-index:3999;height:3px;border-radius:2px;background:#3b82f6;pointer-events:none;box-shadow:0 0 0 2px rgba(59,130,246,.25);}
   .tc-drop::before{content:"";position:absolute;left:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:#3b82f6;}
   /* Task → calendar drop spot (2026-11-23): time line + label, or the all-day cell outlined. */
-  .tc-drop.tc-drop-calad{background:rgba(59,130,246,.16);border:2px dashed #3b82f6;box-shadow:none;border-radius:6px;box-sizing:border-box;}
+  .tc-drop.tc-drop-calad{background:rgba(59,130,246,.16);border:2px dashed #3b82f6;box-shadow:none;border-radius:var(--g-radius);box-sizing:border-box;}
   .tc-drop.tc-drop-calad::before{content:none;}
   .tc-drop.tc-drop-cal[data-lbl]::after{content:attr(data-lbl);position:absolute;left:6px;bottom:calc(100% + 3px);padding:1px 7px;border-radius:7px;background:#3b82f6;color:#fff;font:600 11px/1.5 system-ui,sans-serif;white-space:nowrap;}
   .tc-drop.tc-drop-calad[data-lbl]::after{bottom:auto;top:2px;}
@@ -180,11 +180,11 @@
   .urg-picker{max-width:252px;}
   /* Never cut off on a phone: scrolls inside instead (2026-10-31, Julius). */
   .urg-picker{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain;}
-  .urg-cat-row{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;padding-top:6px;border-top:1px solid var(--border);}
-  .urg-cat-row .uc-head{flex:1 0 100%;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);}
-  .urg-cat{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid var(--border);border-radius:999px;background:transparent;color:inherit;font-size:11px;line-height:1.3;cursor:pointer;}
+  .urg-cat-row{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:var(--g-gap-2);margin-top:2px;padding-top:6px;border-top:1px solid var(--border);}
+  .urg-cat-row .uc-head{flex:1 0 100%;font-size:var(--g-fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);}
+  .urg-cat{display:inline-flex;align-items:center;gap:var(--g-gap-2);padding:3px 7px;border:1px solid var(--border);border-radius:var(--g-pill);background:transparent;color:inherit;font-size:var(--g-fs-sm);line-height:1.3;cursor:pointer;}
   .urg-cat i{width:9px;height:9px;border-radius:50%;background:var(--c,#bbb);display:inline-block;}
-  .urg-cat.on{border-color:var(--c,#888);background:color-mix(in srgb,var(--c,#888) 22%,transparent);font-weight:700;}
+  .urg-cat.on{border-color:var(--c,var(--g-line-dim));background:color-mix(in srgb,var(--c,var(--g-line-dim)) 22%,transparent);font-weight:700;}
   @media (prefers-color-scheme: dark){
     :root{--tc-base:color-mix(in srgb,#fff calc(var(--tc-fd,0) * 1%),transparent);--tc-bd:rgba(255,255,255,.14);--tc-mix:22%;}
     .urg-cat-row{border-top-color:#333;}
@@ -215,9 +215,9 @@
   #kimScroll .kim-editor > [data-tlon]:not(.check-line){column-gap:20px;}
   /* Subject row collapsed (2026-12-03 23:55): one tappable line with the current pick; ▸ opens the choices. */
   .urg-cat-row.uc-fold .urg-cat{display:none!important;}
-  .urg-cat-row .uc-toggle{display:flex;align-items:center;gap:6px;justify-content:flex-start;width:100%;margin:0;padding:3px 2px;border:0;background:none;cursor:pointer;text-align:left;font:inherit;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted);}
+  .urg-cat-row .uc-toggle{display:flex;align-items:center;gap:var(--g-gap-3);justify-content:flex-start;width:100%;margin:0;padding:3px 2px;border:0;background:none;cursor:pointer;text-align:left;font:inherit;font-size:var(--g-fs-sm);font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted);}
   .urg-cat-row .uc-toggle > i{width:10px;height:10px;border-radius:50%;flex:0 0 auto;border:1px solid var(--border);}
-  .urg-cat-row .uc-toggle > .uc-car{margin-left:auto;font-size:10px;}
+  .urg-cat-row .uc-toggle > .uc-car{margin-left:auto;font-size:var(--g-fs-xs);}
   .urg-cat-row.uc-fold{margin-top:2px;margin-bottom:0;padding-top:0;padding-bottom:0;}
 </style>
 <!-- from Index_Extras -->
@@ -241,25 +241,25 @@
   /* Block timer MVP (2026-11-05, Julius). Bar + chips are render-only: they live next to the Blocks pad, never in it. */
   .tmr-bar,.tmr-layer{display:none;}
   /* 2026-11-12: Blocks pad hidden while the Timer slot is empty, so its bar + chips stay hidden too. */
-  .tmr-bar{flex:0 0 auto;align-items:center;gap:2px 4px;flex-wrap:wrap;font-size:12px;line-height:1.25;padding:2px 2px 3px;color:var(--muted);}
+  .tmr-bar{flex:0 0 auto;align-items:center;gap:2px 4px;flex-wrap:wrap;font-size:var(--g-fs);line-height:1.25;padding:2px 2px 3px;color:var(--muted);}
   .tmr-bar .tmr-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;}
   .tmr-bar .tmr-name{color:var(--text,inherit);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .tmr-bar .tmr-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .tmr-bar .tmr-clock{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text,inherit);cursor:pointer;}
   .tmr-bar.run .tmr-clock{color:#1e9e4a;}
-  .tmr-bar button{font:inherit;font-size:11px;line-height:1;min-width:24px;height:22px;padding:0 5px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+  .tmr-bar button{font:inherit;font-size:var(--g-fs-sm);line-height:1;min-width:24px;height:22px;padding:0 5px;border-radius:var(--g-radius);border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
   .tmr-bar i{font-style:normal;}
-  .tmr-bar .tmr-btns{display:flex;gap:4px;flex:0 0 auto;}
+  .tmr-bar .tmr-btns{display:flex;gap:var(--g-gap-2);flex:0 0 auto;}
   .tmr-bar i{display:none;} /* icons only (2026-11-05, Julius: compact); labels are in the tooltips */
   .tmr-bar.narrow .tmr-main{flex-basis:100%;}
   .tmr-bar.narrow .tmr-btns{margin-left:auto;}
-  .tmr-bar .tmr-sub{font-size:11px;}
-  .tmr-bar .tmr-sync{font-size:10px;opacity:.75;}
+  .tmr-bar .tmr-sub{font-size:var(--g-fs-sm);}
+  .tmr-bar .tmr-sync{font-size:var(--g-fs-xs);opacity:.75;}
   .tmr-layer{position:absolute;overflow:hidden;pointer-events:none;z-index:2;}
-  .tmr-chip{position:absolute;right:4px;display:flex;align-items:center;gap:2px;pointer-events:auto;font-size:11px;line-height:1;
+  .tmr-chip{position:absolute;right:4px;display:flex;align-items:center;gap:var(--g-gap-1);pointer-events:auto;font-size:var(--g-fs-sm);line-height:1;
     font-variant-numeric:tabular-nums;color:var(--muted);}
   .tmr-chip .tmr-t{cursor:pointer;padding:2px 1px;}
-  .tmr-chip button{font:inherit;font-size:10px;width:20px;height:18px;padding:0;border-radius:5px;border:1px solid currentColor;
+  .tmr-chip button{font:inherit;font-size:var(--g-fs-xs);width:20px;height:18px;padding:0;border-radius:5px;border:1px solid currentColor;
     background:transparent;color:inherit;cursor:pointer;opacity:.55;}
   .tmr-chip.blk button{opacity:.8;}
   .tmr-chip.on{color:#1e9e4a;font-weight:600;}
@@ -268,8 +268,8 @@
   .plan-pad > [data-blk]{padding-right:58px;}
   .tmr-menu{position:fixed;z-index:9500;min-width:170px;max-width:260px;display:flex;flex-direction:column;padding:4px;border-radius:9px;
     background:var(--panel,#fff);color:var(--text,#222);border:1px solid var(--border,#ccc);box-shadow:0 8px 28px rgba(0,0,0,.28);}
-  .tmr-menu-t{font-size:11px;font-weight:700;opacity:.65;padding:4px 8px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .tmr-menu button{font:inherit;font-size:14px;text-align:left;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;}
+  .tmr-menu-t{font-size:var(--g-fs-sm);font-weight:700;opacity:.65;padding:4px 8px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tmr-menu button{font:inherit;font-size:var(--g-fs-lg);text-align:left;padding:8px 10px;border:0;border-radius:var(--g-radius);background:transparent;color:inherit;cursor:pointer;}
   .tmr-menu button:hover{background:color-mix(in srgb,currentColor 10%,transparent);}
 </style>
 <!-- from Index_Extras -->
@@ -286,11 +286,11 @@
 /* A little space between Morn / After / Night (2026-11-07): gap + the thin line above After and Night. */
 #todayScroll .day-editor > :is([data-tsec="afternoon"],[data-tsec="evening"]){margin-top:12px!important;padding-top:4px!important;}
 /* One line: icon, label, then the count as a small green cell like the group buttons (51/53 ✓ −). */
-#todayScroll .day-editor > [data-tsec]:has(> .ts-lab){flex-wrap:nowrap!important;align-items:center;gap:2px;padding-left:2px!important;}
+#todayScroll .day-editor > [data-tsec]:has(> .ts-lab){flex-wrap:nowrap!important;align-items:center;gap:var(--g-gap-1);padding-left:2px!important;}
 #todayScroll .day-editor > [data-tsec]:has(> .ts-lab):has(> .ts-sum){flex-wrap:wrap!important;} /* the folded list still goes under the line */
 #todayScroll .day-editor > [data-tsec] > .ts-lab{flex:0 1 auto!important;}
 #todayScroll .day-editor > [data-tsec]::before{margin-right:1px!important;}
-#todayScroll .day-editor > [data-tsec][data-tsf]:has(> .ts-lab)::after{content:attr(data-tsinfo)!important;flex:0 0 auto!important;margin-left:2px;padding:0 4px;font-size:10px;font-weight:700;line-height:1.35;letter-spacing:0;text-transform:none;white-space:nowrap!important;color:#1e9e50;border:1px solid #22a55a;border-radius:5px;}
+#todayScroll .day-editor > [data-tsec][data-tsf]:has(> .ts-lab)::after{content:attr(data-tsinfo)!important;flex:0 0 auto!important;margin-left:2px;padding:0 4px;font-size:var(--g-fs-xs);font-weight:700;line-height:1.35;letter-spacing:0;text-transform:none;white-space:nowrap!important;color:#1e9e50;border:1px solid #22a55a;border-radius:5px;}
 #todayScroll .day-editor > [data-tsec][data-tsf="c"]:has(> .ts-lab)::after{content:"+\00A0" attr(data-tsinfo)!important;} /* folded: + in front; open: just the count (tap the header to fold) */
 /* Header lines (2026-11-07, Julius): the line under each time section's title is 1px in the section's own color
    (Morn yellow, Aft orange, Eve purple), the same for all three; no extra line above Aft / Eve inside their box. */

@@ -33,6 +33,8 @@ if (bad) { console.error(bad + ' syntax error(s)'); process.exit(1); }
 console.log('✓ syntax OK');
 // Storage layer (2026-11-21 H2): no new direct Sheet/Properties calls outside Store.gs.
 if (storeGuard()) process.exit(1);
+// Design tokens (2026-12-09, D14): no hand-typed literal where a --g-* token exists.
+if ((await import('./css-literals.mjs')).tokenGuard()) process.exit(1);
 console.log('✓ storage layer: no new direct calls');
 // Database step (2026-11-22, NOTES H3): the server's Firebase project must be the PWA config's project.
 {

@@ -68,3 +68,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-08 · P13 step 3 (shim + Code.gs from src), P12 unit tests (25 checks, 10 ms), P6 smoke suites from src · ✅ check · notes "P12 fast logic tests"
 - 2026-12-08 · backlog run: B2b parallel database start, E1 instant ticks/renames, B8 Speed Log batching, C3 drill, D17 guard, C6/A3/C4 health, init.rest split · 🧪 · notes "Backlog run after the dev pipeline"
 - 2026-12-08 · fix: B8 broke save-timing-test (CI only) → guarded timers + test covers batching; quick-check now runs all 17 node tests (~3 s) · ✅
+- 2026-12-09 · D14 design tokens: ~1,000 CSS literals → --g-* tokens (radius, gap, font size, urgency, Google palette, dim grey); computed styles identical in 16 views (tools/css-snap.mjs); check.mjs token guard + tools/css-literals.mjs · ✅ no visual change · notes "D14 design tokens"

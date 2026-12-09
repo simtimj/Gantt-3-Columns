@@ -9,9 +9,9 @@
     /* Center Up stays put (Julius, 2026-11-01): scrolling inside Notes / Weather / Center Down never drags the pane or page. */
     #journalPane{overflow:hidden;}
     #journalScroll,#weatherScroll,#centerDownScroll{overscroll-behavior:contain;}
-    .ce-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+    .ce-head{display:flex;align-items:center;justify-content:space-between;gap:var(--g-gap-4);margin-bottom:6px;}
     .ce-head strong{font-size:.85em;}
-    .ce-head button{font-size:12px;padding:2px 6px;}
+    .ce-head button{font-size:var(--g-fs);padding:2px 6px;}
     .ce-date,.ce-empty{font-size:.8em;color:var(--muted);margin:4px 0;}
     .ce-group{margin:7px 0 3px;font-size:.8em;font-weight:600;color:var(--muted);}
     .ce-event{padding:2px 0;font-size:.85em;line-height:1.3;overflow-wrap:anywhere;}
@@ -44,7 +44,7 @@
     #centerCalendarList .ce-event{box-sizing:border-box;margin:5px 0;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--panel);line-height:1.35;overflow-wrap:anywhere;}
     #centerCalendarList .ce-scheduled{margin:6px 0;}
     #centerCalendarList .ce-time{color:var(--muted);}
-    .ce-head [data-ce-refresh]{box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;border-radius:6px;}
+    .ce-head [data-ce-refresh]{box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;border-radius:var(--g-radius);}
     @media(max-width:600px){
       #centerDownScroll{padding-inline:10px;}
       #centerCalendarList .ce-event{padding:9px 10px;}
@@ -52,9 +52,9 @@
     }
     /* Keep the calendar heading left-aligned and its refresh action truly compact. */
     #centerDownScroll{container-type:inline-size;}
-    #centerDownScroll .ce-head{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;width:100%;gap:6px;}
+    #centerDownScroll .ce-head{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;width:100%;gap:var(--g-gap-3);}
     #centerDownScroll .ce-head strong{flex:1 1 auto;min-width:0;font-size:var(--fw-text);text-align:left;}
-    #centerDownScroll .ce-head [data-ce-refresh]{appearance:none;flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;max-width:24px;max-height:24px;padding:0!important;margin:0;font-size:14px;line-height:1;}
+    #centerDownScroll .ce-head [data-ce-refresh]{appearance:none;flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;max-width:24px;max-height:24px;padding:0!important;margin:0;font-size:var(--g-fs-lg);line-height:1;}
     @container(max-width:360px){
     }
     /* Calendar follows the same Options font and padding controls as editable cells. */
@@ -68,7 +68,7 @@
     #centerCalendarList .ce-event{margin:calc(2px * var(--pad-y,1)) 0;padding:calc(4px * var(--pad-y,1)) calc(6px * var(--pad-x,1));}
     #centerCalendarList .ce-scheduled{margin:calc(2px * var(--pad-y,1)) 0;}
     #centerCalendarList .ce-title{margin-top:calc(1px * var(--pad-y,1));}
-    #centerDownScroll .ce-head :is([data-ce-refresh],[data-ce-opt]){font-size:12px;flex:0 0 22px;width:22px;height:22px;min-width:22px;min-height:22px;max-width:22px;max-height:22px;}
+    #centerDownScroll .ce-head :is([data-ce-refresh],[data-ce-opt]){font-size:var(--g-fs);flex:0 0 22px;width:22px;height:22px;min-width:22px;min-height:22px;max-width:22px;max-height:22px;}
     @media(max-width:600px){#centerDownScroll{padding-inline:calc(8px * var(--pad-x,1) * var(--side-k,1));}#centerCalendarList .ce-event{padding:calc(4px * var(--pad-y,1)) calc(6px * var(--pad-x,1));}}
     /* Plan / Think-like separation; graphite is the completion signal. */
     #centerDownScroll .ce-head{margin-bottom:calc(7px * var(--pad-y,1));}

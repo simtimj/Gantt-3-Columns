@@ -40,7 +40,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-part.gs.txt:111 |
-|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:376 ×3 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · Index_Extras.html:100 · +17 |
+|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:376 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +18 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
@@ -258,15 +258,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 445 |
 | Index_CardsPanes.html | 36 | 614 |
-| Index_Css.html | 20 | 518 |
-| Index_CssMisc.html | 40 | 451 |
-| Index_CssRef.html | 41 | 561 |
+| Index_Css.html | 22 | 531 |
+| Index_CssMisc.html | 42 | 451 |
+| Index_CssRef.html | 42 | 561 |
 | Index_Extras.html | 28 | 452 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
 | Index_ExtrasTimer.html | 49 | 603 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssCal.html | 48 | 456 |
+| Index_LateCssCal.html | 49 | 456 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
 | Store.gs | 83 | 1610 |
@@ -308,7 +308,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/13-subject-editor-in-options.js.txt | 8 | 131 |
 | src/css-late-batch/01-from-index-layout.html.txt | 9 | 101 |
 | src/css-late-batch/02-history-log-title-left.css.txt | 8 | 91 |
-| src/css-late-batch/03-recurring-title.css.txt | 8 | 76 |
+| src/css-late-batch/03-recurring-title.css.txt | 9 | 76 |
 | src/css-late-batch/04-app-name.css.txt | 8 | 73 |
 | src/css-late-batch/05-fun-on-break.css.txt | 8 | 83 |
 | src/css-late-batch/06-part.css.txt | 9 | 79 |
@@ -317,7 +317,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/09-stopwatch-on-the-main.css.txt | 8 | 70 |
 | src/css-late-batch/10-start-now-in-the.css.txt | 8 | 74 |
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 9 | 96 |
-| src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 73 |
+| src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 73 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 86 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 106 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
@@ -356,10 +356,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-dark/01-part.css.txt | 9 | 100 |
 | src/css-dark/02-time-sections-in-today.css.txt | 8 | 32 |
 | src/css-dark/03-tight-urgent.css.txt | 8 | 95 |
-| src/css-dark/04-fixes.css.txt | 8 | 94 |
+| src/css-dark/04-fixes.css.txt | 9 | 94 |
 | src/css-dark/05-daily-rows-fit-the.css.txt | 8 | 65 |
-| src/css-dark/06-thoughts-pad.css.txt | 8 | 93 |
-| src/css-dark/07-zoomed-cell-on-top.css.txt | 8 | 64 |
+| src/css-dark/06-thoughts-pad.css.txt | 9 | 93 |
+| src/css-dark/07-zoomed-cell-on-top.css.txt | 9 | 64 |
 | src/css-dark/08-sub-hour-cells.css.txt | 8 | 75 |
 | src/css-dark/09-history-readability.css.txt | 6 | 76 |
 | src/sync/01-script.html.txt | 12 | 417 |
@@ -400,8 +400,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/01-google-calendar-look.css.txt | 8 | 81 |
 | src/css-late-gcal/02-part.css.txt | 8 | 77 |
 | src/css-late-gcal/03-see-through-long-events.css.txt | 8 | 80 |
-| src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 135 |
-| src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 8 | 86 |
+| src/css-late-gcal/04-urgency-groups-in-the.css.txt | 14 | 135 |
+| src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 80 |
 | src/pwa-shim/01-gantt-pwa-shim.js.txt | 8 | 132 |
 | src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
@@ -773,6 +773,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 561 P13 step 3: PWA shim + Code.gs from src/ (2026-12-08 ~22:45, Julius: "do all those optimizations")
 - 565 P12 fast logic tests + P6 test files from src/ (2026-12-08 ~23:00)
 - 570 Backlog run after the dev pipeline (2026-12-08 23:00, Julius: "do the ones that are not done")
+- 578 D14 design tokens (2026-12-09 morning, implemented + tested in smoke; no visual change by design)
 
 ## Functions (one per line: name file:line)
 

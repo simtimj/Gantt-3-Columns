@@ -319,3 +319,6 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 ## B2 + B9 (2026-12-08 21:05, implemented + tested in smoke, not yet tested live)
 - B2: Firebase start moved from `load` + 200 ms (fb.start ~1.9 s in the 12/8 rows) to DOMContentLoaded + 2 frames (3 s cap). SDK load ~55 ms and sign-in ~75 ms were measured, so the paint cost is small. Re-check: `fb.start` / `fb.auth` and `screen` in load rows.
 - B9: returning to the app syncs, but the Inbox / imports part only every 5 min (was after 1 min away; on desktop every window switch made a full imports call).
+
+## D14 design tokens (2026-12-09, implemented + tested in smoke)
+- Dev-speed only (no runtime change): repeated CSS literals → `--g-*` tokens (top of Index_Css.html); a look tweak (corners, urgency color, text size) is one token edit instead of a grep across 6 CSS parts + a new override. check.mjs token guard keeps new CSS on the tokens. Notes "D14 design tokens".

@@ -1,4 +1,17 @@
   <style>
+    /* Design tokens (2026-12-09, SPARE_USAGE_BACKLOG D14 / OPTIMIZATION_PLAN D5; NOTES "D14 design tokens"). Fixed values
+       shared by every theme; change one here = changes it everywhere. New CSS uses these instead of literals.
+       Radius / gap / font-size scales; urgency 0 / 1 / 2 = red / yellow / blue = data-urg 1 / 2 / 3 (--g-urg-0 = not set);
+       Google palette for the calendar look. Odd one-off values (5px / 7px radius, 10.5px text…) stay literal on purpose. */
+    :root{
+      --g-radius-xs:3px;--g-radius-sm:4px;--g-radius:6px;--g-radius-lg:8px;--g-radius-xl:10px;--g-pill:999px;
+      --g-gap-1:2px;--g-gap-2:4px;--g-gap-3:6px;--g-gap-4:8px;--g-gap-5:12px;
+      --g-fs-xs:10px;--g-fs-sm:11px;--g-fs:12px;--g-fs-md:13px;--g-fs-lg:14px;--g-fs-xl:16px;
+      --g-urg-1:#e5484d;--g-urg-2:#f0b000;--g-urg-3:#3b82f6;--g-urg-0:#8a8f98;
+      --g-text-dim:#888;--g-line-dim:#888;
+      --g-blue:#1a73e8;--g-blue-dk:#8ab4f8;--g-red:#ea4335;--g-red-dk:#c5221f;
+      --g-grey-900:#202124;--g-grey-800:#3c4043;--g-grey-700:#5f6368;--g-grey-500:#9aa0a6;--g-grey-300:#dadce0;--g-grey-100:#f1f3f4;
+    }
     :root{
       --border:#d9d9d9;
       --divider:#1f2937; /* big section lines (2026-10-31, Julius): high contrast, set in Options */
@@ -59,7 +72,7 @@
     .btn{
       border:1px solid #c9c9c9;
       background:#fff;
-      border-radius:6px;
+      border-radius:var(--g-radius);
       padding:4px 8px;
       cursor:pointer;
     }
@@ -72,12 +85,12 @@
     }
     #dateLabel{
       color:#666;
-      font-size:12px;
+      font-size:var(--g-fs);
     }
     .status{
       margin-left:auto;
       color:var(--muted);
-      font-size:12px;
+      font-size:var(--g-fs);
     }
     #workspace{
       flex:1;
@@ -144,13 +157,13 @@
       align-items:center;gap:5px;
     }
     #focusControls .btn,#focusControls .top-select{
-      padding:4px 7px;font-size:11px;font-weight:700;box-shadow:0 1px 5px rgba(0,0,0,.10);
+      padding:4px 7px;font-size:var(--g-fs-sm);font-weight:700;box-shadow:0 1px 5px rgba(0,0,0,.10);
     }
     #focusStatus{
       display:none;
       margin-left:auto;
       color:var(--muted);
-      font-size:11px;
+      font-size:var(--g-fs-sm);
       font-weight:400;
       white-space:nowrap;
     }
@@ -165,14 +178,14 @@
       padding:5px;
       background:#fff;
       border:1px solid var(--border);
-      border-radius:6px;
+      border-radius:var(--g-radius);
       box-shadow:0 4px 14px rgba(0,0,0,.16);
     }
     #focusControls .view-menu-popup{left:auto;right:0;}
-    .view-menu-row{display:flex;align-items:center;gap:8px;padding:4px 5px;}
+    .view-menu-row{display:flex;align-items:center;gap:var(--g-gap-4);padding:4px 5px;}
     .view-menu-row label{display:flex;align-items:center;gap:7px;flex:1;cursor:pointer;}
     .view-menu-row input{margin:0;}
-    .view-menu-row .btn{padding:3px 7px;font-size:11px;}
+    .view-menu-row .btn{padding:3px 7px;font-size:var(--g-fs-sm);}
     .view-menu-popup[hidden]{display:none;}
     /* Cleanup (2026-11-09): Fit / Reset sizes moved into the Cols menu, Light / dark into Options. */
     :is(#toolbar,#focusControls) > :is([data-layout="fit"],[data-layout="reset-columns"],.theme-toggle){display:none!important;}
@@ -197,12 +210,12 @@
       display:flex;
       align-items:center;
       padding:0 12px;
-      font-size:14px;
+      font-size:var(--g-fs-lg);
       font-weight:700;
       background:#fafafa;
       border-bottom:1px solid var(--border);
     }
-    #todayPane .pane-header{gap:8px;}
+    #todayPane .pane-header{gap:var(--g-gap-4);}
     .today-jump{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;}
     .scroll{
       flex:1 1 0;
@@ -303,7 +316,7 @@
       --today-border:#c3a51f;
     }
     .day-label{
-      font-size:14px;
+      font-size:var(--g-fs-lg);
       font-weight:700;
       color:#555;
       margin-bottom:3px;
@@ -315,7 +328,7 @@
     .day-label .day-dash{margin-left:8px;font-size:.62em;font-weight:500;color:var(--muted);white-space:nowrap;letter-spacing:0;text-decoration:none;}
     .day-label .day-dash:empty{display:none;}
     /* Narrow: the count drops under the date instead of being cut off (2026-11-07). */
-    #todayScroll .day-label:has(> .day-dash:not(:empty)){display:flex;flex-wrap:wrap;align-items:baseline;white-space:normal!important;row-gap:0;column-gap:8px;}
+    #todayScroll .day-label:has(> .day-dash:not(:empty)){display:flex;flex-wrap:wrap;align-items:baseline;white-space:normal!important;row-gap:0;column-gap:var(--g-gap-4);}
     #todayScroll .day-label > .day-dash{margin-left:0;}
     #todayScroll .day-label .day-date{white-space:nowrap;}
     .day-label .wd-icon{display:inline-block;height:.9em;vertical-align:-.1em;margin-left:9px;background:var(--note-line-adj,currentColor);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;pointer-events:none;user-select:none;-webkit-user-select:none;}
@@ -326,7 +339,7 @@
     .top-select{
       border:1px solid #c9c9c9;
       background:#fff;
-      border-radius:6px;
+      border-radius:var(--g-radius);
       padding:4px 6px;
       cursor:pointer;
     }
@@ -419,20 +432,20 @@
       font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
       background:#eee;
       padding:1px 4px;
-      border-radius:3px;
+      border-radius:var(--g-radius-xs);
     }
     /* Claude's nightly plan / wrap-up box in Notes (2026-10-26) */
-    .editor table[data-cnote]{width:100%;border-collapse:separate;border-spacing:0;margin:6px 0;border:1px solid var(--border);border-radius:10px;background:var(--panel);}
+    .editor table[data-cnote]{width:100%;border-collapse:separate;border-spacing:0;margin:6px 0;border:1px solid var(--border);border-radius:var(--g-radius-xl);background:var(--panel);}
     /* No colored left edge (Julius, 2026-10-26). Carry-over tasks get a "→ Day" send button. */
-    .editor table[data-cnote] .check-line[data-send]::after{content:"→";flex:0 0 auto;margin-left:auto;padding:0 6px;font-size:12px;line-height:1.4;font-weight:700;border:1px solid var(--border);border-radius:6px;color:var(--muted);background:var(--bg,#fff);cursor:pointer;white-space:nowrap;-webkit-user-select:none;user-select:none;}
-    .send-menu{position:fixed;z-index:9999;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--panel,#fff);box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;max-width:calc(100vw - 32px);}
-    .send-menu button{padding:4px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:13px;}
-    .send-menu input[type=date]{font-size:13px;padding:3px;}
-    .send-menu button small{display:block;font-size:10px;line-height:1.2;color:var(--muted);}
-    .send-menu .send-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;}
+    .editor table[data-cnote] .check-line[data-send]::after{content:"→";flex:0 0 auto;margin-left:auto;padding:0 6px;font-size:var(--g-fs);line-height:1.4;font-weight:700;border:1px solid var(--border);border-radius:var(--g-radius);color:var(--muted);background:var(--bg,#fff);cursor:pointer;white-space:nowrap;-webkit-user-select:none;user-select:none;}
+    .send-menu{position:fixed;z-index:9999;display:flex;flex-wrap:wrap;gap:var(--g-gap-3);align-items:center;padding:8px;border:1px solid var(--border);border-radius:var(--g-radius-xl);background:var(--panel,#fff);box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:var(--g-fs-md);max-width:calc(100vw - 32px);}
+    .send-menu button{padding:4px 10px;border:1px solid var(--border);border-radius:var(--g-radius);background:#fff;cursor:pointer;font-size:var(--g-fs-md);}
+    .send-menu input[type=date]{font-size:var(--g-fs-md);padding:3px;}
+    .send-menu button small{display:block;font-size:var(--g-fs-xs);line-height:1.2;color:var(--muted);}
+    .send-menu .send-row{display:flex;flex-wrap:wrap;gap:var(--g-gap-3);align-items:center;width:100%;}
     .send-menu .send-row + .send-row{border-top:1px solid var(--border);padding-top:6px;}
-    .send-menu select{font-size:13px;padding:3px;max-width:200px;}
-    .send-menu .send-lbl{font-size:12px;color:var(--muted);}
+    .send-menu select{font-size:var(--g-fs-md);padding:3px;max-width:200px;}
+    .send-menu .send-lbl{font-size:var(--g-fs);color:var(--muted);}
     .editor table[data-cnote] td{padding:8px calc(10px * var(--side-k,1));vertical-align:top;border:none;}
     /* Divided cells (Julius, 2026-10-26): each section of a cells-mode block is its own row */
     /* Dividers in the day's own deeper color (Julius, 2026-10-26: Wednesday blue → deeper blue), with more room */
@@ -500,13 +513,13 @@
     .pane-narrow .check-line:not([data-tlon])[data-due-label]::after{display:block;white-space:normal;text-align:right;margin:1px 0 0;}
     /* Notes send lines when narrow: the → button floats top-right (as ::before so it comes first), text wraps under both. */
     .pane-narrow .editor table[data-cnote] .check-line[data-send]::after{content:none;}
-    .pane-narrow .editor table[data-cnote] .check-line[data-send]::before{content:"→";float:right;margin:0 0 -10px 4px;padding:0 6px;font-size:12px;line-height:1.4;font-weight:700;border:1px solid var(--border);border-radius:6px;color:var(--muted);background:var(--bg,#fff);cursor:pointer;-webkit-user-select:none;user-select:none;}
+    .pane-narrow .editor table[data-cnote] .check-line[data-send]::before{content:"→";float:right;margin:0 0 -10px 4px;padding:0 6px;font-size:var(--g-fs);line-height:1.4;font-weight:700;border:1px solid var(--border);border-radius:var(--g-radius);color:var(--muted);background:var(--bg,#fff);cursor:pointer;-webkit-user-select:none;user-select:none;}
     .check-line > .check-text{align-self:flex-start;}
     .editor pre.code-block,.ref-cell pre.code-block{
       font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;
       font-size:.95em!important;line-height:1.4!important;
       white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;
-      background:#f1f3f5;border:1px solid #d9dde2;border-radius:6px;
+      background:#f1f3f5;border:1px solid #d9dde2;border-radius:var(--g-radius);
       padding:8px 10px;margin:5px 0;color:#20252b;min-height:1.4em;
     }
     .ref-cell pre.code-block *,.editor pre.code-block *{font-family:inherit!important;font-size:inherit!important;line-height:inherit!important;}

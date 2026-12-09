@@ -67,15 +67,15 @@
     /* One-day view (2026-10-29, Julius): only one day shows; ▲ ▼ in the Today header change day.
        Today row = Completed (top, the day's Today cell) + Plan pad (bottom, Days column D),
        each half scrolling on its own. */
-    .od-nav{display:none;gap:4px;margin-left:2px;flex:0 0 auto;}
+    .od-nav{display:none;gap:var(--g-gap-2);margin-left:2px;flex:0 0 auto;}
     .od-nav .btn{min-width:28px;padding:0 6px;line-height:1.4;}
     body.one-day .od-nav{display:inline-flex;}
     .od-head,.plan-pad{display:none;}
     /* The Today: 70/72 done chip already says it (2026-11-03, Julius). */
     body.one-day #todayScroll .od-on .od-head:not(.od-pad-head){display:none!important;}
     /* Keep In Mind cells (2026-11-06, Julius): category = a full bordered cell, each task (+ its subtasks) a cell inside. */
-    .fx-cat{border:1.5px solid color-mix(in srgb,var(--fx-category-color,#70baff) 70%,transparent);border-radius:8px;padding:3px 6px 5px;}
-    .fx-cell{border:1px solid color-mix(in srgb,var(--fx-category-color,#70baff) 40%,var(--border,#999));border-radius:6px;padding:2px 6px;margin:4px 0 0;}
+    .fx-cat{border:1.5px solid color-mix(in srgb,var(--fx-category-color,#70baff) 70%,transparent);border-radius:var(--g-radius-lg);padding:3px 6px 5px;}
+    .fx-cell{border:1px solid color-mix(in srgb,var(--fx-category-color,#70baff) 40%,var(--border,#999));border-radius:var(--g-radius);padding:2px 6px;margin:4px 0 0;}
     .fx-cat>.fx-ch .fx-name{color:var(--fx-category-color,#70baff);}
 
     /* Reference header (2026-11-03, Julius): just the Urgent numbers, always one line; fitUrgCounts() shrinks them to fit. */

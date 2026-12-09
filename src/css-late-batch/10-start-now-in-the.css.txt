@@ -1,5 +1,5 @@
   /* ▶ Start now in the event card quick row (2026-12-06). */
-  #calPanel .cp-equick .cp-eqsw{color:#ff8a3d!important;font-size:12px;padding:3px 8px!important;}
+  #calPanel .cp-equick .cp-eqsw{color:#ff8a3d!important;font-size:var(--g-fs);padding:3px 8px!important;}
   /* Task log tabs a bit smaller with side margin (2026-12-06, Julius: "make those tabs a little bit smaller… a little
      bit of left and right margin"): 24 → 21 px, icons 15 → 13, 3 px gap, 4 px header side padding. */
   #calPanel.cp-full .cp-blh{padding-left:4px!important;padding-right:4px!important;gap:3px!important;}
@@ -30,16 +30,16 @@
      running, history rows on one line. */
   #calPanel .cp-swl-bar.done{background:rgba(255,138,61,.62);}
   #calPanel .cp-swl-lab.done{bottom:-8px;font-size:10.5px;line-height:15px;color:#e0b08c;background:rgba(24,24,24,.78);}
-  #calPanel .cp-swl-lab.done b{font-weight:500;color:#dadce0;}
+  #calPanel .cp-swl-lab.done b{font-weight:500;color:var(--g-grey-300);}
   html[data-theme=light] #calPanel .cp-swl-lab.done{color:#a0461a;}
-  #calPanel .cp-sw input.cp-sw-name{flex:1 1 auto;min-width:0;width:auto;height:28px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:16px;padding:0 4px;}
+  #calPanel .cp-sw input.cp-sw-name{flex:1 1 auto;min-width:0;width:auto;height:28px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--g-fs-xl);padding:0 4px;}
   #calPanel .cp-sw[data-mode="run"]{width:min(300px,calc(100% - 70px));}
   #calPanel .cp-tm-rn{font-weight:500;}
   #calPanel .cp-tm-lane{display:flex;justify-content:flex-end;margin:-3px 0 2px;}
-  #calPanel .cp-tm-lane button{all:unset;cursor:pointer;font-size:11px;padding:1px 4px;border-radius:6px;color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-tm-lane button{all:unset;cursor:pointer;font-size:var(--g-fs-sm);padding:1px 4px;border-radius:var(--g-radius);color:var(--cp-muted,var(--muted));}
   #calPanel .cp-tm-lane button[aria-pressed="true"]{color:#ffb27a;}
   html[data-theme=light] #calPanel .cp-tm-lane button[aria-pressed="true"]{color:#c5541a;}
-  #calPanel .cp-tm-main{flex-direction:row;align-items:baseline;gap:6px;}
+  #calPanel .cp-tm-main{flex-direction:row;align-items:baseline;gap:var(--g-gap-3);}
   #calPanel .cp-tm-row .cp-tm-nm{flex:1 1 auto;min-width:0;}
   #calPanel .cp-tm-when{flex:0 0 auto;white-space:nowrap;}
   #calPanel .cp-tm-row{min-height:28px;}
@@ -56,18 +56,18 @@
   #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{content:"";position:absolute;top:-1px;bottom:-1px;right:100%;width:var(--thw);pointer-events:none;
     background:linear-gradient(to right,transparent calc(100% - 1px),var(--thn) calc(100% - 1px)),repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px);}
   /* Lane line tap → name / time chip (12/6, C) */
-  #calPanel .cp-swl-peek{position:absolute;left:9px;z-index:6;display:flex;flex-direction:column;max-width:170px;padding:3px 7px;border-radius:7px;background:rgba(24,24,24,.94);box-shadow:0 2px 8px rgba(0,0,0,.4);font-size:11px;line-height:15px;color:#ffd2ad;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;}
-  #calPanel .cp-swl-peek b{font-weight:600;color:#f1f3f4;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-swl-peek{position:absolute;left:9px;z-index:6;display:flex;flex-direction:column;max-width:170px;padding:3px 7px;border-radius:7px;background:rgba(24,24,24,.94);box-shadow:0 2px 8px rgba(0,0,0,.4);font-size:var(--g-fs-sm);line-height:15px;color:#ffd2ad;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;}
+  #calPanel .cp-swl-peek b{font-weight:600;color:var(--g-grey-100);overflow:hidden;text-overflow:ellipsis;}
   html[data-theme=light] #calPanel .cp-swl-peek{background:rgba(255,255,255,.96);color:#c5541a;}
-  html[data-theme=light] #calPanel .cp-swl-peek b{color:#202124;}
+  html[data-theme=light] #calPanel .cp-swl-peek b{color:var(--g-grey-900);}
   /* Timer lane = boxes sized to the time span (12/6 14:27, Julius); width / left set by paint() */
   #calPanel .fc-timegrid-col-frame > .cp-swl{width:auto;}
-  #calPanel .cp-swl-bar,#calPanel .cp-swl-bar.done,#calPanel .cp-swl-bar.on{box-sizing:border-box;min-height:4px;border-radius:4px;overflow:hidden;background:rgba(255,138,61,.2);border-left:3px solid rgba(255,138,61,.75);}
+  #calPanel .cp-swl-bar,#calPanel .cp-swl-bar.done,#calPanel .cp-swl-bar.on{box-sizing:border-box;min-height:4px;border-radius:var(--g-radius-sm);overflow:hidden;background:rgba(255,138,61,.2);border-left:3px solid rgba(255,138,61,.75);}
   #calPanel .cp-swl-bar.on{overflow:visible;background:linear-gradient(to bottom,rgba(255,138,61,.12),rgba(255,138,61,.32));border-left-color:#ff8a3d;}
-  #calPanel .cp-swl-bar .cp-swl-lab,#calPanel .cp-swl-bar .cp-swl-lab.done{position:static;display:block;padding:1px 3px;background:none;box-shadow:none;border-radius:0;white-space:normal;overflow:hidden;word-break:break-word;font-size:10px;line-height:12px;color:#ffd2ad;}
-  #calPanel .cp-swl-bar .cp-swl-lab b{display:block;font-weight:600;color:#f1f3f4;}
+  #calPanel .cp-swl-bar .cp-swl-lab,#calPanel .cp-swl-bar .cp-swl-lab.done{position:static;display:block;padding:1px 3px;background:none;box-shadow:none;border-radius:0;white-space:normal;overflow:hidden;word-break:break-word;font-size:var(--g-fs-xs);line-height:12px;color:#ffd2ad;}
+  #calPanel .cp-swl-bar .cp-swl-lab b{display:block;font-weight:600;color:var(--g-grey-100);}
   #calPanel .cp-swl-bar.on .cp-swl-lab{max-height:100%;overflow:hidden;}
   html[data-theme=light] #calPanel .cp-swl-bar{background:rgba(255,138,61,.16);}
   html[data-theme=light] #calPanel .cp-swl-bar .cp-swl-lab{color:#c5541a;}
-  html[data-theme=light] #calPanel .cp-swl-bar .cp-swl-lab b{color:#202124;}
+  html[data-theme=light] #calPanel .cp-swl-bar .cp-swl-lab b{color:var(--g-grey-900);}
   #calPanel .cp-swl-peek{left:calc(100% + 2px);}

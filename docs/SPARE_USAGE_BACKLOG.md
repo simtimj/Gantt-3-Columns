@@ -84,7 +84,7 @@ notes 2026-11 273 KB / 2026-12 115 KB, README 43 KB (edited every feature commit
 | D15 | Flake: calendar phone "full 3D: tapping an event did not focus it" (12/8 quick-check, passed on rerun) — find the timing race | no reruns | low | done 2026-12-08: the edge test's drop → settle re-read redrew under the tap; the focus test now waits for the re-read |
 | D16 | Background redraw closing a just-opened event card (3D focus smoke still flaky after D15; test now retries once and prints "needed a second tap") — find what redraws under an open card | no lost taps | med | open |
 | D17 | Flake: calendar desktop "resize: width not restored after reload (679 → 880, saved 679, style -)" (seen 11/28, 12/8): saved value is there, but after reload the panel has no inline width — find what resets / rebuilds #calPanel after the restore | no reruns | low | guarded 2026-12-08: open() re-applies the stored width when the panel has none (fwCalWidthApply, Index_Calendar). Cause not found (no code clears it); watch CI |
-| D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | open |
+| D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | done 2026-12-09: ~1,000 literals → `--g-*` tokens (Index_Css.html top), computed styles identical in 16 views (tools/css-snap.mjs), check.mjs token guard; notes "D14 design tokens" |
 
 ## E. Far end (latency + file size; queued 2026-12-08, Julius: "willing to optimize this very far… can wait")
 

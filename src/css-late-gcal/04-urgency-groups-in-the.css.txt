@@ -5,64 +5,64 @@
   #calPanel .fc .fc-event:hover{filter:brightness(.96);}
   #calPanel .fc .fc-event.fc-event-dragging,#calPanel .fc .fc-event-mirror{box-shadow:var(--cp-shadow)!important;}
   /* Now: red line with a dot on the left. */
-  #calPanel .fc .fc-timegrid-now-indicator-line{border-width:2px 0 0;border-color:#ea4335;}
-  #calPanel .fc .fc-timegrid-now-indicator-line::before{content:"";position:absolute;left:-6px;top:-7px;width:12px;height:12px;border-radius:50%;background:#ea4335;}
+  #calPanel .fc .fc-timegrid-now-indicator-line{border-width:2px 0 0;border-color:var(--g-red);}
+  #calPanel .fc .fc-timegrid-now-indicator-line::before{content:"";position:absolute;left:-6px;top:-7px;width:12px;height:12px;border-radius:50%;background:var(--g-red);}
   #calPanel .fc .fc-timegrid-now-indicator-arrow{display:none;}
   /* Follow now ◎ (2026-11-30): red like the now line while following, faint while paused by a hand scroll */
-  #calPanel [data-cal-follow].cp-fol-on{color:#ea4335;border-color:color-mix(in srgb,#ea4335 60%,var(--cp-line));}
-  #calPanel [data-cal-follow].cp-fol-paused{color:#ea4335;opacity:.45;}
+  #calPanel [data-cal-follow].cp-fol-on{color:var(--g-red);border-color:color-mix(in srgb,var(--g-red) 60%,var(--cp-line));}
+  #calPanel [data-cal-follow].cp-fol-paused{color:var(--g-red);opacity:.45;}
   /* Selection while dragging out a new event. */
-  #calPanel .fc .fc-highlight{background:var(--cp-blue-soft);opacity:.6;border-radius:4px;}
+  #calPanel .fc .fc-highlight{background:var(--cp-blue-soft);opacity:.6;border-radius:var(--g-radius-sm);}
   /* Event card / form: a Google-style floating sheet (no border, soft shadow, pill buttons). */
   #calPanel .cp-detail{border:0;border-radius:16px;box-shadow:var(--cp-shadow);padding:16px 18px;}
   #calPanel .cp-detail .cp-dt{font-size:20px;font-weight:400;gap:14px;line-height:1.3;}
-  #calPanel .cp-detail .cp-dot{flex:0 0 14px;height:14px;border-radius:4px;margin-top:6px;}
-  #calPanel .cp-detail .cp-dm{font-size:14px;margin-top:4px;padding-left:28px;}
+  #calPanel .cp-detail .cp-dot{flex:0 0 14px;height:14px;border-radius:var(--g-radius-sm);margin-top:6px;}
+  #calPanel .cp-detail .cp-dm{font-size:var(--g-fs-lg);margin-top:4px;padding-left:28px;}
   #calPanel .cp-detail .cp-note{padding-left:28px;}
-  #calPanel .cp-detail .cp-da{gap:2px;margin-top:8px;flex-wrap:wrap;}
-  #calPanel .cp-detail .cp-da a,#calPanel .cp-detail .cp-da button{border:0;background:transparent;border-radius:999px;padding:6px 10px;font-size:14px;font-weight:500;color:var(--cp-blue);white-space:nowrap;}
+  #calPanel .cp-detail .cp-da{gap:var(--g-gap-1);margin-top:8px;flex-wrap:wrap;}
+  #calPanel .cp-detail .cp-da a,#calPanel .cp-detail .cp-da button{border:0;background:transparent;border-radius:var(--g-pill);padding:6px 10px;font-size:var(--g-fs-lg);font-weight:500;color:var(--cp-blue);white-space:nowrap;}
   /* Event card (2026-11-11, Julius): smaller, Edit · Delete · GCal · Close on one line. */
   #calPanel .cp-detail.cp-evcard{padding:10px 12px 8px;}
   /* Popup card (2026-11-11): beside the event, with a clear border so it stands out from the grid. */
-  #calPanel .cp-detail{border:1.5px solid #9aa0a6!important;}
+  #calPanel .cp-detail{border:1.5px solid var(--g-grey-500)!important;}
   html[data-theme=dark] #calPanel .cp-detail{border-color:#c4c7c5!important;}
   /* Event card border = the event's color (2026-11-21, Julius: "meditate is light blue → blue border"). */
-  #calPanel .cp-detail.cp-evcard,html[data-theme=dark] #calPanel .cp-detail.cp-evcard{border:2px solid var(--evc,#9aa0a6)!important;}
+  #calPanel .cp-detail.cp-evcard,html[data-theme=dark] #calPanel .cp-detail.cp-evcard{border:2px solid var(--evc,var(--g-grey-500))!important;}
   #calPanel .cp-detail.cp-pop.cp-popfix{position:fixed;z-index:3000;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);}
   #calPanel .cp-detail.cp-pop{left:var(--pop-x);top:var(--pop-y);right:auto;bottom:auto;width:var(--pop-w);box-sizing:border-box;max-height:calc(100% - 16px);z-index:30;
     box-shadow:0 8px 28px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.18);}
   #calPanel .cp-detail.cp-evcard .cp-dt{font-size:17px;gap:10px;}
-  #calPanel .cp-detail.cp-evcard .cp-dm,#calPanel .cp-detail.cp-evcard .cp-note{font-size:13px;padding-left:24px;margin-top:2px;}
+  #calPanel .cp-detail.cp-evcard .cp-dm,#calPanel .cp-detail.cp-evcard .cp-note{font-size:var(--g-fs-md);padding-left:24px;margin-top:2px;}
   #calPanel .cp-detail.cp-evcard .cp-da{flex-wrap:nowrap;margin-top:6px;}
   /* Google Calendar-style event pop-up (2026-11-14, Julius). */
   #calPanel .cp-detail.cp-evcard{padding:6px 8px 12px 14px;}
-  #calPanel .cp-etop{display:flex;justify-content:flex-end;gap:2px;margin:0 -2px 2px 0;}
+  #calPanel .cp-etop{display:flex;justify-content:flex-end;gap:var(--g-gap-1);margin:0 -2px 2px 0;}
   #calPanel .cp-ib{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--cp-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
   #calPanel .cp-ib:hover,#calPanel .cp-ib[aria-expanded=true]{background:var(--cp-hover);color:var(--cp-text);}
-  #calPanel .cp-emenu{display:flex;flex-direction:column;margin:0 0 6px auto;max-width:260px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);background:var(--cp-bg);padding:4px 0;}
-  #calPanel .cp-emenu button,#calPanel .cp-emenu a{display:flex;align-items:center;gap:12px;border:0;background:transparent;color:var(--cp-text);font-size:14px;padding:8px 14px;text-align:left;text-decoration:none;cursor:pointer;}
+  #calPanel .cp-emenu{display:flex;flex-direction:column;margin:0 0 6px auto;max-width:260px;border-radius:var(--g-radius-lg);box-shadow:0 2px 10px rgba(0,0,0,.2);background:var(--cp-bg);padding:4px 0;}
+  #calPanel .cp-emenu button,#calPanel .cp-emenu a{display:flex;align-items:center;gap:var(--g-gap-5);border:0;background:transparent;color:var(--cp-text);font-size:var(--g-fs-lg);padding:8px 14px;text-align:left;text-decoration:none;cursor:pointer;}
   #calPanel .cp-emenu svg{color:var(--cp-muted);flex:0 0 auto;}
   #calPanel .cp-emenu button:hover,#calPanel .cp-emenu a:hover{background:var(--cp-hover);}
   #calPanel .cp-etitle{display:flex;align-items:flex-start;gap:14px;font-size:20px;line-height:1.3;padding-right:6px;}
-  #calPanel .cp-etitle .cp-dot{flex:0 0 14px;width:14px;height:14px;border-radius:4px;margin:6px 0 0 3px;}
+  #calPanel .cp-etitle .cp-dot{flex:0 0 14px;width:14px;height:14px;border-radius:var(--g-radius-sm);margin:6px 0 0 3px;}
   #calPanel .cp-etitle [data-cal-edit]{cursor:pointer;overflow-wrap:anywhere;}
   #calPanel .cp-etitle .cp-edone{text-decoration:line-through;color:var(--cp-muted);}
-  #calPanel .cp-ewhen{font-size:14px;color:var(--cp-text);padding-left:34px;margin:2px 0 8px;}
+  #calPanel .cp-ewhen{font-size:var(--g-fs-lg);color:var(--cp-text);padding-left:34px;margin:2px 0 8px;}
   /* Edit in the card (2026-11-15 13:08): fields look like the card's text until tapped. */
   #calPanel .cp-qform{margin:0;}
   #calPanel .cp-etin{flex:1 1 auto;min-width:0;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:0 0 1px;margin:0;outline:none;}
   #calPanel .cp-etin:hover{border-bottom-color:var(--cp-line,var(--border));}
-  #calPanel .cp-etin:focus{border-bottom-color:var(--cp-accent,#1a73e8);}
+  #calPanel .cp-etin:focus{border-bottom-color:var(--cp-accent,var(--g-blue));}
   #calPanel .cp-ewin{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;}
-  #calPanel .cp-ewin .cp-wpart{display:inline-flex;gap:2px;}
-  #calPanel .cp-ewin input{font:inherit;font-size:13px;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 3px;min-width:0;}
+  #calPanel .cp-ewin .cp-wpart{display:inline-flex;gap:var(--g-gap-1);}
+  #calPanel .cp-ewin input{font:inherit;font-size:var(--g-fs-md);color:inherit;background:transparent;border:1px solid transparent;border-radius:var(--g-radius);padding:2px 3px;min-width:0;}
   #calPanel .cp-ewin input:hover,#calPanel .cp-ewin input:focus{border-color:var(--cp-line,var(--border));background:var(--cp-soft,transparent);outline:none;}
   #calPanel .cp-ewin .cp-emuted{flex-basis:100%;}
   #calPanel .cp-qform.allday .cp-ewin input[type=time]{display:none;}
   /* Bottom sheet (2026-12-02, Julius: like Toggl Track): phone = event card / forms slide up from the bottom, full width. */
   #calPanel .cp-detail.cp-bsheet{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:none!important;
     max-height:78vh!important;max-height:78dvh!important;overflow:auto;overscroll-behavior:contain;z-index:3000!important;box-sizing:border-box;
-    border:0!important;border-top:3px solid var(--evc,#9aa0a6)!important;border-radius:16px 16px 0 0!important;
+    border:0!important;border-top:3px solid var(--evc,var(--g-grey-500))!important;border-radius:16px 16px 0 0!important;
     padding:18px 14px calc(12px + env(safe-area-inset-bottom,0px)) 14px!important;box-shadow:0 -6px 24px rgba(0,0,0,.35)!important;touch-action:pan-y;}
   #calPanel .cp-detail.cp-bsheet:not(.cp-evcard){border-top-color:var(--cp-line)!important;}
   #calPanel .cp-detail.cp-bsheet::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--cp-muted);opacity:.55;}
@@ -72,33 +72,33 @@
   /* Date / time rows like Google Calendar's edit view (2026-12-02). */
   #calPanel .cp-dtbox{display:flex;flex-direction:column;}
   #calPanel .cp-form .cp-dtbox{margin:2px 0;}
-  #calPanel .cp-dtr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;font-size:14px;color:var(--cp-text);}
+  #calPanel .cp-dtr{display:flex;align-items:center;justify-content:space-between;gap:var(--g-gap-4);min-height:34px;font-size:var(--g-fs-lg);color:var(--cp-text);}
   #calPanel .cp-dtall{cursor:pointer;}
   #calPanel .cp-sw{position:relative;flex:none;width:34px;height:20px;}
   #calPanel .cp-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
-  #calPanel .cp-sw i{position:absolute;inset:0;border-radius:10px;background:var(--cp-line);transition:background .15s;pointer-events:none;}
+  #calPanel .cp-sw i{position:absolute;inset:0;border-radius:var(--g-radius-xl);background:var(--cp-line);transition:background .15s;pointer-events:none;}
   #calPanel .cp-sw i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;}
-  #calPanel .cp-sw input:checked + i{background:#1a73e8;}
+  #calPanel .cp-sw input:checked + i{background:var(--g-blue);}
   html[data-theme=dark] #calPanel .cp-sw input:checked + i{background:#a8c7fa;}
   html[data-theme=dark] #calPanel .cp-sw input:checked + i::after{background:#062e6f;}
   #calPanel .cp-sw input:checked + i::after{transform:translateX(14px);}
-  #calPanel .cp-sw input:focus-visible + i{outline:2px solid #1a73e8;outline-offset:2px;}
-  #calPanel .cp-dtd{position:relative;padding:5px 6px;margin-left:-6px;border-radius:6px;cursor:pointer;white-space:nowrap;}
-  #calPanel .cp-dtd input[type=date]{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;margin:0;padding:0!important;border:0;opacity:0;cursor:pointer;font-size:16px!important;}
-  #calPanel .cp-dtt{font:inherit;font-size:14px;color:inherit;background:transparent;border:0;padding:5px 6px;margin-right:-6px;border-radius:6px;cursor:pointer;white-space:nowrap;}
+  #calPanel .cp-sw input:focus-visible + i{outline:2px solid var(--g-blue);outline-offset:2px;}
+  #calPanel .cp-dtd{position:relative;padding:5px 6px;margin-left:-6px;border-radius:var(--g-radius);cursor:pointer;white-space:nowrap;}
+  #calPanel .cp-dtd input[type=date]{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;margin:0;padding:0!important;border:0;opacity:0;cursor:pointer;font-size:var(--g-fs-xl)!important;}
+  #calPanel .cp-dtt{font:inherit;font-size:var(--g-fs-lg);color:inherit;background:transparent;border:0;padding:5px 6px;margin-right:-6px;border-radius:var(--g-radius);cursor:pointer;white-space:nowrap;}
   #calPanel .cp-dtd:hover,#calPanel .cp-dtt:hover,#calPanel .cp-dtt[aria-expanded=true]{background:var(--cp-hover,rgba(127,127,127,.15));}
   #calPanel .allday .cp-dtt{visibility:hidden;}
   #calPanel .cp-tpop{position:fixed;z-index:3100;max-height:220px;overflow:auto;overscroll-behavior:contain;background:var(--cp-bg);color:var(--cp-text);
-    border:1px solid var(--cp-line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:4px 0;min-width:104px;}
-  #calPanel .cp-tpop button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;line-height:1.2;padding:7px 12px;background:transparent;border:0;color:inherit;white-space:nowrap;cursor:pointer;}
-  #calPanel .cp-tpop button small{color:var(--cp-muted);font-size:12px;margin-left:6px;}
+    border:1px solid var(--cp-line);border-radius:var(--g-radius-xl);box-shadow:0 6px 18px rgba(0,0,0,.35);padding:4px 0;min-width:104px;}
+  #calPanel .cp-tpop button{display:block;width:100%;text-align:left;font:inherit;font-size:var(--g-fs-lg);line-height:1.2;padding:7px 12px;background:transparent;border:0;color:inherit;white-space:nowrap;cursor:pointer;}
+  #calPanel .cp-tpop button small{color:var(--cp-muted);font-size:var(--g-fs);margin-left:6px;}
   #calPanel .cp-tpop button.on{background:var(--cp-blue-soft,rgba(26,115,232,.18));color:var(--cp-blue-text,inherit);}
   html[data-theme=dark] #calPanel .cp-tpop button.on{color:#d3e3fd;}
   #calPanel .cp-qsave{display:none;padding-left:34px;margin:-2px 0 8px;}
   #calPanel .cp-qform.dirty .cp-qsave{display:block;}
-  #calPanel .cp-qsave .cp-da{display:flex;gap:8px;margin-top:4px;}
-  #calPanel .cp-emuted{color:var(--cp-muted);font-size:13px;}
-  #calPanel .cp-er{display:flex;gap:14px;align-items:flex-start;font-size:14px;margin:6px 6px 0 0;}
+  #calPanel .cp-qsave .cp-da{display:flex;gap:var(--g-gap-4);margin-top:4px;}
+  #calPanel .cp-emuted{color:var(--cp-muted);font-size:var(--g-fs-md);}
+  #calPanel .cp-er{display:flex;gap:14px;align-items:flex-start;font-size:var(--g-fs-lg);margin:6px 6px 0 0;}
   #calPanel .cp-ei{flex:0 0 20px;color:var(--cp-muted);line-height:0;}
   #calPanel .cp-ev2{min-width:0;overflow-wrap:anywhere;padding-top:1px;}
   #calPanel .cp-ev2 a{color:var(--cp-blue);}
@@ -107,8 +107,8 @@
   #calPanel .cp-desc.open{max-height:none;}
   #calPanel .cp-desc.fits{cursor:auto;}
   #calPanel .cp-desc.fits::after{display:none;}
-  #calPanel .cp-equick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0 34px;}
-  #calPanel .cp-equick button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--cp-line);background:transparent;color:var(--cp-text);border-radius:999px;padding:5px 12px 5px 9px;font-size:13px;font-weight:500;cursor:pointer;}
+  #calPanel .cp-equick{display:flex;flex-wrap:wrap;gap:var(--g-gap-4);margin:12px 0 0 34px;}
+  #calPanel .cp-equick button{display:inline-flex;align-items:center;gap:var(--g-gap-3);border:1px solid var(--cp-line);background:transparent;color:var(--cp-text);border-radius:var(--g-pill);padding:5px 12px 5px 9px;font-size:var(--g-fs-md);font-weight:500;cursor:pointer;}
   #calPanel .cp-equick button svg{width:17px;height:17px;color:var(--cp-muted);}
   #calPanel .cp-equick button:hover{background:var(--cp-hover);}
   #calPanel .cp-equick button.on{background:var(--cp-blue-soft);border-color:transparent;color:var(--cp-blue-text);}
@@ -124,11 +124,11 @@
   #calPanel .cp-detail .cp-da a:hover,#calPanel .cp-detail .cp-da button:hover{background:var(--cp-hover);}
   #calPanel .cp-detail .cp-da .cp-primary{background:var(--cp-blue);color:#fff;}
   html[data-theme=dark] #calPanel .cp-detail .cp-da .cp-primary{color:var(--cp-blue-text);}
-  #calPanel .cp-detail .cp-da .cp-danger{color:#c5221f;}
-  #calPanel .cp-detail .cp-da .cp-danger.cp-primary{background:#c5221f;color:#fff;}
+  #calPanel .cp-detail .cp-da .cp-danger{color:var(--g-red-dk);}
+  #calPanel .cp-detail .cp-da .cp-danger.cp-primary{background:var(--g-red-dk);color:#fff;}
   #calPanel .cp-form input[type=text]{border:0;border-bottom:1px solid var(--cp-line);border-radius:0;font-size:20px;padding:6px 2px;}
   #calPanel .cp-form input[type=text]:focus{outline:0;border-bottom:2px solid var(--cp-blue);}
-  #calPanel .cp-form input[type=date],#calPanel .cp-form input[type=time]{border:0;background:var(--cp-soft);border-radius:6px;}
+  #calPanel .cp-form input[type=date],#calPanel .cp-form input[type=time]{border:0;background:var(--cp-soft);border-radius:var(--g-radius);}
   #calPanel .cp-detail .cp-seg button,#calPanel .cp-detail .cp-plan-ev button{border:1px solid var(--cp-line);background:transparent;}
   #calPanel .cp-detail .cp-seg button.on{background:var(--cp-blue-soft);border-color:var(--cp-blue-soft);color:var(--cp-blue-text);}
   html[data-theme=dark] #calPanel .cp-detail .cp-seg button.on{color:#d3e3fd;}

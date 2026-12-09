@@ -4,39 +4,39 @@
   #calPanel,#calPanel button,#calPanel input,#calPanel select,#calPanel .fc{font-family:'Google Sans Flex','Google Sans',Roboto,system-ui,Arial,sans-serif;}
   #calPanel{--cp-bg:#fff;--cp-text:#1f1f1f;--cp-muted:#70757a;--cp-line:#dde3ea;--cp-soft:#f0f4f9;--cp-hover:rgba(68,71,70,.08);
     --cp-blue:#0b57d0;--cp-blue-soft:#d3e3fd;--cp-blue-text:#041e49;--cp-shadow:0 1px 3px rgba(60,64,67,.3),0 4px 8px 3px rgba(60,64,67,.15);
-    font-family:'Google Sans',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;}
-  html[data-theme=dark] #calPanel{--cp-bg:#1f1f1f;--cp-text:#e3e3e3;--cp-muted:#9aa0a6;--cp-line:#444746;--cp-soft:#282a2c;--cp-hover:rgba(227,227,227,.08);
+    font-family:'Google Sans',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:var(--g-fs-lg);-webkit-font-smoothing:antialiased;}
+  html[data-theme=dark] #calPanel{--cp-bg:#1f1f1f;--cp-text:#e3e3e3;--cp-muted:var(--g-grey-500);--cp-line:#444746;--cp-soft:#282a2c;--cp-hover:rgba(227,227,227,.08);
     --cp-blue:#a8c7fa;--cp-blue-soft:#004a77;--cp-blue-text:#062e6f;--cp-shadow:0 1px 3px rgba(0,0,0,.5),0 4px 8px 3px rgba(0,0,0,.3);}
   #calPanel button{-webkit-tap-highlight-color:transparent;}
   #calPanel .cp-head button:focus{outline:0;}
   #calPanel .cp-head button:focus-visible{outline:0;background:var(--cp-hover);}
   /* Header: title + flat round icon buttons; "+ New" is a Create-style pill. */
-  #calPanel .cp-head{border-bottom:0;padding:8px 8px 4px 16px;gap:6px;}
+  #calPanel .cp-head{border-bottom:0;padding:8px 8px 4px 16px;gap:var(--g-gap-3);}
   #calPanel .cp-head strong{font-size:20px;font-weight:400;letter-spacing:0;}
-  #calPanel .cp-head button{background:transparent;border:0;border-radius:999px;min-width:40px;min-height:40px;font-size:15px;color:var(--cp-muted);transition:background .15s;}
+  #calPanel .cp-head button{background:transparent;border:0;border-radius:var(--g-pill);min-width:40px;min-height:40px;font-size:15px;color:var(--cp-muted);transition:background .15s;}
   #calPanel .cp-head button:hover,#calPanel .cp-head button:active{background:var(--cp-hover);}
   #calPanel .cp-head .cp-close{font-size:20px;font-weight:400;width:40px;padding:0;}
   #calPanel .cp-head .cp-refresh{font-size:18px;width:40px;padding:0;}
   /* Status: a soft rounded strip instead of a full-width banner. */
-  #calPanel .cp-state{border:0;margin:0 12px 4px;border-radius:8px;padding:6px 12px;background:var(--cp-soft);}
+  #calPanel .cp-state{border:0;margin:0 12px 4px;border-radius:var(--g-radius-lg);padding:6px 12px;background:var(--cp-soft);}
   #calPanel .cp-state.err{background:rgba(217,48,37,.1);}
-  #calPanel .cp-state button{border-radius:999px;}
+  #calPanel .cp-state button{border-radius:var(--g-pill);}
   #calPanel .cp-body{padding:0 8px 8px 4px;}
   /* Toolbar: [Today] ‹ › Month … [Day|Week]. */
-  #calPanel .fc{font-size:12px;--fc-border-color:var(--cp-line);--fc-today-bg-color:transparent;--fc-now-indicator-color:#ea4335;--fc-page-bg-color:var(--cp-bg);--fc-neutral-bg-color:var(--cp-bg);}
-  #calPanel .fc .fc-toolbar.fc-header-toolbar{margin:2px 4px 8px 8px;gap:4px;flex-wrap:nowrap;}
-  #calPanel .fc .fc-toolbar-chunk{display:flex;align-items:center;gap:2px;min-width:0;}
+  #calPanel .fc{font-size:var(--g-fs);--fc-border-color:var(--cp-line);--fc-today-bg-color:transparent;--fc-now-indicator-color:var(--g-red);--fc-page-bg-color:var(--cp-bg);--fc-neutral-bg-color:var(--cp-bg);}
+  #calPanel .fc .fc-toolbar.fc-header-toolbar{margin:2px 4px 8px 8px;gap:var(--g-gap-2);flex-wrap:nowrap;}
+  #calPanel .fc .fc-toolbar-chunk{display:flex;align-items:center;gap:var(--g-gap-1);min-width:0;}
   #calPanel .fc .fc-toolbar-chunk:first-child{flex:1 1 auto;}
   #calPanel .fc .fc-toolbar-title{font-size:20px;font-weight:400;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  #calPanel .fc .fc-button{background:transparent;border:0;color:var(--cp-text);box-shadow:none!important;font-size:14px;font-weight:500;text-transform:none;min-height:36px;transition:background .15s;}
+  #calPanel .fc .fc-button{background:transparent;border:0;color:var(--cp-text);box-shadow:none!important;font-size:var(--g-fs-lg);font-weight:500;text-transform:none;min-height:36px;transition:background .15s;}
   #calPanel .fc .fc-button:hover{background:var(--cp-hover);color:var(--cp-text);}
   #calPanel .fc .fc-button:focus-visible{outline:2px solid var(--cp-blue);outline-offset:1px;}
-  #calPanel .fc .fc-today-button{border:1px solid var(--cp-line);border-radius:999px;padding:0 16px;margin-right:6px;opacity:1;}
+  #calPanel .fc .fc-today-button{border:1px solid var(--cp-line);border-radius:var(--g-pill);padding:0 16px;margin-right:6px;opacity:1;}
   #calPanel .fc .fc-today-button:disabled{opacity:1;color:var(--cp-text);}
   #calPanel .fc .fc-prev-button,#calPanel .fc .fc-next-button{width:36px;height:36px;padding:0;border-radius:50%!important;color:var(--cp-muted);}
   #calPanel .fc .fc-button-group{gap:0;}
-  #calPanel .fc .fc-toolbar-chunk:last-child .fc-button-group{border:1px solid var(--cp-line);border-radius:999px;overflow:hidden;}
-  #calPanel .fc .fc-timeGridDay-button,#calPanel .fc .fc-timeGridWeek-button{border-radius:0!important;padding:0 14px;font-size:13px;}
+  #calPanel .fc .fc-toolbar-chunk:last-child .fc-button-group{border:1px solid var(--cp-line);border-radius:var(--g-pill);overflow:hidden;}
+  #calPanel .fc .fc-timeGridDay-button,#calPanel .fc .fc-timeGridWeek-button{border-radius:0!important;padding:0 14px;font-size:var(--g-fs-md);}
   #calPanel .fc .fc-button-primary:not(:disabled).fc-button-active{background:var(--cp-blue-soft);color:var(--cp-blue-text);}
   html[data-theme=dark] #calPanel .fc .fc-button-primary:not(:disabled).fc-button-active{color:#d3e3fd;}
   /* Grid: no box, faint hour lines only, small grey "1 PM" labels sitting on the line. */
@@ -54,9 +54,9 @@
   #calPanel .fc .fc-timegrid-slot-label{position:relative;}
   #calPanel .fc .fc-timegrid-slot-label:not(.cp-half):not(.fc-timegrid-slot-minor)::after{content:'';position:absolute;right:0;top:-1px;width:8px;border-top:1px solid var(--cp-line);pointer-events:none;}
   #calPanel .fc .fc-timegrid-slot-label{border:0;vertical-align:top;}
-  #calPanel .fc .fc-timegrid-slot-label-cushion{font-size:10px;color:var(--cp-muted);position:relative;top:-7px;padding:0 8px 0 4px;background:var(--cp-bg);}
+  #calPanel .fc .fc-timegrid-slot-label-cushion{font-size:var(--g-fs-xs);color:var(--cp-muted);position:relative;top:-7px;padding:0 8px 0 4px;background:var(--cp-bg);}
   #calPanel .fc .fc-timegrid-axis{border:0;}
-  #calPanel .fc .fc-timegrid-axis-cushion{font-size:10px;color:var(--cp-muted);}
+  #calPanel .fc .fc-timegrid-axis-cushion{font-size:var(--g-fs-xs);color:var(--cp-muted);}
   #calPanel .fc .fc-timegrid-col{border-left:1px solid var(--cp-line);}
   /* Clearer line between the hour numbers and the day (2026-11-14, Julius: "they look way too close"): a 2px line
      a bit darker than the grid, with a few px of air after the numbers. */
@@ -76,5 +76,5 @@
   #calPanel.cp-adset .fc .fc-scrollgrid-section-body:has(.fc-daygrid-body) .fc-scrollgrid-sync-table{min-height:100%;}
   #calPanel .cp-adgrip{position:absolute;left:50%;width:min(160px,60%);transform:translateX(-50%);margin:4px 0 0;height:16px;z-index:6;cursor:ns-resize;touch-action:none;display:none;}
   #calPanel .cp-adgrip.on{display:block;}
-  #calPanel .cp-adgrip::after{content:"";position:absolute;left:14px;right:14px;top:6px;height:6px;border-radius:3px;background:var(--cp-axis-line);opacity:1;box-shadow:0 0 0 1px var(--cp-bg);}
-  #calPanel .cp-adgrip:hover::after,#calPanel.cp-adresizing .cp-adgrip::after{background:var(--cp-blue,#1a73e8);opacity:1;}
+  #calPanel .cp-adgrip::after{content:"";position:absolute;left:14px;right:14px;top:6px;height:6px;border-radius:var(--g-radius-xs);background:var(--cp-axis-line);opacity:1;box-shadow:0 0 0 1px var(--cp-bg);}
+  #calPanel .cp-adgrip:hover::after,#calPanel.cp-adresizing .cp-adgrip::after{background:var(--cp-blue,var(--g-blue));opacity:1;}

@@ -1,6 +1,6 @@
 /* History readability (2026-11-05, Julius): a line + room between Morn / After / Night, smaller count buttons,
    underlined New / Fixes / Tweaks headings with space between them. */
-#todayScroll .day-editor > :is([data-tsec="afternoon"],[data-tsec="evening"]){margin-top:14px!important;border-top:1px solid var(--divider,#888)!important;padding-top:7px!important;}
+#todayScroll .day-editor > :is([data-tsec="afternoon"],[data-tsec="evening"]){margin-top:14px!important;border-top:1px solid var(--divider,var(--g-line-dim))!important;padding-top:7px!important;}
 #todayScroll .ts-count{font-size:.82em;line-height:1.2;padding:0 6px;min-height:20px;}
 #todayScroll .ts-row + .ts-row{margin-top:7px;}
 #todayScroll .ts-type{margin-top:5px;}
@@ -30,10 +30,10 @@
 .editor > [data-nsec="must"]{padding-top:2px;}
 body.one-day #journalScroll .day-row.od-on{padding-top:0!important;}
 body.one-day #journalScroll .day-row.od-on .journal-editor{padding-top:0!important;margin-top:0!important;}
-.editor .daily-sort-btn{flex:0 0 auto;margin:0;font:inherit;font-size:9px;line-height:1;letter-spacing:0;text-transform:none;border:1px solid currentColor;border-radius:3px;background:transparent;color:inherit;padding:0 3px;min-height:0;cursor:pointer;}
-.editor .daily-sort-menu{position:absolute;right:0;top:100%;z-index:20;background:var(--panel,#fff);border:1px solid var(--border,#888);border-radius:6px;padding:4px;box-shadow:0 5px 15px #0003;min-width:145px;}
+.editor .daily-sort-btn{flex:0 0 auto;margin:0;font:inherit;font-size:9px;line-height:1;letter-spacing:0;text-transform:none;border:1px solid currentColor;border-radius:var(--g-radius-xs);background:transparent;color:inherit;padding:0 3px;min-height:0;cursor:pointer;}
+.editor .daily-sort-menu{position:absolute;right:0;top:100%;z-index:20;background:var(--panel,#fff);border:1px solid var(--border,var(--g-line-dim));border-radius:var(--g-radius);padding:4px;box-shadow:0 5px 15px #0003;min-width:145px;}
 .editor .daily-sort-menu[hidden]{display:none!important;}
-.editor .daily-sort-menu button{display:block;width:100%;padding:7px;text-align:left;background:transparent;border:0;color:var(--text);font-size:12px;cursor:pointer;}
+.editor .daily-sort-menu button{display:block;width:100%;padding:7px;text-align:left;background:transparent;border:0;color:var(--text);font-size:var(--g-fs);cursor:pointer;}
 </style><style id="wsFrame">
   /* ===== Workspace frame (2026-11-21, Julius: "cells in one workspace"; NOTES "Workspace shell") =====
      Tokens + the frame itself. Stays in the head: updateWorkspaceLayout measures workspace.clientWidth at start-up.

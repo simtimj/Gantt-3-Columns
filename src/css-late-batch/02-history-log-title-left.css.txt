@@ -23,10 +23,10 @@
   html body #workspace #calPane #centerDownScroll > .ce-head .ce-tools{margin-left:auto;}
   /* Narrow calendar column (phone): tighter strip so ⚙ BL ↻ stay inside the frame. */
   @media (max-width:720px){
-    html body #workspace #calPane #centerDownScroll > .ce-head{padding:0 3px!important;gap:2px!important;}
-    html body #workspace #calPane #centerDownScroll > .ce-head :is(.ce-tools){gap:2px!important;}
+    html body #workspace #calPane #centerDownScroll > .ce-head{padding:0 3px!important;gap:var(--g-gap-1)!important;}
+    html body #workspace #calPane #centerDownScroll > .ce-head :is(.ce-tools){gap:var(--g-gap-1)!important;}
     html body #workspace #calPane #centerDownScroll > .ce-head .ce-search{min-width:34px!important;flex:0 1 34px!important;}
-    html body #workspace #calPane #centerDownScroll > .ce-head .ce-ttl{font-size:12px!important;min-width:0!important;flex:0 1 auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    html body #workspace #calPane #centerDownScroll > .ce-head .ce-ttl{font-size:var(--g-fs)!important;min-width:0!important;flex:0 1 auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   }
 
   /* Timer (bottom-left) and Focus / Thinking (bottom-middle) get real strips; the Timer strip is still the drag handle. */
@@ -84,7 +84,7 @@
   #kimScroll .kim-editor > [data-kpin].check-line > .check-text{text-indent:17px;}
   #kimScroll .kim-editor > [data-kpin]:not(.check-line){padding-right:20px!important;}
   /* 🎯 Focus (2026-12-01 23:44): label above the pinned block, divider under it (render-only attributes, Index_Cards kfLayout). */
-  #kimScroll .kim-editor > [data-kfocus]::before{content:attr(data-kfocus);display:block;font-size:11px;font-weight:700;letter-spacing:.3px;color:#8ab4f8;margin:0 0 4px;text-indent:0;pointer-events:none;}
-  html[data-theme=light] #kimScroll .kim-editor > [data-kfocus]::before{color:#1a73e8;}
+  #kimScroll .kim-editor > [data-kfocus]::before{content:attr(data-kfocus);display:block;font-size:var(--g-fs-sm);font-weight:700;letter-spacing:.3px;color:var(--g-blue-dk);margin:0 0 4px;text-indent:0;pointer-events:none;}
+  html[data-theme=light] #kimScroll .kim-editor > [data-kfocus]::before{color:var(--g-blue);}
   #kimScroll .kim-editor > [data-kfocusend]{box-shadow:0 8px 0 -6px transparent;}
   #kimScroll .kim-editor > [data-kfocusend]::after{content:'';display:block;height:0;border-bottom:2px solid rgba(138,180,248,.45);margin:7px 0 2px;pointer-events:none;}

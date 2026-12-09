@@ -70,7 +70,7 @@ What well-run codebases do, applied here:
 | D2 | **Small modules, one per feature** | split Index_Calendar → core · event card · task log tabs · backlog · stopwatch · full view; LateCss → one CSS part per feature, same cascade order | 4–6 h, over 2–3 sessions |
 | D3 | **Fast focused tests** | smoke.mjs → `tools/smoke/<suite>.mjs` + shared harness; quick-check picks suites by file (already mapped) | 3–4 h |
 | D4 | **Short state, archived history** | STATE.md ≤ one phone screen: focus, untested (top 10), next 3. Older 🧪 → README_ARCHIVE as "working unless reported" (same rule as 11/25). NOTES split by month (`docs/notes/2026-11.md`), INDEX links them | 1–2 h |
-| D5 | **Design tokens instead of overrides** | sizes / colors / gaps as CSS variables per component; no new "last block" rules | ongoing, with D2 |
+| D5 | **Design tokens instead of overrides** | sizes / colors / gaps as CSS variables per component; no new "last block" rules | base done 2026-12-09 (D14: `--g-*` tokens + check.mjs guard); padding / odd values still literal |
 | D6 | **Conflict-free state** | each session appends one line to `docs/state/log.md` (newest at bottom = no shared edit point); STATE.md only changes in maintenance | 15 min |
 | D7 | **Request format** | "Gaunt friction: [view] · [what] · [expected]", batches of 5–10, "keep it rolling" | none (habit) |
 | D8 | **Phone-test pass** | one 10-min pass through the 🧪 list → ✅ or friction lines; shrinks D4 for good | 10 min, Julius |

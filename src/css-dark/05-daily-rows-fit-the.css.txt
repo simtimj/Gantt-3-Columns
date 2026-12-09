@@ -2,12 +2,12 @@
     #weatherScroll{container-type:inline-size;}
     /* Hourly + daily share one grid (2026-11-07, Julius: same styling). Mode buttons like History's; 7 days sits apart. */
     .wx-modes{display:inline-flex;gap:3px;margin-left:auto;margin-right:4px;}
-    .wx-head .wx-modes button{font:inherit;font-size:11px;line-height:1;padding:2px 6px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
+    .wx-head .wx-modes button{font:inherit;font-size:var(--g-fs-sm);line-height:1;padding:2px 6px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
     .wx-head .wx-modes button[aria-pressed="true"]{background:var(--text,#333);color:var(--bg,#fff);border-color:var(--text,#333);}
     .wx-sec{margin-top:14px;border-top:2px solid var(--divider,#999);padding-top:8px;}
-    @container (max-width:190px){.wx-row{grid-template-columns:2.6em 1.3em 3.4em minmax(0,1fr);gap:1px;padding-inline:2px;font-size:12px;}.wx-row .wx-t,.wx-row .wx-p{font-size:11px;}.wx-d .wx-date,.wx-row .wx-drop{display:none;}.wx-head .wx-modes button{padding:2px 3px;}}
-    .wx-row.wx-d .wx-lo{color:var(--muted,#888);}
-    .wx-day{padding:6px 8px 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#888);}
+    @container (max-width:190px){.wx-row{grid-template-columns:2.6em 1.3em 3.4em minmax(0,1fr);gap:1px;padding-inline:2px;font-size:var(--g-fs);}.wx-row .wx-t,.wx-row .wx-p{font-size:var(--g-fs-sm);}.wx-d .wx-date,.wx-row .wx-drop{display:none;}.wx-head .wx-modes button{padding:2px 3px;}}
+    .wx-row.wx-d .wx-lo{color:var(--muted,var(--g-text-dim));}
+    .wx-day{padding:6px 8px 2px;font-size:var(--g-fs-sm);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,var(--g-text-dim));}
     #mobileSplitResizer[data-dir="col"]::after,#mobileSplitResizerThird[data-dir="col"]::after{width:5px!important;height:30px!important;margin:-15px 0 0 -2.5px!important;}
     #mobileSplitResizer[data-dir="row"]::after,#mobileSplitResizerThird[data-dir="row"]::after{width:30px!important;height:5px!important;margin:-2.5px 0 0 -15px!important;}
     /* Grips at the edges (Julius, 2026-11-01): same size, just moved out of the way. Today's line grip sits at
@@ -20,7 +20,7 @@
     body.one-day #todayScroll .od-on > .od-pad-head{border-bottom:2px solid var(--divider);padding-bottom:4px;margin-bottom:3px;}
     body.one-day #todayScroll .od-on > .plan-pad{padding-top:6px!important;}
     #centerDownScroll .ce-tools{position:relative;z-index:6;display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;}
-    #centerDownScroll .ce-head [data-ce-sort]{min-width:0;min-height:22px;height:22px;padding:0 6px;font-size:12px;line-height:1;}
+    #centerDownScroll .ce-head [data-ce-sort]{min-width:0;min-height:22px;height:22px;padding:0 6px;font-size:var(--g-fs);line-height:1;}
     #centerDownScroll .ce-head{border-bottom:2px solid var(--divider);padding-bottom:3px;margin-bottom:3px;}
     /* Hold the BLOCKS word to zoom (2026-11-06, Julius): the label takes touches, the grip's upper half still drags. */
     body.one-day #todayScroll .od-on > .od-pad-head .od-pad-lab{pointer-events:auto!important;position:relative;z-index:1;cursor:default;}

@@ -32,15 +32,15 @@
        so checkboxes and lines sit the same. Cards always show a faint outline in their urgency color
        (gray if none, follows light / dark); the line you're on gets the stronger ring. */
     body.one-day #todayScroll .od-on > .plan-pad{font-size:var(--paragraph-size);line-height:1.18;}
-    .plan-pad .check-line[data-tc]:not([data-urg="1"],[data-urg="2"],[data-urg="3"]){--urg:#8a8f98;}
-    .plan-pad .check-line[data-tc]{border-color:color-mix(in srgb,var(--urg,#8a8f98) 32%,transparent)!important;}
-    .plan-pad .check-line[data-tcfocus]{box-shadow:0 0 0 1.5px var(--urg,#8a8f98);}
+    .plan-pad .check-line[data-tc]:not([data-urg="1"],[data-urg="2"],[data-urg="3"]){--urg:var(--g-urg-0);}
+    .plan-pad .check-line[data-tc]{border-color:color-mix(in srgb,var(--urg,var(--g-urg-0)) 32%,transparent)!important;}
+    .plan-pad .check-line[data-tcfocus]{box-shadow:0 0 0 1.5px var(--urg,var(--g-urg-0));}
     /* Resize handles (2026-11-03, Julius): one rounded gray pill, centered on its line. Column pills sit a quarter of the way down so they never land on a section line. Hit areas unchanged. */
     .column-resizer::after,#refSplitBar::after,#notesSplitBar::after,
     body.one-day #todayScroll .od-on > .od-pad-head::after,
     #mobileSplitResizer[data-dir]::after,#mobileSplitResizerThird[data-dir]::after{
       left:50%!important;right:auto!important;top:50%!important;margin:0!important;transform:translate(-50%,-50%);
-      border-radius:999px!important;background:var(--grip-day,#6b7280)!important;opacity:1!important;
+      border-radius:var(--g-pill)!important;background:var(--grip-day,#6b7280)!important;opacity:1!important;
       box-shadow:none!important;pointer-events:none;transition:background-color .12s,transform .12s;
     }
     .column-resizer::after,#mobileSplitResizer[data-dir="col"]::after,#mobileSplitResizerThird[data-dir="col"]::after{width:5px!important;height:28px!important;top:25%!important;}
@@ -82,11 +82,11 @@ body{--fw-focus-bg:var(--dm-cell,var(--panel,#fff));}
 body.fw-focus-on .fw-focus-target{--panel:var(--fw-focus-bg);}
 /* Tucked strip + pull tab (2026-11-06, Julius). */
 .fw-tucked{overflow:hidden!important;} .fw-tucked > *{visibility:hidden!important;}
-.fw-tuck-tab{position:fixed;z-index:60;width:16px;height:46px;padding:0;border:1px solid var(--divider,#777);border-radius:6px;background:var(--panel,#fff);color:var(--text,#333);font:700 13px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;touch-action:manipulation;}
-.fw-tuck-tab.y{width:46px;height:16px;font-size:11px;}
+.fw-tuck-tab{position:fixed;z-index:60;width:16px;height:46px;padding:0;border:1px solid var(--divider,#777);border-radius:var(--g-radius);background:var(--panel,#fff);color:var(--text,#333);font:700 13px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;touch-action:manipulation;}
+.fw-tuck-tab.y{width:46px;height:16px;font-size:var(--g-fs-sm);}
 body.fw-focus-on .fw-tuck-tab{display:none;}
 #fwFocusBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:9000;display:none;}
 .hz-bar{position:fixed;top:calc(5dvh + 6px);right:calc(4vw + 14px);z-index:9003;display:flex;gap:3px;padding:2px;border-radius:7px;background:var(--panel,#fff);box-shadow:0 2px 8px rgba(0,0,0,.25);}
-.hz-bar button{font:inherit;font-size:12px;line-height:1;padding:3px 7px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
+.hz-bar button{font:inherit;font-size:var(--g-fs);line-height:1;padding:3px 7px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
 .hz-bar button[aria-pressed="true"]{background:var(--text,#333);color:var(--bg,#fff);border-color:var(--text,#333);}
 body.fw-focus-on #fwFocusBackdrop{display:block;}

@@ -9,7 +9,7 @@
 /* Hour cells (2026-11-12, Julius: "like Google Calendar"): each hour is a soft rounded tile with a small gap, no
    hour line; labels sit in the gutter. Sub-hour guides stay faint lines inside the tiles. */
 #centerCalendarList .ce-day-in::before{display:none;}
-#centerCalendarList .ce-day-hr:not(.ce-day-sub){border-top:0;left:22px;right:2px;height:calc(var(--ce-h,48px) - 2px);margin-top:1px;border-radius:6px;background:color-mix(in srgb,var(--muted) 9%,transparent);}
+#centerCalendarList .ce-day-hr:not(.ce-day-sub){border-top:0;left:22px;right:2px;height:calc(var(--ce-h,48px) - 2px);margin-top:1px;border-radius:var(--g-radius);background:color-mix(in srgb,var(--muted) 9%,transparent);}
 #centerCalendarList .ce-day-hr:not(.ce-day-sub) span{left:-21px;top:-1px;width:19px;text-align:right;}
 #centerCalendarList .ce-day-hr.ce-day-sub span{left:-21px;width:19px;text-align:right;}
 #centerCalendarList .ce-day-hr.ce-day-sub{left:22px;right:2px;}
@@ -18,15 +18,15 @@
 #centerCalendarList .ce-day-in[data-step="30"] .ce-day-hr.ce-day-sub{height:calc(var(--ce-h,48px) / 2 - 1px);}
 #centerCalendarList .ce-day-in[data-step="15"] .ce-day-hr:not(.ce-day-sub){height:calc(var(--ce-h,48px) / 4 - 2px);}
 #centerCalendarList .ce-day-in[data-step="15"] .ce-day-hr.ce-day-sub{height:calc(var(--ce-h,48px) / 4 - 1px);}
-#centerCalendarList .ce-day-now{position:absolute;left:22px;right:0;border-top:2px solid #ea4335;z-index:2;}
-#centerCalendarList .ce-day-ev{position:absolute;box-sizing:border-box;border-radius:4px;padding:1px 5px;font-size:12px;line-height:1.25;font-family:Roboto,'Segoe UI',system-ui,sans-serif;color:#1f1f1f;overflow:hidden;z-index:1;}
+#centerCalendarList .ce-day-now{position:absolute;left:22px;right:0;border-top:2px solid var(--g-red);z-index:2;}
+#centerCalendarList .ce-day-ev{position:absolute;box-sizing:border-box;border-radius:var(--g-radius-sm);padding:1px 5px;font-size:var(--g-fs);line-height:1.25;font-family:Roboto,'Segoe UI',system-ui,sans-serif;color:#1f1f1f;overflow:hidden;z-index:1;}
 #centerCalendarList .ce-day-ev b{font-weight:500;} /* Google Calendar look: medium weight, not bold (2026-11-11) */
 #centerCalendarList .ce-day-ev b{font-weight:600;}
-#centerCalendarList .ce-day-ev span{opacity:.8;font-size:10px;}
+#centerCalendarList .ce-day-ev span{opacity:.8;font-size:var(--g-fs-xs);}
 #centerCalendarList .ce-day-ev.done b{text-decoration:line-through;}
 #centerCalendarList .ce-add-btn{flex:0 0 auto;min-width:0;min-height:26px;padding:1px 7px;font-size:.85em;font-weight:600;line-height:1.2;}
-#centerCalendarList .ce-add{display:flex;align-items:center;gap:4px;margin:3px 0 5px;}
-#centerCalendarList .ce-add input{flex:1 1 auto;min-width:0;box-sizing:border-box;height:30px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;}
+#centerCalendarList .ce-add{display:flex;align-items:center;gap:var(--g-gap-2);margin:3px 0 5px;}
+#centerCalendarList .ce-add input{flex:1 1 auto;min-width:0;box-sizing:border-box;height:30px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--g-radius);background:var(--panel);color:var(--text);font:inherit;}
 #centerCalendarList .ce-add .btn{flex:0 0 auto;min-width:0;min-height:30px;padding:2px 7px;font-size:.85em;}
 
 /* History / Log time-of-day containers: visual grouping without wrapping editable task DOM. */
@@ -55,10 +55,10 @@
 [data-tlmode="c"][data-tlon="c"][data-tlsum]:not([data-due-label])::after{column-width:9.5em;column-gap:14px;column-fill:balance;}
 [data-tlmode="c"] > .tl-sum .hx-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));column-gap:14px;}
 #todayScroll [data-tlmode="c"] > .tl-sum .ts-it::before{content:none;}
-.tl-mode-menu{position:fixed;z-index:10050;min-width:180px;padding:6px;border-radius:10px;background:var(--panel,#fff);color:var(--text,#222);border:1px solid var(--border,#ccc);box-shadow:0 6px 22px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:4px;}
-.tl-mode-head{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#777);padding:2px 6px;}
-.tl-mode-opt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;}
-.tl-mode-opt span{font-size:11px;color:var(--muted,#777);}
+.tl-mode-menu{position:fixed;z-index:10050;min-width:180px;padding:6px;border-radius:var(--g-radius-xl);background:var(--panel,#fff);color:var(--text,#222);border:1px solid var(--border,#ccc);box-shadow:0 6px 22px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:var(--g-gap-2);}
+.tl-mode-head{font-size:var(--g-fs-sm);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#777);padding:2px 6px;}
+.tl-mode-opt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:var(--g-fs-md);cursor:pointer;}
+.tl-mode-opt span{font-size:var(--g-fs-sm);color:var(--muted,#777);}
 .tl-mode-opt.on{border-color:var(--border,#ccc);background:color-mix(in srgb,var(--text,#222) 6%,transparent);}
 /* History detail button (2026-11-04): small, next to the HISTORY / LOG title; narrow panes drop "/ LOG" so it stays one line. */
 #todayPane.pane-narrow .hl-log{display:none;}

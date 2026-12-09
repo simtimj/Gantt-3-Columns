@@ -169,12 +169,17 @@
         document.head.appendChild(el);
       });
     }
+    // B2 measure (12/8, SPARE_USAGE_BACKLOG): when the database side gets going after open — SDK start / loaded /
+    // signed in, ms since navigation — rides along on every Speed Log row (fwSpeedContext → fb).
+    var FBT = window.__fwFb = {};
     var boot = new Promise(function (ok) {
       if (document.readyState === 'complete') setTimeout(ok, 200);
       else window.addEventListener('load', function () { setTimeout(ok, 200); });
     }).then(function () {
+      FBT.start = Math.round(performance.now());
       return Promise.all(['fb/firebase-app-compat.js', 'fb/firebase-auth-compat.js', 'fb/firebase-firestore-compat.js'].map(load));
     }).then(function () {
+      FBT.sdk = Math.round(performance.now());
       firebase.initializeApp(cfg);
       db = firebase.firestore();
       return db.enablePersistence({ synchronizeTabs: true }).catch(function (e) { console.warn('Firestore offline copy off: ' + (e.code || e)); });
@@ -182,7 +187,7 @@
       return new Promise(function (ok) {
         firebase.auth().onAuthStateChanged(function (u) {
           if (u && String(u.email || '').toLowerCase() !== OWNER) { firebase.auth().signOut(); u = null; }
-          user = u || null;
+          user = u || null; if (!FBT.auth) FBT.auth = Math.round(performance.now());
           signButton(!user);
           if (user) { if (KIM) watch(); if (DAYS) days.watch(); if (REF) refs.watch(); if (CAL) { cal.watch(); setTimeout(pullSoon, 1500); } }
           ok();

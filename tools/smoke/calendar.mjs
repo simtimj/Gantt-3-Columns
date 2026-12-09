@@ -2238,6 +2238,20 @@ let fails = 0;
                       if (!/Finished Y/.test(f.textContent)) out.push('restore: task not back in the All day box'); } } }
               }
               delete S.ev['arc-' + day]; Object.keys(S.ev).forEach(k => { if (S.ev[k].title === 'Finished Y') delete S.ev[k]; }); window.fwCalendar.refresh(); await w(800); }
+            // C7 (12/8): Delete all finished = gone at once + Undo (nothing sent); after the Undo time the delete is sent.
+            { const api = window.fwCalendar.api(), day = luxon.DateTime.fromJSDate(api.view.currentStart, {zone: 'UTC'}).toISODate(), S = window.__cal, k = 'dd-' + day;
+              S.ev[k] = Object.assign({}, {eventId: k, id: k + '|1', title: 'Finished D', allDay: true, start: day, end: luxon.DateTime.fromISO(day).plus({days: 1}).toISODate(), startMs: 1, color: '#616161', colorId: '8', done: true, cal: 'Main', calId: 'main', editable: true});
+              window.fwCalendar.refresh(); await w(1200);
+              const del = async () => { f.querySelector('[data-fad-done]').click(); await w(150); const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Delete all/.test(x.textContent)); if (b) b.click(); await w(200); return !!b; };
+              if (!/Finished D/.test(f.textContent)) out.push('delete undo: seeded task not shown');
+              else if (!await del()) out.push('delete undo: no Delete all');
+              else { const sent = () => window.__calls.filter(c => c[0] === 'calClearDone').length, s0 = sent();
+                if (/Finished D/.test(f.textContent)) out.push('delete undo: task still shown after Delete all');
+                window.fwUndo.undo(); await w(1200);
+                if (!/Finished D/.test(f.textContent) || sent() !== s0) out.push('delete undo: Undo did not bring it back (or the delete was sent)');
+                await del(); window.fwUndo.flush(); await w(1200);
+                if (sent() === s0 || S.ev[k]) out.push('delete undo: delete not sent after the Undo time'); }
+              delete S.ev[k]; window.fwCalendar.refresh(); await w(600); }
             // Events group (2026-11-23): a birthday on the Events calendar sits on top, alone, with no checkbox.
             { const api = window.fwCalendar.api(), d0 = api.view.currentStart, bd = api.addEvent({ title: 'Bday Q', allDay: true, start: d0, extendedProps: { allDay: true, life: true, cal: 'Events' } }); await w(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], li = kids.findIndex(k => k.hasAttribute('data-fa-life')), bi = kids.findIndex(k => /Bday Q/.test(k.textContent)), oi = kids.findIndex(k => k.hasAttribute('data-fa-og'));

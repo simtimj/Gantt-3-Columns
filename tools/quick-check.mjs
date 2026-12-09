@@ -34,7 +34,7 @@ const MAP = [
   [/^tracker\//, ['tracker']],
   [/^(watch\/|\.github\/workflows\/watch\.yaml$)/, []], // Wear OS app: built by its own workflow
   [/^functions\//, ['pwa-d2']],
-  [/^tools\/(quick-check|gen-index|check)\.mjs$/, []],
+  [/^tools\/(quick-check|gen-index|check|smoke-cache)\.mjs$/, []],
   [/^(tools\/ai-bench\.mjs|tools\/functions-test\.mjs|\.github\/workflows\/(functions|ai-bench|deploy)\.yaml)$/, []]
 ];
 const suites = new Set(); let unknown = full;
@@ -51,7 +51,14 @@ run('node tools/check.mjs');
 if (gs || unknown) run('node tools/store-test.mjs');
 // draft-test pulls saveDay / sync helpers out of Index_Sync + Drafts (2026-11-30: a new helper broke it, only CI caught it).
 if (gs || unknown || files.some(f => /^(Index_Sync\.html|Drafts\.html|tools\/draft-test\.mjs)$/.test(f))) run('node tools/draft-test.mjs');
-if (unknown) { console.log('Full smoke (' + (full ? '--full' : 'unmapped file changed') + ')'); run('node tools/smoke.mjs'); }
-else if (suites.size) run('node tools/smoke.mjs', { SMOKE_ONLY: [...suites].join(',') });
+// D11 (2026-12-08): suites that already passed on exactly this code (tools/smoke-cache.mjs) are skipped; --full ignores the cache.
+let done = new Set();
+if (!full) try { const c = await import('./smoke-cache.mjs'); done = c.passed(c.codeHash()); } catch (e) {}
+const ALL = (fs.readFileSync('tools/smoke.mjs', 'utf8').match(/const SUITES = \[([^\]]*)\]/) || ['', ''])[1].split(',').map(x => x.trim().replace(/'/g, '')).filter(Boolean);
+const want = unknown ? ALL : [...suites];
+const todo = want.filter(s => !done.has(s));
+if (want.length && todo.length < want.length) console.log('Already passed on this exact code: ' + want.filter(s => done.has(s)).join(', '));
+if (todo.length) { if (unknown && todo.length === ALL.length) { console.log('Full smoke (' + (full ? '--full' : 'unmapped file changed') + ')'); run('node tools/smoke.mjs'); } else run('node tools/smoke.mjs', { SMOKE_ONLY: todo.join(',') }); }
+else if (want.length) console.log('All needed suites already passed on this code.');
 else console.log('Docs only: no smoke needed.');
 console.log('✓ quick-check passed (' + files.length + ' files)');

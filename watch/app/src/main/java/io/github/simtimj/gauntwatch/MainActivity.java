@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -132,8 +133,8 @@ public class MainActivity extends Activity {
     private void start() {
         codeBox.setVisibility(View.GONE);
         second.setVisibility(View.GONE);
-        String pending = prefs.getString("pending", "");
-        if (!pending.isEmpty()) { send(pending); return; }
+        JSONArray q = queue();
+        if (q.length() > 0) { send(q.optString(0), true); return; }
         listen();
     }
 
@@ -154,27 +155,38 @@ public class MainActivity extends Activity {
         if (req != SPEAK) return;
         ArrayList<String> got = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         if (res != RESULT_OK || got == null || got.isEmpty() || got.get(0).trim().isEmpty()) { show("Didn’t catch that", "Tap 🎤 Speak", Color.parseColor("#FDD663")); return; }
-        send(got.get(0).trim());
+        send(got.get(0).trim(), false);
     }
 
-    private void send(String words) {
+    // Offline queue (C5, 12/8): every add that couldn't go waits here (oldest first), sent one by one on the next open.
+    private JSONArray queue() {
+        try { JSONArray q = new JSONArray(prefs.getString("queue", "[]")); String old = prefs.getString("pending", ""); if (!old.isEmpty()) { q.put(old); prefs.edit().remove("pending").putString("queue", q.toString()).apply(); } return q; }
+        catch (Exception e) { return new JSONArray(); }
+    }
+    private void queuePut(String words) { JSONArray q = queue(); q.put(words); prefs.edit().putString("queue", q.toString()).apply(); }
+    private void queueDrop() { JSONArray q = queue(), out = new JSONArray(); for (int i = 1; i < q.length(); i++) out.put(q.optString(i)); prefs.edit().putString("queue", out.toString()).apply(); }
+
+    private void send(String words, boolean fromQueue) {
         show("Adding…", words, Color.WHITE);
         main.setVisibility(View.GONE); undo.setVisibility(View.GONE);
         final String id = Long.toString(System.currentTimeMillis(), 36);
         net.execute(() -> {
             try {
                 JSONObject r = post(new JSONObject().put("fn", "watchAdd").put("text", words).put("id", id), key());
-                prefs.edit().remove("pending").apply();
-                if (r.optInt("_status") == 401) { prefs.edit().remove("key").apply(); ui.post(() -> showPair("Pair again")); return; }
+                if (r.optInt("_status") == 401) { if (!fromQueue) queuePut(words); prefs.edit().remove("key").apply(); ui.post(() -> showPair("Pair again — your words are kept")); return; }
+                if (fromQueue) queueDrop();
                 if (!r.optBoolean("ok")) { String e = r.optString("e", "Couldn’t add"); ui.post(() -> done("Couldn’t add", e, false)); return; }
                 JSONObject o = r.getJSONObject("r");
                 lastId = o.optString("id", "");
                 boolean ask = o.optBoolean("clarify") || o.optInt("n") == 0;
                 String reply = o.optString("reply", "").replaceAll("(?m)^✓ ", "");
-                ui.post(() -> done(ask ? "Say it again?" : "Added ✓", reply, !ask));
+                final int left = queue().length();
+                ui.post(() -> { done(ask ? "Say it again?" : "Added ✓", reply + (left > 0 ? "\n(" + left + " more waiting)" : ""), !ask);
+                    if (left > 0) ui.postDelayed(() -> send(queue().optString(0), true), 1500); });
             } catch (Exception e) {
-                prefs.edit().putString("pending", words).apply();
-                ui.post(() -> done("No connection", "Saved — it goes next time you open this, or tap 🎤", false));
+                if (!fromQueue) queuePut(words);
+                final int n = queue().length();
+                ui.post(() -> done("No connection", n + " waiting — they go next time you open this, or tap 🎤", false));
             }
         });
     }

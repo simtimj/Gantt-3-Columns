@@ -8,3 +8,4 @@ watch/.gradle/
 watch/build/
 watch/app/build/
 watch/local.properties
+.smoke-cache.json

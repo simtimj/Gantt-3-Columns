@@ -288,7 +288,7 @@
   }
   function fwSpeedContext(extra){
     return Object.assign({pageBuild:window.__FW_BUILD__ || '',pageRelease:window.__FW_RELEASE__ || '',
-      w:window.innerWidth,visibility:document.visibilityState},extra || {});
+      w:window.innerWidth,visibility:document.visibilityState},window.__fwFb && window.__fwFb.start ? {fb:window.__fwFb} : {},extra || {}); // fb: database start-up marks (PWA, 12/8)
   }
   /* Reload diagnosis (2026-11-21, Julius: "I put it away 5 min, come back, the whole thing refreshes"). Remember when
      the page was last hidden and how often it came back WITHOUT reloading; each load's Speed Log row then says how it

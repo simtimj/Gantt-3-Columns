@@ -353,12 +353,25 @@
     item(lsGet('fw.calFadDoneFold') === '1' ? '▾ Show finished' : '▸ Hide finished', fadFoldToggle);
     if(dn.length){
       item('🗄 Archive all ' + dn.length, () => fadClearDone(day, dn, 'archive'));
-      item('🗑 Delete all ' + dn.length, () => { if(confirm('Delete ' + dn.length + ' finished task' + (dn.length === 1 ? '' : 's') + ' from the calendar? This can’t be undone.')) fadClearDone(day, dn, 'delete'); });
+      item('🗑 Delete all ' + dn.length, () => fadDeleteUndo(day, dn));
     }
     document.body.appendChild(m); placeUrgPicker(m, x, y); urgPicker = m;
   }
   /* Done ▸ Archive / Delete (2026-11-29): the rows leave at once; Code.gs calClearDone archives them into the day's
      "✅ Completed Tasks — " event (then deletes them) or deletes them. Failure → calendar re-read, so they come back. */
+  /* C7 (2026-12-08, SPARE_USAGE_BACKLOG): Delete all finished = gone from the screen at once + 10 s Undo (no "can't be
+     undone" dialog). The delete is only sent when the Undo time runs out (or the page hides); Undo redraws them. */
+  function fadDeleteUndo(day, evs){
+    if(!evs.length) return;
+    const items = evs.map(e => { const x = e.extendedProps || {}; return {eventId: x.eventId, startMs: x.startMs, calId: x.calId}; }).filter(x => x.eventId);
+    const hide = () => evs.forEach(e => { try { const c = cal && cal.getEvents().find(c => (c.extendedProps || {}).schCopy && schOrig(c) === e); if(c) c.remove(); e.remove(); } catch (err) {} });
+    if(typeof window.fwUndo !== 'function'){ fadClearDone(day, evs, 'delete'); return; }
+    hide(); fadRender();
+    window.fwUndo({label: '🗑 Deleted ' + evs.length + ' finished', revert: () => { refetchFresh(); },
+      commit: () => { if(!canRun()) return; google.script.run.withSuccessHandler(r => { refetchFresh(); const n = (r || {}).deleted || 0; if(n) flash('🗑 Deleted ' + n); })
+        .withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t delete — ' + errText(err)); })
+        .calClearDone({date: day, mode: 'delete', items: items}); }});
+  }
   function fadClearDone(day, evs, mode){
     if(!evs.length || !canRun()) return;
     const items = evs.map(e => { const x = e.extendedProps || {}; return {eventId: x.eventId, startMs: x.startMs, calId: x.calId}; }).filter(x => x.eventId);

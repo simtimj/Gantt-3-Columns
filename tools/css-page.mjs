@@ -44,6 +44,7 @@ async function trackSample(pg, open, wait = 0) {
 export async function openPage(theme, view, { before } = {}) {
   const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce' });
   await ctx.addInitScript(t => { try { localStorage.setItem('fw.theme', t); } catch (e) {} }, theme);
+  await ctx.route(u => /^https?:/.test(u.href) && !u.href.startsWith('https://cdn.jsdelivr.net/npm/'), r => r.abort()); // weather, fonts, sign-in: never reachable here, fail fast the same way every run
   await ctx.route('https://cdn.jsdelivr.net/npm/**', r => { const k = Object.keys(libs).find(x => r.request().url().endsWith(x)); return k ? r.fulfill({ path: path.join(fcDir, libs[k]), contentType: 'application/javascript' }) : r.abort(); });
   const pg = await ctx.newPage();
   pg.on('dialog', d => d.dismiss().catch(() => {}));

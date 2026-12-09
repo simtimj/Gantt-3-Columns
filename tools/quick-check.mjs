@@ -2,7 +2,7 @@
 //   node tools/quick-check.mjs            → changes vs origin/main (committed + uncommitted)
 //   node tools/quick-check.mjs --full     → everything (same as CI)
 //   node tools/quick-check.mjs --visual   → also prove a CSS refactor changes nothing on screen: every element's computed
-//     style vs origin/main (VISUAL_BASE=<ref> for another base) in dark + light, desktop + phone (tools/css-snap.mjs, ~8 min)
+//     style vs origin/main (VISUAL_BASE=<ref> for another base) in dark + light, desktop + phone (tools/css-snap.mjs; ~3 min first run, ~1 min when the base is cached)
 // The full suite runs in CI on every push to main (reference-checks.yaml), so a miss here still gets caught.
 import { execSync, spawn } from 'child_process';
 import fs from 'fs';
@@ -26,7 +26,7 @@ const PWA = ['pwa', 'pwa-fb', 'pwa-days', 'pwa-hist', 'pwa-ref', 'pwa-cal', 'pwa
 const MAP = [
   [/^(docs\/|README\.md$|CLAUDE\.md$|\.gitignore$)/, []],
   [/^src\//, []], // P13: src/ feature files → their generated Index part changes too, and that part's row picks the suites
-  [/^tools\/(parts|where|start|clock|unit|code-fns|css-snap|css-literals)\.mjs$|^tools\/unit\//, []], // unit tests run inside check.mjs
+  [/^tools\/(parts|where|start|clock|unit|code-fns|css-snap|css-page|css-coverage|css-literals|startup-profile)\.mjs$|^tools\/unit\//, []], // unit tests run inside check.mjs
   [/^tools\/pwa\/ai\.js\.txt$/, [...PWA, 'calendar']], // AI panel also docks in the full calendar's ✦ tab
   [/^tools\/(pwa\/|pwa-api\/|build-pwa\.mjs$)/, PWA],
   [/^Store\.gs$/, ['main', ...PWA]],
@@ -69,37 +69,59 @@ const todo = want.filter(s => !done.has(s));
 if (want.length && todo.length < want.length) console.log('Already passed on this exact code: ' + want.filter(s => done.has(s)).join(', '));
 // P6 (2026-12-08): suites with desktop + phone runs (H.view) run both views at the same time in two processes
 // (main 141 s → 71 s measured, 2 CPUs); the rest run in one process as before. Set QC_SERIAL=1 to turn it off.
-const VIEWS = ['main', 'calendar', 'tracker'];
+
 const runP = (c, env) => new Promise(res => { const p = spawn(c, { shell: true, env: { ...process.env, ...env } }); let o = '';
   p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('close', code => res({ code, o })); });
+// H (2026-12-09, dev speed): every suite job goes into one pool, QC_JOBS at a time (default 3; smoke time is mostly waits,
+// so 3 fit on 2 CPUs). Jobs: each view of the view suites (calendar first, the longest) + the other suites in 2 groups.
+// Output is printed per job when it ends; a suite is marked passed (smoke-cache) only when all its jobs passed.
 if (todo.length) {
-  const pair = process.env.QC_SERIAL ? [] : todo.filter(s => VIEWS.includes(s)), rest = todo.filter(s => !pair.includes(s));
   if (unknown && todo.length === ALL.length) console.log('Full smoke (' + (full ? '--full' : 'unmapped file changed') + ')');
-  for (const s of pair) {
-    console.log('▶ node tools/smoke.mjs  [' + s + '] desktop ∥ phone');
-    const h0 = (() => { try { return require0.codeHash(); } catch (e) { return ''; } })();
-    const r = await Promise.all(['desktop', 'phone'].map(v => runP('node tools/smoke.mjs', { SMOKE_ONLY: s, SMOKE_VIEW: v })));
-    r.forEach(x => process.stdout.write(x.o));
-    if (r.some(x => x.code)) { console.error('✗ smoke ' + s + ' failed'); process.exit(1); }
-    try { if (h0 && require0.codeHash() === h0) require0.markPassed(h0, [s]); } catch (e) {}
-  }
-  if (rest.length) run('node tools/smoke.mjs', { SMOKE_ONLY: rest.join(',') });
+  const ORDER = ['calendar', 'main', 'tracker'], pair = process.env.QC_SERIAL ? [] : ORDER.filter(s => todo.includes(s)), rest = todo.filter(s => !pair.includes(s));
+  const jobs = [];
+  for (const s of pair) for (const v of ['desktop', 'phone']) jobs.push({ label: s + ' ' + v, suites: [s], env: { SMOKE_ONLY: s, SMOKE_VIEW: v } });
+  const groups = process.env.QC_SERIAL || rest.length < 4 ? [rest] : [rest.filter((_, i) => i % 2 === 0), rest.filter((_, i) => i % 2 === 1)];
+  for (const g of groups) if (g.length) jobs.push({ label: g.join(','), suites: g, env: { SMOKE_ONLY: g.join(',') } });
+  const h0 = (() => { try { return require0.codeHash(); } catch (e) { return ''; } })();
+  const N = process.env.QC_SERIAL ? 1 : Math.max(1, Number(process.env.QC_JOBS) || 3), t0 = Date.now(), failed = new Set(); let next = 0;
+  console.log('▶ smoke: ' + jobs.length + ' job(s), ' + N + ' at a time: ' + jobs.map(j => j.label).join(' · '));
+  await Promise.all(Array.from({ length: N }, async () => {
+    while (next < jobs.length) { const j = jobs[next++], t = Date.now(); const r = await runP('node tools/smoke.mjs', j.env);
+      process.stdout.write('── ' + j.label + ' (' + Math.round((Date.now() - t) / 1000) + ' s' + (r.code ? ', FAILED' : '') + ')\n' + r.o);
+      if (r.code) j.suites.forEach(x => failed.add(x)); }
+  }));
+  if (failed.size) { console.error('✗ smoke failed: ' + [...failed].join(', ')); process.exit(1); }
+  try { if (h0 && require0.codeHash() === h0) require0.markPassed(h0, todo); } catch (e) {}
+  console.log('✓ smoke: ' + todo.length + ' suite(s) in ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
 else if (want.length) console.log('All needed suites already passed on this code.');
 else console.log('Docs only: no smoke needed.');
 // --visual (2026-12-09, dev speed E): base snapshot ×2 (2nd = timing-noise mask) in a worktree of the base, then this code.
+// F (12/9): the base pair is kept per (base commit + snapshot tools) in <tmp>/gaunt-visual-cache, so a re-run only snaps this
+// code (~1 min instead of ~3 base + 1). The base worktree runs THIS checkout's css-snap / css-page, so new views exist on both sides.
 if (process.argv.includes('--visual')) {
-  const os = await import('os'), path = await import('path');
-  const base = process.env.VISUAL_BASE || 'origin/main', tmp = os.tmpdir(), wt = path.join(tmp, 'gaunt-visual-base'), snap = path.resolve('tools/css-snap.mjs');
-  try { execSync('git worktree remove --force ' + JSON.stringify(wt), { stdio: 'ignore' }); } catch (e) {}
-  execSync('git worktree add --detach ' + JSON.stringify(wt) + ' ' + base, { stdio: 'ignore' });
+  const os = await import('os'), path = await import('path'), crypto = await import('crypto');
+  const base = process.env.VISUAL_BASE || 'origin/main', tmp = os.tmpdir(), wt = path.join(tmp, 'gaunt-visual-base');
+  const sha = sh('git rev-parse ' + base), tools = ['tools/css-snap.mjs', 'tools/css-page.mjs', 'tools/smoke/_harness.mjs'];
+  const key = sha.slice(0, 12) + '-' + crypto.createHash('sha1').update(tools.map(f => fs.readFileSync(f)).join('')).digest('hex').slice(0, 8);
+  const cache = path.join(tmp, 'gaunt-visual-cache', key), vb = path.join(cache, 'base'), vn = path.join(cache, 'noise');
   try {
-    console.log('▶ visual: base ' + base + ' (2 runs)');
-    for (const d of ['vis-base', 'vis-noise']) execSync('node ' + JSON.stringify(snap) + ' ' + JSON.stringify(path.join(tmp, d)), { cwd: wt, stdio: 'ignore', env: process.env });
+    if (fs.existsSync(path.join(cache, 'ok'))) console.log('▶ visual: base ' + base + ' (' + sha.slice(0, 7) + ') from cache');
+    else {
+      try { execSync('git worktree remove --force ' + JSON.stringify(wt), { stdio: 'ignore' }); } catch (e) {}
+      execSync('git worktree add --detach ' + JSON.stringify(wt) + ' ' + sha, { stdio: 'ignore' });
+      try {
+        for (const f of tools) fs.copyFileSync(f, path.join(wt, f));
+        if (!fs.existsSync(path.join(wt, 'node_modules')) && fs.existsSync('node_modules')) fs.symlinkSync(path.resolve('node_modules'), path.join(wt, 'node_modules'));
+        console.log('▶ visual: base ' + base + ' (' + sha.slice(0, 7) + ', 2 runs, kept for re-runs)');
+        fs.rmSync(cache, { recursive: true, force: true });
+        for (const d of [vb, vn]) execSync('node tools/css-snap.mjs ' + JSON.stringify(d), { cwd: wt, stdio: 'ignore', env: process.env });
+        fs.writeFileSync(path.join(cache, 'ok'), new Date().toISOString());
+      } finally { try { execSync('git worktree remove --force ' + JSON.stringify(wt), { stdio: 'ignore' }); } catch (e) {} }
+    }
     console.log('▶ visual: this code vs base');
-    execSync('node tools/css-snap.mjs ' + [path.join(tmp, 'vis-now'), '--cmp', path.join(tmp, 'vis-base'), '--noise', path.join(tmp, 'vis-noise')].map(x => JSON.stringify(x)).join(' '), { stdio: 'inherit' });
-  } catch (e) { console.error('✗ visual: computed styles differ from ' + base + ' (screenshots in ' + tmp + '/vis-now and vis-base)'); process.exit(1); }
-  finally { try { execSync('git worktree remove --force ' + JSON.stringify(wt), { stdio: 'ignore' }); } catch (e) {} }
+    execSync('node tools/css-snap.mjs ' + [path.join(tmp, 'vis-now'), '--cmp', vb, '--noise', vn].map(x => JSON.stringify(x)).join(' '), { stdio: 'inherit' });
+  } catch (e) { console.error('✗ visual: computed styles differ from ' + base + ' (screenshots in ' + tmp + '/vis-now and ' + vb + ')'); process.exit(1); }
 }
 console.log('✓ quick-check passed (' + files.length + ' files)');
 try { const e = (await import('./clock.mjs')).elapsed(); if (e) console.log('⏱ ' + e.what + ': ' + e.min + ' min so far'); } catch (e) {}

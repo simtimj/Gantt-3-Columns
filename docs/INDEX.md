@@ -780,6 +780,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 602 D21 Tracks CSS (2026-12-09 ~11:30; implemented, ✅ no visual change)
 - 607 Focus tab day header + earlier-day ticks (2026-12-09, Julius)
 - 612 B5 / E2 / unseen-CSS check (2026-12-09 ~12:45, Julius: "All here, keep rolling", E2 plan first)
+- 617 Dev speed F / G / H (2026-12-09 ~13:10, Julius: "do all of those"; implemented, ✅)
 
 ## Functions (one per line: name file:line)
 

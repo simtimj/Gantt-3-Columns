@@ -30,9 +30,11 @@ function dump() {
   return { els: out, table: [...table.keys()] };
 }
 
-const results = {};
-for (const theme of ['dark', 'light']) for (const [vn, view] of VIEWS) for (const [sn, act] of Object.entries(STATES)) {
-  const name = `${theme}-${vn}-${sn}`;
+// G (2026-12-09, dev speed): views run CSS_SNAP_JOBS at a time (default 4; most of a view is fixed waits, not CPU).
+const results = {}, jobs = [];
+for (const theme of ['dark', 'light']) for (const [vn, view] of VIEWS) for (const [sn, act] of Object.entries(STATES)) jobs.push({ name: `${theme}-${vn}-${sn}`, theme, view, act });
+const order = jobs.map(j => j.name);
+async function snap({ name, theme, view, act }) {
   const { ctx, pg } = await openPage(theme, view);
   await act(pg); await pg.waitForTimeout(1500);
   await pg.evaluate(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{caret-color:transparent!important}'; s.id = 'snapNoCaret'; document.head.appendChild(s); document.activeElement && document.activeElement.blur && document.activeElement.blur(); });
@@ -43,8 +45,10 @@ for (const theme of ['dark', 'light']) for (const [vn, view] of VIEWS) for (cons
   results[name] = d.els.length;
   await ctx.close();
 }
+const N = Math.max(1, Number(process.env.CSS_SNAP_JOBS) || 4); let next = 0;
+await Promise.all(Array.from({ length: N }, async () => { while (next < jobs.length) await snap(jobs[next++]); }));
 await b.close();
-console.log('✓ snapshots in ' + dir + ': ' + Object.entries(results).map(([k, n]) => k + ' ' + n).join(' · '));
+console.log('✓ snapshots in ' + dir + ': ' + order.map(k => k + ' ' + results[k]).join(' · '));
 
 if (cmp) {
   let bad = 0;
@@ -52,7 +56,7 @@ if (cmp) {
   // Known timing noise (JS sizes these after the data arrives): day / journal editor min-height.
   const NOISY = (k, p) => /editor/.test(k) && /^min-(height|block-size)$/.test(p);
   const load = (d, name) => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(d, name + '.json.gz'))));
-  for (const name of Object.keys(results)) {
+  for (const name of order) {
     const A = load(cmp, name), B = load(dir, name), mask = new Set();
     if (noise) { const N = load(noise, name); if (N.els.length === A.els.length) N.els.forEach((n, i) => { const a = A.els[i]; for (let j = 1; j < a.length && j < n.length; j += 2) { const pa = parse(A.table[a[j]]), pn = parse(N.table[n[j]]); for (const p in pa) if (pa[p] !== pn[p]) mask.add(i + '|' + j + '|' + p); } }); }
     if (A.els.length !== B.els.length) { console.log(`✗ ${name}: element count ${A.els.length} → ${B.els.length}`); bad++; continue; }
@@ -71,6 +75,6 @@ if (cmp) {
     }
     if (diffs) { bad++; console.log(`  ${name}: ${diffs} differing element(s)`); }
   }
-  console.log(bad ? `✗ ${bad} view(s) differ` : '✓ computed styles identical in every view (' + Object.keys(results).length + ')');
+  console.log(bad ? `✗ ${bad} view(s) differ` : '✓ computed styles identical in every view (' + order.length + ')');
   process.exit(bad ? 1 : 0);
 }

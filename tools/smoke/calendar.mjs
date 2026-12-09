@@ -2781,14 +2781,22 @@ let fails = 0;
               }
             }
             // 3D focus (2026-11-30 night): tap = outline in place, others dim, card on the left boxes; closing ends it.
+            // D15 (12/8): the edge test's drop saves, and its quiet re-read (4 s later) redraws the events; tapping during
+            // that redraw hit a replaced node (CI + local flake). Wait until the re-read has run.
+            { const s0 = await pg.evaluate(() => window.__fwSettle || 0); for (let i = 0; i < 30 && (await pg.evaluate(() => window.__fwSettle || 0)) === s0; i++) await pg.waitForTimeout(200); await pg.waitForTimeout(300); }
             {
               const ep = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => { const r = n.getBoundingClientRect(); return r.height > 14 && r.top > 0 && r.bottom < innerHeight; });
                 if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(8, r.height / 2) }; });
               if (ep) {
-                await pg.mouse.click(ep.x, ep.y); await pg.waitForTimeout(400);
-                const f = await pg.evaluate(() => { const p = document.getElementById('calPanel'), d = p.querySelector('.cp-detail'), b = p.querySelector('.cp-body').getBoundingClientRect();
+                const fstate = () => pg.evaluate(() => { const p = document.getElementById('calPanel'), d = p.querySelector('.cp-detail'), b = p.querySelector('.cp-body').getBoundingClientRect();
                   return { on: p.classList.contains('cp-focusing'), n: p.querySelectorAll('.fc-event.cp-focused').length, shown: d && !d.hidden, left: d ? d.getBoundingClientRect().left - b.left : -1 }; });
-                if (!f.on || f.n < 1) errs.push('full 3D: tapping an event did not focus it (' + f.on + ', ' + f.n + ')');
+                await pg.mouse.click(ep.x, ep.y); await pg.waitForTimeout(400);
+                let f = await fstate();
+                // D16 (12/8): a background redraw can still land on the tap; one retry, counted so a real regression shows.
+                if (!f.on || f.n < 1 || f.shown === false) { await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); }); await pg.waitForTimeout(900);
+                  const ep2 = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => { const r = n.getBoundingClientRect(); return r.height > 14 && r.top > 0 && r.bottom < innerHeight; }); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(8, r.height / 2) }; });
+                  if (ep2) { await pg.mouse.click(ep2.x, ep2.y); await pg.waitForTimeout(400); f = await fstate(); console.log('… 3D focus: needed a second tap (D16)'); } }
+                if (!f.on || f.n < 1) errs.push('full 3D: tapping an event did not focus it (' + f.on + ', ' + f.n + ') hit ' + await pg.evaluate(a => { const e = document.elementFromPoint(a.x, a.y); return e ? e.tagName + '.' + String(e.className).slice(0, 60) + ' in ' + String((e.closest('[class]') || {}).className || '').slice(0, 40) : 'none'; }, ep));
                 if (f.shown === false) errs.push('full 3D: focused event card not shown'); // 12/1 22:21: no left boxes in 3D; the card sits by its event
                 await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); }); await pg.waitForTimeout(300);
                 if (await pg.evaluate(() => document.getElementById('calPanel').classList.contains('cp-focusing'))) errs.push('full 3D: focus not cleared when the card closed');

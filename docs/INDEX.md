@@ -114,7 +114,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 2 | 23 |
 | tools/smoke/_harness.mjs | 7 | 64 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 315 | 2908 |
+| tools/smoke/calendar.mjs | 316 | 2916 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 131 | 1409 |
 | tools/smoke/pwa-cal.mjs | 11 | 123 |

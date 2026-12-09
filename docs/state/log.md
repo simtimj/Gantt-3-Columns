@@ -51,3 +51,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 22:10 · D11 smoke pass cache: quick-check skips suites already green on the exact code · ✅ tooling · SPARE_USAGE_BACKLOG D11
 2026-12-08 22:20 · Watch app: offline queue of several adds, sent one by one on open · 🧪 needs install · SPARE_USAGE_BACKLOG C5
 2026-12-08 22:55 · All day ↻ = whole-app refresh (save, update, reload); C2 fallback drill (20 ops) + static check · 🧪 · notes/2026-12 "Whole-app ↻ + function fallback drill"
+2026-12-08 23:40 · D15/D16: 3D focus smoke waits for the edge test's re-read, one retry, prints what a failed tap hit · ✅ tooling · SPARE_USAGE_BACKLOG D15/D16

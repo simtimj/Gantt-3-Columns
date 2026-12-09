@@ -52,7 +52,8 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | D11 | quick-check: skip suites already green for the same file hashes this session (cache by content hash) | no re-running unchanged suites | low | done 2026-12-08: tools/smoke-cache.mjs (suites passed on the exact code are skipped; --full ignores) |
 | D12 | Split Code.gs by area (Apps Script shares one global scope; tests that read Code.gs must read all .gs) | smaller greps | med (tests load Code.gs by name) | open |
 | D13 | Index_LateCssBatch split (and move the "last block" rule to its new last part; CLAUDE.md edit needs Julius or a session that can edit it) | smaller greps | low | needs Julius (CLAUDE.md) |
-| D15 | Flake: calendar phone "full 3D: tapping an event did not focus it" (12/8 quick-check, passed on rerun) — find the timing race | no reruns | low | open |
+| D15 | Flake: calendar phone "full 3D: tapping an event did not focus it" (12/8 quick-check, passed on rerun) — find the timing race | no reruns | low | done 2026-12-08: the edge test's drop → settle re-read redrew under the tap; the focus test now waits for the re-read |
+| D16 | Background redraw closing a just-opened event card (3D focus smoke still flaky after D15; test now retries once and prints "needed a second tap") — find what redraws under an open card | no lost taps | med | open |
 | D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | open |
 
 ## Done log (newest first)

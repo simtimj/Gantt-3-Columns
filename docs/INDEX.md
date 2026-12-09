@@ -47,7 +47,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | tools/pwa/shim.js.txt:193 ×3 |
-| Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:273 ×2 |
+| Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:280 ×2 |
 |  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · tools/pwa/shim.js.txt:1631 |
 | open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:862 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1252 · Store.gs:227 |
@@ -92,7 +92,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
-| Index_Main.html | 54 | 993 |
+| Index_Main.html | 54 | 1000 |
 | Index_NextSteps.html | 54 | 982 |
 | Index_RefOptions.html | 67 | 1199 |
 | Index_Reference.html | 58 | 1126 |
@@ -1936,63 +1936,64 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - editableFocused Index_Main.html:230
 - releaseEditor Index_Main.html:236
 - applyWorkspaceData Index_Main.html:246
-- fwObserveSave Index_Main.html:276
-- fwSendSpeed Index_Main.html:282
-- fwSpeedContext Index_Main.html:289
-- fwStartInfo Index_Main.html:296
-- fwBatchStart Index_Main.html:316
-- rec Index_Main.html:320
-- fwBatchFlush Index_Main.html:335
-- hand Index_Main.html:339
-- fail Index_Main.html:340
-- one Index_Main.html:341
-- fwResume Index_Main.html:349
-- pos Index_Main.html:353
-- add Index_Main.html:354
-- stop Index_Main.html:355
-- start Index_Main.html:356
-- __FW_RESUME_LAST Index_Main.html:364
-- fwSnapInfo Index_Main.html:388
-- fwSpeedLog Index_Main.html:393
-- fwUpdTapInfo Index_Main.html:396
-- loadWorkspace Index_Main.html:408
-- __FW_INITIAL__ Index_Main.html:410
-- useLive Index_Main.html:420
-- fallback Index_Main.html:427
-- fromEarly Index_Main.html:436
-- renderDays Index_Main.html:443
-- hydrationDrink Index_Main.html:484
-- hydrationText Index_Main.html:490
-- hydrationLine Index_Main.html:504
-- readingPages Index_Main.html:510
-- readingText Index_Main.html:515
-- readingLine Index_Main.html:529
-- readingTotal Index_Main.html:532
-- readingAutoTick Index_Main.html:533
-- appendReadingToken Index_Main.html:538
-- dailyHealthCat Index_Main.html:549
-- arrangeDailyGroups Index_Main.html:550
-- dailySortMode Index_Main.html:574
-- dailyTimelineGroup Index_Main.html:575
-- arrangeDailyTimeline Index_Main.html:576
-- applyDailySort Index_Main.html:592
-- ensureDailySortButton Index_Main.html:593
-- upgradeDailies Index_Main.html:604
-- persistentNotesHtml Index_Main.html:636
-- dailySectionLines Index_Main.html:681
-- appendHydrationToken Index_Main.html:688
-- refreshPersistentNotes Index_Main.html:721
-- appendDayRow Index_Main.html:742
-- blockBlank Index_Main.html:840
-- blockIsTitle Index_Main.html:841
-- blockLevel Index_Main.html:842
-- blockGroup Index_Main.html:843
-- blockOwner Index_Main.html:851
-- topLine Index_Main.html:884
-- isBlockTitle Index_Main.html:889
-- endBlockDrag Index_Main.html:920
-- rememberSelection Index_Main.html:960
-- restoreSelection Index_Main.html:978
+- __fwInit Index_Main.html:264
+- fwObserveSave Index_Main.html:283
+- fwSendSpeed Index_Main.html:289
+- fwSpeedContext Index_Main.html:296
+- fwStartInfo Index_Main.html:303
+- fwBatchStart Index_Main.html:323
+- rec Index_Main.html:327
+- fwBatchFlush Index_Main.html:342
+- hand Index_Main.html:346
+- fail Index_Main.html:347
+- one Index_Main.html:348
+- fwResume Index_Main.html:356
+- pos Index_Main.html:360
+- add Index_Main.html:361
+- stop Index_Main.html:362
+- start Index_Main.html:363
+- __FW_RESUME_LAST Index_Main.html:371
+- fwSnapInfo Index_Main.html:395
+- fwSpeedLog Index_Main.html:400
+- fwUpdTapInfo Index_Main.html:403
+- loadWorkspace Index_Main.html:415
+- __FW_INITIAL__ Index_Main.html:417
+- useLive Index_Main.html:427
+- fallback Index_Main.html:434
+- fromEarly Index_Main.html:443
+- renderDays Index_Main.html:450
+- hydrationDrink Index_Main.html:491
+- hydrationText Index_Main.html:497
+- hydrationLine Index_Main.html:511
+- readingPages Index_Main.html:517
+- readingText Index_Main.html:522
+- readingLine Index_Main.html:536
+- readingTotal Index_Main.html:539
+- readingAutoTick Index_Main.html:540
+- appendReadingToken Index_Main.html:545
+- dailyHealthCat Index_Main.html:556
+- arrangeDailyGroups Index_Main.html:557
+- dailySortMode Index_Main.html:581
+- dailyTimelineGroup Index_Main.html:582
+- arrangeDailyTimeline Index_Main.html:583
+- applyDailySort Index_Main.html:599
+- ensureDailySortButton Index_Main.html:600
+- upgradeDailies Index_Main.html:611
+- persistentNotesHtml Index_Main.html:643
+- dailySectionLines Index_Main.html:688
+- appendHydrationToken Index_Main.html:695
+- refreshPersistentNotes Index_Main.html:728
+- appendDayRow Index_Main.html:749
+- blockBlank Index_Main.html:847
+- blockIsTitle Index_Main.html:848
+- blockLevel Index_Main.html:849
+- blockGroup Index_Main.html:850
+- blockOwner Index_Main.html:858
+- topLine Index_Main.html:891
+- isBlockTitle Index_Main.html:896
+- endBlockDrag Index_Main.html:927
+- rememberSelection Index_Main.html:967
+- restoreSelection Index_Main.html:985
 
 ### Index_NextSteps.html
 

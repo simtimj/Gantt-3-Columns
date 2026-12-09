@@ -1,0 +1,7 @@
+# Feature cards (P5, 2026-12-08)
+
+One small page per feature: what it is, where it starts, data, tests, gotchas. Ranges are never written here (they drift):
+run `node tools/where.mjs <feature>` for current file:line ranges, smoke lines and notes. Features: see `FEATURES` in
+tools/gen-index.mjs. Add a gotcha line when a fix teaches one.
+
+tracks · all-day-box · calendar-save · sync · timer · ai-voice

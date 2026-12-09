@@ -1,7 +1,7 @@
 # Code index (generated — do not edit)
 
 Made by `node tools/gen-index.mjs`; `tools/check.mjs` fails when it is stale (rerun it, commit). Grep this file, then read only the
-range it points at. Rebase conflict here: take either side and rerun the tool. Sections: Words · Files · Smoke suites · Notes · Functions · CSS blocks.
+range it points at. Rebase conflict here: take either side and rerun the tool. Sections: Words · Features · Files · Smoke suites · Notes · Functions · CSS blocks.
 
 ## Words (Julius's names → code)
 
@@ -57,6 +57,110 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `STORE_DB_AREAS_` | Code.gs:2730 · Store.gs:14 ×3 |
 | PWA shim / build | `refArea` | tools/pwa/shim.js.txt:1178 ×2 |
 |  | `INDEX_PARTS` | Code.gs:497 ×2 |
+
+## Features (where.mjs <feature> for full ranges)
+
+- **tracks** (kim-editor, kimScroll, kim-chip, kim-tcell, kg-box, fwKimChipLayout, fwKimMinimize)
+  - Index.html ×1: fwTheme
+  - Index_CalTaskLog.html ×7: kimRender kimDetach kimLay kimWatch kimSend
+  - Index_Cards.html ×13: cardEditors refreshCards plainBox refreshTitleLines kimBackspaceCard hit __tlFoldAt editorOf
+  - Index_CardsDrag.html ×1: editorOf
+  - Index_CardsKim.html ×25: fwKimReload paintGroups kcNumOf fwKimFocusLayout kcSave kcLayout kcHoldOff fwKimChipColor +5
+  - Index_CardsPanes.html ×1: end
+  - Index_CssRef.html ×11
+  - Index_Editors.html ×3: titleEnter saveEditorOwner showContextMenu
+  - Index_Extras.html ×4: q liveLines add draw
+  - Index_ExtrasMisc.html ×1: bar
+  - Index_LateCss.html ×4
+  - Index_LateCssBatch.html ×187
+  - Index_LateCssCal.html ×1
+  - Index_LateCssLayout.html ×4
+  - Index_Layout.html ×3: kimEd kimShown move
+  - Index_Main.html ×2: applyTypographySettings appendDayRow
+  - Index_NextSteps.html ×1: ownerKey
+  - Index_RefOptions.html ×3: submit kimTodayOk
+  - Index_Sync.html ×4: pickMode hitAt rootOf
+  - tools/pwa/ai.js.txt ×1: vtrackAdd
+  - tools/pwa/shim.js.txt ×1: batch
+- **full-calendar** (cp-full, fullStep, openFull, fullWkSync)
+  - Index_CalFull.html ×17: fullWkSync openFull openNewest fullStep closeOrHome flApply quickAdd fwCalendar +1
+  - Index_CalView.html ×7: full3Back swEnd edgeSide fwEdgeFlip build close
+  - Index_LateCss.html ×1
+  - Index_LateCssBatch.html ×71
+  - Index_LateCssCal.html ×160
+  - Index_LateCssGcal.html ×1
+  - Index_RefOptions.html ×1: tryFull
+- **all-day-box** (cp-fad, fadRender, fadEl, adPlace)
+  - Index_CalBacklog.html ×1: blSendReqs
+  - Index_CalFull.html ×44: openFull fswLeft closeOrHome fadSoon fadRender row isArc fadFoldToggle +14
+  - Index_CalPlan.html ×3: adDropHalf
+  - Index_CalView.html ×1: tb
+  - Index_Calendar.html ×3: urgRank toFc adPlace
+  - Index_LateCssBatch.html ×14
+  - Index_LateCssCal.html ×47
+- **event-card** (showDetail, cp-bsheet, cp-equick, cp-elist)
+  - Index_CalCard.html ×13: sheetSync sheetClose popAt showDetail iconBtn reopenKept cardDone g
+  - Index_CalFull.html ×2: isArc item
+  - Index_CalView.html ×2: evListToggle build
+  - Index_LateCssBatch.html ×33
+  - Index_LateCssGcal.html ×12
+- **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
+  - Index_CalTaskLog.html ×3: fullTab fullTabSet
+  - Index_ExtrasBlocks.html ×3: openMenu swStop
+  - Index_ExtrasTimer.html ×57: holdMenu ctl iinSave todayGaps listPaint rowH gapH gapsBefore
+  - Index_LateCssBatch.html ×95
+- **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
+  - Index_CalBacklog.html ×6: prevMove dropBacklog blSendReqs blSendMany
+  - Index_CalFull.html ×2: fswLeft closeOrHome
+  - Index_CalTaskLog.html ×17: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend
+  - Index_LateCssBatch.html ×2
+  - Index_LateCssCal.html ×14
+- **reference** (refArea, refCellAway, metaById)
+  - Index_CalTaskLog.html ×1: focBtnLine
+  - Index_Reference.html ×2: refCellAway saveRefFromDom
+  - Index_Sync.html ×4: fwReconcileRef fwApplyReferenceSync
+  - tools/pwa/shim.js.txt ×2: refArea overCards
+- **next-steps** (urg-group, Index_NextSteps)
+  - Code.gs ×1: cellHash_
+  - Index.html ×1: got
+  - Index_CardsDrag.html ×2: urgTargetAt
+  - Index_CssDark.html ×2
+  - Index_CssMisc.html ×6
+  - Index_CssRef.html ×2
+  - Index_LateCssBatch.html ×2
+  - Index_NextSteps.html ×3: __urgAddOpen addItem urgArchiveGroup
+- **sync** (fwSync, syncDb, fwResume, fwCatchUpStart, fwImportsDue)
+  - Code.gs ×3: kb getReference_ saveReferenceItem
+  - Index_CalEvents.html ×1: lock
+  - Index_CalFull.html ×1: fwBig
+  - Index_CardsKim.html ×1: kText
+  - Index_ExtrasBlocks.html ×1: fwTimer
+  - Index_Main.html ×4: __fwInit fwStartInfo fwResume __FW_RESUME_LAST
+  - Index_Search.html ×5: scratchShow fwFocusReload pull check
+  - Index_Sync.html ×22: saveDay fwCatchUpStart fwCatchUpDone next attach fwSync fwImportsDue fwSyncEvery
+  - tools/pwa/shim.js.txt ×17: setOffline write forSync watchDays put lost save watchRef +5
+- **calendar-save** (calSave, sendSaveMs, calQ, calPullTick, intoCopyMany)
+  - Index_Calendar.html ×6: evHoldMs settleSoon sendSaveMs
+  - functions/cal-core.mjs ×8: writable intoCopy intoCopyMany blPlace fail marker drop
+  - functions/index.mjs ×1: calendar
+  - tools/pwa/shim.js.txt ×26: show okAt pullSoon calQ calQSet calQCan calQPut calQOverlay +4
+- **ai-voice** (fwAiRun, aiCommand, micStart, fwVoice, vsend)
+  - Index_CalFull.html ×5: micEnd micAi micStart drop
+  - functions/ai-core.mjs ×2: push
+  - functions/index.mjs ×3: calendar
+  - functions/watch-core.mjs ×1
+  - tools/pwa/ai.js.txt ×29: run stats fwAiSpark VSR vbuild vopen vlisten vsend +2
+  - tools/pwa/shim.js.txt ×1: fwAiRun
+- **watch** (watchPair, watchAdd, watch-core)
+  - functions/index.mjs ×6: calendar
+  - functions/watch-core.mjs ×4: sha keys
+  - tools/pwa/ai.js.txt ×2: vsend vpair
+- **speed-log** (logSpeed, __fwFnMs, fwSpeedContext)
+  - Code.gs ×1: logSpeed
+  - Index_Calendar.html ×2: sendSaveMs
+  - Index_Main.html ×5: __fwInit fwSendSpeed fwSpeedContext __FW_RESUME_LAST fwUpdTapInfo
+  - Index_Sync.html ×1: fwSync
+  - tools/pwa/shim.js.txt ×2: load fnRun
 
 ## Files
 

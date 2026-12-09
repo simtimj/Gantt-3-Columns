@@ -40,6 +40,26 @@ export const WORDS = [
   ['PWA shim / build', ['refArea', 'INDEX_PARTS']],
 ];
 
+
+// Features (2026-12-08, SPARE_USAGE_BACKLOG P4): feature → code terms. `where.mjs <feature>` lists every function whose
+// body uses a term, plus CSS blocks / smoke / notes; INDEX gets one line per file. A block that never says its feature's
+// terms can carry a `@feature <name>` comment instead (where.mjs picks those up too). Add a row for a new feature.
+export const FEATURES = [
+  ['tracks', ['kim-editor', 'kimScroll', 'kim-chip', 'kim-tcell', 'kg-box', 'fwKimChipLayout', 'fwKimMinimize']],
+  ['full-calendar', ['cp-full', 'fullStep', 'openFull', 'fullWkSync']],
+  ['all-day-box', ['cp-fad', 'fadRender', 'fadEl', 'adPlace']],
+  ['event-card', ['showDetail', 'cp-bsheet', 'cp-equick', 'cp-elist']],
+  ['timer', ['cp-tm-', 'cp-tmrtab', 'tmOpen', 'todayGaps', 'Stopwatch']],
+  ['task-log', ['cp-trk', 'cp-fadgrip', 'prevRender', 'blSendReqs', 'buyRender']],
+  ['reference', ['refArea', 'refCellAway', 'metaById']],
+  ['next-steps', ['urg-group', 'Index_NextSteps']],
+  ['sync', ['fwSync', 'syncDb', 'fwResume', 'fwCatchUpStart', 'fwImportsDue']],
+  ['calendar-save', ['calSave', 'sendSaveMs', 'calQ', 'calPullTick', 'intoCopyMany']],
+  ['ai-voice', ['fwAiRun', 'aiCommand', 'micStart', 'fwVoice', 'vsend']],
+  ['watch', ['watchPair', 'watchAdd', 'watch-core']],
+  ['speed-log', ['logSpeed', '__fwFnMs', 'fwSpeedContext']],
+];
+
 const exists = f => fs.existsSync(f);
 const ls = d => exists(d) ? fs.readdirSync(d).sort().map(f => path.posix.join(d, f)) : [];
 const rd = f => fs.readFileSync(f, 'utf8');
@@ -67,7 +87,7 @@ export function build() {
   const o = [];
   o.push('# Code index (generated — do not edit)', '',
     'Made by `node tools/gen-index.mjs`; `tools/check.mjs` fails when it is stale (rerun it, commit). Grep this file, then read only the',
-    'range it points at. Rebase conflict here: take either side and rerun the tool. Sections: Words · Files · Smoke suites · Notes · Functions · CSS blocks.', '');
+    'range it points at. Rebase conflict here: take either side and rerun the tool. Sections: Words · Features · Files · Smoke suites · Notes · Functions · CSS blocks.', '');
 
   // Words → where.
   o.push('## Words (Julius\'s names → code)', '', '| Word | Term | Where (file:first line, count) |', '|---|---|---|');
@@ -81,6 +101,20 @@ export function build() {
       }
       o.push(`| ${i ? '' : word} | \`${t}\` | ${hits.length ? hits.slice(0, 5).join(' · ') + (hits.length > 5 ? ' · +' + (hits.length - 5) : '') : '— (not found)'} |`);
     });
+  }
+  o.push('');
+
+  // Features → files + functions using their terms (P4).
+  o.push('## Features (where.mjs <feature> for full ranges)', '');
+  for (const [feat, terms] of FEATURES) {
+    const per = [];
+    for (const f of files) {
+      const L = lines[f]; const fns = new Set(); let cur = null, n = 0;
+      L.forEach((l, k) => { const m = l.match(FN); const nm = m && (m[1] || m[2] || m[3] || m[4]); if (nm && !KW.has(nm)) cur = nm;
+        if (terms.some(t => l.includes(t)) || /@feature\s+/.test(l) && l.includes('@feature ' + feat)) { n++; if (cur) fns.add(cur); } });
+      if (n) per.push(`${f} ×${n}${fns.size ? ': ' + [...fns].slice(0, 8).join(' ') + (fns.size > 8 ? ' +' + (fns.size - 8) : '') : ''}`);
+    }
+    o.push(`- **${feat}** (${terms.join(', ')})`, ...per.map(x => '  - ' + x));
   }
   o.push('');
 

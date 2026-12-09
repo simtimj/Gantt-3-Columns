@@ -6,7 +6,7 @@
 //   node tools/where.mjs --fn fadRender    → just that function's range
 // Live scan of the sources (same file list as gen-index), so it never goes stale.
 import fs from 'fs';
-import { WORDS, codeFiles, smokeFiles, noteFiles, FN, KW } from './gen-index.mjs';
+import { WORDS, FEATURES, codeFiles, smokeFiles, noteFiles, FN, KW } from './gen-index.mjs';
 
 const args = process.argv.slice(2);
 const flag = f => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v || ''; };
@@ -76,6 +76,10 @@ const ql = q.toLowerCase();
 const terms = new Set([q]);
 const words = WORDS.filter(([w]) => w.toLowerCase().includes(ql));
 words.forEach(([, ts]) => ts.forEach(t => terms.add(t)));
+const feats = FEATURES.filter(([n]) => n === ql || n.includes(ql.replace(/\s+/g, '-')));
+feats.forEach(([, ts]) => ts.forEach(t => terms.add(t)));
+feats.forEach(([n]) => { if (fs.existsSync('docs/map/' + n + '.md')) out.push('card: docs/map/' + n + '.md (read first, ~1 KB)'); });
+if (feats.length) out.push('feature: ' + feats.map(([n, ts]) => `${n} → ${ts.join(', ')}`).join(' · '));
 if (words.length) out.push('words: ' + words.map(([w, ts]) => `${w} → ${ts.join(', ')}`).join(' · '));
 
 // @feature tags (P4): `@feature name` in a comment marks a block until the next tag in that file.
@@ -98,7 +102,11 @@ if (tagHits.length) {
 // Functions whose name matches the query or a word term.
 const tl = [...terms].map(t => t.toLowerCase());
 const fnHits = FNS.filter(x => tl.some(t => x.n.toLowerCase().includes(t.replace(/\s+/g, ''))));
-if (fnHits.length) { out.push('', `functions (${fnHits.length}):`); out.push(...cap(fnHits.map(x => `  ${x.n}  ${x.f}:${x.s}-${x.e}`), 15)); }
+if (feats.length) { const ft = feats.flatMap(([, ts]) => ts);
+  FNS.forEach(x => { if (fnHits.includes(x)) return; for (let k = x.s - 1; k < x.e; k++) if (ft.some(t => L[x.f][k].includes(t))) { fnHits.push(x); break; } }); }
+// Nested helpers repeat their parent's lines: keep the outermost range.
+for (let i = fnHits.length - 1; i >= 0; i--) { const x = fnHits[i]; if (fnHits.some(y => y !== x && y.f === x.f && y.s < x.s && y.e >= x.e)) fnHits.splice(i, 1); }
+if (fnHits.length) { out.push('', `functions (${fnHits.length}):`); out.push(...cap(fnHits.map(x => `  ${x.n}  ${x.f}:${x.s}-${x.e}`), feats.length ? 30 : 15)); }
 
 // CSS block comments matching.
 const css = [];

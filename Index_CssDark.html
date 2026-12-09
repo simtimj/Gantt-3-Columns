@@ -54,7 +54,7 @@
       /* (Julius, 2026-10-27) text that ignored the brightness slider: fixed grays and
          dark inline colors (e.g. pasted text) now follow --dm-text / --dm-muted. */
       body,.ref-cell blockquote{color:var(--dm-text);}
-      #dateLabel,.format-hint,.empty,.ref-drag,#referenceTree .ref-disclosure,.uc-day.past,.editor:empty:before,.ref-cell:empty:before{color:var(--dm-muted);}
+      #dateLabel,.empty,.ref-drag,#referenceTree .ref-disclosure,.uc-day.past,.editor:empty:before,.ref-cell:empty:before{color:var(--dm-muted);}
       .editor pre.code-block,.ref-cell pre.code-block{background:#1a1a1a;border-color:#333;color:var(--dm-text);}
       [data-dkc]{color:var(--dm-text)!important;}
       /* Urgency checkboxes: dark inside with the colored border, not white (Julius, 2026-10-27) */
@@ -396,14 +396,10 @@
        (Text size × Scale). Small labels (dates, counts, sub-headers) are sized relative to it. */
     :root{--fw-text:calc(var(--paragraph-size) * var(--workspace-scale,1));}
     #urgentPanel,#inboxPanel,#calPanel{font-family:var(--paragraph-font);font-size:var(--fw-text);}
-    #urgentPanel :is(.urg-row,.urg-text,.urg-subtask,.urg-head),
-    #inboxPanel :is(.urg-row,.urg-text,.inbox-text,.urg-head),
-    #calPanel :is(.cal-row,.urg-head),
-    .urg-create input,.inbox-add input{font-family:var(--paragraph-font)!important;font-size:var(--fw-text)!important;line-height:1.3;}
+    #urgentPanel :is(.urg-row,.urg-text,.urg-subtask,.urg-head),#inboxPanel :is(.urg-row,.urg-text,.inbox-text,.urg-head),#calPanel :is(.cal-row,.urg-head){font-family:var(--paragraph-font)!important;font-size:var(--fw-text)!important;line-height:1.3;}
     #urgentPanel .urg-row,#inboxPanel .urg-row{padding-top:2px;padding-bottom:2px;}
-    #urgentPanel .urg-subtask{color:inherit;}
     .urg-date,.cal-time,.cal-arch-item,.cal-auto,.urg-empty,.urg-due-chip{font-size:.85em;}
-    .urg-sub,.urg-arch-head,.urg-arch .urg-arch-day,.cal-sub.cal-block{font-size:.8em;}
+    .urg-sub,.urg-arch-head,.urg-arch .urg-arch-day{font-size:.8em;}
     .urg-made,.inbox-from,.cal-now{font-size:.72em;}
     #urgentPanel .urg-fold{font-size:.9em;}
     #urgentPanel .urg-fold small{font-size:.8em;}
@@ -597,12 +593,9 @@ body.tc-boxfill #centerCalendarList .ce-event[data-tccat][data-urg]:not(.ce-done
 .tl-mode-opt span{font-size:var(--g-fs-sm);color:var(--muted,#777);}
 .tl-mode-opt.on{border-color:var(--border,#ccc);background:color-mix(in srgb,var(--text,#222) 6%,transparent);}
 /* History detail button (2026-11-04): small, next to the HISTORY / LOG title; narrow panes drop "/ LOG" so it stays one line. */
-#todayPane.pane-narrow .hl-log{display:none;}
 #todayPane .pane-header .today-jump{white-space:nowrap;}
 /* 2026-11-06 (Julius): three fixed buttons side by side instead of one cycling button; the current one is filled. */
-#todayPane .hist-modes{display:none!important;} /* cleanup 2026-11-09: tap the day's date to cycle */
 #todayScroll .day-label .day-date{cursor:pointer;}
-#todayPane.pane-narrow .hist-modes{gap:1px;margin-left:3px;}
 #todayPane.pane-narrow .hist-mode{min-width:17px;padding:2px 2px;font-size:.8em;}
 #todayPane .hist-mode[aria-pressed="true"]{background:var(--divider,#777);color:var(--bg,#fff);}
 #todayPane .hist-mode{font:inherit;font-size:.85em;font-weight:700;line-height:1;margin-left:0;padding:2px 5px;min-width:22px;min-height:22px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;flex:0 0 auto;}

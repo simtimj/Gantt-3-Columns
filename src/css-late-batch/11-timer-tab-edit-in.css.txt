@@ -2,12 +2,7 @@
   #calPanel .cp-tm-main [data-tm]{cursor:pointer;}
   #calPanel .cp-tm-main .cp-tm-t{padding:1px 2px;margin:-1px -2px;border-radius:var(--g-radius-sm);}
   #calPanel .cp-tm-main .cp-tm-t:hover,#calPanel .cp-tm-main .cp-tm-nm:hover{background:rgba(255,138,61,.14);}
-  #calPanel .cp-tm-inl{box-sizing:border-box;min-width:0;height:26px;border:1px solid #ff8a3d;border-radius:var(--g-radius);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:var(--g-fs-xl);padding:0 6px;color-scheme:dark;}
-  #calPanel .cp-tm-iname{width:100%;margin-bottom:2px;}
-  #calPanel .cp-tm-itime{width:7.2em;height:24px;font-size:var(--g-fs-lg);}
-  #calPanel .cp-tm-inl.bad{border-color:#f28b82;}
   #calPanel .cp-tm-row.hi{background:rgba(255,138,61,.14);border-radius:var(--g-radius-lg);transition:background .3s;}
-  html[data-theme=light] #calPanel .cp-tm-inl{background:#fff;color-scheme:light;}
   /* History column removed (2026-12-06, Julius; New Tasks row 48): #todayPane only hosts the day editors (day data keeps
      saving); it never shows, in any column / split / half layout. */
   html body #workspace #todayPane{display:none!important;}

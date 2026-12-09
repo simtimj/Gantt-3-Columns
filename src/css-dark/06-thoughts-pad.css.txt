@@ -15,14 +15,10 @@
        (Text size × Scale). Small labels (dates, counts, sub-headers) are sized relative to it. */
     :root{--fw-text:calc(var(--paragraph-size) * var(--workspace-scale,1));}
     #urgentPanel,#inboxPanel,#calPanel{font-family:var(--paragraph-font);font-size:var(--fw-text);}
-    #urgentPanel :is(.urg-row,.urg-text,.urg-subtask,.urg-head),
-    #inboxPanel :is(.urg-row,.urg-text,.inbox-text,.urg-head),
-    #calPanel :is(.cal-row,.urg-head),
-    .urg-create input,.inbox-add input{font-family:var(--paragraph-font)!important;font-size:var(--fw-text)!important;line-height:1.3;}
+    #urgentPanel :is(.urg-row,.urg-text,.urg-subtask,.urg-head),#inboxPanel :is(.urg-row,.urg-text,.inbox-text,.urg-head),#calPanel :is(.cal-row,.urg-head){font-family:var(--paragraph-font)!important;font-size:var(--fw-text)!important;line-height:1.3;}
     #urgentPanel .urg-row,#inboxPanel .urg-row{padding-top:2px;padding-bottom:2px;}
-    #urgentPanel .urg-subtask{color:inherit;}
     .urg-date,.cal-time,.cal-arch-item,.cal-auto,.urg-empty,.urg-due-chip{font-size:.85em;}
-    .urg-sub,.urg-arch-head,.urg-arch .urg-arch-day,.cal-sub.cal-block{font-size:.8em;}
+    .urg-sub,.urg-arch-head,.urg-arch .urg-arch-day{font-size:.8em;}
     .urg-made,.inbox-from,.cal-now{font-size:.72em;}
     #urgentPanel .urg-fold{font-size:.9em;}
     #urgentPanel .urg-fold small{font-size:.8em;}

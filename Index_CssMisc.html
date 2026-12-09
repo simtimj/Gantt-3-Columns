@@ -175,7 +175,6 @@
     .urg-box{cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
     /* Due label stacks in a narrow column (Julius, 2026-10-27): "📅 Wed" over "Oct 29", so the task text keeps the width. */
     .check-line[data-due-label]::after{content:attr(data-due-label);flex:0 0 auto;margin-left:6px;font-size:10.5px;line-height:1.15;text-align:right;color:var(--muted);white-space:nowrap;pointer-events:none;-webkit-user-select:none;user-select:none;}
-    .urg-subtask{font-size:var(--g-fs);color:var(--muted);padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .urg-row.done .urg-box{background:var(--urg);}
     /* Done = a visible check, not just a filled box (2026-11-04). Drawn inside the box, so its size and spacing stay the
        same. White on red / blue / gray; dark on yellow, where white is too faint. */
@@ -183,7 +182,6 @@
     .urg-row.done .urg-box::after{content:"";position:absolute;left:2.5px;top:-.5px;width:3px;height:6.5px;border:solid var(--urg-check,#fff);border-width:0 2px 2px 0;transform:rotate(45deg);box-sizing:content-box;pointer-events:none;}
     .urg-row.done[data-urg="2"] .urg-box{--urg-check:#1f1f1f;}
     .urg-row.done .urg-text{text-decoration:line-through;opacity:.6;}
-    .urg-subtask.done{text-decoration:line-through;opacity:.7;}
     .check-line.urg-flash{animation:urgflash 1.3s ease-out;}
     @keyframes urgflash{from{background:#fff3b0;}to{background:transparent;}}
     /* Nested Reference cells (2026-10-26): a cell can hold other cells.
@@ -318,7 +316,7 @@
     .ref-options{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
     .ref-options .ts-check{flex-wrap:wrap;}
     .ref-options .ts-check select{max-width:100%;}
-    .reference-sort-bar #refOptionsBtn.on,#refOptionsBtn.on{background:#eef2ff;border-color:var(--g-blue);}
+    #refOptionsBtn.on{background:#eef2ff;border-color:var(--g-blue);}
     .ref-toolbar .btn.ref-tb-sm{padding:2px 6px!important;font-size:var(--g-fs);flex:0 0 auto;}
     .ref-options .ref-collapse-all{min-width:1.6em;padding:0 6px;font-weight:700;}
     .ref-options{margin:0 0 10px;padding:6px 10px 10px;border:1px solid var(--border);border-radius:var(--g-radius-lg);background:#fff;font-size:var(--g-fs-md);}
@@ -334,13 +332,11 @@
     .urg-head-row{display:flex;align-items:center;gap:var(--g-gap-3);}
     .urg-head-row .urg-head{flex:1;min-width:0;}
     .urg-head-row .urg-add-btn{flex:0 0 auto;min-width:24px;height:22px;padding:0 6px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;font:inherit;font-weight:700;line-height:1;cursor:pointer;}
-    .urg-add{flex:0 0 auto;font-size:var(--g-fs-sm);padding:1px 7px;}
     /* Empty add lines only on hover / focus / after tapping the level heading (cleanup 2026-11-09). */
     #urgentPanel .urg-group:not(:hover):not(:focus-within):not(.show-add) > .urg-row.urg-adder{display:none!important;}
     .urg-group > .urg-sub{cursor:pointer;}
     .urg-head,.urg-sub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
     .urg-sub{cursor:context-menu;}
-    .urg-empty{font-size:var(--g-fs);color:var(--muted);padding:4px 0 2px;}
     #urgentPanel.wrap .urg-row{align-items:flex-start;}
     /* Narrow panel (Julius, 2026-10-27): when text + dates don't fit on one line, the
        dates drop to their own short line under the task instead of squeezing the text
@@ -373,7 +369,7 @@
     [data-tlon] > .check-text{flex:1 1 0%;} /* stays beside the checkbox, uses the free width; wraps inside */
     [data-tlon]::before{flex:0 0 auto;min-width:2.2em;white-space:nowrap!important;overflow-wrap:normal!important;line-height:1.2!important;}
     #urgentPanel.wrap .urg-row .urg-box{margin-top:2px;}
-    #urgentPanel.wrap .urg-text,#urgentPanel.wrap .urg-subtask{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;}
+    #urgentPanel.wrap .urg-text{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;}
     .urg-create-menu{position:fixed;z-index:3002;display:flex;flex-direction:column;min-width:170px;padding:4px;background:#fff;border:1px solid var(--border);border-radius:var(--g-radius-xl);box-shadow:0 4px 16px rgba(0,0,0,.15);}
     .ucm-item{display:flex;align-items:center;gap:var(--g-gap-4);text-align:left;border:0;background:none;padding:8px 10px;border-radius:var(--g-radius);font-size:var(--g-fs-md);cursor:pointer;color:inherit;}
     .ucm-item::before{content:"";width:10px;height:10px;border-radius:var(--g-radius-xs);border:2px solid var(--urg);}
@@ -403,13 +399,10 @@
     #urgentPanel.wrap .urg-row:has(> .urg-fold) > .urg-text{flex:0 1 auto;}
     .pane-narrow #urgentPanel.wrap .urg-row:has(> .urg-fold) > .urg-text{display:inline;}
     .pane-narrow #urgentPanel.wrap .urg-row > .urg-fold{float:none;display:inline-flex;vertical-align:middle;margin:0 0 0 6px;}
-    .urg-addbox{flex:0 0 auto;width:13px;height:13px;border:2px dashed var(--urg);border-radius:var(--g-radius-xs);opacity:.7;}
     #urgentPanel.wrap .urg-adder{align-items:center;}
     .urg-adder textarea{flex:1;min-width:0;width:100%;max-width:100%;box-sizing:border-box;display:block;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:inherit;font-size:var(--g-fs-md);line-height:1.4;color:inherit;background:transparent;border:1.5px solid transparent;padding:2px 5px;margin-left:-5px;outline:none;border-radius:var(--g-radius-sm);}
     .urg-adder textarea:focus{border-color:var(--urg);}
     .urg-adder textarea::placeholder{color:var(--muted);opacity:.8;}
-    .urg-create{display:flex;align-items:center;gap:var(--g-gap-3);padding-top:4px;padding-bottom:4px;}
-    .urg-create input,.inbox-add input{flex:1;min-width:0;font:inherit;font-size:var(--g-fs-md);padding:4px 6px;border:1px solid var(--border);border-radius:var(--g-radius);}
     #calPanel{margin:0 0 6px;padding:4px 7px 5px;border:1px solid var(--border);border-radius:var(--g-radius-lg);background:#fff;}
     /* Calendar event cards use the same Options typography as the rest of Gantt. */
     #calPanel{font-size:var(--paragraph-size);font-family:var(--paragraph-font);}

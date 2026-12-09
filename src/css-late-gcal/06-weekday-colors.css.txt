@@ -45,8 +45,6 @@
   #calPanel .cp-detail > .cp-form input[type=date],#calPanel .cp-detail > .cp-form input[type=time]{font-size:var(--g-fs-md);padding:2px 6px;min-height:28px;}
   #calPanel .cp-detail > .cp-form input[type=date]{flex:1 1 110px;}
   #calPanel .cp-detail > .cp-form input[type=time]{flex:0 1 92px;}
-  #calPanel .cp-detail > .cp-form .cp-row{gap:5px;flex-wrap:nowrap;}
-  #calPanel .cp-detail > .cp-form .cp-row > span{min-width:34px;font-size:var(--g-fs);}
   #calPanel .cp-detail > .cp-form label.cp-chk{font-size:var(--g-fs);gap:5px;}
   #calPanel .cp-detail > .cp-form .cp-da{margin-top:2px;}
   #calPanel .cp-detail > .cp-form .cp-da button{padding-top:3px;padding-bottom:3px;min-height:0;font-size:var(--g-fs-md);}

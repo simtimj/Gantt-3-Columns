@@ -13,7 +13,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
 | 3D view (full screen) | `cp-full3` | Index_LateCssCal.html:165 ×15 · src/css-late-batch/04-app-name.css.txt:56 · src/cal-full/01-full-screen-calendar.js.txt:16 · src/cal-full/02-left-column-calendar-line.js.txt:11 · src/cal-view/03-keep-the-device-copy.html.txt:77 · +3 |
 |  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:150 |
-| event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · src/css-late-batch/05-fun-on-break.css.txt:12 ×2 · src/css-late-batch/06-part.css.txt:22 ×9 · src/css-late-batch/07-tracks-sizes.css.txt:10 ×8 · src/css-late-gcal/04-urgency-groups-in-the.css.txt:63 ×5 |
+| event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · src/css-late-batch/05-fun-on-break.css.txt:12 ×2 · src/css-late-batch/06-part.css.txt:22 ×9 · src/css-late-batch/07-tracks-sizes.css.txt:10 ×8 · src/css-late-gcal/04-urgency-groups-in-the.css.txt:57 ×5 |
 |  | `cp-equick` | Index_CalCard.html:136 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-part.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +2 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-part.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 |
@@ -162,9 +162,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
   - Index_ExtrasTimer.html ×57: holdMenu ctl iinSave todayGaps listPaint rowH gapH gapsBefore
-  - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×41
+  - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
-  - src/css-late-batch/11-timer-tab-edit-in.css.txt ×33
+  - src/css-late-batch/11-timer-tab-edit-in.css.txt ×28
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×6: prevMove dropBacklog blSendReqs blSendMany
@@ -258,15 +258,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 445 |
 | Index_CardsPanes.html | 36 | 614 |
-| Index_Css.html | 22 | 531 |
-| Index_CssMisc.html | 42 | 451 |
+| Index_Css.html | 21 | 530 |
+| Index_CssMisc.html | 41 | 444 |
 | Index_CssRef.html | 42 | 561 |
 | Index_Extras.html | 28 | 452 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
 | Index_ExtrasTimer.html | 49 | 603 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssCal.html | 49 | 456 |
+| Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
 | Store.gs | 83 | 1610 |
@@ -314,9 +314,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/06-part.css.txt | 9 | 79 |
 | src/css-late-batch/07-tracks-sizes.css.txt | 9 | 68 |
 | src/css-late-batch/08-tracks-lists-as-chips.css.txt | 9 | 80 |
-| src/css-late-batch/09-stopwatch-on-the-main.css.txt | 8 | 70 |
-| src/css-late-batch/10-start-now-in-the.css.txt | 8 | 74 |
-| src/css-late-batch/11-timer-tab-edit-in.css.txt | 9 | 96 |
+| src/css-late-batch/09-stopwatch-on-the-main.css.txt | 7 | 57 |
+| src/css-late-batch/10-start-now-in-the.css.txt | 8 | 69 |
+| src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 73 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 86 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 106 |
@@ -358,9 +358,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-dark/03-tight-urgent.css.txt | 8 | 95 |
 | src/css-dark/04-fixes.css.txt | 9 | 94 |
 | src/css-dark/05-daily-rows-fit-the.css.txt | 8 | 65 |
-| src/css-dark/06-thoughts-pad.css.txt | 9 | 93 |
+| src/css-dark/06-thoughts-pad.css.txt | 8 | 89 |
 | src/css-dark/07-zoomed-cell-on-top.css.txt | 9 | 64 |
-| src/css-dark/08-sub-hour-cells.css.txt | 8 | 75 |
+| src/css-dark/08-sub-hour-cells.css.txt | 8 | 72 |
 | src/css-dark/09-history-readability.css.txt | 6 | 76 |
 | src/sync/01-script.html.txt | 12 | 417 |
 | src/sync/02-align-the-top-border.js.txt | 9 | 115 |
@@ -400,9 +400,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/01-google-calendar-look.css.txt | 8 | 81 |
 | src/css-late-gcal/02-part.css.txt | 8 | 77 |
 | src/css-late-gcal/03-see-through-long-events.css.txt | 8 | 80 |
-| src/css-late-gcal/04-urgency-groups-in-the.css.txt | 14 | 135 |
+| src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 129 |
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
-| src/css-late-gcal/06-weekday-colors.css.txt | 7 | 80 |
+| src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |
 | src/pwa-shim/01-gantt-pwa-shim.js.txt | 8 | 132 |
 | src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
 | src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
@@ -3905,8 +3905,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 355 Phone: narrower backlog and a compact toolbar (wrapping onto 2 rows) so the calendar keeps its room.
 - 374 FullCalendar look: follows the app's light / dark theme.
 - 388 Phase 2: event form + delete confirm (same bottom sheet as the detail card).
-- 408 Phase 3a: daily plan above the timeline.
-- 429 Phase 3b: a plan row you can hold and drag onto the timeline (the whole row, since phones snap a tou
+- 406 Phase 3a: daily plan above the timeline.
+- 427 Phase 3b: a plan row you can hold and drag onto the timeline (the whole row, since phones snap a tou
 
 ### Index_LateCssLayout.html
 

@@ -61,12 +61,9 @@
 .tl-mode-opt span{font-size:var(--g-fs-sm);color:var(--muted,#777);}
 .tl-mode-opt.on{border-color:var(--border,#ccc);background:color-mix(in srgb,var(--text,#222) 6%,transparent);}
 /* History detail button (2026-11-04): small, next to the HISTORY / LOG title; narrow panes drop "/ LOG" so it stays one line. */
-#todayPane.pane-narrow .hl-log{display:none;}
 #todayPane .pane-header .today-jump{white-space:nowrap;}
 /* 2026-11-06 (Julius): three fixed buttons side by side instead of one cycling button; the current one is filled. */
-#todayPane .hist-modes{display:none!important;} /* cleanup 2026-11-09: tap the day's date to cycle */
 #todayScroll .day-label .day-date{cursor:pointer;}
-#todayPane.pane-narrow .hist-modes{gap:1px;margin-left:3px;}
 #todayPane.pane-narrow .hist-mode{min-width:17px;padding:2px 2px;font-size:.8em;}
 #todayPane .hist-mode[aria-pressed="true"]{background:var(--divider,#777);color:var(--bg,#fff);}
 #todayPane .hist-mode{font:inherit;font-size:.85em;font-weight:700;line-height:1;margin-left:0;padding:2px 5px;min-width:22px;min-height:22px;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;cursor:pointer;flex:0 0 auto;}

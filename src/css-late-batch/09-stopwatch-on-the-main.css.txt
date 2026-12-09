@@ -54,16 +54,3 @@
   /* Timer tab: edit / delete an entry (2026-12-06) */
   #calPanel .cp-tm-main[data-tm="edit"]{cursor:pointer;}
   #calPanel .cp-tm-row.ed{border-bottom-color:transparent;background:rgba(255,138,61,.07);border-radius:8px 8px 0 0;}
-  #calPanel .cp-tm-ed{display:flex;flex-direction:column;gap:var(--g-gap-3);padding:6px 6px 8px;margin-bottom:4px;border-radius:0 0 8px 8px;background:rgba(255,138,61,.07);border-bottom:1px solid var(--cp-line,var(--border));}
-  #calPanel .cp-tm-ed input{box-sizing:border-box;min-width:0;height:30px;border:1px solid var(--cp-line,var(--border));border-radius:var(--g-radius-lg);background:rgba(0,0,0,.18);color:inherit;font:inherit;font-size:var(--g-fs-xl);padding:0 8px;color-scheme:dark;}
-  #calPanel .cp-tm-ed input:disabled{opacity:.6;}
-  #calPanel .cp-tm-er{display:flex;gap:var(--g-gap-4);}
-  #calPanel .cp-tm-er label{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--g-gap-1);font-size:var(--g-fs-sm);color:var(--cp-muted,var(--muted));}
-  #calPanel .cp-tm-emsg{font-size:var(--g-fs);color:#f28b82;}
-  #calPanel .cp-tm-eac{display:flex;align-items:center;gap:var(--g-gap-3);}
-  #calPanel .cp-tm-eac > span{flex:1 1 auto;}
-  #calPanel .cp-tm-eb2{all:unset;cursor:pointer;height:28px;padding:0 10px;border-radius:var(--g-radius-lg);font-size:var(--g-fs-md);display:flex;align-items:center;color:var(--cp-muted,var(--muted));}
-  #calPanel .cp-tm-eb2.save{background:#ff8a3d;color:#1b1b1b;font-weight:600;}
-  #calPanel .cp-tm-eb2.del{color:#f28b82;padding-left:4px;}
-  html[data-theme=light] #calPanel .cp-tm-ed input{background:#fff;color-scheme:light;}
-  html[data-theme=light] #calPanel .cp-tm-eb2.del,html[data-theme=light] #calPanel .cp-tm-emsg{color:var(--g-red-dk);}

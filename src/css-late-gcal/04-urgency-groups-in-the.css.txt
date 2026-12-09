@@ -53,12 +53,6 @@
   #calPanel .cp-etin{flex:1 1 auto;min-width:0;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:0 0 1px;margin:0;outline:none;}
   #calPanel .cp-etin:hover{border-bottom-color:var(--cp-line,var(--border));}
   #calPanel .cp-etin:focus{border-bottom-color:var(--cp-accent,var(--g-blue));}
-  #calPanel .cp-ewin{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;}
-  #calPanel .cp-ewin .cp-wpart{display:inline-flex;gap:var(--g-gap-1);}
-  #calPanel .cp-ewin input{font:inherit;font-size:var(--g-fs-md);color:inherit;background:transparent;border:1px solid transparent;border-radius:var(--g-radius);padding:2px 3px;min-width:0;}
-  #calPanel .cp-ewin input:hover,#calPanel .cp-ewin input:focus{border-color:var(--cp-line,var(--border));background:var(--cp-soft,transparent);outline:none;}
-  #calPanel .cp-ewin .cp-emuted{flex-basis:100%;}
-  #calPanel .cp-qform.allday .cp-ewin input[type=time]{display:none;}
   /* Bottom sheet (2026-12-02, Julius: like Toggl Track): phone = event card / forms slide up from the bottom, full width. */
   #calPanel .cp-detail.cp-bsheet{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:none!important;
     max-height:78vh!important;max-height:78dvh!important;overflow:auto;overscroll-behavior:contain;z-index:3000!important;box-sizing:border-box;

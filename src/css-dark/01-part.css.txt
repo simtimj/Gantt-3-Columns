@@ -54,7 +54,7 @@
       /* (Julius, 2026-10-27) text that ignored the brightness slider: fixed grays and
          dark inline colors (e.g. pasted text) now follow --dm-text / --dm-muted. */
       body,.ref-cell blockquote{color:var(--dm-text);}
-      #dateLabel,.format-hint,.empty,.ref-drag,#referenceTree .ref-disclosure,.uc-day.past,.editor:empty:before,.ref-cell:empty:before{color:var(--dm-muted);}
+      #dateLabel,.empty,.ref-drag,#referenceTree .ref-disclosure,.uc-day.past,.editor:empty:before,.ref-cell:empty:before{color:var(--dm-muted);}
       .editor pre.code-block,.ref-cell pre.code-block{background:#1a1a1a;border-color:#333;color:var(--dm-text);}
       [data-dkc]{color:var(--dm-text)!important;}
       /* Urgency checkboxes: dark inside with the colored border, not white (Julius, 2026-10-27) */

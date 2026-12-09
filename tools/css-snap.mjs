@@ -13,35 +13,7 @@ const dir = process.argv[2]; if (!dir) { console.error('usage: node tools/css-sn
 const ci = process.argv.indexOf('--cmp'), cmp = ci > 0 ? process.argv[ci + 1] : null;
 const ni = process.argv.indexOf('--noise'), noise = ni > 0 ? process.argv[ni + 1] : null; // a 2nd 'before' run: props that differ between the two runs are timing noise, ignored
 fs.mkdirSync(dir, { recursive: true });
-process.env.SMOKE_ONLY = 'none'; // harness only builds the page + browser
-const H = await import('./smoke/_harness.mjs');
-const { b, today, data, focus, readIndexHtml } = H;
-// Same page + fake calendar server as the calendar smoke suite (calStub lifted from its source file), FullCalendar from
-// the local npm copy the suite installs (FC_DIR or /tmp/fc-smoke).
-const calSrc = fs.readFileSync('src/smoke-calendar/01-smoke-suite-calendar.js.txt', 'utf8');
-const calStub = calSrc.slice(calSrc.indexOf('`', calSrc.indexOf('const calStub = ')) + 1, calSrc.indexOf('`;', calSrc.indexOf('const calStub = ')));
-const fcDir = process.env.FC_DIR || '/tmp/fc-smoke/node_modules';
-const libs = { 'luxon@3.4.4/build/global/luxon.min.js': 'luxon/build/global/luxon.min.js', 'fullcalendar@6.1.15/index.global.min.js': 'fullcalendar/index.global.min.js', '@fullcalendar/luxon3@6.1.15/index.global.min.js': '@fullcalendar/luxon3/index.global.min.js' };
-if (!fs.existsSync(path.join(fcDir, libs['fullcalendar@6.1.15/index.global.min.js']))) { console.error('FullCalendar missing: npm i --prefix /tmp/fc-smoke fullcalendar@6.1.15 @fullcalendar/luxon3@6.1.15 luxon@3.4.4'); process.exit(2); }
-const out = path.join(path.dirname(H.out), 'gantt-css-snap.html');
-fs.writeFileSync(out, readIndexHtml()
-  .replace("<?!= HtmlService.createHtmlOutputFromFile('WeekdayIcons').getContent() ?>", fs.readFileSync('WeekdayIcons.html', 'utf8'))
-  .replace("<?!= HtmlService.createHtmlOutputFromFile('Drafts').getContent() ?>", fs.readFileSync('Drafts.html', 'utf8'))
-  .replace('<?!= initialData ?>', JSON.stringify(data)).replace(/<\?= appUrl \?>/g, '#').replace('<?= build ?>', 'smoke')
-  .replace('<head>', '<head>' + calStub.replace('<script>', '<script>window.__focus=' + JSON.stringify(focus) + ';')));
-const FIXED = new Date(today + 'T10:20:00-08:00');
-
-const VIEWS = [['desktop', { width: 1300, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]];
-const STATES = {
-  main: async () => {},
-  tracks: async pg => { // the TRACKS_SHOT sample (tools/smoke/main.mjs): titles, levels, done lines
-    return pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); const ed = document.querySelector('#kimScroll .kim-editor');
-        const L = (t, lv, tl, on) => '<div class="check-line' + (on ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
-        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + L('Mic check', 2) + L('Levels', 2, false, true) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + L('Apply to jobs', 1) + L('Write cover letter', 2) + L('Send it', 3) + '<div><br></div>');
-        refreshCards(ed); await new Promise(r => setTimeout(r, 500)); if (window.kimRepaintGroups) window.kimRepaintGroups(); await new Promise(r => setTimeout(r, 200)); }); },
-  full: async pg => pg.evaluate(() => { try { window.fwCalendar.openFull(true); } catch (e) {} }),
-  week: async pg => pg.evaluate(() => { try { window.fwCalendar.openFull(true); window.fwCalendar.api().changeView('timeGridWeek'); } catch (e) {} }),
-};
+const { b, VIEWS, STATES, openPage } = await import('./css-page.mjs'); // shared with tools/css-coverage.mjs
 
 function dump() {
   const skip = n => n.startsWith('--g-');
@@ -61,12 +33,7 @@ function dump() {
 const results = {};
 for (const theme of ['dark', 'light']) for (const [vn, view] of VIEWS) for (const [sn, act] of Object.entries(STATES)) {
   const name = `${theme}-${vn}-${sn}`;
-  const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce' });
-  await ctx.addInitScript(t => { try { localStorage.setItem('fw.theme', t); } catch (e) {} }, theme);
-  await ctx.route('https://cdn.jsdelivr.net/npm/**', r => { const k = Object.keys(libs).find(x => r.request().url().endsWith(x)); return k ? r.fulfill({ path: path.join(fcDir, libs[k]), contentType: 'application/javascript' }) : r.abort(); });
-  const pg = await ctx.newPage();
-  await pg.clock.setFixedTime(FIXED);
-  await pg.goto('file://' + out); await pg.waitForTimeout(3500);
+  const { ctx, pg } = await openPage(theme, view);
   await act(pg); await pg.waitForTimeout(1500);
   await pg.evaluate(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{caret-color:transparent!important}'; s.id = 'snapNoCaret'; document.head.appendChild(s); document.activeElement && document.activeElement.blur && document.activeElement.blur(); });
   await pg.waitForTimeout(200);

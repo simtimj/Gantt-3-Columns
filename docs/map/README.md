@@ -5,3 +5,5 @@ run `node tools/where.mjs <feature>` for current file:line ranges, smoke lines a
 tools/gen-index.mjs. Add a gotcha line when a fix teaches one.
 
 tracks · all-day-box · calendar-save · sync · timer · ai-voice
+
+**Generated parts (P13)**: parts listed in `SRC_PARTS` (tools/parts.mjs) are joined from `src/<feature>/*.txt`. Edit the src files; `node tools/parts.mjs` rebuilds the part (byte for byte); check.mjs fails if a part was edited by hand. Now: Index_CardsKim ← src/tracks.

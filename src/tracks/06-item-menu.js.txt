@@ -1,0 +1,132 @@
+    /* Keep In Mind item cards (2026-12-02, Julius: "click a completed section → fold / unfold; hold → the delete
+       option… each entry a card: hold → delete or archive, hold-drag to other sections; keep the plain look").
+       Tap Completed · n = fold / unfold; hold it = the Fold / Delete all menu. Hold a task line (not the one you're typing
+       in) = 🗑 Delete · 🗄 Archive · ✎ Edit (· ➜ send in the full calendar); moving keeps the shared hold-drag.
+       Archive = the item moves to the top of a folded "🗄 Archive" title section at the bottom of Keep In Mind
+       (data-karch, saved, syncs; drag it back out to restore). Delete / Archive get the 10 s Undo. */
+    const kLv = n => Number(n.getAttribute('data-level')) || 0;
+    function kUnit(line){ const out = [line]; for(let n = line.nextElementSibling; n && n.classList.contains('check-line') && kLv(n) > kLv(line); n = n.nextElementSibling) out.push(n); return out; }
+    const kName = l => ((l.querySelector(':scope > .check-text') || l).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    function kAfterEdit(){ if(typeof refreshCards === 'function') try { refreshCards(ed); } catch (err) {} kdLayout(); repaint(); schedule(); }
+    function kUndo(kind, label, snap){
+      if(typeof window.fwUndo !== 'function'){ setStatus(label); return; }
+      window.fwUndo({kind, label, commit: () => {}, revert: () => { replaceEditorHtml(ed, snap); wireBoxes(); if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed); kAfterEdit(); }});
+    }
+    function kTakeOut(nodes){ // remove, closing a doubled blank line
+      const before = nodes[0].previousElementSibling, after = nodes[nodes.length - 1].nextElementSibling;
+      nodes.forEach(n => n.remove());
+      if(before && after && isBlankK(before) && isBlankK(after)) after.remove();
+    }
+    function kimItemIndent(line, d){
+      if(!line || !ed.contains(line) || typeof changeIndent !== 'function') return;
+      const nodes = kUnit(line);
+      if(d < 0 && kLv(line) < 1) return;
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      nodes.forEach(n => changeIndent(n, d));
+      if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
+      kAfterEdit();
+    }
+    function kimItemDelete(line){
+      if(!line || !ed.contains(line)) return;
+      const snap = ed.innerHTML, name = kName(line), nodes = kUnit(line);
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      kTakeOut(nodes); kAfterEdit();
+      kUndo('kim-item-del', '🗑 Deleted' + (name ? ' · ' + name : ''), snap);
+    }
+    const kArchHead = () => ed.querySelector(':scope > [data-karch]');
+    function kimItemArchive(line){
+      if(!line || !ed.contains(line)) return;
+      const snap = ed.innerHTML, name = kName(line), nodes = kUnit(line), base = kLv(line);
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      kTakeOut(nodes);
+      let head = kArchHead();
+      if(!head){
+        const last = ed.lastElementChild;
+        if(last && !isBlankK(last)){ const gap = document.createElement('div'); gap.innerHTML = '<br>'; ed.appendChild(gap); }
+        head = document.createElement('div'); head.setAttribute('data-karch', ''); head.dataset.tl = '1'; head.dataset.fold = '1'; head.textContent = '🗄 Archive';
+        ed.appendChild(head);
+      }
+      nodes.forEach(n => { const v = kLv(n) - base; if(v > 0) n.setAttribute('data-level', String(v)); else n.setAttribute('data-level', '0'); n.removeAttribute('data-kpin'); n.removeAttribute('data-kdhid'); });
+      head.after(...nodes); // newest on top
+      kAfterEdit();
+      kUndo('kim-item-arch', '🗄 Archived' + (name ? ' · ' + name : ''), snap);
+    }
+    function kimItemEdit(line){
+      const tx = line.querySelector(':scope > .check-text') || line;
+      try { ed.focus({preventScroll: true}); const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (err) {}
+    }
+    window.fwKimAddTo = head => {
+      if(!head || !ed.contains(head)) return;
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      if(head.dataset.fold === '1') delete head.dataset.fold; // a folded title opens to show the new task
+      let last = head, lvl = null;
+      for(let n = head.nextElementSibling; n && !isBlankK(n) && !n.hasAttribute('data-render-kd'); n = n.nextElementSibling){
+        last = n; if(n.classList.contains('check-line') && (lvl === null || kLv(n) < lvl)) lvl = kLv(n);
+      }
+      const line = typeof createCheckboxLine === 'function' ? createCheckboxLine(lvl || 0) : null;
+      if(!line) return;
+      last.after(line); wireBoxes();
+      const tx = line.querySelector('.check-text') || line;
+      try { ed.focus({preventScroll: true}); if(typeof placeCaretInsideCheckbox === 'function') placeCaretInsideCheckbox(tx); else { const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } } catch (err) {}
+      try { line.scrollIntoView({block: 'nearest'}); } catch (err) {}
+      kAfterEdit();
+    };
+    let kMenuAt = 0, kMenuLine = null;
+    function kimItemMenu(line, x, y){
+      if(typeof hideUrgencyPicker === 'function') hideUrgencyPicker();
+      document.querySelectorAll('.kd-menu').forEach(m => m.remove());
+      try { getSelection().removeAllRanges(); } catch (err) {}
+      const m = document.createElement('div'); m.className = 'urg-picker fx-menu kd-menu kim-item-menu'; m.setAttribute('data-kim-item-menu', '');
+      const item = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(attr) b.setAttribute(attr, '');
+        b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', e => { e.stopPropagation(); m.remove(); if(typeof urgPicker !== 'undefined' && urgPicker === m) urgPicker = null; fn(); }); m.appendChild(b); };
+      const inArch = (() => { for(let p = line.previousElementSibling; p && !isBlankK(p); p = p.previousElementSibling) if(p.hasAttribute('data-karch')) return true; return false; })();
+      item('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
+      if(!inArch) item('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
+      item('✎ Edit text', () => kimItemEdit(line), 'data-kim-edit');
+      // Indent / outdent on the phone (12/5, Julius: "indent the tasks if I want to"); the task moves with its subtasks. Tab / Shift+Tab on a keyboard.
+      if(kLv(line) < 6) item('→ Indent', () => kimItemIndent(line, 1), 'data-kim-indent');
+      if(kLv(line) > 0) item('← Outdent', () => kimItemIndent(line, -1), 'data-kim-outdent');
+      if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') item('↑ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
+      // Checkbox hold now sends to today (12/5), so the urgency / subject menu lives here too (right-click on the box also opens it).
+      { const cb = line.querySelector(':scope > input[type=checkbox]') || line.querySelector('input[type=checkbox]');
+        if(cb && typeof showUrgencyPicker === 'function') item('🎨 Urgency / subject', () => showUrgencyPicker(cb, x, y), 'data-kim-urg'); }
+      document.body.appendChild(m);
+      m.style.position = 'fixed'; m.style.zIndex = 100001;
+      if(typeof placeUrgPicker === 'function') placeUrgPicker(m, x, y);
+      else { m.style.left = Math.max(6, Math.min(innerWidth - (m.offsetWidth || 180) - 6, x - 10)) + 'px'; m.style.top = Math.max(6, y + 8) + 'px'; }
+      try { urgPicker = m; } catch (err) {} // a drag (or a tap outside) closes it like the other pickers
+      kMenuAt = Date.now(); kMenuLine = line;
+    }
+    // Called by the hold / right-click menu code (Index_Editors) before the text-format menu: true = handled here.
+    window.fwKimHold = (target, x, y) => {
+      const el = target && (target.nodeType === 1 ? target : target.parentElement);
+      if(!el || !el.closest || !ed.contains(el)) return false;
+      const h = el.closest('[data-render-kd]');
+      if(h){ if(Date.now() - kMenuAt > 700){ kMenuAt = Date.now(); kdMenu(h, x, y); } return true; }
+      const line = el.closest('.check-line');
+      if(!line || line.parentElement !== ed || !kName(line)) return false;
+      // 12/5 (Julius: "I can't click the Tracks tasks for that menu"): the line you're typing in gets the task menu too (was the text menu); ✎ Edit text is in it.
+      if(kMenuLine === line && Date.now() - kMenuAt < 800 && document.querySelector('[data-kim-item-menu]')) return true;
+      kimItemMenu(line, x, y);
+      return true;
+    };
+    // Completed · n: hold = its menu (tap folds, below).
+    let kdHoldT = 0, kdHeld = false;
+    ed.addEventListener('pointerdown', e => {
+      const h = e.target.closest && e.target.closest('[data-render-kd]'); kdHeld = false; clearTimeout(kdHoldT);
+      if(!h || !ed.contains(h)) return;
+      e.preventDefault(); // no caret, no keyboard
+      const x = e.clientX, y = e.clientY;
+      kdHoldT = setTimeout(() => { kdHeld = true; kMenuAt = Date.now(); kdMenu(h, x, y); }, (window.fwHoldMs && window.fwHoldMs()) || 450);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => ed.addEventListener(t, () => clearTimeout(kdHoldT)));
+    ed.addEventListener('click', e => {
+      const h = e.target.closest && e.target.closest('[data-render-kd]');
+      if(h && ed.contains(h)){ e.preventDefault(); e.stopPropagation(); if(kdHeld){ kdHeld = false; return; } kdFoldFlip(h); return; }
+      // ↻ title: a tap on the ↻ itself (its first ~1.6em) resets; elsewhere it's normal text editing.
+      let line = e.target; while(line && line.parentElement !== ed) line = line.parentElement;
+      if(!line || !kimRecurring(line)) return;
+      const r = line.getBoundingClientRect(), pl = parseFloat(getComputedStyle(line).paddingLeft) || 0;
+      if(e.clientX - r.left > pl + 22) return;
+      e.preventDefault(); e.stopPropagation(); recurReset(line);
+    });

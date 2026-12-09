@@ -56,6 +56,9 @@ console.log('✓ storage layer: no new direct calls');
 // Generated index (2026-12-06, OPTIMIZATION_PLAN D1): docs/INDEX.md must match the code, so it can't drift.
 // The deploy job sets CHECK_NO_INDEX=1 (a stale index never blocks a deploy); quick-check + the CI test run still fail.
 if (!process.env.CHECK_NO_INDEX) {
+  { const { stale } = await import('./parts.mjs'); const st = stale(); // P13: parts generated from src/ must match
+    if (st.length) { console.error('✗ generated part(s) out of date: ' + st.map(([p, d]) => p + '.html ← ' + d + '/').join(', ') + ' — edit src/, run node tools/parts.mjs (never edit the part)'); process.exit(1); }
+    console.log('✓ generated parts match src/'); }
   const { indexStale } = await import('./gen-index.mjs');
   if (indexStale()) { console.error('✗ docs/INDEX.md is stale: run node tools/gen-index.mjs and commit it'); process.exit(1); }
   console.log('✓ docs/INDEX.md current');

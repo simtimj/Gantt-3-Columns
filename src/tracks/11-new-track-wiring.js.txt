@@ -1,0 +1,48 @@
+    /* New track (12/7): a title line at the end (after a blank line), stamped now so it starts open above the chips; caret
+       in it. Enter at its end then starts its first task (titleEnter, Index_Editors). */
+    function kimNewTrack(){
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      let last = ed.lastElementChild;
+      while(last && last.hasAttribute('data-render-kd')) last = last.previousElementSibling;
+      if(last && !isBlankK(last)){ const gap = document.createElement('div'); gap.innerHTML = '<br>'; ed.appendChild(gap); }
+      const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.innerHTML = '<br>';
+      const key = String(Date.now()); t.setAttribute('data-tcr', key);
+      const st = kcOpen(); st.add(key); kcSave(st);
+      ed.appendChild(t);
+      try { ed.focus({preventScroll: true}); const r = document.createRange(); r.setStart(t, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (err) {}
+      kAfterEdit(); kcLayout();
+      try { t.scrollIntoView({block: 'nearest'}); } catch (err) {}
+      return t;
+    }
+    window.fwKimNewTrack = kimNewTrack;
+    let kdBusy = false;
+    const kdRun = () => { if(kdBusy) return; kdBusy = true; try { kdLayout(); } finally { setTimeout(() => { kdBusy = false; }, 0); } };
+    let kdT = 0;
+    const kdSoon = () => { clearTimeout(kdT); kdT = setTimeout(kdRun, 250); };
+    new MutationObserver(kdSoon).observe(ed, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});
+    window.fwKimDoneLayout = kdRun;
+    const repaint = () => { if(!kgRaf) kgRaf = requestAnimationFrame(paintGroups); };
+    window.kimRepaintGroups = repaint;
+    new MutationObserver(repaint).observe(ed,{childList:true,subtree:true,characterData:true});
+    window.addEventListener('resize', repaint);
+    new MutationObserver(repaint).observe(document.getElementById('journalPane'),{attributes:true,attributeFilter:['data-ctab']});
+    if(window.ResizeObserver) new ResizeObserver(repaint).observe(ed);
+    // Runs of empty lines shrink to one (old per-day copies had stacks of them — wasted space).
+    function squeezeBlanks(){
+      let prevBlank = true, changed = false;
+      [...ed.children].forEach(n => {
+        const b = !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
+        if(b && prevBlank){ n.remove(); changed = true; return; }
+        prevBlank = b;
+      });
+      const last = ed.lastElementChild;
+      if(last && !last.classList.contains('check-line') && !last.textContent.trim() && last.previousElementSibling && document.activeElement !== ed){ last.remove(); changed = true; }
+      return changed;
+    }
+    window.kimSave = schedule;
+    window.kimUnsaved = () => inFlight || pending;
+    window.kimFlush = () => { if(pending && !inFlight) save(); };
+    // Wait until the days are in (the first copy reads the latest day's lines).
+    const start = () => { if(state.days && state.days.length) load(true); else setTimeout(start, 400); };
+    start();
+  })();

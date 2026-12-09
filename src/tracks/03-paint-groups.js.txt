@@ -1,0 +1,95 @@
+    // Group borders: one box per run of non-empty top-level lines (a header + its tasks, down to the empty line).
+    const scroller = document.getElementById('kimScroll');
+    let kgRaf = 0;
+    function paintGroups(){
+      kgRaf = 0;
+      if(!scroller || scroller.offsetParent === null) return;
+      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add,.kg-cnt,.kg-num)').forEach(b => b.remove());
+      const blank = n => !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
+      const groups = []; let cur = null;
+      [...ed.children].forEach(n => {
+        if(blank(n) || getComputedStyle(n).display === 'none'){ cur = null; return; }
+        if(!cur){ cur = [n,n]; groups.push(cur); } else cur[1] = n;
+      });
+      const sr = scroller.getBoundingClientRect(), er = ed.getBoundingClientRect();
+      // Pins (2026-11-22, Julius): a small 📌 on each pinned item; tap = unpin (it drops just below the pinned ones).
+      // A task: just right of its checkbox (the text makes room). A title (no checkbox): at the right end of its line.
+      [...ed.children].forEach(n => {
+        if(!n.hasAttribute('data-kpin') || getComputedStyle(n).display === 'none') return;
+        const r = n.getBoundingClientRect(), lh = Math.min(r.height, parseFloat(getComputedStyle(n).lineHeight) || 20);
+        const pin = document.createElement('button'); pin.type = 'button'; pin.className = 'kg-pin'; pin.textContent = '📌';
+        pin.title = 'Unpin'; pin.setAttribute('aria-label', 'Unpin'); pin.tabIndex = -1;
+        const cb = n.querySelector(':scope > input[type=checkbox]'), cr = cb && cb.getBoundingClientRect();
+        let top = r.top - sr.top + scroller.scrollTop + Math.max(0, (lh - 16) / 2) + (parseFloat(getComputedStyle(n).paddingTop) || 0);
+        if(cr && cr.width){ pin.style.left = (cr.right - sr.left + scroller.scrollLeft + 2) + 'px'; top = cr.top - sr.top + scroller.scrollTop + (cr.height - 16) / 2; }
+        else pin.style.left = (r.right - sr.left + scroller.scrollLeft - 19) + 'px';
+        pin.style.top = top + 'px';
+        pin.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+        pin.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.kimUnpinHead) window.kimUnpinHead(n); });
+        scroller.appendChild(pin);
+      });
+      /* ＋ per title (2026-12-02, Julius: "a plus button next to each Keep In Mind title, to quickly add a task to that
+         group"): render-only, just after the title text; tap = a new empty task at the end of the open tasks (above
+         Completed), caret in it. */
+      // Category numbers (12/5): same rule as the CSS counter kcn in Index_LateCss (top-level titles, not pinned / chip-hidden / subtask heads).
+      const kcTops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0') && getComputedStyle(n).display !== 'none');
+      const kcNumOf = n => kcTops.indexOf(n) + 1;
+      const kgMeas = document.body.appendChild(Object.assign(document.createElement('span'), {className: 'kg-meas'})); kgMeas.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-999px;top:0;';
+      groups.forEach(([a]) => {
+        if(a.hasAttribute('data-karch') || a.hasAttribute('data-render-kd') || (a.classList.contains('check-line') && !a.hasAttribute('data-tl'))) return;
+        if(!(a.textContent || '').trim()) return;
+        let tr = null, wrapped = false; try { const ct = a.querySelector(':scope > .check-text'); if(ct) tr = ct.getBoundingClientRect(); else { const rg = document.createRange(); rg.selectNodeContents(a); tr = rg.getBoundingClientRect(); const ls = new Set([...rg.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))); wrapped = ls.size > 1; } } catch (err) {} // whole text block (12/5): a wrapped title's pill sits right of the block, not its last line
+        const r = a.getBoundingClientRect(); if(!tr || !tr.width) tr = r;
+        const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
+        add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
+        // In the 20 px gap (24 until 12/3 23:55) before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
+        let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlv ? (a.dataset.tlon === 'c' ? '▸ ' : '▾ ') + a.dataset.tlv : a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
+        // 12/5 (Julius): count pill right after the title text, ＋ after the pill with a little space (row keeps 20 px right padding for it).
+        const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
+        // A wrapped plain title fills the row up to the count (its text box is wider than its glyphs): the count ends at the padding (12/5).
+        // 12/7 (Julius: "space the buttons out, too easy to mis-tap"): 8 px title → count, 8 px count → ＋.
+        // 12/8 22:11 (Julius: count and ＋ too close): 14 px count → ＋.
+        add.style.left = (wrapped && pillW ? r.right - padR + 1 : Math.min(tr.right + (pillW ? 8 + pillW + 14 : 8), r.right - padR + 1)) - sr.left + scroller.scrollLeft + 'px';
+        add.style.top = (tr.top + (Math.min(tr.height, 22) - 18) / 2) - sr.top + scroller.scrollTop + 'px'; // centred on the row like the stacked count (12/5)
+        add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+        add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
+        scroller.appendChild(add);
+        /* Plain (no checkbox) titles carry the text underline on the whole line, so the count pill and number (its
+           ::before / ::after) were underlined too (12/5 21:55, Julius: "don't underline any of those counts"). CSS keeps
+           their space but hides them; these overlays draw them, pointer-events none, so taps still hit the title. */
+        if(!a.classList.contains('check-line') && a.getAttribute('data-tl') === '1'){
+          const midY = tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop;
+          if(pillW && a.dataset.tlv){
+            const c = document.createElement('span'); c.className = 'kg-cnt'; c.textContent = (a.dataset.tlon === 'c' ? '▸ ' : '▾ ') + a.dataset.tlv; c.style.height = c.style.lineHeight = Math.round(Math.min(Math.max(tr.height, r.height), 26)) - 2 + 'px'; // arrow = open / closed; fills its line (12/8 21:33)
+            if(a.dataset.tlok === '1') c.dataset.ok = '1';
+            const cx = wrapped ? r.right - padR - pillW - 6 : tr.right + 8;
+            c.style.left = (cx - sr.left + scroller.scrollLeft) + 'px'; c.style.top = midY + 'px';
+            scroller.appendChild(c);
+          }
+        }
+        /* Number right of the buttons (12/8 22:11, Julius: "that number should be on the right side of all those buttons…
+           a little space… it's screwing up the indent"): every top title, 10 px after the ＋; the CSS number before the
+           title text is gone (end of LateCssBatch), so titles line up with their tasks. */
+        { const num = kcNumOf(a);
+          if(num){ const nb = document.createElement('span'); nb.className = 'kg-num kg-num-r'; nb.textContent = String(num);
+            nb.style.left = (parseFloat(add.style.left) + 20 + 10) + 'px';
+            nb.style.top = (tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop) + 'px'; scroller.appendChild(nb); } }
+      });
+      kgMeas.remove();
+      groups.forEach(([a,b]) => {
+        // One border per section (2026-11-22, Julius: "looks doubled"): a section headed by a boxed title already has
+        // the title cell's box, so no second group box on top of it.
+        if(window.tboxTitle && window.tboxTitle(a) && getComputedStyle(ed).backgroundImage !== 'none') return; // title cells are off since 12/8 12:44 → every list gets its box (21:31)
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        const box = document.createElement('div'); box.className = 'kg-box';
+        const tbc = a.getAttribute('data-tbc'); // title border color (2026-11-21)
+        if(/^#[0-9a-f]{6}$/i.test(tbc || '')){ box.style.setProperty('--kgc', tbc); box.dataset.col = '1'; } // shown on the active list's border (12/8 21:40)
+        box.style.left = (er.left - sr.left + scroller.scrollLeft) + 'px';
+        box.style.width = er.width + 'px';
+        box.style.top = (ra.top - sr.top + scroller.scrollTop - 4) + 'px';
+        box.style.height = (rb.bottom - ra.top + 8) + 'px'; // 4 px inside each edge (12/8 21:31: categories as cells)
+        box._a = a; box._b = b; // the active one (caret inside) gets its border (fwKimCellPaint, 12/8 21:40)
+        scroller.appendChild(box);
+      });
+      if(window.fwKimCellPaint) try { window.fwKimCellPaint(); } catch (e) {}
+    }

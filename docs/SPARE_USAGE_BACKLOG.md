@@ -32,7 +32,7 @@ notes 2026-11 273 KB / 2026-12 115 KB, README 43 KB (edited every feature commit
 | P10 | Call graph in where.mjs: "called by / calls" per function (static, by name) | safe edits without hand-reading callers | small · low | done 2026-12-08: where.mjs --callers <fn> (callers by enclosing function + the known functions it calls) |
 | P11 | Pre-commit hook: gen-index + check run automatically (12/8 CI failed once on a stale INDEX) | no failed pushes from forgotten steps | tiny · none | done 2026-12-08: .githooks/pre-commit (gen-index + git add INDEX + check.mjs), enabled by start.mjs |
 | P12 | Fast node unit tests for logic (sync, queue, dates, parsing); Chrome smoke only for screens; one Chrome reused per run | logic changes checked in seconds | medium · low | parked 2026-12-08: client logic is inline in the HTML parts (not importable by node); server logic already has node tests (store / sync / functions / draft). Needs P13 modules first |
-| P13 | Real modules (E7): source as 10–30 KB JS / CSS files per feature, joined by the build; ends byte-split rules; Code.gs by area (D12) | biggest long-term gain | large · high — confirm with Julius, one area per session | open |
+| P13 | Real modules (E7): source as 10–30 KB JS / CSS files per feature, joined by the build; ends byte-split rules; Code.gs by area (D12) | biggest long-term gain | large · high — confirm with Julius, one area per session | step 1 done 2026-12-08: tools/parts.mjs + src/tracks (Index_CardsKim generated). Next: Index_Cards, LateCssBatch, CalFull… one per session |
 
 ## A. Measure first (cheap, guides everything else)
 

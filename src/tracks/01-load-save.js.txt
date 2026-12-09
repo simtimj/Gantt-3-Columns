@@ -1,0 +1,111 @@
+  (function initKim(){
+    const ed = document.querySelector('#kimScroll .kim-editor');
+    if(!ed || !(window.google && google.script)) { if(ed) wireEditor(ed,'kim'); return; }
+    let base = null, timer = 0, inFlight = false, pending = false, loaded = false, dictating = false, deferred = null;
+    const clean = html => /^(\s|<br\s*\/?>|<div><br\s*\/?><\/div>)*$/i.test(html || '') ? '' : String(html);
+    const now = () => clean(typeof cardCleanHtml === 'function' ? cardCleanHtml(ed) : ed.innerHTML);
+    const wireBoxes = () => ed.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.removeAttribute('data-wired'); wireCheckbox(cb); });
+    wireEditor(ed,'kim');
+    function schedule(){ if(!loaded) return; pending = true; clearTimeout(timer); setStatus('Unsaved…'); timer = setTimeout(save,900); }
+    function save(){
+      clearTimeout(timer); timer = 0;
+      if(!loaded || dictating || inFlight){ pending = loaded; return; }
+      const html = now();
+      if(html === base.t){ pending = false; return; }
+      inFlight = true; pending = false; setStatus('Saving…');
+      google.script.run.withSuccessHandler(r => {
+        inFlight = false;
+        if(r && r.conflict) merge(r.html, r.h);
+        else if(r){ base = {t:html, h:r.h}; if(!pending) setStatus('Tracks saved'); }
+        if(pending) save();
+      }).withFailureHandler(e => {
+        inFlight = false; pending = true; setStatus('Tracks not saved — retrying');
+        timer = setTimeout(save,5000);
+      }).saveKim(html, base.h);
+    }
+    function merge(theirs, h){
+      if(dictating){ deferred = {html:theirs, h}; return; }
+      const b = base; base = {t:theirs || '', h};
+      const mine = fwBlocks(now()), their = fwBlocks(theirs || '');
+      const m = fwMerge3(fwBlocks(b.t), mine, their);
+      if(!fwSame(m.blocks, mine)){ replaceEditorHtml(ed, m.blocks.join('')); wireBoxes(); }
+      if(!fwSame(m.blocks, their)) schedule();
+    }
+    // First copy: the latest day whose Keep In Mind section has words, cleaned, + old category items as plain lines.
+    function lastDayLines(){
+      const days = (state.days || []).slice().filter(d => d.journal);
+      const seed = state.notesSeeds && state.notesSeeds.focus; if(seed && seed.journal) days.push(seed);
+      days.sort((a,b) => b.date.localeCompare(a.date));
+      for(const d of days){
+        const holder = document.createElement('div'); holder.innerHTML = storedToHtml(d.journal || '');
+        const head = holder.querySelector(':scope > [data-nsec="focus"]'); if(!head) continue;
+        const out = document.createElement('div');
+        for(let n = head.nextSibling; n; n = n.nextSibling){
+          if(n.nodeType === 1 && n.matches('[data-nsec],table')) break;
+          if(n.nodeType === 1 && n.matches('[data-render-due],.fx')) continue;
+          out.appendChild(n.cloneNode(true));
+        }
+        // No color / font changes: unwrap styled spans, drop inline styles (indent comes from data-level).
+        out.querySelectorAll('span[style],font').forEach(sp => { if(!sp.closest('.check-text') || sp.matches('font,span[style]')) sp.replaceWith(...sp.childNodes); });
+        out.querySelectorAll('[style]').forEach(el => el.removeAttribute('style'));
+        out.querySelectorAll('div').forEach(el => { if(!el.classList.contains('check-line') && !el.childNodes.length) el.remove(); });
+        if(out.textContent.trim()) return out.innerHTML;
+      }
+      return '';
+    }
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    function catLines(data){
+      if(!data || !Array.isArray(data.cats)) return '';
+      let h = '';
+      data.cats.forEach(c => {
+        let items = Array.isArray(c.items) ? c.items : [];
+        if(!items.length && Array.isArray(c.projects)) c.projects.forEach(p => {
+          if(p.title) items.push({id:p.id || '', t:p.title, lv:0});
+          if(p.why) items.push({t:p.why, lv:1, n:1});
+          (p.tasks || []).forEach(t => items.push({id:t.id, t:t.t || t.text || '', d:t.d || t.done, lv:p.title ? 1 : 0}));
+        });
+        items = items.filter(t => String(t.t || '').trim());
+        if(!items.length) return;
+        h += '<div><br></div><div>' + esc(c.name || 'Keep In Mind') + '</div>';
+        items.forEach(t => {
+          const lv = Math.max(0, Math.min(8, Number(t.lv) || 0));
+          if(t.n){ h += '<div>' + esc(t.t) + '</div>'; return; }
+          h += '<div class="check-line' + (t.d ? ' done' : '') + '" data-level="' + lv + '"' + (t.id ? ' data-tid="' + esc(t.id) + '"' : '') + '><input type="checkbox"' + (t.d ? ' checked' : '') + '><span class="check-text">' + esc(t.t) + '</span></div>';
+        });
+      });
+      return h;
+    }
+    function migrate(){
+      const first = lastDayLines();
+      google.script.run.withSuccessHandler(data => finish(first + catLines(data))).withFailureHandler(() => finish(first)).getFocus();
+      function finish(html){
+        html = clean(html);
+        ed.innerHTML = html ? storedToHtml(html) : '';
+        if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed);
+        wireBoxes(); squeezeBlanks();
+        loaded = true; pending = true; save(); repaint();
+      }
+    }
+    function load(first){
+      if(inFlight || pending || dictating) return;
+      google.script.run.withSuccessHandler(r => {
+        if(!r) return;
+        if(first){
+          if(r.dbOff) setStatus('Database off, using the Sheet: ' + r.dbOff);
+          base = {t:r.html || '', h:r.h};
+          if(r.fresh){ migrate(); return; }
+          ed.innerHTML = storedToHtml(r.html || ''); if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed); wireBoxes(); loaded = true;
+          if(squeezeBlanks()) schedule();
+          repaint(); return;
+        }
+        if(!loaded || r.h === base.h || inFlight || pending) return;
+        merge(r.html || '', r.h);
+      }).withFailureHandler(e => setStatus('Tracks didn’t load: ' + (e && e.message || e))).getKim();
+    }
+    document.addEventListener('compositionstart', e => { if(ed.contains(e.target) || e.target === ed) dictating = true; }, true);
+    document.addEventListener('compositionend', e => {
+      if(!(ed.contains(e.target) || e.target === ed)) return;
+      dictating = false; schedule();
+      if(deferred){ const d = deferred; deferred = null; setTimeout(() => merge(d.html, d.h), 100); }
+    }, true);
+    ed.addEventListener('input', schedule);

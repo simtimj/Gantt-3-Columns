@@ -1,0 +1,18 @@
+    /* ↻ Recurring categories (2026-12-01 23:42, Julius: "another category that is recurring, so I can mark them complete,
+       but it'll come again… click the recurring title line, and then I can undo all the check marks"; picked "title
+       starts with ↻"). Ticks stay in place (no Completed section); tapping the ↻ at the start of the title unticks every
+       task in the category (10 s Undo). */
+    function kimRecurring(n){ return !!n && !n.classList.contains('check-line') || (n && n.hasAttribute && n.hasAttribute('data-tl')) ? /^\s*↻/.test(((n.querySelector && n.querySelector('.check-text')) || n).textContent || '') : false; }
+    window.kimRecurring = kimRecurring;
+    function recurGroup(head){ const out = []; let n = head.nextElementSibling;
+      while(n && !(n.classList && !n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.textContent.trim() && !n.querySelector('input,img'))){ if(n.classList.contains('check-line')) out.push(n); n = n.nextElementSibling; }
+      return out; }
+    function recurReset(head){
+      const ticked = recurGroup(head).filter(l => l.classList.contains('done'));
+      if(!ticked.length){ setStatus('Nothing ticked in this recurring list'); return; }
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      const set = v => ticked.forEach(l => { l.classList.toggle('done', v); const cb = l.querySelector(':scope > input[type=checkbox]'); if(cb) cb.checked = v; });
+      set(false); repaint(); schedule();
+      if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'kimrecur', label: '↻ Reset ' + ticked.length, revert: () => { set(true); repaint(); schedule(); }, commit: () => {}});
+      else setStatus('↻ Reset ' + ticked.length + ' ticks');
+    }

@@ -17,9 +17,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-equick` | Index_CalCard.html:136 · Index_LateCssBatch.html:294 ×12 · Index_LateCssGcal.html:345 ×7 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_CalFull.html:52 ×2 · Index_LateCssCal.html:68 ×14 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · Index_LateCssBatch.html:486 ×2 |
-| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_CardsKim.html:718 · Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 |
-|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_CardsKim.html:437 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 |
-|  | `kimItemMenu` | Index_CardsKim.html:423 ×2 |
+| Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | Index_Editors.html:1426 · Index_LateCssBatch.html:411 ×2 · src/tracks/11-new-track-wiring.js.txt:25 |
+|  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_LateCss.html:211 · Index_LateCssBatch.html:211 ×17 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:89 |
+|  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:75 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_Cards.html:357 ×10 · Index_CardsDrag.html:4 · Index_Editors.html:897 · Index_Extras.html:10 · +5 |
 |  | `focusDock` | Index_CalView.html:686 · Index_CardsPanes.html:399 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
@@ -65,7 +65,6 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - Index_CalTaskLog.html ×7: kimRender kimDetach kimLay kimWatch kimSend
   - Index_Cards.html ×13: cardEditors refreshCards plainBox refreshTitleLines kimBackspaceCard hit __tlFoldAt editorOf
   - Index_CardsDrag.html ×1: editorOf
-  - Index_CardsKim.html ×25: fwKimReload paintGroups kcNumOf fwKimFocusLayout kcSave kcLayout kcHoldOff fwKimChipColor +5
   - Index_CardsPanes.html ×1: end
   - Index_CssRef.html ×11
   - Index_Editors.html ×3: titleEnter saveEditorOwner showContextMenu
@@ -82,6 +81,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - Index_Sync.html ×4: pickMode hitAt rootOf
   - tools/pwa/ai.js.txt ×1: vtrackAdd
   - tools/pwa/shim.js.txt ×1: batch
+  - src/tracks/01-load-save.js.txt ×1
+  - src/tracks/03-paint-groups.js.txt ×3: paintGroups kcNumOf
+  - src/tracks/08-chips-setup.js.txt ×3: kcSave
+  - src/tracks/10-chips-layout.js.txt ×11: kcLayout kcHoldOff fwKimChipColor fwKimMinimize fwKimChipLayout
+  - src/tracks/12-tapped-cell.js.txt ×7: paint soon
 - **full-calendar** (cp-full, fullStep, openFull, fullWkSync)
   - Index_CalFull.html ×17: fullWkSync openFull openNewest fullStep closeOrHome flApply quickAdd fwCalendar +1
   - Index_CalView.html ×7: full3Back swEnd edgeSide fwEdgeFlip build close
@@ -133,12 +137,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - Code.gs ×3: kb getReference_ saveReferenceItem
   - Index_CalEvents.html ×1: lock
   - Index_CalFull.html ×1: fwBig
-  - Index_CardsKim.html ×1: kText
   - Index_ExtrasBlocks.html ×1: fwTimer
   - Index_Main.html ×4: __fwInit fwStartInfo fwResume __FW_RESUME_LAST
   - Index_Search.html ×5: scratchShow fwFocusReload pull check
   - Index_Sync.html ×22: saveDay fwCatchUpStart fwCatchUpDone next attach fwSync fwImportsDue fwSyncEvery
   - tools/pwa/shim.js.txt ×17: setOffline write forSync watchDays put lost save watchRef +5
+  - src/tracks/02-undo.js.txt ×1: kText
 - **calendar-save** (calSave, sendSaveMs, calQ, calPullTick, intoCopyMany)
   - Index_Calendar.html ×6: evHoldMs settleSoon sendSaveMs
   - functions/cal-core.mjs ×8: writable intoCopy intoCopyMany blPlace fail marker drop
@@ -179,7 +183,6 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Calendar.html | 33 | 429 |
 | Index_Cards.html | 108 | 1611 |
 | Index_CardsDrag.html | 26 | 445 |
-| Index_CardsKim.html | 63 | 785 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 20 | 518 |
 | Index_CssDark.html | 72 | 686 |
@@ -215,6 +218,18 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
+| src/tracks/01-load-save.js.txt | 6 | 112 |
+| src/tracks/02-undo.js.txt | 2 | 34 |
+| src/tracks/03-paint-groups.js.txt | 9 | 96 |
+| src/tracks/04-completed.js.txt | 8 | 92 |
+| src/tracks/05-recurring.js.txt | 2 | 19 |
+| src/tracks/06-item-menu.js.txt | 10 | 133 |
+| src/tracks/07-focus-pins.js.txt | 4 | 43 |
+| src/tracks/08-chips-setup.js.txt | 3 | 30 |
+| src/tracks/09-title-copies.js.txt | 4 | 45 |
+| src/tracks/10-chips-layout.js.txt | 9 | 99 |
+| src/tracks/11-new-track-wiring.js.txt | 3 | 49 |
+| src/tracks/12-tapped-cell.js.txt | 3 | 44 |
 | tools/smoke.mjs | 2 | 23 |
 | tools/smoke/_harness.mjs | 7 | 64 |
 | tools/smoke/calcache.mjs | 3 | 34 |
@@ -520,6 +535,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 535 Tracks: cells at the bottom back (2026-12-08 21:23, Julius: "I didn't want to get rid of those cells at the bo
 - 539 Tracks categories as cells (2026-12-08 21:31–21:40, Julius: "more space between categories… a dividing line… p
 - 545 Tracks number right of the buttons + wider count gap (2026-12-08 22:11, queued at 21:13, Julius: "that number 
+- 549 P13 step 1: src/ feature files generate Index parts (2026-12-08 ~22:20, Julius: "C and B")
 
 ## Functions (one per line: name file:line)
 
@@ -1545,96 +1561,6 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - get Index_CardsDrag.html:431
 - show Index_CardsDrag.html:432
 - apply Index_CardsDrag.html:433
-
-### Index_CardsKim.html
-
-- clean Index_CardsKim.html:5
-- now Index_CardsKim.html:6
-- wireBoxes Index_CardsKim.html:7
-- schedule Index_CardsKim.html:9
-- save Index_CardsKim.html:10
-- merge Index_CardsKim.html:26
-- lastDayLines Index_CardsKim.html:35
-- esc Index_CardsKim.html:56
-- catLines Index_CardsKim.html:57
-- migrate Index_CardsKim.html:78
-- finish Index_CardsKim.html:81
-- load Index_CardsKim.html:89
-- kLines Index_CardsKim.html:116
-- kText Index_CardsKim.html:117
-- fwKimReload Index_CardsKim.html:143
-- paintGroups Index_CardsKim.html:148
-- blank Index_CardsKim.html:152
-- kcNumOf Index_CardsKim.html:180
-- kdFold Index_CardsKim.html:246
-- kdKey Index_CardsKim.html:247
-- kdLayout Index_CardsKim.html:248
-- isHead Index_CardsKim.html:250
-- blank Index_CardsKim.html:251
-- fwKimDoneLayout Index_CardsKim.html:300
-- kdFoldFlip Index_CardsKim.html:301
-- kdMenu Index_CardsKim.html:306
-- item Index_CardsKim.html:309
-- kdDeleteAll Index_CardsKim.html:319
-- put Index_CardsKim.html:327
-- kimRecurring Index_CardsKim.html:335
-- kimRecurring Index_CardsKim.html:336
-- recurGroup Index_CardsKim.html:337
-- recurReset Index_CardsKim.html:340
-- set Index_CardsKim.html:344
-- kLv Index_CardsKim.html:355
-- kUnit Index_CardsKim.html:356
-- kName Index_CardsKim.html:357
-- kAfterEdit Index_CardsKim.html:358
-- kUndo Index_CardsKim.html:359
-- kTakeOut Index_CardsKim.html:363
-- kimItemIndent Index_CardsKim.html:368
-- kimItemDelete Index_CardsKim.html:377
-- kArchHead Index_CardsKim.html:384
-- kimItemArchive Index_CardsKim.html:385
-- kimItemEdit Index_CardsKim.html:402
-- fwKimAddTo Index_CardsKim.html:406
-- kimItemMenu Index_CardsKim.html:423
-- item Index_CardsKim.html:428
-- inArch Index_CardsKim.html:430
-- fwKimHold Index_CardsKim.html:449
-- isBlankK Index_CardsKim.html:487
-- kfGroups Index_CardsKim.html:488
-- kfLayout Index_CardsKim.html:490
-- isTaskOnly Index_CardsKim.html:518
-- kfSoon Index_CardsKim.html:520
-- fwKimFocusLayout Index_CardsKim.html:522
-- kcOpen Index_CardsKim.html:535
-- kcSave Index_CardsKim.html:536
-- kcTitle Index_CardsKim.html:539
-- kcIsList Index_CardsKim.html:540
-- kcStamp Index_CardsKim.html:542
-- kimTitleCopies Index_CardsKim.html:558
-- fwKimTitleCopies Index_CardsKim.html:595
-- kcLayout Index_CardsKim.html:596
-- kcSoon Index_CardsKim.html:647
-- kcHoldOff Index_CardsKim.html:654
-- fwKimChipColor Index_CardsKim.html:667
-- fwKimMinimize Index_CardsKim.html:685
-- fwKimChipLayout Index_CardsKim.html:693
-- kimNewTrack Index_CardsKim.html:696
-- fwKimNewTrack Index_CardsKim.html:710
-- kdRun Index_CardsKim.html:712
-- kdSoon Index_CardsKim.html:714
-- fwKimDoneLayout Index_CardsKim.html:716
-- repaint Index_CardsKim.html:717
-- kimRepaintGroups Index_CardsKim.html:718
-- squeezeBlanks Index_CardsKim.html:724
-- kimSave Index_CardsKim.html:735
-- kimUnsaved Index_CardsKim.html:736
-- kimFlush Index_CardsKim.html:737
-- start Index_CardsKim.html:739
-- lvl Index_CardsKim.html:747
-- lineAt Index_CardsKim.html:749
-- paint Index_CardsKim.html:755
-- __fwKimCell Index_CardsKim.html:776
-- soon Index_CardsKim.html:778
-- fwKimCellPaint Index_CardsKim.html:783
 
 ### Index_CardsPanes.html
 
@@ -3193,6 +3119,129 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - trackerSheet_ tracker/Server.gs:35
 - trackerValid_ tracker/Server.gs:44
 - trackerSync tracker/Server.gs:53
+
+### src/tracks/01-load-save.js.txt
+
+- clean src/tracks/01-load-save.js.txt:5
+- now src/tracks/01-load-save.js.txt:6
+- wireBoxes src/tracks/01-load-save.js.txt:7
+- schedule src/tracks/01-load-save.js.txt:9
+- save src/tracks/01-load-save.js.txt:10
+- merge src/tracks/01-load-save.js.txt:26
+- lastDayLines src/tracks/01-load-save.js.txt:35
+- esc src/tracks/01-load-save.js.txt:56
+- catLines src/tracks/01-load-save.js.txt:57
+- migrate src/tracks/01-load-save.js.txt:78
+- finish src/tracks/01-load-save.js.txt:81
+- load src/tracks/01-load-save.js.txt:89
+
+### src/tracks/02-undo.js.txt
+
+- kLines src/tracks/02-undo.js.txt:5
+- kText src/tracks/02-undo.js.txt:6
+- fwKimReload src/tracks/02-undo.js.txt:32
+
+### src/tracks/03-paint-groups.js.txt
+
+- paintGroups src/tracks/03-paint-groups.js.txt:4
+- blank src/tracks/03-paint-groups.js.txt:8
+- kcNumOf src/tracks/03-paint-groups.js.txt:36
+
+### src/tracks/04-completed.js.txt
+
+- kdFold src/tracks/04-completed.js.txt:7
+- kdKey src/tracks/04-completed.js.txt:8
+- kdLayout src/tracks/04-completed.js.txt:9
+- isHead src/tracks/04-completed.js.txt:11
+- blank src/tracks/04-completed.js.txt:12
+- fwKimDoneLayout src/tracks/04-completed.js.txt:61
+- kdFoldFlip src/tracks/04-completed.js.txt:62
+- kdMenu src/tracks/04-completed.js.txt:67
+- item src/tracks/04-completed.js.txt:70
+- kdDeleteAll src/tracks/04-completed.js.txt:80
+- put src/tracks/04-completed.js.txt:88
+
+### src/tracks/05-recurring.js.txt
+
+- kimRecurring src/tracks/05-recurring.js.txt:5
+- kimRecurring src/tracks/05-recurring.js.txt:6
+- recurGroup src/tracks/05-recurring.js.txt:7
+- recurReset src/tracks/05-recurring.js.txt:10
+- set src/tracks/05-recurring.js.txt:14
+
+### src/tracks/06-item-menu.js.txt
+
+- kLv src/tracks/06-item-menu.js.txt:7
+- kUnit src/tracks/06-item-menu.js.txt:8
+- kName src/tracks/06-item-menu.js.txt:9
+- kAfterEdit src/tracks/06-item-menu.js.txt:10
+- kUndo src/tracks/06-item-menu.js.txt:11
+- kTakeOut src/tracks/06-item-menu.js.txt:15
+- kimItemIndent src/tracks/06-item-menu.js.txt:20
+- kimItemDelete src/tracks/06-item-menu.js.txt:29
+- kArchHead src/tracks/06-item-menu.js.txt:36
+- kimItemArchive src/tracks/06-item-menu.js.txt:37
+- kimItemEdit src/tracks/06-item-menu.js.txt:54
+- fwKimAddTo src/tracks/06-item-menu.js.txt:58
+- kimItemMenu src/tracks/06-item-menu.js.txt:75
+- item src/tracks/06-item-menu.js.txt:80
+- inArch src/tracks/06-item-menu.js.txt:82
+- fwKimHold src/tracks/06-item-menu.js.txt:101
+
+### src/tracks/07-focus-pins.js.txt
+
+- isBlankK src/tracks/07-focus-pins.js.txt:7
+- kfGroups src/tracks/07-focus-pins.js.txt:8
+- kfLayout src/tracks/07-focus-pins.js.txt:10
+- isTaskOnly src/tracks/07-focus-pins.js.txt:38
+- kfSoon src/tracks/07-focus-pins.js.txt:40
+- fwKimFocusLayout src/tracks/07-focus-pins.js.txt:42
+
+### src/tracks/08-chips-setup.js.txt
+
+- kcOpen src/tracks/08-chips-setup.js.txt:13
+- kcSave src/tracks/08-chips-setup.js.txt:14
+- kcTitle src/tracks/08-chips-setup.js.txt:17
+- kcIsList src/tracks/08-chips-setup.js.txt:18
+- kcStamp src/tracks/08-chips-setup.js.txt:20
+
+### src/tracks/09-title-copies.js.txt
+
+- kimTitleCopies src/tracks/09-title-copies.js.txt:7
+- fwKimTitleCopies src/tracks/09-title-copies.js.txt:44
+
+### src/tracks/10-chips-layout.js.txt
+
+- kcLayout src/tracks/10-chips-layout.js.txt:1
+- kcSoon src/tracks/10-chips-layout.js.txt:52
+- kcHoldOff src/tracks/10-chips-layout.js.txt:59
+- fwKimChipColor src/tracks/10-chips-layout.js.txt:72
+- fwKimMinimize src/tracks/10-chips-layout.js.txt:90
+- fwKimChipLayout src/tracks/10-chips-layout.js.txt:98
+
+### src/tracks/11-new-track-wiring.js.txt
+
+- kimNewTrack src/tracks/11-new-track-wiring.js.txt:3
+- fwKimNewTrack src/tracks/11-new-track-wiring.js.txt:17
+- kdRun src/tracks/11-new-track-wiring.js.txt:19
+- kdSoon src/tracks/11-new-track-wiring.js.txt:21
+- fwKimDoneLayout src/tracks/11-new-track-wiring.js.txt:23
+- repaint src/tracks/11-new-track-wiring.js.txt:24
+- kimRepaintGroups src/tracks/11-new-track-wiring.js.txt:25
+- squeezeBlanks src/tracks/11-new-track-wiring.js.txt:31
+- kimSave src/tracks/11-new-track-wiring.js.txt:42
+- kimUnsaved src/tracks/11-new-track-wiring.js.txt:43
+- kimFlush src/tracks/11-new-track-wiring.js.txt:44
+- start src/tracks/11-new-track-wiring.js.txt:46
+
+### src/tracks/12-tapped-cell.js.txt
+
+- lvl src/tracks/12-tapped-cell.js.txt:6
+- lineAt src/tracks/12-tapped-cell.js.txt:8
+- paint src/tracks/12-tapped-cell.js.txt:14
+- __fwKimCell src/tracks/12-tapped-cell.js.txt:35
+- soon src/tracks/12-tapped-cell.js.txt:37
+- fwKimCellPaint src/tracks/12-tapped-cell.js.txt:42
 
 ## CSS blocks (line comment)
 

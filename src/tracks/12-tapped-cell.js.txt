@@ -1,0 +1,44 @@
+  /* Tracks cells (12/8 12:44, Julius: "the only cell that should be showing is the very top one as a container… unless
+     I click on a task in there. Then show me the task cell containing all the subtasks underneath"). Per-list / title
+     boxes are off in Tracks (CSS, end of LateCssBatch); the editor is the one container; the line with the caret +
+     its deeper lines (data-level) get one box `.kim-tcell` in #kimScroll. Gone when the editor loses focus. */
+  (function(){
+    const lvl = n => Number(n.dataset.level) || 0;
+    let box = null, raf = 0;
+    function lineAt(ed){
+      const sel = window.getSelection(); if(!sel || !sel.rangeCount) return null;
+      let n = sel.anchorNode; if(!n || !ed.contains(n)) return null;
+      while(n && n.parentElement !== ed) n = n.parentElement;
+      return n && n.nodeType === 1 && n.offsetParent ? n : null;
+    }
+    function paint(){
+      raf = 0;
+      const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
+      const ln = ed && document.activeElement === ed ? lineAt(ed) : null;
+      /* Category borders (12/8 21:40, Julius: "none of them have them except for the one that I click on, or the one that is active"):
+         the list (.kg-box) holding the caret gets .kg-on; the rest keep only their tint. */
+      if(sc) sc.querySelectorAll(':scope > .kg-box').forEach(g => { let on = false;
+        if(ln) for(let n = g._a; n; n = n.nextElementSibling){ if(n === ln){ on = true; break; } if(n === g._b) break; }
+        g.classList.toggle('kg-on', on); });
+      if(!ln || !ln.textContent.trim() || ln.classList.contains('kim-done-head')){ if(box){ box.remove(); box = null; } window.__fwKimCell = null; return; }
+      let last = ln;
+      if(ln.classList.contains('check-line')){ const base = lvl(ln);
+        for(let n = ln.nextElementSibling; n && n.classList.contains('check-line') && lvl(n) > base; n = n.nextElementSibling) if(n.offsetParent) last = n; }
+      if(!box || !box.isConnected){ box = document.createElement('div'); box.className = 'kim-tcell'; }
+      if(box.parentNode !== sc) sc.appendChild(box);
+      const sr = sc.getBoundingClientRect(), er = ed.getBoundingClientRect(), a = ln.getBoundingClientRect(), b = last.getBoundingClientRect();
+      const left = Math.max(er.left, a.left - 4);
+      box.style.left = (left - sr.left + sc.scrollLeft) + 'px';
+      box.style.width = Math.max(10, er.right - 2 - left) + 'px';
+      box.style.top = (a.top - sr.top + sc.scrollTop - 2) + 'px';
+      box.style.height = (b.bottom - a.top + 4) + 'px';
+      window.__fwKimCell = { first: ln, last: last };
+    }
+    const soon = () => { if(!raf) raf = requestAnimationFrame(paint); };
+    document.addEventListener('selectionchange', soon);
+    document.addEventListener('input', e => { if(e.target.closest && e.target.closest('#kimScroll')) soon(); }, true);
+    document.addEventListener('focusout', e => { if(e.target.closest && e.target.closest('#kimScroll')) setTimeout(soon, 0); }, true);
+    window.addEventListener('resize', soon);
+    window.fwKimCellPaint = paint;
+  })();
+</script>

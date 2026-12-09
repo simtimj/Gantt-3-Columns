@@ -1,0 +1,98 @@
+    function kcLayout(){
+      if(!loaded || dictating || kcBusy) return;
+      kcBusy = true;
+      try {
+        if(kimTitleCopies()) kAfterEdit();
+        if(kcStamp()) schedule();
+        kcInit = true;
+        const st = kcOpen(), sel = window.getSelection(), an = sel && sel.rangeCount && ed.contains(sel.anchorNode) && ed.contains(document.activeElement) ? sel.anchorNode : null; // 12/5 21:38: a blurred caret no longer keeps a list open (− did nothing)
+        const gs = kfGroups(), chips = [];
+        const hidden = new Set();
+        const openHeads = [];
+        gs.forEach(g => {
+          if(!kcIsList(g)) return;
+          const key = g[0].getAttribute('data-tcr') || '';
+          // Open lists keep their cell too, lit with their number (12/8, Julius: "if they're clicked or activated, they still stay there in the cells… lit up… a number too").
+          const tasks0 = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd'));
+          const done0 = tasks0.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+          if(!KC_CHIPS || st.has(key) || (an && g.some(n => n === an || n.contains(an)))){ const c = {key, head: g[0], title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done0, tasks0.length), ok: tasks0.length > 0 && done0 === tasks0.length, col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : '', on: true, num: 0}; chips.push(c); openHeads.push(c); return; }
+          g.forEach(n => hidden.add(n));
+          const nx = g[g.length - 1].nextElementSibling; if(nx && isBlankK(nx) && nx.nextElementSibling) hidden.add(nx); // its gap line too
+          // Count like Prev / the title pill (12/6, Julius: "include the count of tasks… complete out of total"): done/total of its task lines.
+          const tasks = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd'));
+          const done = tasks.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+          chips.push({key, title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done, tasks.length), ok: tasks.length > 0 && done === tasks.length,
+            col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : ''});
+        });
+        ed.querySelectorAll(':scope > [data-kchiphid]').forEach(n => { if(!hidden.has(n)) n.removeAttribute('data-kchiphid'); });
+        hidden.forEach(n => { if(!n.hasAttribute('data-kchiphid')) n.setAttribute('data-kchiphid', ''); });
+        // Numbers = the open lists' order on screen (same rule as the title's blue number, kcn counter).
+        { const tops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !hidden.has(n) && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0'));
+          openHeads.forEach(c => { c.num = tops.indexOf(c.head) + 1; }); }
+        chips.sort((a, b) => b.at - a.at);
+        const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col + '\u0001' + (c.on ? 'o' + c.num : '')).join('\u0002') + '\u0002+';
+        if(kcRow.dataset.sig !== sig){
+          kcRow.dataset.sig = sig; kcRow.replaceChildren();
+          if(KC_CHIPS) chips.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kim-chip'; b.dataset.kcKey = c.key; b.title = (c.on ? 'Close ' : 'Open ') + c.title + ' · ' + c.cnt + ' done · hold = color'; if(c.col){ b.style.setProperty('--kc', c.col); b.dataset.col = '1'; }
+            if(c.on){ b.dataset.on = '1'; b.setAttribute('aria-pressed', 'true'); if(c.num){ const nb = document.createElement('span'); nb.className = 'kim-chip-n'; nb.textContent = String(c.num); b.appendChild(nb); } }
+            const t = document.createElement('span'); t.className = 'kim-chip-t'; t.textContent = c.title;
+            const n = document.createElement('span'); n.className = 'kim-chip-c'; n.textContent = c.cnt; if(c.ok) n.dataset.ok = '1';
+            b.append(t, n); kcRow.appendChild(b); });
+          // ＋ Track (12/7, Julius: "easier to add more categories"): always the last cell; tap = a new track title, open, caret in it.
+          { const a = document.createElement('button'); a.type = 'button'; a.className = 'kim-chip kim-chip-add'; a.dataset.kcAdd = '1'; a.title = 'Add a track'; a.textContent = '＋ Track'; kcRow.appendChild(a); }
+        }
+        kcRow.hidden = false;
+        // First shown line: no separator line above it (12/5 21:38, Julius: "remove that top line there in the tracks").
+        { const vis = [...ed.children].find(n => !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-tlhid') && !n.hasAttribute('data-kdhid') && (n.textContent || '').trim());
+          ed.querySelectorAll(':scope > [data-kcfirst]').forEach(n => { if(n !== vis) n.removeAttribute('data-kcfirst'); });
+          if(vis && !vis.hasAttribute('data-kcfirst')) vis.setAttribute('data-kcfirst', ''); }
+      } finally { kcBusy = false; }
+    }
+    let kcT = 0;
+    const kcSoon = ms => { clearTimeout(kcT); kcT = setTimeout(() => { try { kcLayout(); } catch (e) {} }, ms == null ? 200 : ms); };
+    new MutationObserver(() => kcSoon()).observe(ed, {childList: true, attributes: true, attributeFilter: ['data-tl', 'data-kpin', 'data-tbc']});
+    ed.addEventListener('input', () => kcSoon(400));
+    ed.addEventListener('focusout', () => kcSoon(300));
+    /* Hold a chip = pick its color (12/6, Julius: "click the cell when it's minimized… then I can assign a color"); a tap
+       still opens the list. Same picker + saved data-tbc as the title's 🎨 color, so it syncs. */
+    let kcHoldT = 0, kcHeld = null, kcAt = null;
+    const kcHoldOff = () => { clearTimeout(kcHoldT); kcHoldT = 0; };
+    kcRow.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.kim-chip'); if(!b) return;
+      if(b.dataset.kcAdd){ e.preventDefault(); return; } // keeps the caret / keyboard; no color hold on ＋ Track
+      e.preventDefault(); kcHeld = null; kcAt = {x: e.clientX, y: e.clientY}; kcHoldOff();
+      kcHoldT = setTimeout(() => { kcHoldT = 0; kcHeld = b;
+        const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
+        if(h && typeof kimColorPicker === 'function'){ try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} const r = b.getBoundingClientRect(); kimColorPicker(ed, h, {x: r.left, y: r.bottom + 4}); }
+      }, 450);
+    });
+    kcRow.addEventListener('pointermove', e => { if(kcHoldT && kcAt && Math.hypot(e.clientX - kcAt.x, e.clientY - kcAt.y) > 10) kcHoldOff(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kcRow.addEventListener(t, kcHoldOff));
+    kcRow.addEventListener('contextmenu', e => { if(e.target.closest('.kim-chip')) e.preventDefault(); });
+    window.fwKimChipColor = key => { const b = kcRow.querySelector('.kim-chip[data-kc-key="' + CSS.escape(String(key)) + '"]'), h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(String(key)) + '"]'); if(b && h) kimColorPicker(ed, h, {x: 10, y: 10}); return !!(b && h); };
+    kcRow.addEventListener('click', e => {
+      const b = e.target.closest('.kim-chip'); if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if(b.dataset.kcAdd){ kimNewTrack(); return; }
+      if(kcHeld === b){ kcHeld = null; return; } // that press was a hold (color), not a tap
+      if(b.dataset.on){ // a lit (open) cell = close that list back to its cell
+        const h0 = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]'), st0 = kcOpen(); st0.delete(b.dataset.kcKey); kcSave(st0);
+        const g = h0 && kfGroups().find(x => x[0] === h0), sl = getSelection(), an0 = sl && sl.anchorNode;
+        if(g && an0 && g.some(n => n.contains(an0))){ const a = document.activeElement; if(a && ed.contains(a)) a.blur(); try { sl.removeAllRanges(); } catch (er) {} }
+        kcLayout(); repaint(); return;
+      }
+      const st = kcOpen(); st.add(b.dataset.kcKey); kcSave(st); kcLayout();
+      const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
+      if(h){ h.classList.add('urg-flash'); setTimeout(() => h.classList.remove('urg-flash'), 1200); try { h.scrollIntoView({block: 'nearest'}); } catch (err) {} }
+      repaint();
+    });
+    // The − on an open list's title → back to a chip (instead of folding). Pinned (🎯 Focus) titles fold as before.
+    window.fwKimMinimize = t => {
+      if(!KC_CHIPS) return false;
+      if(!t || t.parentElement !== ed || t.getAttribute('data-tl') !== '1' || t.hasAttribute('data-kpin') || t.dataset.tlon !== 'o') return false;
+      const key = t.getAttribute('data-tcr'); if(!key) return false;
+      const st = kcOpen(); st.delete(key); kcSave(st);
+      const a = document.activeElement; { const g = kfGroups().find(x => x[0] === t), sel = getSelection(), an = sel && sel.anchorNode; if(g && an && g.some(n => n.contains(an))){ if(a && ed.contains(a)) a.blur(); try { sel.removeAllRanges(); } catch (e) {} } }
+      kcLayout(); repaint(); return true;
+    };
+    window.fwKimChipLayout = kcLayout;

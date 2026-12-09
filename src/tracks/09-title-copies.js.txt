@@ -1,0 +1,44 @@
+    /* Title copies (2026-12-08, Julius: "Enter right after the title… the cursor is behind the checkbox"; "another Weekend
+       section for the completed… duplicates of the title"). On the phone the keyboard's Enter can't always be stopped, and
+       the browser's own Enter clones the title line with all its attributes (same data-tcr) = a second "Weekend" heading
+       (its own Completed group too). Any later line carrying an earlier title's data-tcr is a copy: the same text as the
+       title (old saved copies) → removed; the empty / split-off line Enter just made → a task line one level in, caret in it. */
+    const TL_ATTRS = ['data-tl','data-tcr','data-tlon','data-tlinfo','data-tlcnt','data-tlv','data-tlok','data-tlsum','data-tbf','data-tbc','data-tbl','data-kpin','data-kfocus','data-kfocusend','data-kcfirst','data-fold','data-title','data-tlsub'];
+    function kimTitleCopies(){
+      const seen = new Map(); let changed = false, caretIn = null;
+      const sel = getSelection(), an = sel && sel.rangeCount ? sel.anchorNode : null;
+      [...ed.children].forEach(n => {
+        if(n.getAttribute('data-tl') !== '1') return;
+        const k = n.getAttribute('data-tcr'); if(!k) return;
+        const head = seen.get(k); if(!head){ seen.set(k, n); return; }
+        const txt = (n.textContent || '').replace(/\u200b/g, '').trim(), hasCaret = !!(an && (n === an || n.contains(an)));
+        if(txt && txt === (head.textContent || '').replace(/\u200b/g, '').trim() && !hasCaret){ n.remove(); changed = true; return; }
+        if(n.classList.contains('check-line')){ TL_ATTRS.forEach(a => n.removeAttribute(a)); changed = true; if(hasCaret) caretIn = n.querySelector('.check-text'); return; }
+        const line = typeof createCheckboxLine === 'function' ? createCheckboxLine(Math.min(6, (Number(head.dataset.level) || 0) + 1)) : null;
+        if(!line){ TL_ATTRS.forEach(a => n.removeAttribute(a)); changed = true; return; }
+        const tx = line.querySelector('.check-text');
+        if(txt){ tx.textContent = ''; while(n.firstChild){ if(n.firstChild.nodeName === 'BR' && !n.firstChild.nextSibling) { n.firstChild.remove(); break; } tx.appendChild(n.firstChild); } }
+        n.replaceWith(line); changed = true; if(hasCaret || !txt) caretIn = tx;
+      });
+      if(changed){
+        if(typeof wireBoxes === 'function') try { wireBoxes(); } catch (e) {}
+        if(caretIn && typeof window.fwPlaceCaretInCheck === 'function') window.fwPlaceCaretInCheck(caretIn, 0);
+        schedule();
+      }
+      return changed;
+    }
+    /* Ticking a box doesn't move the caret (12/8, Julius: "click on the first checkbox in a group, I get teleported to the
+       left side of the checkbox"): mouse = the press is stopped before the browser puts the caret by the box (the click
+       still ticks); touch = if you weren't typing in Tracks, the tick doesn't leave the caret / keyboard there. */
+    let kcCbTyping = false;
+    ed.addEventListener('pointerdown', e => {
+      const cb = e.target && e.target.closest && e.target.closest('input[type=checkbox]'); if(!cb || !ed.contains(cb)) return;
+      kcCbTyping = document.activeElement === ed;
+      if(e.pointerType === 'mouse' && e.button === 0) e.preventDefault();
+    }, true);
+    ed.addEventListener('click', e => {
+      const cb = e.target && e.target.closest && e.target.closest('input[type=checkbox]'); if(!cb || !ed.contains(cb) || kcCbTyping) return;
+      setTimeout(() => { if(document.activeElement === ed){ try { getSelection().removeAllRanges(); } catch (er) {} ed.blur(); } }, 0);
+    });
+    ed.addEventListener('input', e => { if(/^insert(Paragraph|LineBreak)$/.test(e.inputType || '') || e.inputType === 'insertText') { if(kimTitleCopies()) kcSoon(0); } });
+    window.fwKimTitleCopies = kimTitleCopies;

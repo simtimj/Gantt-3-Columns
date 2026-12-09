@@ -65,6 +65,10 @@ const ls = d => exists(d) ? fs.readdirSync(d).sort().map(f => path.posix.join(d,
 const rd = f => fs.readFileSync(f, 'utf8');
 
 // Code files that get indexed (WeekdayIcons = icon data, skipped).
+// P13: parts generated from src/<feature>/ are indexed as their src files (what a session edits), not the joined part.
+import { SRC_PARTS, srcFiles, generatedParts } from './parts.mjs';
+const GEN = new Set(generatedParts());
+const SRC = SRC_PARTS.flatMap(([, d]) => srcFiles(d));
 export function codeFiles() {
   return [
     // Root data files (donelog / dayplan / inbox / tasks .js) are written by scheduled runs, not code: skipped.
@@ -72,7 +76,7 @@ export function codeFiles() {
     ...ls('functions').filter(f => /\.mjs$/.test(f)),
     ...ls('tools/pwa').filter(f => /\.js\.txt$/.test(f)),
     ...ls('tracker').filter(f => /\.(js|html|gs)$/.test(f)),
-  ].map(f => f.replace(/^\.\//, ''));
+  ].map(f => f.replace(/^\.\//, '')).filter(f => !GEN.has(f)).concat(SRC);
 }
 export const smokeFiles = () => [...(exists('tools/smoke.mjs') ? ['tools/smoke.mjs'] : []), ...ls('tools/smoke').filter(f => /\.mjs$/.test(f))];
 export const noteFiles = () => ls('docs/notes').filter(f => /\.md$/.test(f));

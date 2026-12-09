@@ -23,6 +23,8 @@ const full = process.argv.includes('--full');
 const PWA = ['pwa', 'pwa-fb', 'pwa-days', 'pwa-hist', 'pwa-ref', 'pwa-cal', 'pwa-d2'];
 const MAP = [
   [/^(docs\/|README\.md$|CLAUDE\.md$|\.gitignore$)/, []],
+  [/^src\//, []], // P13: src/ feature files → their generated Index part changes too, and that part's row picks the suites
+  [/^tools\/(parts|where|start|clock)\.mjs$/, []],
   [/^tools\/pwa\/ai\.js\.txt$/, [...PWA, 'calendar']], // AI panel also docks in the full calendar's ✦ tab
   [/^tools\/(pwa\/|pwa-api\/|build-pwa\.mjs$)/, PWA],
   [/^Store\.gs$/, ['main', ...PWA]],
@@ -47,7 +49,7 @@ for (const f of files) {
 }
 const gs = files.some(f => /\.gs$/.test(f));
 
-execSync('node tools/gen-index.mjs', { stdio: 'ignore' }); // keep INDEX fresh before check (stale INDEX used to stop the run)
+execSync('node tools/parts.mjs', { stdio: 'ignore' }); execSync('node tools/gen-index.mjs', { stdio: 'ignore' }); // keep INDEX fresh before check (stale INDEX used to stop the run)
 run('node tools/check.mjs');
 if (gs || unknown) run('node tools/store-test.mjs');
 // draft-test pulls saveDay / sync helpers out of Index_Sync + Drafts (2026-11-30: a new helper broke it, only CI caught it).

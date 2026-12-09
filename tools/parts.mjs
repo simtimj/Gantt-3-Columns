@@ -3,45 +3,47 @@
 // part; the commit hook / quick-check run this, check.mjs fails when a part is stale.
 //   node tools/parts.mjs           → rewrite the generated parts
 //   node tools/parts.mjs --check   → exit 1 if a generated part doesn't match its src files
-// Files are .js.txt / .css.txt / .html.txt so clasp doesn't push them as server scripts (clasp pushes every .js/.html).
+// Files are .js.txt / .css.txt / .html.txt / .gs.txt so clasp doesn't push them as server scripts (clasp pushes every .js/.html).
 // A fragment can start or end inside a <script> / <style> that a neighbour opens or closes (same rule as the parts).
 // Add an area: split a part into src/<feature>/NN-name.*.txt (concatenation must equal the part), add a row here.
 import fs from 'fs';
 import path from 'path';
 
 export const SRC_PARTS = [
-  ['Index_CardsKim', 'src/tracks'],
-  ['Index_Cards', 'src/cards'],
-  ['Index_LateCssBatch', 'src/css-late-batch'], // "last block" CSS = the last file here (latest rules win)
-  ['Index_CalFull', 'src/cal-full'],
-  ['Index_Search', 'src/search'],
-  ['Index_CalView', 'src/cal-view'],
-  ['Index_Editors', 'src/editors'],
-  ['Index_CssDark', 'src/css-dark'],
-  ['Index_Sync', 'src/sync'],
-  ['Index_RefOptions', 'src/ref-options'],
-  ['Index_Reference', 'src/reference'],
-  ['Index_Main', 'src/main'],
-  ['Index_NextSteps', 'src/next-steps'],
-  ['Index_LateCssGcal', 'src/css-late-gcal'],
+  ['Index_CardsKim.html', 'src/tracks'],
+  ['Index_Cards.html', 'src/cards'],
+  ['Index_LateCssBatch.html', 'src/css-late-batch'], // "last block" CSS = the last file here (latest rules win)
+  ['Index_CalFull.html', 'src/cal-full'],
+  ['Index_Search.html', 'src/search'],
+  ['Index_CalView.html', 'src/cal-view'],
+  ['Index_Editors.html', 'src/editors'],
+  ['Index_CssDark.html', 'src/css-dark'],
+  ['Index_Sync.html', 'src/sync'],
+  ['Index_RefOptions.html', 'src/ref-options'],
+  ['Index_Reference.html', 'src/reference'],
+  ['Index_Main.html', 'src/main'],
+  ['Index_NextSteps.html', 'src/next-steps'],
+  ['Index_LateCssGcal.html', 'src/css-late-gcal'],
+  ['tools/pwa/shim.js.txt', 'src/pwa-shim'],
+  ['Code.gs', 'src/server'], // server (Apps Script): one global scope, so order only matters for top-level consts; tests still read Code.gs // PWA google.script.run → Firestore / Functions shim (build-pwa.mjs)
 ];
 
-export const srcFiles = dir => fs.readdirSync(dir).filter(f => /\.(js|css|html)\.txt$/.test(f)).sort().map(f => path.posix.join(dir, f));
+export const srcFiles = dir => fs.readdirSync(dir).filter(f => /\.(js|css|html|gs)\.txt$/.test(f)).sort().map(f => path.posix.join(dir, f));
 export const joinSrc = dir => Buffer.concat(srcFiles(dir).map(f => fs.readFileSync(f)));
-export const generatedParts = () => SRC_PARTS.map(([p]) => p + '.html');
+export const generatedParts = () => SRC_PARTS.map(([p]) => p);
 export function stale() {
-  return SRC_PARTS.filter(([p, d]) => !fs.existsSync(p + '.html') || !fs.readFileSync(p + '.html').equals(joinSrc(d))).map(([p, d]) => [p, d]);
+  return SRC_PARTS.filter(([p, d]) => !fs.existsSync(p) || !fs.readFileSync(p).equals(joinSrc(d))).map(([p, d]) => [p, d]);
 }
 
 if (import.meta.url === 'file://' + path.resolve(process.argv[1] || '')) {
   if (process.argv.includes('--check')) {
     const s = stale();
-    if (s.length) { console.error('✗ generated part(s) out of date: ' + s.map(([p, d]) => `${p}.html ← ${d}/`).join(', ') + ' — edit the src files and run node tools/parts.mjs (never edit the part)'); process.exit(1); }
+    if (s.length) { console.error('✗ generated part(s) out of date: ' + s.map(([p, d]) => `${p} ← ${d}/`).join(', ') + ' — edit the src files and run node tools/parts.mjs (never edit the part)'); process.exit(1); }
     console.log('✓ generated parts match src/ (' + SRC_PARTS.length + ')');
   } else {
     for (const [p, d] of SRC_PARTS) {
       const b = joinSrc(d);
-      if (!fs.existsSync(p + '.html') || !fs.readFileSync(p + '.html').equals(b)) { fs.writeFileSync(p + '.html', b); console.log('✓ wrote ' + p + '.html from ' + d + '/'); }
+      if (!fs.existsSync(p) || !fs.readFileSync(p).equals(b)) { fs.writeFileSync(p, b); console.log('✓ wrote ' + p + ' from ' + d + '/'); }
     }
   }
 }

@@ -1,0 +1,111 @@
+    /* ---------- Offline calendar edits (C1, 2026-12-08, SPARE_USAGE_BACKLOG) ----------
+       No signal: ticks (done / not done) and new all-day tasks (quick add, same opId) wait in localStorage
+       `pwa.calQueue` and answer at once; the calendar copy shows them on top (calQOverlay). Back online (or on the next
+       open), they go out oldest first through the normal path (function, else Apps Script). Same opId / same done
+       value = safe to send twice. Moves, edits, deletes still need a connection (they say so). */
+    var CALQ = 'pwa.calQueue', calQBusy = false;
+    var CALQ_OK = { setCalendarEventDone: 1, calPanelCreateEvent: 1, calPanelMoveEvent: 1, calPanelDeleteEvent: 1, setCalendarEventTitle: 1 }; // C1b (12/8): moves / deletes / renames too
+    function calQ() { try { var v = JSON.parse(ls.get(CALQ) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+    function calQSet(q) { if (q.length) ls.set(CALQ, JSON.stringify(q)); else ls.del(CALQ); try { window.dispatchEvent(new Event('fw-calq')); } catch (e) {} }
+    function calQCan(name, a) {
+      if (!CALQ_OK[name]) return false;
+      if (name === 'calPanelCreateEvent') { var r = a[0] || {}; return !!(r.opId && r.allDay && /^\d{4}-\d{2}-\d{2}$/.test(String(r.start || ''))); }
+      // Moves / deletes: one occurrence only (a whole repeating series needs the server's answer), never a queued new task.
+      if (name === 'calPanelMoveEvent' || name === 'calPanelDeleteEvent') { var q = a[0] || {}; return (q.scope || 'one') === 'one' && !!q.eventId && !/^q-/.test(q.eventId) && (name === 'calPanelDeleteEvent' || !!q.start); }
+      if (name === 'setCalendarEventTitle') return !!a[1] && !/^q-/.test(String(a[1]));
+      return true;
+    }
+    function calQPut(name, a) {
+      var q = calQ(); q.push({ n: name, a: a, at: Date.now() }); calQSet(q); window.__fwCalQueued = (window.__fwCalQueued || 0) + 1;
+      fromDb[name] = 1; // answered here: no "re-copy" ask (that would need the server, and block the copy)
+      if (name === 'setCalendarEventDone') return Promise.resolve({ done: !!a[3], color: a[3] ? '8' : '', queued: true });
+      if (name === 'calPanelMoveEvent') return Promise.resolve({ queued: true, refetch: true }); // the calendar re-reads → overlay shows the new spot
+      if (name === 'calPanelDeleteEvent') return Promise.resolve({ ok: true, queued: true });
+      if (name === 'setCalendarEventTitle') return Promise.resolve({ title: String(a[3] || ''), queued: true });
+      return Promise.resolve({ queued: true }); // create: no event yet → the calendar re-reads and finds the queued one (overlay)
+    }
+    window.calQOverlay = calQOverlay;
+    function calQOverlay(evs, s, e) {
+      var q = calQ(); if (!q.length) return evs;
+      var out = evs.slice();
+      q.forEach(function (it) {
+        if (it.n === 'setCalendarEventDone') {
+          var a = it.a; out = out.map(function (ev) {
+            if (ev.eventId !== a[1] || (ev.calId && a[0] && ev.calId !== a[0]) || Math.abs(Number(ev.startMs) - Number(a[2])) > 60000) return ev;
+            var o = Object.assign({}, ev, { done: !!a[3], queued: 1 }); if (a[3]) { o.colorId = '8'; o.color = '#616161'; } else if (o.colorId === '8') { o.colorId = ''; }
+            return o;
+          });
+        } else if (it.n === 'calPanelMoveEvent' || it.n === 'calPanelDeleteEvent') {
+          var mq = it.a[0] || {}, same = function (ev) { return ev.eventId === mq.eventId && (!mq.calId || !ev.calId || ev.calId === mq.calId) && Math.abs(Number(ev.startMs) - Number(mq.startMs)) <= 60000; };
+          if (it.n === 'calPanelDeleteEvent') out = out.filter(function (ev) { return !same(ev); });
+          else out = out.map(function (ev) {
+            if (!same(ev)) return ev;
+            var o = Object.assign({}, ev, { allDay: !!mq.allDay, queued: 1 });
+            o.start = mq.allDay ? String(mq.start).slice(0, 10) : String(mq.start).slice(0, 16) + ':00';
+            o.end = mq.allDay ? String(mq.end || mq.start).slice(0, 10) : String(mq.end || mq.start).slice(0, 16) + ':00';
+            return o;
+          });
+        } else if (it.n === 'setCalendarEventTitle') {
+          var ta = it.a; out = out.map(function (ev) { return ev.eventId === ta[1] && Math.abs(Number(ev.startMs) - Number(ta[2])) <= 60000 ? Object.assign({}, ev, { title: String(ta[3] || ev.title), queued: 1 }) : ev; });
+        } else if (it.n === 'calPanelCreateEvent') {
+          var r = it.a[0] || {}, d = String(r.start), d2 = String(r.end || d);
+          if (d < e && d2 > s) out.push({ id: 'q|' + r.opId, eventId: 'q-' + r.opId, startMs: Date.parse(d + 'T08:00:00Z'), calId: (cal && cal.mainId && cal.mainId()) || '', cal: '',
+            title: String(r.title || '(no title)'), allDay: true, start: d, end: d2, color: '#7986cb', colorId: '', done: false, location: '', desc: '', recurring: false, link: '',
+            editable: false, ord: Number(r.ord) || Date.now(), queued: 1 });
+        }
+      });
+      return out;
+    }
+    function calQFlush() {
+      if (calQBusy || !navigator.onLine) return; var q = calQ(); if (!q.length) return;
+      calQBusy = true;
+      var it = q[0];
+      var send = (FN_URL && FN_NAMES[it.n] ? withTimeout(boot, 4000).catch(function () {}).then(function () { return fnRun(it.n, it.a); }) : Promise.resolve(null))
+        .then(function (r) { return r || call(it.n, it.a); });
+      send.then(function () {
+        var q2 = calQ(); if (q2.length && q2[0].at === it.at) q2.shift(); calQSet(q2);
+        calQBusy = false; window.__fwCalQSent = (window.__fwCalQSent || 0) + 1;
+        if (calQ().length) setTimeout(calQFlush, 150);
+        else { try { if (cal) cal.touch(); if (window.fwCalendar && window.fwCalendar.refresh) window.fwCalendar.refresh(); } catch (e) {} }
+      }, function (err) {
+        calQBusy = false;
+        if (!navigator.onLine || /Offline|network|Failed to fetch|timeout/i.test(String(err && err.message || err))) return; // try again later
+        // Refused for good (e.g. the event is gone): drop it so the rest can go; say so once.
+        var q2 = calQ(); if (q2.length && q2[0].at === it.at) q2.shift(); calQSet(q2);
+        try { console.warn('Queued calendar edit dropped: ' + (err && err.message || err)); if (typeof window.setStatus === 'function') window.setStatus('A queued calendar change couldn’t be saved: ' + (err && err.message || err)); } catch (e) {}
+        setTimeout(calQFlush, 150);
+      });
+    }
+    window.addEventListener('online', function () { setTimeout(calQFlush, 800); });
+    setTimeout(calQFlush, 4000);
+    window.fwCalQueue = { list: calQ, flush: calQFlush, overlay: calQOverlay };
+    // Calendar edit on the Cloud Function: its answer, or null (→ Apps Script). A create whose request may have gone
+    // through is retried here (same opId = no second event) instead of handed to Apps Script.
+    function fnRun(name, args, again) {
+      if (!user || !navigator.onLine) return Promise.resolve(null);
+      var sent = false, t0 = Date.now(), tTok = 0;
+      return user.getIdToken().then(function (tok) {
+        sent = true; tTok = Date.now();
+        return withTimeout(fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ fn: name, a: args }) }), 15000);
+      }).then(function (res) { return res.json(); }).then(function (j) {
+        if (j && j.fallback) { console.warn('Calendar → Apps Script: ' + j.fallback); return null; }
+        if (!j || !j.ok) throw Object.assign(new Error((j && j.e) || 'Calendar error'), { shown: true });
+        // Where a save's time goes (12/8, S5): sign-in token / function work / whole trip, for the calSave Speed Log row.
+        var r = j.r, ph = r && typeof r === 'object' ? r._t : null;
+        try { var q = window.__fwFnMs = window.__fwFnMs || []; q.push({ tok: tTok - t0, fn: Number(j.ms) || 0, all: Date.now() - t0, find: ph && ph.find, gup: ph && ph.gup, copy: ph && ph.copy }); if (q.length > 50) q.shift(); } catch (x) {}
+        if (ph) delete r._t;
+        if (r && typeof r === 'object') {
+          if (r.copyAt) cal.settle(r.copyAt); else cal.touch(); // repeating events: the server re-copies, as before
+          if (r.relink) call('planRelinkEvent', [r.calId, r.eventId, r.startMs]).catch(function () {});
+          if (r.metaSync) call('calMetaUrgFromColor', [r.metaSync]).catch(function () {}); // saved urgency (Apps Script properties)
+          delete r.copyAt; delete r.relink; delete r.metaSync;
+        }
+        return r;
+      }, function (e) {
+        if (e && e.shown) throw e;
+        if (name === 'calPanelCreateEvent' && sent && !again) return fnRun(name, args, true);
+        if (name === 'calPanelCreateEvent' && sent) throw new Error('Not sure the event was created — tap ↻ on the Calendar before trying again');
+        return null;
+      });
+    }

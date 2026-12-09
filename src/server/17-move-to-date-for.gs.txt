@@ -1,0 +1,219 @@
+// Move to date… for an event in the plan (main calendar, not repeating). Keeps the event id.
+function planMoveEvent(req) {
+  const r = req || {}, date = String(r.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Pick a date');
+  const ev = calPanelEditable_(r.eventId, r.startMs);
+  planMoveEv_(ev, date);
+  return Store.locked(() => ({ event: planRelink_(ev), date: date }));
+}
+
+// One event by id + start time, so the right day of a repeating event is the one found.
+function calEventAt_(calId, eventId, start) {
+  const cal = CalendarApp.getCalendarById(calId);
+  if (!cal) throw new Error('Calendar not found');
+  const t = new Date(Number(start));
+  const ev = cal.getEvents(new Date(t.getTime() - 60000), new Date(t.getTime() + 60000))
+    .filter(e => e.getId() === eventId && Math.abs((e.isAllDayEvent() ? e.getAllDayStartDate() : e.getStartTime()).getTime() - t.getTime()) < 60000)[0]
+    || cal.getEvents(new Date(t.getTime() - DAY_MS), new Date(t.getTime() + DAY_MS)).filter(e => e.getId() === eventId)[0];
+  if (!ev) throw new Error('Event not found (moved or deleted?) — tap ↻ on the Calendar');
+  return ev;
+}
+// Linked tasks (2026-11-23): [{calId, eventId, startMs, title}] → each event gets the title and fwTt = title (one lock).
+function calRetitleLinked(list) {
+  const items = (Array.isArray(list) ? list : []).filter(x => x && x.eventId).slice(0, 100), failed = [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    items.forEach(x => {
+      try {
+        const calId = String(x.calId || EVENT_CALENDARS[0]);
+        calRequireWritable_(calId);
+        const name = String(x.title || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+        if (!name) throw new Error('Title is empty');
+        const ev = calEventAt_(calId, String(x.eventId), Number(x.startMs));
+        if (ev.getTitle() !== name) ev.setTitle(name);
+        ev.setTag(CAL_TT_TAG, name);
+      } catch (e) { failed.push(String(x.eventId)); }
+    });
+  } finally { lock.releaseLock(); }
+  return { ok: !failed.length, failed: failed };
+}
+// Editing a title in Cal Events changes the Google Calendar event (2026-11-04, Julius).
+function setCalendarEventTitle(calId, eventId, start, title) {
+  calRequireWritable_(calId);
+  const name = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!name) throw new Error('Title is empty');
+  calEventAt_(calId, eventId, start).setTitle(name);
+  return { title: name };
+}
+
+/* Calendar checkbox (2026-10-29, Julius): ticking an event in the Reference Calendar panel marks it done the
+   same way he does by hand — Graphite color. Unticking puts back the color it had (yellow = open if unknown).
+   start = the event's start time (ms), so the right day of a repeating event is changed. */
+function setCalendarEventDone(calId, eventId, start, done) {
+  calRequireWritable_(calId);
+  const ev = calEventAt_(calId, eventId, start);
+  const props = Store.props;
+  const key = 'calPrev:' + eventId.slice(0, 60) + ':' + Number(start);
+  // The color it had is also kept on the event itself (private tag fwPrev, I: the Cloud Function reads the same tag).
+  let tagPrev = ''; try { tagPrev = ev.getTag('fwPrev') || ''; } catch (e) { tagPrev = ''; }
+  if (done) {
+    const cur = String(ev.getColor() || '');
+    if (cur !== '8') { props.setProperty(key, cur || 'default'); try { ev.setTag('fwPrev', cur || 'default'); } catch (e) { console.error(e); } }
+    ev.setColor('8');
+  } else {
+    const prev = tagPrev || props.getProperty(key);
+    if (tagPrev) try { ev.deleteTag('fwPrev'); } catch (e) { console.error(e); }
+    // '0' clears the event color so a default-colored event goes back to the calendar's own color.
+    ev.setColor(prev && prev !== '8' && prev !== 'default' ? prev : prev === 'default' ? '0' : '5');
+    props.deleteProperty(key);
+  }
+  if (done && archiveAuto_()) { try { archiveCompletedTasks({}); } catch (e) { console.error(e); } }
+  return { done: !!done, color: String(ev.getColor() || '') };
+}
+
+/* =========================================================
+   DAILY COMPLETED-TASK ARCHIVE (Julius's spec, 2026-10-29)
+   Keeps the main calendar uncluttered: finished task events (Graphite AND title starting "[x] ", or the old
+   trailing " X" — Julius 2026-10-29 switched the logged marker to a "[x] " prefix) are folded
+   into one all-day "✅ Completed Tasks — YYYY-MM-DD" event per date on the same calendar, then deleted.
+   - Only main calendar; never recurring events, events with guests (meetings) or the archive itself.
+   - A date is archived once 3+ eligible events wait on it, or any number once its archive exists.
+   - Each task becomes "[x] Title" (marker dropped) + an indented line with the time, the original
+     event id marker (dedupe/traceability) and its original description.
+   - Originals are deleted only after the archive is re-read and every marker is found in it; anything
+     already in the archive (an earlier run that failed to delete) is deleted on the next run.
+   - Failures keep the original event and are reported; reruns are safe (script lock + markers).
+   - The Gantt cells are never touched (task history stays there).
+   - Auto mode is OFF until Julius turns it on in the Calendar panel (test with 3 events first). When on,
+     it runs on Calendar panel load and when an event is ticked done.
+   ========================================================= */
+const ARCHIVE_CAL = 'juliussimtim@gmail.com';
+const ARCHIVE_PREFIX = '✅ Completed Tasks — ';
+const ARCHIVE_DAYS_BACK = 14;
+const ARCHIVE_MIN = 3;
+
+function archiveAuto_() { return Store.kv.get('archiveAuto') === '1'; }
+// Auto archive from the 5-min trigger (2026-11-25, NOTES "Auto archive on the trigger"): in the PWA, mark done runs on the
+// Cloud Function and the event list comes from the database copy, so the two server spots that ran the auto archive
+// (setCalendarEventDone, getCalendarEvents) are mostly skipped. The trigger runs it instead, at most every 15 min.
+function archiveTick_() {
+  if (!archiveAuto_()) return { skipped: 'off' };
+  const last = Number(Store.props.getProperty('archiveTickAt') || 0);
+  if (Date.now() - last < 15 * 60 * 1000) return { skipped: 'recent' };
+  Store.props.setProperty('archiveTickAt', String(Date.now()));
+  const r = archiveCompletedTasks({});
+  return { ready: r.ready, errors: r.errors.length + r.dates.reduce((n, d) => n + d.errors.length, 0) };
+}
+function setArchiveAuto(on) {
+  Store.kv.set('archiveAuto', on ? '1' : '0');
+  return archiveAuto_();
+}
+
+const ARCHIVE_DONE_RE_ = /^\[x\]\s|\sX$/i;
+const archiveName_ = t => String(t || '').trim().replace(/^\[x\]\s*/i, '').replace(/\s+X$/, '');
+
+function archiveMarker_(ev, startMs) { return '⟦id ' + ev.getId() + '@' + startMs + '⟧'; }
+
+function archiveIsEligible_(ev) {
+  const title = String(ev.getTitle() || '').trim();
+  if (title.indexOf(ARCHIVE_PREFIX) === 0) return false;
+  if (!ARCHIVE_DONE_RE_.test(title)) return false;            // logged: "[x] " prefix (or old " X")
+  if (String(ev.getColor() || '') !== '8') return false;      // Graphite
+  try { if (ev.isRecurringEvent()) return false; } catch (e) { return false; }
+  try { if (ev.getGuestList().length) return false; } catch (e) {} // meetings / appointments with people
+  return true;
+}
+
+// opts: { dryRun } → { ready, dates: [{ date, eligible, archived, deleted, waiting, errors }], errors }
+function archiveCompletedTasks(opts) {
+  opts = opts || {};
+  const tz = Session.getScriptTimeZone();
+  const cal = CalendarApp.getCalendarById(ARCHIVE_CAL);
+  if (!cal) throw new Error('Main calendar not found');
+  const today = todayString_();
+  const start = parseDate_(addDaysToDateString_(today, -ARCHIVE_DAYS_BACK));
+  const end = parseDate_(addDaysToDateString_(today, 1));
+  const lock = LockService.getScriptLock();
+  if (!opts.dryRun) lock.waitLock(20000);
+  const report = { ready: 0, dates: [], errors: [] };
+  try {
+    const all = cal.getEvents(start, end);
+    const byDate = {}, archives = {};
+    all.forEach(ev => {
+      const allDay = ev.isAllDayEvent();
+      const s = allDay ? ev.getAllDayStartDate() : ev.getStartTime();
+      const date = Utilities.formatDate(s, tz, 'yyyy-MM-dd');
+      const title = String(ev.getTitle() || '');
+      if (title === ARCHIVE_PREFIX + date && allDay) { archives[date] = ev; return; }
+      if (!archiveIsEligible_(ev)) return;
+      (byDate[date] = byDate[date] || []).push({ ev: ev, start: s.getTime(), allDay: allDay, end: (allDay ? ev.getAllDayEndDate() : ev.getEndTime()).getTime() });
+    });
+    Object.keys(byDate).sort().forEach(date => {
+      const list = byDate[date];
+      let archive = archives[date] || null;
+      const r = { date: date, eligible: list.length, archived: 0, deleted: 0, waiting: 0, errors: [] };
+      report.dates.push(r);
+      if (!archive && list.length < ARCHIVE_MIN) { r.waiting = list.length; return; }
+      report.ready += list.length;
+      if (opts.dryRun) { r.titles = list.map(x => x.ev.getTitle()); return; }
+
+      archiveIntoDay_(cal, date, archive, list, tz, r);
+    });
+  } catch (e) {
+    report.errors.push(e.message);
+  } finally {
+    if (!opts.dryRun) lock.releaseLock();
+  }
+  return report;
+}
+
+/* Write → verify → delete for one date (shared by the auto archive and the full calendar's Done ▸ Archive, 2026-11-29).
+   list = [{ ev, start, end, allDay }]; archive = that date's "✅ Completed Tasks — " event or null; r gets
+   archived / deleted / errors. An original is deleted only once its marker is read back from the archive. */
+function archiveIntoDay_(cal, date, archive, list, tz, r) {
+  // 1. Write every new entry into the archive (create it if needed).
+  const before = archive ? String(archive.getDescription() || '') : '';
+  const fresh = list.filter(x => before.indexOf(archiveMarker_(x.ev, x.start)) < 0);
+  const text = fresh.map(x => {
+    const name = archiveName_(x.ev.getTitle());
+    const when = x.allDay ? 'all day' :
+      Utilities.formatDate(new Date(x.start), tz, 'h:mm') + '–' + Utilities.formatDate(new Date(x.end), tz, 'h:mm a');
+    const desc = String(x.ev.getDescription() || '').trim();
+    const loc = String(x.ev.getLocation() || '').trim();
+    return '[x] ' + name + '\n    ' + when + (loc ? ' · ' + loc : '') + ' · ' + archiveMarker_(x.ev, x.start) +
+      (desc ? '\n' + desc.split('\n').map(l => '    ' + l).join('\n') : '');
+  }).join('\n');
+  try {
+    if (!archive) {
+      archive = cal.createAllDayEvent(ARCHIVE_PREFIX + date, parseDate_(date), { description: text });
+      try { archive.setColor('8'); } catch (e) {}
+    } else if (text) {
+      archive.setDescription(before ? before.replace(/\s+$/, '') + '\n' + text : text);
+    }
+  } catch (e) {
+    r.errors.push('Could not write the archive: ' + e.message + ' (nothing deleted)');
+    return;
+  }
+  r.archived = fresh.length;
+
+  // 2. Verify: re-read the archive and check each marker before deleting anything.
+  let saved = '';
+  try {
+    const again = cal.getEventById(archive.getId());
+    saved = String((again || archive).getDescription() || '');
+  } catch (e) {
+    r.errors.push('Could not re-read the archive: ' + e.message + ' (nothing deleted)');
+    return;
+  }
+  // 3. Delete only verified originals.
+  list.forEach(x => {
+    if (saved.indexOf(archiveMarker_(x.ev, x.start)) < 0) {
+      r.errors.push('Not found in archive, kept: ' + x.ev.getTitle());
+      return;
+    }
+    try { x.ev.deleteEvent(); r.deleted++; }
+    catch (e) { r.errors.push('Could not delete "' + x.ev.getTitle() + '": ' + e.message + ' (kept; it is already in the archive)'); }
+  });
+}
+

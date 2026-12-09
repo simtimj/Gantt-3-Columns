@@ -1,0 +1,301 @@
+    /* Block timer (H5 B, 2026-11-23): each event also lives in its day's doc ganttDays/<date> as map field tmr.<op>
+       (the event JSON); set with merge adds one key, so two devices never lose each other's taps and it queues offline.
+       Reads: day docs from `since` on, once the server seeded the last 30 days (gantt/timerMeta). */
+    function timerArea() {
+      var ACTS = { start: 1, pause: 1, finish: 1, istart: 1, istop: 1, fix: 1, est: 1 };
+      function key(op) { return String(op).slice(0, 64).replace(/[`\\]/g, '_'); }
+      function meta() { return getDoc(db.collection('gantt').doc('timerMeta')); }
+      var RUN = {
+        getTimerEvents: function (since) {
+          since = String(since || '');
+          return meta().then(function (m) {
+            if (!m || !m.seeded || !since || since < String(m.from || '9999')) return null;
+            return getColl(db.collection('ganttDays').where('date', '>=', since)).then(function (r) {
+              var out = [];
+              r.list.forEach(function (d) {
+                Object.keys(d.tmr || {}).forEach(function (k) {
+                  try { var e = JSON.parse(d.tmr[k]); if (e && e.op && ACTS[e.act] && Number(e.at) > 0 && e.date >= since) out.push(e); } catch (x) {}
+                });
+              });
+              return out.sort(function (a, b) { return a.at - b.at; });
+            });
+          });
+        },
+        saveTimerEvents: function (events) {
+          var list = (Array.isArray(events) ? events : []).filter(function (e) { return e && e.op && ACTS[e.act] && Number(e.at) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || '').slice(0, 10)); });
+          if (!list.length) return Promise.resolve({ saved: [] });
+          return meta().then(function (m) {
+            if (!m || !m.seeded) return null;
+            var by = {};
+            list.forEach(function (e) {
+              var d = String(e.date).slice(0, 10), v = e.value === null || e.value === undefined || e.value === '' ? null : Number(e.value);
+              (by[d] = by[d] || {})[key(e.op)] = JSON.stringify({ op: String(e.op).slice(0, 64), date: d, at: Number(e.at), act: String(e.act),
+                blk: String(e.blk || '').slice(0, 40), item: String(e.item || '').slice(0, 40), name: String(e.name || '').slice(0, 200), value: v, dev: String(e.dev || '').slice(0, 20) });
+            });
+            var ps = Object.keys(by).map(function (d) {
+              return db.collection('ganttDays').doc(d).set({ date: d, at: firebase.firestore.FieldValue.increment(0), tmr: by[d] }, { merge: true });
+            });
+            var all = Promise.all(ps), done = { saved: list.map(function (e) { return String(e.op).slice(0, 64); }) };
+            if (!navigator.onLine) { all.catch(function (e) { console.warn('Timer not saved to the database: ' + (e && (e.code || e.message) || e)); }); return done; }
+            return withTimeout(all, 8000).then(function () { return done; });
+          });
+        }
+      };
+      return { run: function (n, a) { return RUN[n].apply(null, a || []); } };
+    }
+    var timer = AREAS.indexOf('timer') >= 0 ? timerArea() : null;
+
+    function refArea() {
+      var seeded = false, watching = false, syncT = 0;
+      function coll() { return db.collection('ganttRef'); }
+      function rdoc(id) { return coll().doc(String(id)); }
+      function ready() {
+        if (!navigator.onLine) return Promise.resolve(false);
+        // Checked once on this device (2026-11-29): seed flag + rules probe are two round trips; the server never un-seeds.
+        if (seeded || ls.get('pwa.ref.seen') === '1') return Promise.resolve(seeded = true);
+        // Seeded by the server, and the rules let this account read cards (rules not published yet → refused → server).
+        return db.collection('gantt').doc('refMeta').get({ source: 'server' }).then(function (s) {
+          if (!(s.exists && s.data().seeded)) return false;
+          return rdoc('__probe').get({ source: 'server' }).then(function () { ls.set('pwa.ref.seen', '1'); return (seeded = true); });
+        });
+      }
+      function one(id) { return rdoc(id).get({ source: 'server' }).then(function (s) { return s.exists ? s.data() : null; }); }
+      function all() { return coll().get({ source: 'server' }).then(function (qs) { return qs.docs.map(function (s) { var d = s.data(); d.id = String(d.id || s.id); return d; }); }); }
+      /* Cards for the opening + sync (2026-11-29, Speed Log: each open read the whole collection from the server twice,
+         archived cards included). Like days.history: one full read per device, then only cards changed since the last
+         look (10-min overlap) + this device's offline copy; this session's memory after that. Writes keep using all(). */
+      var UPK = 'pwa.ref.up', NK = 'pwa.ref.n', mem = null, memUp = 0, memQ = null;
+      function upOf(v) { return v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0; }
+      function docsOf(qs) { return (qs && qs.docs) || []; }
+      function keepAll(qs) {
+        docsOf(qs).forEach(function (s) { var d = s.data(); d.id = String(d.id || s.id); mem[d.id] = d; memUp = Math.max(memUp, upOf(d.up)); });
+      }
+      function since(t) { return coll().where('up', '>', new Date(t - 600000)).get({ source: 'server' }); }
+      function memList() { if (memUp) ls.set(UPK, String(memUp)); return Object.keys(mem).map(function (k) { return mem[k]; }); }
+      function full() {
+        return coll().get({ source: 'server' }).then(function (qs) { mem = {}; memUp = 0; keepAll(qs); ls.set(NK, String(docsOf(qs).length)); return memList(); });
+      }
+      function step() {
+        if (mem) return since(memUp).then(function (qs) { keepAll(qs); return memList(); });
+        var last = Number(ls.get(UPK)) || 0, need = Number(ls.get(NK)) || 0;
+        if (!last || !need) return full();
+        return since(last).then(function () { return coll().get({ source: 'cache' }); }).then(function (qs) {
+          // Cleared browser data / evicted copy: fewer docs here than this device last read → read them all again.
+          if (docsOf(qs).length < need) return full();
+          mem = {}; memUp = last; keepAll(qs); ls.set(NK, String(Math.max(need, docsOf(qs).length)));
+          return memList();
+        }, function () { return full(); });
+      }
+      // One at a time (the opening refresh and the first sync can ask together); a failed read leaves memory as it was.
+      function liveCards() {
+        var p = (memQ || Promise.resolve()).then(step, step);
+        memQ = p.catch(function () {});
+        return p;
+      }
+      function stamp(rec, prevAt) { rec.at = Math.max(Date.now(), (Number(prevAt) || 0) + 1); rec.up = firebase.firestore.FieldValue.serverTimestamp(); rec.dev = dev; return rec; }
+      function backup(id, html, reason) {
+        db.collection('ganttBackup').add({ area: 'ref', card: String(id), html: String(html || ''), at: Date.now(), reason: reason, dev: dev })
+          .catch(function (e) { console.warn('Backup not saved: ' + (e.code || e)); });
+      }
+      function lost(e) {
+        if (e && e.code === 'permission-denied') { if (typeof window.fwSync === 'function') try { window.fwSync(false); } catch (x) {} }
+        else console.warn('Reference not saved to the database: ' + (e && (e.code || e.message) || e));
+      }
+      function openTasks(h) { return (String(h || '').match(/class="check-line(?![^"]*\bdone\b)[^"]*"/g) || []).length; }
+      function card(d) {
+        var c = String(d.content || '');
+        return { id: String(d.id), parentId: String(d.parentId || ''), type: String(d.type || 'item'), title: String(d.title || ''),
+          content: c, expanded: Number(d.expanded) !== 0, sort: Number(d.sort) || 0, ref_: null, row: null, ch: hash(c) };
+      }
+      // Several docs, one batch per 400; a refusal (another device's newer copy) → write them one by one, re-read.
+      function many(list) {
+        for (var i = 0; i < list.length; i += 400) (function (part) {
+          var b = db.batch();
+          part.forEach(function (x) { b.set(rdoc(x.id), stamp(Object.assign({}, x.put), x.at), { merge: true }); });
+          b.commit().catch(function (e) {
+            if (!e || e.code !== 'permission-denied') return lost(e);
+            part.forEach(function (x) { one(x.id).then(function (d) { if (d) return rdoc(x.id).set(stamp(Object.assign({}, x.put), d.at), { merge: true }); }).catch(lost); });
+          });
+        })(list.slice(i, i + 400));
+      }
+      function tree(docs, id) {
+        var ids = {}, more = true; ids[id] = 1;
+        while (more) { more = false; docs.forEach(function (d) { if (ids[String(d.parentId || '')] && !ids[d.id]) { ids[d.id] = 1; more = true; } }); }
+        return docs.filter(function (d) { return ids[d.id]; });
+      }
+      function save(item) {
+        if (!item || !item.fwSync || !item.id) return Promise.resolve(null);
+        return one(item.id).then(function (d) {
+          if (!d) return null; // not in the database: the server decides (new card, deleted elsewhere…)
+          var res = { id: String(item.id), build: '', release: '' };
+          if (d.del) { res.deleted = true; return res; }
+          var cur = String(d.content || ''), mine = String(item.content || ''), content = cur, put = {};
+          var same = item.baseHash ? hash(cur) === item.baseHash : item.baseText != null ? cur === String(item.baseText) : cur === '';
+          if (!item.contentChanged) { if (!same) res.content = cur; }
+          else if (!same) { res.conflict = true; res.content = cur; }
+          else {
+            content = mine;
+            if (mine !== cur) {
+              if (cur.length > 400 && mine.length < cur.length * 0.6) backup(item.id, cur, 'big shrink');
+              else if (openTasks(mine) < openTasks(cur)) backup(item.id, cur, 'open task removed');
+              put.content = mine; put.ch = hash(mine); put.base = hash(cur);
+            }
+          }
+          res.meta = {}; res.metaConflicts = [];
+          ['parentId', 'expanded'].forEach(function (key) {
+            var norm = function (v) { return key === 'expanded' ? v !== false && v !== 0 : String(v || ''); };
+            var now = key === 'expanded' ? Number(d.expanded) !== 0 : String(d.parentId || '');
+            var ch = item.metaChanges && item.metaChanges[key];
+            if (ch && 'before' in ch && 'after' in ch) {
+              var b = norm(ch.before), a = norm(ch.after);
+              if (now === b || now === a) { if (now !== a) put[key] = key === 'expanded' ? (a ? 1 : 0) : a; now = a; }
+              else res.metaConflicts.push(key);
+            }
+            res.meta[key] = now;
+          });
+          if (Object.keys(put).length) rdoc(item.id).set(stamp(put, d.at), { merge: true }).catch(function (e) {
+            if (e && e.code === 'permission-denied' && put.content !== undefined) backup(item.id, put.content, 'older edit lost (newest wins)');
+            lost(e);
+          });
+          res.ch = hash(content);
+          return res;
+        });
+      }
+      function add(parentId, title, content) {
+        var id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        content = String(content || '');
+        rdoc(id).set(stamp({ id: id, parentId: String(parentId || ''), type: 'item', title: String(title || ''), content: content, ch: hash(content),
+          base: '', expanded: 1, sort: Date.now(), del: '' }, 0)).catch(lost);
+        return Promise.resolve(id);
+      }
+      function archive(docs) {
+        var rows = docs.filter(function (d) { return d.del; }), groups = {};
+        rows.forEach(function (d) { (groups[d.del] = groups[d.del] || {})[d.id] = 1; });
+        return rows.filter(function (d) { return !groups[d.del][String(d.parentId || '')]; })
+          .sort(function (a, b) { return String(b.del).localeCompare(String(a.del)); })
+          .map(function (d) {
+            return { id: d.id, deletedAt: String(d.del), title: String(d.title || ''), content: String(d.content || ''),
+              children: rows.filter(function (y) { return y.del === d.del && y.id !== d.id; }).length };
+          });
+      }
+      function restore(id, deletedAt) {
+        return all().then(function (docs) {
+          var group = docs.filter(function (d) { return d.del === String(deletedAt); });
+          var root = group.filter(function (d) { return d.id === String(id); })[0];
+          if (!root) throw new Error('That cell is no longer in the archive.');
+          var live = {}; docs.forEach(function (d) { if (!d.del) live[d.id] = 1; });
+          var back = tree(group, root.id).filter(function (d) { return !live[d.id]; });
+          many(back.map(function (d) {
+            var put = { del: '' };
+            if (d.id === root.id && d.parentId && !live[d.parentId]) put.parentId = '';
+            Object.assign(d, put);
+            return { id: d.id, put: put, at: d.at };
+          }));
+          return docs.filter(function (d) { return !d.del; }).map(card).sort(function (a, b) { return a.sort - b.sort; });
+        });
+      }
+      function watchRef() {
+        if (watching) return; watching = true;
+        var first = true;
+        coll().where('up', '>', new Date(Date.now() - 60000)).onSnapshot({ includeMetadataChanges: true }, function (qs) {
+          if (first) { first = false; return; }
+          var theirs = qs.docChanges().some(function (c) { return !c.doc.metadata.hasPendingWrites && c.doc.data().dev !== dev; });
+          if (!theirs) return;
+          clearTimeout(syncT);
+          syncT = setTimeout(function () { if (typeof window.fwSync === 'function') try { window.fwSync(false); } catch (e) {} }, 400);
+        }, function (e) { watching = false; console.warn('Reference live sync stopped: ' + (e.code || e)); });
+      }
+      /* Offline edits (2026-12-06, speed): card text typed offline is kept on this device (pwa.ref.unconfirmed: id →
+         { c: text, b: the hash it was based on, at }) and answered as saved; back online it goes to the card doc when the
+         card still has that base (or already has this text). Changed elsewhere meanwhile / card deleted → this device's
+         text goes to Backup (newest-wins rule, same as online conflicts) and the app syncs. Text only: moves / open
+         state / new / deleted cards stay online-only. */
+      var UK = 'pwa.ref.unconfirmed', flushQ = null;
+      function un() { try { return JSON.parse(ls.get(UK) || '{}') || {}; } catch (e) { return {}; } }
+      function unSet(m) { if (Object.keys(m).length) ls.set(UK, JSON.stringify(m)); else ls.del(UK); }
+      function canQueue() { return !!user && ls.get('pwa.ref.seen') === '1'; }
+      function queue(item) {
+        if (!item || !item.fwSync || !item.id || !item.contentChanged || !canQueue()) return null;
+        var mc = item.metaChanges || {};
+        if (Object.keys(mc).some(function (k) { return mc[k] && mc[k].before !== mc[k].after; })) return null;
+        var m = un(), id = String(item.id), c = String(item.content || ''), prev = m[id];
+        m[id] = { c: c, b: prev ? prev.b : String(item.baseHash || (item.baseText != null ? hash(String(item.baseText)) : '')), at: Date.now() };
+        unSet(m);
+        return Promise.resolve({ id: id, build: '', release: '', ch: hash(c), queued: true });
+      }
+      function flushOne(id, u) {
+        return one(id).then(function (d) {
+          var m = un();
+          if (!m[id] || m[id].at !== u.at) return; // typed again meanwhile: the next flush sends the newer text
+          if (!d || d.del) { backup(id, u.c, 'offline edit: card ' + (d ? 'deleted' : 'gone') + ' elsewhere'); delete m[id]; unSet(m); return 'sync'; }
+          var cur = String(d.content || '');
+          if (cur === u.c) { delete m[id]; unSet(m); return; }
+          if (u.b && hash(cur) !== u.b) { backup(id, u.c, 'offline edit lost: card changed elsewhere'); delete m[id]; unSet(m); return 'sync'; }
+          if (cur.length > 400 && u.c.length < cur.length * 0.6) backup(id, cur, 'big shrink');
+          else if (openTasks(u.c) < openTasks(cur)) backup(id, cur, 'open task removed');
+          return rdoc(id).set(stamp({ content: u.c, ch: hash(u.c), base: hash(cur) }, d.at), { merge: true }).then(function () {
+            var m2 = un(); if (m2[id] && m2[id].at === u.at) { delete m2[id]; unSet(m2); }
+          });
+        });
+      }
+      // Send queued edits (one pass at a time). Failures keep them queued for the next try.
+      function flush() {
+        if (!navigator.onLine || !user) return Promise.resolve();
+        if (flushQ) return flushQ;
+        var m = un(), ids = Object.keys(m);
+        if (!ids.length) return Promise.resolve();
+        flushQ = ready().then(function (ok) {
+          if (!ok) return;
+          return Promise.all(ids.map(function (id) { return flushOne(id, m[id]).catch(function (e) { lost(e); }); })).then(function (r) {
+            if (r.indexOf('sync') >= 0 && typeof window.fwSync === 'function') try { window.fwSync(false); } catch (e) {}
+          });
+        }).catch(function () {}).then(function () { flushQ = null; });
+        return flushQ;
+      }
+      window.addEventListener('online', function () { setTimeout(flush, 300); });
+      // This device's queued text over cards read from the database / server (an answer can't undo it).
+      function overCards(list) {
+        var m = un();
+        if (!Array.isArray(list) || !Object.keys(m).length) return list;
+        list.forEach(function (c) { var u = c && m[String(c.id)]; if (u) { c.content = u.c; c.ch = hash(u.c); } });
+        return list;
+      }
+      return {
+        flush: flush,
+        hasQueued: function () { return Object.keys(un()).length > 0; },
+        overCards: overCards,
+        dropQueued: function (ref) { var m = un(); if (ref && typeof ref === 'object') Object.keys(m).forEach(function (id) { delete ref[id]; }); },
+        watch: function () { watchRef(); setTimeout(flush, 500); },
+        // Live cards for the opening (H5 D), or null (not seeded / offline / refused).
+        cards: function () { return ready().then(function (ok) { return ok ? flush().then(liveCards).then(function (docs) { return overCards(docs.filter(function (d) { return !d.del; }).map(function (d) { return Object.assign({}, d); })); }) : null; }); },
+        run: function (name, a) {
+          if (name === 'saveReferenceItem' && !navigator.onLine) { var q = queue(a[0]); if (q) return q; }
+          return ready().then(function (ok) {
+            if (!ok) return null;
+            if (name === 'saveReferenceItem') return flush().then(function () { return save(a[0]); });
+            if (name === 'addReferenceItem') return add(a[0], a[1], a[2]);
+            if (name === 'getArchive') return all().then(archive);
+            if (name === 'restoreArchivedItem') return restore(a[0], a[1]);
+            if (name === 'saveReferenceOrder') {
+              if (!Array.isArray(a[0])) return true;
+              return all().then(function (docs) {
+                var at = {}; docs.forEach(function (d) { at[d.id] = d.at; });
+                many(a[0].filter(function (e) { return at[String(e.id)] !== undefined; }).map(function (e) { return { id: String(e.id), put: { sort: Math.round(Number(e.sort) || 0) }, at: at[String(e.id)] }; }));
+                return true;
+              });
+            }
+            if (name === 'saveReferenceExpanded') return all().then(function (docs) {
+              many(docs.filter(function (d) { return !d.del; }).map(function (d) { return { id: d.id, put: { expanded: a[0] !== false ? 1 : 0 }, at: d.at }; }));
+              return true;
+            });
+            if (name === 'deleteReferenceItem') return all().then(function (docs) {
+              var when = new Date().toISOString();
+              many(tree(docs.filter(function (d) { return !d.del; }), String(a[0])).map(function (d) { return { id: d.id, put: { del: when }, at: d.at }; }));
+              return true;
+            });
+            return null;
+          });
+        }
+      };
+    }
+    var refs = REF ? refArea() : null;

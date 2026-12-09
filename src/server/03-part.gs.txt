@@ -1,0 +1,202 @@
+/* =========================================================
+   DAY SAVING
+   ========================================================= */
+
+/* Safe saves (Julius, 2026-10-29: "bulletproof, never lose anything").
+   The app sends what it changed plus the version (hash) of the cell it started from.
+   - Cell unchanged on the server since then → write.
+   - Cell changed elsewhere (another tab/device, Claude's done log, a server move) → do NOT
+     overwrite; send the current cell back so the app merges both sides and saves again.
+   - A column the app didn't change is never written (saving Today can't clobber Notes).
+   Read-compare-write runs under the script lock. Old app tabs (no opts) still save, but the
+   cell they overwrite is copied to the Backup tab first. */
+function saveDay(dateString, tasks, journal, opts) {
+  return Store.locked(() => {
+    const rec = Store.days.get(dateString, ['tasks', 'journal']);
+    const curT = rec.tasks, curJ = rec.journal;
+    tasks = String(tasks || ''); journal = String(journal || '');
+
+    if (!opts) {
+      if (curT && curT !== tasks) backupCell_(dateString, 'Today', 'old app tab', curT, true);
+      if (curJ && curJ !== journal) backupCell_(dateString, 'Notes', 'old app tab', curJ, true);
+      Store.days.set(dateString, { tasks: tasks, journal: journal }, rec);
+      return true;
+    }
+
+    const t = syncCol_(curT, tasks, opts.th, opts.ct, dateString, 'Today');
+    const j = syncCol_(curJ, journal, opts.jh, opts.cj, dateString, 'Notes');
+    if (t.write || j.write) Store.days.set(dateString, { tasks: t.value, journal: j.value }, rec);
+    const res = { th: cellHash_(t.value), jh: cellHash_(j.value), conflictT: !!t.conflict, conflictJ: !!j.conflict, build: appBuild_(), release:deployedBuild_() };
+    if (t.sendBack) res.tasks = t.value;
+    if (j.sendBack) res.journal = j.value;
+    return res;
+  });
+}
+
+/* Plan pad (Julius, 2026-10-29): free planning / thinking space under the Today cell in the
+   one-day view. Stored in Days column D ("Plan"). Same safe-save rule as saveDay: write only if
+   the cell still matches the version the app started from, else send the server copy back. */
+function savePlanPad(dateString, html, baseHash) {
+  return Store.locked(() => {
+    const rec = Store.days.get(dateString, ['plan']);
+    const cur = rec.plan;
+    html = String(html || '');
+    const same = baseHash ? cellHash_(cur) === baseHash : cur === '';
+    if (!same) return { ph: cellHash_(cur), conflict: true, plan: cur, build: appBuild_() };
+    if (cur.length > 400 && html.length < cur.length * 0.6) backupCell_(dateString, 'Plan', 'big shrink', cur);
+    Store.days.set(dateString, { plan: html }, rec);
+    return { ph: cellHash_(html), build: appBuild_() };
+  });
+}
+
+/* Thoughts pad (Julius, 2026-11-12): free writing space with no rules, bottom of the left
+   column in the one-day view (Blocks moved to the bottom of the middle column). Stored in
+   Days column E ("Thoughts"). Same safe-save rule as savePlanPad. */
+function saveThoughtPad(dateString, html, baseHash) {
+  return Store.locked(() => {
+    const rec = Store.days.get(dateString, ['tho']);
+    const cur = rec.tho;
+    html = String(html || '');
+    const same = baseHash ? cellHash_(cur) === baseHash : cur === '';
+    if (!same) return { hh: cellHash_(cur), conflict: true, tho: cur, build: appBuild_() };
+    if (cur.length > 400 && html.length < cur.length * 0.6) backupCell_(dateString, 'Thoughts', 'big shrink', cur);
+    Store.days.set(dateString, { tho: html }, rec);
+    return { hh: cellHash_(html), build: appBuild_() };
+  });
+}
+
+/* Daily Scratch Pad (2026-11-03, Julius): one free-writing pad per day, Days column E. Loaded on demand.
+   Safe save like savePlanPad: the server copy comes back if it changed since the app read it. */
+function getScratchPad(dateString) {
+  const html = Store.days.get(dateString, ['tho']).tho;
+  return { html: html, h: cellHash_(html) };
+}
+function saveScratchPad(dateString, html, baseHash) {
+  return Store.locked(() => {
+    const rec = Store.days.get(dateString, ['tho']);
+    const cur = rec.tho;
+    html = String(html || '');
+    if (baseHash && cellHash_(cur) !== baseHash) return { conflict: true, html: cur, h: cellHash_(cur) };
+    if (cur.length > 400 && html.length < cur.length * 0.6) backupCell_(dateString, 'Scratch', 'big shrink', cur);
+    Store.days.set(dateString, { tho: html }, rec);
+    return { h: cellHash_(html) };
+  });
+}
+
+// One column of a safe save. baseHash = version the app started from (null = it had no row).
+function syncCol_(cur, mine, baseHash, changed, where, label, baseText) {
+  // No hash yet (a cell made in that tab): compare against the text it was made with (2026-10-31).
+  const same = baseHash ? cellHash_(cur) === baseHash : baseText != null ? cur === String(baseText) : cur === '';
+  if (!changed) return { value: cur, write: false, sendBack: !same };
+  if (!same) return { value: cur, write: false, conflict: true, sendBack: true };
+  // Big drop in size (e.g. many lines deleted at once): keep a copy, just in case.
+  if (cur.length > 400 && mine.length < cur.length * 0.6) backupCell_(where, label, 'big shrink', cur);
+  // An open task disappeared (deleted, moved, or wiped by mistake): keep a copy too (2026-10-31, Julius).
+  else if (openTasks_(mine) < openTasks_(cur)) backupCell_(where, label, 'open task removed', cur);
+  return { value: mine, write: true };
+}
+
+// Number of unticked task lines in a cell.
+function openTasks_(html) {
+  return (String(html || '').match(/class="check-line(?![^"]*\bdone\b)[^"]*"/g) || []).length;
+}
+
+// Short version id of a cell's text.
+function cellHash_(s) {
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(s || ''), Utilities.Charset.UTF_8);
+  return b.slice(0, 8).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
+}
+
+// The page's parts, pulled into Index.html with createHtmlOutputFromFile (keep in step with tools/index-html.mjs).
+const INDEX_PARTS_ = ['Index_Css', 'Index_CssRef', 'Index_CssMisc', 'Index_CssDark', 'Index_LateCss', 'Index_LateCssCal', 'Index_LateCssGcal', 'Index_LateCssLayout', 'Index_LateCssBatch', 'Index_Main', 'Index_Editors', 'Index_Sync', 'Index_Reference', 'Index_Search', 'Index_NextSteps', 'Index_CalEvents', 'Index_RefOptions', 'Index_Cards', 'Index_CardsDrag', 'Index_CardsPanes', 'Index_CardsKim', 'Index_Extras', 'Index_ExtrasBlocks', 'Index_ExtrasTimer', 'Index_ExtrasMisc', 'Index_Calendar', 'Index_CalCard', 'Index_CalPlan', 'Index_CalBacklog', 'Index_CalView', 'Index_CalTaskLog', 'Index_CalFull', 'Index_Layout'];
+
+// Version of the app's page code, so an open tab can tell a newer version was pushed.
+function appBuild_(fresh) {
+  const cache = CacheService.getScriptCache();
+  let b = fresh ? null : cache.get('appBuild');
+  if (b) return b;
+  // Index.html split (2026-11-21, speed item G): the shell + its Index_* parts together make the page.
+  try { b = cellHash_(['Index'].concat(INDEX_PARTS_).map(n => HtmlService.createHtmlOutputFromFile(n).getContent()).join('\n')); } catch (e) { b = ''; }
+  cache.put('appBuild', b, 120);
+  return b;
+}
+
+// Safety copies of cell text before risky overwrites → "Backup" tab (newest at the bottom, ~1000 kept).
+function backupCell_(where, col, reason, content, throttle) {
+  try {
+    if (throttle) {
+      const cache = CacheService.getScriptCache();
+      const key = 'bk:' + where + ':' + col;
+      if (cache.get(key)) return;
+      cache.put(key, '1', 60);
+    }
+    const sh = Store.sheetFirst('Backup');
+    sh.appendRow([new Date(), String(where), col, reason, String(content).slice(0, 49000)]);
+    if (sh.getLastRow() > 1200) sh.deleteRows(2, 200);
+  } catch (e) { console.error(e); }
+}
+
+// Called when the app comes back into view (and every few minutes): returns anything that changed
+// elsewhere since the app loaded it. req = { days: { date: {th, jh} }, ref: { id: ch } }
+function getSyncState(req) {
+  const t = speedTimer_();
+  req = req || {};
+  let snapshot = null;
+  try { snapshot = readScheduleForSync_(req, t); }
+  catch (e) { console.error(e); } t.mark('schedule');
+  const out = syncDiff_(req, t, snapshot);
+  if (req.inbox) { try { out.inbox = getInbox(); } catch (e) { console.error(e); } t.mark('inbox'); }
+  if (req.inbox) { importsEnsureTrigger_(); t.mark('trigger'); }
+  out.timing = t.done();
+  out.timing.build = out.build;
+  return out;
+}
+
+// A schedule read can also serve the response, only within this request.
+// A write or thrown/partial migration invalidates it; disjoint historical
+// views retain separate bounded ranges rather than reading the entire gap.
+function readScheduleForSync_(req, t) {
+  const dates = Object.keys(req.days || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const today = todayString_(), end = addDaysToDateString_(today, 7);
+  if (dates.length && (dates[0] > end || dates[dates.length - 1] < today)) {
+    moveScheduleToNotes_();
+    return null;
+  }
+  const snapshot = speedPart_(t, 'schedule.read', () => getDaysRange_(dates.length && dates[0] < today ? dates[0] : today,
+    dates.length && dates[dates.length - 1] > end ? dates[dates.length - 1] : end, null, new Set(dates), t));
+  return moveScheduleToNotes_(snapshot.filter(d => d.date >= today && d.date <= end)) ? null : snapshot;
+}
+
+// Cells whose hash differs from what the page has (days by date, Reference cards by id).
+function syncDiff_(req, t, daysSnapshot) {
+  const out = { build: appBuild_(), days: {}, ref: {} }; t.mark('build');
+  const dates = Object.keys(req.days || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (dates.length) {
+    (daysSnapshot || getDaysRange_(dates[0], dates[dates.length - 1])).forEach(d => {
+      const want = req.days[d.date];
+      if (!want) return;
+      const e = { th: d.th, jh: d.jh, ph: d.ph, hh: d.hh };
+      if (want.th !== d.th) e.tasks = d.tasks;
+      if (want.jh !== d.jh) e.journal = d.journal;
+      if (want.ph !== undefined && want.ph !== d.ph) e.plan = d.plan;
+      if (want.hh !== undefined && want.hh !== d.hh) e.tho = d.tho;
+      if (e.tasks !== undefined || e.journal !== undefined || e.plan !== undefined || e.tho !== undefined) out.days[d.date] = e;
+    });
+  }
+  t.mark('days');
+  const refWant = req.ref || {};
+  if (req.refSync === 2 || Object.keys(refWant).length) {
+    const reference = getReference_();
+    reference.forEach(r => {
+      const known = Object.prototype.hasOwnProperty.call(refWant, r.id);
+      if ((known && refWant[r.id] !== r.ch) || (!known && req.refSync === 2)) out.ref[r.id] = { content: r.content, ch: r.ch };
+    });
+    if (req.refSync === 2) {
+      const manifest = referenceManifest_(reference);
+      if (req.refManifestHash !== manifest.hash) out.refManifest = manifest;
+    }
+  }
+  t.mark('reference');
+  return out;
+}
+

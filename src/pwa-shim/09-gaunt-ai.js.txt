@@ -1,0 +1,132 @@
+    // Gaunt AI (2026-11-29, NOTES "Gaunt AI"): straight to the function, no Apps Script fallback (it has no AI).
+    window.fwAiRun = function (name, args) {
+      if (!FN_URL) return Promise.reject(new Error('The AI needs the Cloud Function (calFn) — not set up'));
+      return withTimeout(boot, 4000).catch(function () {}).then(function () {
+        if (!user) throw new Error('Sign in first (button bottom-left)');
+        if (!navigator.onLine) throw new Error('Offline — try again when you’re back online');
+        return user.getIdToken();
+      }).then(function (tok) {
+        return withTimeout(fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ fn: name, a: args || [] }) }), 25000);
+      }).then(function (res) { return res.json(); }, function (e) {
+        throw new Error(e && e.message === 'timeout' ? 'No answer in 25 s — tap Send again (it won’t double-create)' : (e && e.message) || 'Network error');
+      }).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && (j.e || j.fallback)) || 'AI error');
+        var r = j.r;
+        if (r && r.created && r.created.length && cal) { if (r.copyAt) cal.settle(r.copyAt); else cal.touch(); }
+        return r;
+      });
+    };
+    // The database answer, or null (→ the server).
+    function dbRun(name, args) {
+      return withTimeout(boot, 4000).then(function () {
+        if (!user) { if (name === 'getSyncState') window.__fwSyncWhy = { nouser: 1, at: Date.now() }; return null; } // not signed in → everything goes to Apps Script
+        if (name === 'getWorkspaceData') return withTimeout(opening(args[0]), 6000);
+        if (name === 'getDaysRange') return withTimeout(days.range(String(args[0]), String(args[1])), 5000);
+        if (name === 'getSyncState') return withTimeout(syncDb(args[0]), 6000).catch(function (e) { window.__fwSyncWhy = { timeout: String(e && e.message || e).slice(0, 40), at: Date.now() }; throw e; });
+        if (DAY_NAMES[name]) return days.run(name, args);
+        if (REF_NAMES[name]) return refs.run(name, args);
+        if (KV_NAMES[name]) return kv.run(name, args);
+        if (CAL_NAMES[name]) return cal.run(name, args);
+        if (D2_NAMES[name]) { var a = D2_NAMES[name] === 'focus' ? focus : D2_NAMES[name] === 'inbox' ? inbox : D2_NAMES[name] === 'timer' ? timer : plan; return withTimeout(Promise.resolve(a.run(name, args)), 9000); }
+        if (name === 'getKim' || name === 'saveKim') return name === 'getKim' ? read() : save(args[0], args[1]);
+        return null;
+      }).then(function (r) { if (r && r.fromDb) delete r.fromDb; return r; })
+        .catch(function (e) { console.warn('Firestore → server: ' + (e && e.message || e)); return null; });
+    }
+    /* Instant Keep In Mind (2026-11-26, Julius: "Keep In Mind is slow on opening"): the database answer waits for the
+       page load + Firebase SDK + sign-in (often 2–5 s). The first getKim of a page answers at once from this device's
+       last copy (pwa.kim.last); the real read runs behind it and, if it's newer, the list reloads (merge path, same as a
+       save from another device). An edit made on the old copy is safe: saveKim checks the hash → conflict → merge. */
+    var KIM_LS = 'pwa.kim.last', kimFirst = true, kimNext = null;
+    function kimKeep(html, h) { if (h) ls.set(KIM_LS, JSON.stringify({ html: String(html || ''), h: String(h), at: Date.now() })); }
+    function kimReal(name, args) {
+      return dbRun(name, args).then(function (r) {
+        if (r) { fromDb[name] = 1; return r; }
+        return call(name, args);
+      }).then(function (r) {
+        if (r && !r.conflict && !r.fresh) kimKeep(name === 'getKim' ? r.html : args[0], r.h);
+        return r;
+      });
+    }
+    function kimRun(name, args) {
+      if (name === 'getKim') {
+        if (kimNext && Date.now() - kimNext.at < 15000) { var n = kimNext.r; kimNext = null; return Promise.resolve(n); }
+        var copy = null; if (kimFirst) { try { copy = JSON.parse(ls.get(KIM_LS) || 'null'); } catch (e) {} }
+        kimFirst = false;
+        if (copy && copy.h && typeof copy.html === 'string') {
+          kimReal(name, args).then(function (r) {
+            if (!r || r.h === copy.h || typeof window.fwKimReload !== 'function') return;
+            kimNext = { r: r, at: Date.now() }; window.fwKimReload();
+          }, function (e) { console.warn('Keep In Mind check: ' + (e && e.message || e)); });
+          return Promise.resolve({ html: copy.html, h: copy.h, fresh: false, build: '', instant: true });
+        }
+      }
+      return kimReal(name, args);
+    }
+    // batchCalls: answer what the database can, send the rest to the server as one batch (same answer shape).
+    function batch(list) {
+      list = Array.isArray(list) ? list : [];
+      return Promise.all(list.map(function (c) { return c && NAMES[c[0]] && c[0] !== 'batchCalls' ? dbRun(c[0], c[1] || []) : Promise.resolve(null); })).then(function (got) {
+        var rest = [], at = [];
+        got.forEach(function (r, i) { if (r == null) { rest.push(list[i]); at.push(i); } });
+        var out = got.map(function (r) { return r == null ? null : { ok: true, r: r }; });
+        if (!rest.length) return out;
+        return call('batchCalls', [rest]).then(function (srv) {
+          if (rest.some(function (c) { return c[0] === 'getSyncState'; })) lastSrvSync = Date.now();
+          at.forEach(function (i, j) { out[i] = Array.isArray(srv) && srv[j] ? srv[j] : { ok: false, e: 'No answer' }; });
+          return out;
+        });
+      });
+    }
+    return {
+      handles: function (name) { return !!NAMES[name]; },
+      // After a successful call: calendar edits mark the copy out of date (B2).
+      after: function (name) { if (fromDb[name]) { delete fromDb[name]; return; } if (cal && CAL_WRITES[name]) cal.touch(); },
+      // Offline: typing allowed where the edit can be queued (Keep In Mind; days within today ± 7).
+      editable: function (el) {
+        if (!user || !el || !el.closest) return false;
+        if (KIM && el.closest('#kimScroll')) return true;
+        if (focus && el.closest('.fx')) return true; // D2: Focus + Inbox save offline (queued)
+        if (inbox && el.closest('#inboxPanel')) return true;
+        if (refs && el.closest('.ref-cell') && ls.get('pwa.ref.seen') === '1') return true; // 2026-12-06: card text queues offline
+        return !!(days && days.editable(el));
+      },
+      offlineText: function () {
+        if (!user) return 'Offline · read-only';
+        var parts = [];
+        if (KIM) parts.push('Keep In Mind'); if (focus) parts.push('Focus'); if (inbox) parts.push('Inbox'); if (refs) parts.push('Reference text'); if (DAYS) parts.push('today ± 7 days'); if (CAL) parts.push('calendar changes (sent when back online)');
+        return 'Offline · only ' + parts.join(' + ') + ' save' + (parts.length === 1 && !DAYS ? 's' : '');
+      },
+      // Server answers that carry days: edits not yet in the database stay on top.
+      overlay: function (name, r) {
+        // 2026-12-06: queued Reference text stays on top of answers carrying cards.
+        if (refs && r && refs.hasQueued()) {
+          if (name === 'getWorkspaceData' && Array.isArray(r.reference)) refs.overCards(r.reference);
+          if ((name === 'getSyncState' || name === 'runImports') && r.ref) refs.dropQueued(r.ref);
+        }
+        if (!days) return r;
+        // batchCalls (speed plan E): each answer gets the same overlay as if it came alone.
+        if (name === 'batchCalls' && Array.isArray(r) && Array.isArray(arguments[2])) {
+          var list = arguments[2];
+          r.forEach(function (o, i) { if (o && o.ok && list[i]) o.r = days.overlay(list[i][0], o.r); });
+          return r;
+        }
+        return days.overlay(name, r);
+      },
+      run: function (name, args) {
+        if (name === 'batchCalls') return batch(args[0]);
+        if (name === 'getKim' || name === 'saveKim') return kimRun(name, args);
+        if (CAL && !navigator.onLine && calQCan(name, args)) return calQPut(name, args);
+        if (FN_URL && FN_NAMES[name]) return withTimeout(boot, 4000).catch(function () {}).then(function () { return fnRun(name, args); }).then(function (r) {
+          if (r) { fromDb[name] = 1; return r; }
+          return call(name, args);
+        });
+        return dbRun(name, args).then(function (r) {
+          if (r) { fromDb[name] = 1; return r; }
+          return call(name, args).then(function (x) { if (name === 'getSyncState') lastSrvSync = Date.now(); return x; });
+        });
+      }
+    };
+  })();
+

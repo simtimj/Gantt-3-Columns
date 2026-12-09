@@ -1,0 +1,182 @@
+/* Clear the Done group (2026-11-29, Julius: "click the completed section to empty it out — archive or delete"):
+   req = { date: 'yyyy-MM-dd', mode: 'archive' | 'delete', items: [{ eventId, startMs, calId }] } = the finished
+   tasks the full calendar's All day box shows for that date. Only Graphite, non-repeating events without guests on a
+   writable calendar count; anything else is skipped (count returned).
+   - archive: main-calendar tasks go into that date's "✅ Completed Tasks — " event (same as the auto archive, but
+     no 3-task minimum and no "[x] " needed, since Julius chose it), then the originals are deleted.
+   - delete: the events are removed. */
+function calClearDone(req) {
+  const r = req || {}, date = String(r.date || ''), mode = r.mode === 'delete' ? 'delete' : 'archive';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date');
+  const items = Array.isArray(r.items) ? r.items.slice(0, 200) : [];
+  const tz = Session.getScriptTimeZone(), out = { ok: true, mode: mode, archived: 0, deleted: 0, skipped: 0, errors: [] };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const list = [];
+    items.forEach(it => {
+      let ev;
+      try { ev = calPanelEditable_(it.eventId, it.startMs, it.calId); }
+      catch (e) { if (!/not found/i.test(e.message)) out.errors.push(e.message); else out.skipped++; return; }
+      let ok = String(ev.getColor() || '') === '8';
+      try { if (ev.isRecurringEvent()) ok = false; } catch (e) { ok = false; }
+      try { if (ev.getGuestList().length) ok = false; } catch (e) {}
+      if (String(ev.getTitle() || '').indexOf(ARCHIVE_PREFIX) === 0) ok = false;
+      if (!ok) { out.skipped++; return; }
+      const allDay = ev.isAllDayEvent(), s = allDay ? ev.getAllDayStartDate() : ev.getStartTime();
+      list.push({ ev: ev, start: s.getTime(), allDay: allDay, end: (allDay ? ev.getAllDayEndDate() : ev.getEndTime()).getTime(),
+        main: String(it.calId || EVENT_CALENDARS[0]) === ARCHIVE_CAL });
+    });
+    if (mode === 'delete') {
+      list.forEach(x => { try { x.ev.deleteEvent(); out.deleted++; } catch (e) { out.errors.push('Could not delete "' + x.ev.getTitle() + '": ' + e.message); } });
+      return out;
+    }
+    const main = list.filter(x => x.main); out.skipped += list.length - main.length; // the archive lives on the main calendar
+    if (!main.length) return out;
+    const cal = CalendarApp.getCalendarById(ARCHIVE_CAL);
+    if (!cal) throw new Error('Main calendar not found');
+    const day = parseDate_(date), title = ARCHIVE_PREFIX + date;
+    const archive = cal.getEvents(day, parseDate_(addDaysToDateString_(date, 1))).filter(e => e.isAllDayEvent() && e.getTitle() === title)[0] || null;
+    const rep = { archived: 0, deleted: 0, errors: [] };
+    archiveIntoDay_(cal, date, archive, main, tz, rep);
+    out.archived = rep.archived; out.deleted = rep.deleted; out.errors = out.errors.concat(rep.errors);
+    return out;
+  } finally { lock.releaseLock(); }
+}
+
+/* Restore one archived task (2026-12-01, Done group clear follow-up: "viewable + restorable"): req = { date, marker }
+   where marker = the entry's ⟦id …@startMs⟧. The task comes back on its old day and time as a finished (Graphite)
+   event with its notes and place, then the entry leaves the day's "✅ Completed Tasks — " list (the list event goes
+   when it is empty). Create first, edit the list second, so a failure never loses the task. */
+function calRestoreArchived(req) {
+  const r = req || {}, date = String(r.date || ''), marker = String(r.marker || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date');
+  const mm = marker.match(/^⟦id .+@(\d+)⟧$/); if (!mm) throw new Error('Bad marker');
+  const tz = Session.getScriptTimeZone(), lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const cal = CalendarApp.getCalendarById(ARCHIVE_CAL); if (!cal) throw new Error('Main calendar not found');
+    const title = ARCHIVE_PREFIX + date;
+    const arc = cal.getEvents(parseDate_(date), parseDate_(addDaysToDateString_(date, 1))).filter(e => e.isAllDayEvent() && e.getTitle() === title)[0];
+    if (!arc) throw new Error('Archive not found');
+    const lines = String(arc.getDescription() || '').split('\n');
+    // Entries start at a "[x] " line; the next line holds "when · place · marker"; indented lines after are its notes.
+    let at = -1;
+    for (let i = 0; i < lines.length; i++) if (/^\[x\] /.test(lines[i]) && lines[i + 1] && lines[i + 1].indexOf(marker) >= 0) { at = i; break; }
+    if (at < 0) throw new Error('Not in the archive (already restored?)');
+    let end = at + 2; while (end < lines.length && !/^\[x\] /.test(lines[end])) end++;
+    const name = lines[at].slice(4).trim() || '(no title)';
+    const meta = lines[at + 1].trim().replace(' · ' + marker, '').replace(marker, '').trim();
+    const parts = meta.split(' · '), when = parts[0] || '', loc = parts.slice(1).join(' · ');
+    const notes = lines.slice(at + 2, end).map(l => l.replace(/^ {4}/, '')).join('\n').replace(/\s+$/, '');
+    const startMs = Number(mm[1]), day = Utilities.formatDate(new Date(startMs), tz, 'yyyy-MM-dd'), opts = {};
+    if (notes) opts.description = notes; if (loc) opts.location = loc;
+    let ev;
+    if (when === 'all day' || !/–/.test(when)) ev = cal.createAllDayEvent(name, parseDate_(day), opts);
+    else {
+      const s = new Date(startMs); let e = Utilities.parseDate(day + ' ' + when.split('–')[1].trim(), tz, 'yyyy-MM-dd h:mm a');
+      if (!(e > s)) e = new Date(e.getTime() + 24 * 3600 * 1000);
+      ev = cal.createEvent(name, s, e, opts);
+    }
+    try { ev.setColor('8'); } catch (e) {}
+    try { ev.removeAllReminders(); } catch (e) {}
+    const rest = lines.slice(0, at).concat(lines.slice(end)).join('\n').replace(/^\s+|\s+$/g, '');
+    let listGone = false;
+    try { if (rest) arc.setDescription(rest); else { arc.deleteEvent(); listGone = true; } }
+    catch (e) { return { ok: true, eventId: ev.getId(), warn: 'Restored, but the archive list kept it: ' + e.message }; }
+    return { ok: true, eventId: ev.getId(), listGone: listGone };
+  } finally { lock.releaseLock(); }
+}
+
+// Run once from the script editor if the app ever asks for calendar access.
+function authorizeCalendar() {
+  return CalendarApp.getDefaultCalendar().getName();
+}
+
+
+/* Send several tasks (a task and its subtasks) to a day's Today cell in one write
+   (2026-10-26, Julius): items = [{html, level}], levels relative to the sent task. */
+function appendTasksToDay(dateString, items) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateString || ''))) throw new Error('Bad date');
+  if (!Array.isArray(items) || !items.length) return false;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const rec = Store.days.get(dateString, ['tasks']);
+    let html = rec.tasks;
+    items.forEach(it => {
+      const level = Math.max(0, Math.min(6, Math.floor(Number(it && it.level) || 0)));
+      html += '<div class="check-line" data-level="' + level + '"' + taskMetaAttrs_(it && it.meta) + (level ? ' style="margin-left: ' + (level * 24) + 'px;"' : '') + '>' +
+        doneCheck_(false) + '<span class="check-text">' + String((it && it.html) || '') + '</span></div>';
+    });
+    Store.days.set(dateString, { tasks: html }, rec);
+    return true;
+  } finally { lock.releaseLock(); }
+}
+
+/* Task fields kept when a line is sent to a day that isn't loaded (2026-10-28):
+   urgency, subject, due, duration. Validated like the client's save filter. The
+   corner label (data-due-label) is rebuilt by the app on load. */
+function taskMetaAttrs_(m) {
+  if (!m) return '';
+  let a = '';
+  if (/^[123]$/.test(String(m.urg || ''))) a += ' data-urg="' + m.urg + '"';
+  if (/^[a-z]{2,12}$/.test(String(m.cat || ''))) a += ' data-cat="' + m.cat + '"';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(m.due || ''))) a += ' data-due="' + m.due + '"';
+  const dur = Math.round(Number(m.dur));
+  if (dur >= 1 && dur <= 6000) a += ' data-dur="' + dur + '"';
+  return a;
+}
+
+/* Planning data (2026-10-28, auto-reshuffle groundwork): the tasks in one day's
+   Today cell with the fields a scheduler needs. Read-only; no scheduling here.
+   Returns [{index, level, text, done, urg (0-3), due ('' or YYYY-MM-DD), dur (minutes, 0 = none)}]. */
+function getDayTasks(dateString) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateString || ''))) throw new Error('Bad date');
+  const rec = Store.days.get(dateString, ['tasks']);
+  return rec.exists ? parseTasks_(rec.tasks) : [];
+}
+
+function parseTasks_(html) {
+  const out = [];
+  const re = /<div\b([^>]*\bclass="[^"]*\bcheck-line\b[^"]*"[^>]*)>/g;
+  const opens = [];
+  let m;
+  while ((m = re.exec(html))) opens.push({ attrs: m[1], start: m.index, end: re.lastIndex });
+  opens.forEach((o, i) => {
+    const seg = html.slice(o.end, i + 1 < opens.length ? opens[i + 1].start : html.length);
+    const attr = name => { const x = new RegExp('\\b' + name + '="([^"]*)"').exec(o.attrs); return x ? x[1] : ''; };
+    const urg = /^[123]$/.test(attr('data-urg')) ? Number(attr('data-urg')) : 0;
+    const due = /^\d{4}-\d{2}-\d{2}$/.test(attr('data-due')) ? attr('data-due') : '';
+    const durN = Math.round(Number(attr('data-dur')));
+    const cls = attr('class');
+    out.push({
+      index: i,
+      level: Math.max(0, Math.floor(Number(attr('data-level')) || 0)),
+      text: taskText_(seg),
+      done: /\bdone\b/.test(cls) || /<input\b[^>]*\bchecked\b/.test(seg),
+      urg: urg,
+      due: due,
+      dur: durN >= 1 && durN <= 6000 ? durN : 0
+    });
+  });
+  return out;
+}
+
+// Text of the line's .check-text span (nested spans counted).
+function taskText_(seg) {
+  const s = seg.search(/<span\b[^>]*\bclass="check-text"[^>]*>/);
+  if (s < 0) return '';
+  const tag = /<\/?span\b[^>]*>/g;
+  tag.lastIndex = seg.indexOf('>', s) + 1;
+  const from = tag.lastIndex;
+  let depth = 1, t, to = seg.length;
+  while ((t = tag.exec(seg))) {
+    depth += t[0].charAt(1) === '/' ? -1 : 1;
+    if (!depth) { to = t.index; break; }
+  }
+  return seg.slice(from, to).replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim();
+}
+

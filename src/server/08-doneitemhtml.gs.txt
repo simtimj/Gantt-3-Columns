@@ -1,0 +1,203 @@
+function doneItemHtml_(name, details, checked, cid, mine, type) {
+  // Claude's lines start with "*" (no space) so Julius can tell them from his own (2026-10-26).
+  // `mine` = his own Graphite calendar task transferred by Claude: no "*", ends " X" (2026-10-29).
+  if (cid && mine) {
+    if (name) name = String(name).replace(/^\*+/, '');
+    if (details || !name) details = String(details || '').replace(/\s+X$/, '') + ' X';
+    else name = name.replace(/\s+X$/, '') + ' X';
+  } else if (cid) {
+    if (name) name = '*' + String(name).replace(/^\*+/, '');
+    else details = '*' + String(details || '').replace(/^\*+/, '');
+  }
+  const text = name && details ? '<b>' + doneEsc_(name) + '</b>: ' + doneEsc_(details)
+    : name ? '<b>' + doneEsc_(name) + '</b>' : doneEsc_(details);
+  return '<div class="check-line' + (checked ? ' done' : '') + '" data-level="0"' +
+    (cid ? ' data-cid="' + doneEsc_(cid) + '"' : '') + (normLogType_(type) ? ' data-ltype="' + normLogType_(type) + '"' : '') +
+    '>' + doneCheck_(checked) + '<span class="check-text">' + text + '</span></div>';
+}
+// Old single-line form, still written first and then folded into its group.
+function doneLineHtml_(item) {
+  return '<div class="check-line done" data-level="0" data-cid="' + doneEsc_(item.id) + '"' +
+    ' data-cproj="' + doneEsc_(doneProject_(item)) + '">' + doneCheck_(true) +
+    '<span class="check-text">' + doneEsc_(doneItemName_(item) ? doneItemName_(item) + ': ' : '') + doneEsc_(item.details || '') + '</span></div>';
+}
+
+// Split cell HTML into top-level blocks (div / p depth tracking).
+function doneBlocks_(html) {
+  const out = [];
+  const re = /<\/?(div|p)\b[^>]*>/gi; // <p> lines are blocks too
+  let depth = 0, start = 0, m, last = 0;
+  while ((m = re.exec(html))) {
+    if (m[0][1] !== '/') { if (depth === 0) { if (m.index > last) out.push(html.slice(last, m.index)); start = m.index; } depth++; }
+    else if (depth > 0) { depth--; if (depth === 0) { out.push(html.slice(start, re.lastIndex)); last = re.lastIndex; } }
+  }
+  if (last < html.length) out.push(html.slice(last));
+  return out.filter(b => b !== '');
+}
+const doneAttr_ = (b, name) => { const m = b.match(new RegExp('^<div\\b[^>]*\\s' + name + '="([^"]*)"', 'i')); return m ? m[1] : null; };
+const doneText_ = b => { const m = b.match(/<span class="check-text">([\s\S]*)<\/span>\s*<\/div>\s*$/i); return m ? m[1] : null; };
+const doneUnesc_ = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const doneStrip_ = s => doneUnesc_(String(s).replace(/<[^>]*>/g, '')).replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+
+// Fold Claude's lines in one cell into project groups. Lines Julius wrote
+// himself stay where they are; a group sits where its first line was.
+function groupClaudeDone_(html, list) {
+  const byId = {}, byOld = {}, projects = {};
+  list.forEach(x => {
+    byId[x.id] = x;
+    projects[doneProject_(x)] = true;
+    if (x.was) byOld[doneProject_(x) + '|' + String(x.was).replace(/\s+/g, ' ').trim()] = x;
+  });
+  const blocks = doneBlocks_(html);
+  const groups = Object.create(null), slots = [];
+  let section = '';
+  const groupOf = p => {
+    const key = JSON.stringify([section,p]);
+    if (!groups[key]) { groups[key] = []; slots.push({ group: key, project: p }); }
+    return groups[key];
+  };
+  let current = null;
+  blocks.forEach(b => {
+    const sec = doneAttr_(b, 'data-tsec') || doneAttr_(b, 'data-sec');
+    if (sec || doneAttr_(b, 'data-secend') != null) {
+      section = sec || 'end'; current = null; slots.push({block:b}); return;
+    }
+    // IT study entries (StudyLog.gs) are their own block: never pulled into a project group.
+    if (doneAttr_(b, 'data-study') != null || doneAttr_(b, 'data-study-of') != null) { current = null; slots.push({ block: b }); return; }
+    const isLine = /^<div\b[^>]*class="[^"]*check-line/i.test(b);
+    const level = Number(doneAttr_(b, 'data-level') || 0);
+    const text = isLine ? doneText_(b) : null;
+    const checked = /<input\b[^>]*\schecked/i.test(b);
+    if (!isLine && /^<(div|p)\b/i.test(b)) {
+      const plain = doneStrip_(b);
+      const header = doneAttr_(b, 'data-cgrp') || (/<u\b/i.test(b) && /<(b|strong)\b/i.test(b) && projects[plain] ? plain : null);
+      if (header != null) { current = groupOf(doneUnesc_(header)); return; }
+    }
+    if (isLine && level === 0 && text != null) {
+      const cid = doneAttr_(b, 'data-cid');
+      let item = cid && byId[cid];
+      let proj = item ? doneProject_(item) : doneAttr_(b, 'data-cproj');
+      if (!proj) {
+        const m = text.match(/^\s*<(b|strong)>([\s\S]*?)<\/\1>\s*:\s*([\s\S]*)$/i);
+        if (m && projects[doneStrip_(m[2])]) {
+          proj = doneStrip_(m[2]);
+          item = item || byOld[proj + '|' + doneStrip_(m[3])];
+          if (!item) { groupOf(proj).push(doneItemHtml_('', doneStrip_(m[3]), checked, cid, false, doneAttr_(b, 'data-ltype'))); return; }
+        }
+      }
+      if (proj) {
+        proj = doneUnesc_(proj);
+        const name = item ? doneItemName_(item) : '';
+        const details = item ? String(item.details || '') : doneStrip_(text);
+        groupOf(proj).push(doneItemHtml_(name, details, checked, item ? item.id : cid, !!(item && item.mine), (item && item.type) || doneAttr_(b, 'data-ltype')));
+        return;
+      }
+    }
+    if (current && isLine) { current.push(b); return; }
+    current = null;
+    slots.push({ block: b });
+  });
+  // A blank line before and after each group so groups don't run together
+  // (Julius, 2026-10-26); existing blank lines are reused, never doubled.
+  const BLANK = '<p><br></p>';
+  const isBlank = b => /^<(p|div)\b[^>]*>(\s|&nbsp;|<br\b[^>]*>)*<\/(p|div)>$/i.test(b);
+  const parts = [];
+  slots.forEach((s, i) => {
+    if (s.group == null) {
+      if (parts.length && parts[parts.length - 1].group && !isBlank(s.block)) parts.push({ block: BLANK });
+      parts.push(s);
+      return;
+    }
+    if (!groups[s.group].length) return;
+    const prev = parts[parts.length - 1];
+    if (prev && (prev.group || !isBlank(prev.block))) parts.push({ block: BLANK });
+    parts.push({ group: s.group, html: doneHeaderHtml_(s.project) + groups[s.group].join('') });
+  });
+  return parts.map(p => p.group ? p.html : p.block).join('');
+}
+
+/* Day blocks for the done log (Julius, 2026-10-29): Claude's lines land in the
+   Morning / Afternoon / Evening block they happened in, never a block that
+   hasn't started yet. A time before a block's start rounds back to the
+   previous one (the nap gap 2–3:45 pm counts as Morning). Past days: Evening. */
+const DONE_SEC_ORDER_ = ['morning', 'afternoon', 'evening'];
+/* Full time windows (2026-11-05, Julius): the day is split into three 8-hour windows, Morning 6 am – 2 pm,
+   Afternoon 2 – 8 pm, Night 8 pm – 6 am. The labels keep his working hours (Morn 8–2 · After 2–7 · Night 7–10). */
+function doneNowHm_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'HH:mm'); }
+function doneSecOfHm_(hm) { return hm < '06:00' ? 'evening' : hm < '14:00' ? 'morning' : hm < '20:00' ? 'afternoon' : 'evening'; }
+function doneSecNow_(date) {
+  if (date < todayString_()) return 'evening';
+  return doneSecOfHm_(doneNowHm_());
+}
+// Nothing can be done in the future (2026-11-05, Julius): a row dated after today counts as today, and work logged
+// between midnight and 6 am belongs to the night before.
+function doneTargetDate_(date) {
+  const today = todayString_();
+  let d = date > today ? today : date;
+  if (d === today && doneNowHm_() < '06:00') d = addDaysToDateString_(today, -1);
+  return d;
+}
+// Repair (2026-11-05): Claude / ChatGPT done lines sitting in a time window of today that hasn't started yet
+// (e.g. rows applied last night to today's date) move to the previous day's Night. Only data-cid lines move.
+function doneFutureLines_(html) {
+  const order = DONE_SEC_ORDER_;
+  const hm = doneNowHm_();
+  const nowIdx = hm < '06:00' ? -1 : order.indexOf(doneSecOfHm_(hm));
+  const blocks = doneBlocks_(html);
+  const keep = [], moved = [];
+  let cur = -1;
+  blocks.forEach(b => {
+    const k = doneAttr_(b, 'data-tsec') || doneAttr_(b, 'data-sec');
+    if (k) cur = order.indexOf(k);
+    else if (doneAttr_(b, 'data-secend') != null) cur = -1;
+    if (!k && cur > nowIdx && doneAttr_(b, 'data-cid') != null && /^<div\b[^>]*class="[^"]*check-line/i.test(b)) { moved.push(b); return; }
+    keep.push(b);
+  });
+  return { html: moved.length ? keep.join('') : html, moved: moved };
+}
+// Place only the new intake line; preserve historical groups and their sections.
+function appendDoneInSection_(html, line, sec) {
+  const blocks = doneBlocks_(html);
+  const sectionOf = b => doneAttr_(b, 'data-tsec') || doneAttr_(b, 'data-sec');
+  DONE_SEC_ORDER_.forEach((key,i) => {
+    if (blocks.some(b => sectionOf(b) === key)) return;
+    const next = blocks.findIndex(b => DONE_SEC_ORDER_.indexOf(sectionOf(b)) > i);
+    const header = '<div data-tsec="' + key + '" contenteditable="false">' + key[0].toUpperCase() + key.slice(1) + '</div>';
+    if (next < 0) blocks.push(header); else blocks.splice(next,0,header);
+  });
+  const start = blocks.findIndex(b => sectionOf(b) === sec);
+  let at = start + 1;
+  while (at < blocks.length && !sectionOf(blocks[at]) && doneAttr_(blocks[at],'data-secend') == null) at++;
+  blocks.splice(at,0,line);
+  return blocks.join('');
+}
+
+/* Day sections removed (Julius, 2026-10-29). One-time: drop the saved Morning / Afternoon / Evening
+   header lines from every Today cell and turn the end marker back into a plain line. The old cell is
+   copied to the Backup tab first. Flag: script property daySecsRemoved. */
+const DAY_SEC_LINE_RE_ = /<div\b[^>]*\sdata-sec="\w+"[^>]*>(?:(?!<div\b)[\s\S])*?<\/div>/gi;
+function stripDaySections_(html) {
+  return String(html || '')
+    .replace(DAY_SEC_LINE_RE_, '')
+    .replace(/\sdata-secend="[^"]*"/gi, '');
+}
+function removeDaySections_() {
+  const props = Store.props;
+  if (props.getProperty('daySecsRemoved') === '1') return false;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const all = Store.days.all();
+    all.rows.forEach((r, i) => {
+      const before = String(r[1] || '');
+      if (!/data-sec(end)?=/i.test(before)) return;
+      const after = stripDaySections_(before);
+      if (after === before) return;
+      backupCell_(formatDate_(r[0]), 'Today', 'day sections removed', before);
+      Store.days.set(formatDate_(r[0]), { tasks: after }, { exists: true, ref_: all.base + i });
+    });
+    props.setProperty('daySecsRemoved', '1');
+  } finally { lock.releaseLock(); }
+  return true;
+}
+

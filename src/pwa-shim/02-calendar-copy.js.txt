@@ -1,0 +1,115 @@
+    // Calendar copy (H5 B2): calendar reads from the server's copy in the database.
+    var CAL = AREAS.indexOf('cal') >= 0, CAL_NAMES = { getCalendarRange: 1, getMainCalendarEvents: 1, getCalendarEvents: 1 };
+    if (CAL) Object.keys(CAL_NAMES).forEach(function (n) { NAMES[n] = 1; });
+    // D2: Focus, Inbox, Plan + Cal Backlog.
+    var D2_NAMES = {};
+    if (AREAS.indexOf('focus') >= 0) { D2_NAMES.getFocus = 'focus'; D2_NAMES.saveFocus = 'focus'; }
+    if (AREAS.indexOf('inbox') >= 0) ['getInbox', 'addInboxItem', 'updateInboxItem', 'dismissInboxItem'].forEach(function (n) { D2_NAMES[n] = 'inbox'; });
+    if (AREAS.indexOf('plan') >= 0) ['getPlan', 'planSave', 'calBacklogSync'].forEach(function (n) { D2_NAMES[n] = 'plan'; });
+    if (AREAS.indexOf('timer') >= 0) { D2_NAMES.getTimerEvents = 'timer'; D2_NAMES.saveTimerEvents = 'timer'; }
+    Object.keys(D2_NAMES).forEach(function (n) { NAMES[n] = 1; });
+    // Batched reads (speed plan E): the ones the database can answer leave the batch.
+    NAMES.batchCalls = 1;
+    if (DAYS && REF) NAMES.getSyncState = 1; // H: sync from the database
+    var fromDb = {};
+    // Calendar edits: the copy is out of date until the server re-copies (asked for right away, see cal.touch).
+    var CAL_WRITES = { addAllDayTask: 1, setCalendarEventMeta: 1, calPanelSetOrder: 1, calPanelCreateEvent: 1, calPanelUpdateEvent: 1,
+      calPanelMoveEvent: 1, calPanelSetColor: 1, calPanelDuplicateEvent: 1, calPanelDeleteEvent: 1, planSchedule: 1, setCalendarEventTitle: 1,
+      setCalendarEventDone: 1, archiveCompletedTasks: 1, calBacklogComplete: 1, planSave: 1, planMoveEvent: 1, calBacklogSync: 1,
+      calBacklogPlace: 1, calBacklogPlaceMany: 1, calRetitleLinked: 1, calBacklogSend: 1, calClearDone: 1, calRestoreArchived: 1 };
+    var OWNER = String(FB_CFG.owner || '').toLowerCase(), cfg = Object.assign({}, FB_CFG);
+    delete cfg.owner; delete cfg._note; delete cfg.areas; delete cfg.calFn;
+    // I (2026-11-24): calendar edits on the Cloud Function (config calFn = its URL; empty = off, Apps Script as before).
+    var FN_URL = String(FB_CFG.calFn || ''), FN_NAMES = { calPanelCreateEvent: 1, calPanelUpdateEvent: 1, calPanelMoveEvent: 1,
+      calPanelDeleteEvent: 1, calPanelDuplicateEvent: 1, setCalendarEventTitle: 1, setCalendarEventDone: 1,
+      addAllDayTask: 1, calPanelSetOrder: 1, calRetitleLinked: 1, calPanelSetColor: 1, setCalendarEventMeta: 1,
+      planSchedule: 1, planMoveEvent: 1, calBacklogPlace: 1, calBacklogPlaceMany: 1, calBacklogComplete: 1, // P (2026-11-24)
+      calBacklogSend: 1, calClearDone: 1, // 2026-12-06 speed: Send to Backlog + Done ▸ Archive / Delete (Apps Script on fallback)
+      calRestoreArchived: 1 }; // 2026-12-06 S1: restore from 🗄 Archived
+    if (FN_URL && CAL) Object.keys(FN_NAMES).forEach(function (n) { NAMES[n] = 1; });
+    if (CAL) ['setCalendarEventDone', 'calPanelCreateEvent', 'calPanelMoveEvent', 'calPanelDeleteEvent', 'setCalendarEventTitle'].forEach(function (n) { NAMES[n] = 1; }); // C1: these can queue offline (calQPut)
+    var db = null, user = null, lastAt = null, watching = false;
+    var dev = ls.get(DEV_LS);
+    if (!dev) { dev = (/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'phone-' : 'pc-') + Math.random().toString(36).slice(2, 8); ls.set(DEV_LS, dev); }
+
+    function load(src) {
+      return new Promise(function (ok, bad) {
+        var el = document.createElement('script'); el.src = src; el.async = false;
+        el.onload = ok; el.onerror = function () { bad(new Error('Couldn’t load ' + src)); };
+        document.head.appendChild(el);
+      });
+    }
+    // B2 measure (12/8, SPARE_USAGE_BACKLOG): when the database side gets going after open — SDK start / loaded /
+    // signed in, ms since navigation — rides along on every Speed Log row (fwSpeedContext → fb).
+    var FBT = window.__fwFb = {};
+    /* B2 (12/8, SPARE_USAGE_BACKLOG): start the database right after the page's scripts ran and the first frame drew
+       (DOMContentLoaded + 2 frames) instead of `load` + 200 ms. Speed Log 12/8: load came ~1.9 s after open, the SDK
+       itself took ~55 ms (cached) and sign-in ~75 ms, so the database side was idle for most of the first 2 s. */
+    var boot = new Promise(function (ok) {
+      var go = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(ok, 0); }); }); };
+      if (document.readyState !== 'loading') go();
+      else document.addEventListener('DOMContentLoaded', go);
+      setTimeout(ok, 3000); // never later than before
+    }).then(function () {
+      FBT.start = Math.round(performance.now());
+      return Promise.all(['fb/firebase-app-compat.js', 'fb/firebase-auth-compat.js', 'fb/firebase-firestore-compat.js'].map(load));
+    }).then(function () {
+      FBT.sdk = Math.round(performance.now());
+      firebase.initializeApp(cfg);
+      db = firebase.firestore();
+      return db.enablePersistence({ synchronizeTabs: true }).catch(function (e) { console.warn('Firestore offline copy off: ' + (e.code || e)); });
+    }).then(function () {
+      return new Promise(function (ok) {
+        firebase.auth().onAuthStateChanged(function (u) {
+          if (u && String(u.email || '').toLowerCase() !== OWNER) { firebase.auth().signOut(); u = null; }
+          user = u || null; if (!FBT.auth) FBT.auth = Math.round(performance.now()); FBT.user = !!user; // signed in? (12/8: desktop rows suggest not)
+          signButton(!user);
+          if (user) { if (KIM) watch(); if (DAYS) days.watch(); if (REF) refs.watch(); if (CAL) { cal.watch(); setTimeout(pullSoon, 1500); } }
+          ok();
+        });
+      });
+    });
+    boot.catch(function (e) { console.warn('Firebase: ' + (e && e.message || e)); });
+
+    function withTimeout(p, ms) {
+      return Promise.race([p, new Promise(function (_, bad) { setTimeout(function () { bad(new Error('timeout')); }, ms); })]);
+    }
+    function doc() { return db.collection('gantt').doc('kim'); }
+    function shape(snap) {
+      var d = snap && snap.exists ? snap.data() : null;
+      return d ? { html: String(d.html || ''), h: 'f' + d.at, at: Number(d.at) || 0, fresh: false, build: '' } : null;
+    }
+    // Refused by the database (rules, sign-in) → throw, so run() falls back to the server (Sheet) path instead
+    // of showing an empty list or accepting an edit that can't be saved.
+    function refused(e) { return e && /permission-denied|unauthenticated|failed-precondition/.test(e.code || ''); }
+    function read() {
+      var cacheOnly = function () { return doc().get({ source: 'cache' }).catch(function () { return null; }); };
+      return (navigator.onLine ? doc().get({ source: 'server' }).catch(function (e) { if (refused(e)) throw e; return cacheOnly(); }) : cacheOnly()).then(shape);
+    }
+    function backup(html, reason) {
+      db.collection('ganttBackup').add({ area: 'kim', html: String(html || ''), at: Date.now(), reason: reason, dev: dev })
+        .catch(function (e) { console.warn('Backup not saved: ' + (e.code || e)); });
+    }
+    function unconf() { try { return JSON.parse(ls.get(UNCONF) || 'null'); } catch (e) { return null; } }
+    function save(html, baseH) {
+      return read().then(function (cur) {
+        if (cur && cur.h !== baseH) return { conflict: true, html: cur.html, h: cur.h, build: '' };
+        html = String(html || '');
+        if (cur && cur.html.length > 400 && html.length < cur.html.length * 0.6) backup(cur.html, 'big shrink');
+        var at = Math.max(Date.now(), (cur ? cur.at : 0) + 1);
+        var rec = { html: html, at: at, base: cur ? cur.at : 0, dev: dev };
+        ls.set(UNCONF, JSON.stringify({ html: html, at: at }));
+        // Not awaited: offline, this only resolves once the queued edit reaches the server.
+        doc().set(rec).then(function () {
+          var u = unconf(); if (u && u.at === at) ls.del(UNCONF);
+        }, function (e) {
+          if (e && e.code === 'permission-denied') {
+            backup(html, 'older edit lost (newest wins)');
+            var u = unconf(); if (u && u.at === at) ls.del(UNCONF);
+            if (typeof window.fwKimReload === 'function') window.fwKimReload();
+          } else console.warn('Keep In Mind not saved to the database: ' + (e.code || e));
+        });
+        lastAt = at;
+        return { h: 'f' + at, at: at, build: '' };
+      });
+    }

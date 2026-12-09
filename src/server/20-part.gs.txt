@@ -1,0 +1,191 @@
+/* P (2026-11-24): the Cloud Function does place / drop / complete on the calendar and leaves one ganttBacklogOps doc per
+   row (Store.calBacklog.ops). Copied into the tab here, before any read of the rows: Placed value, and for ✓ Done ·
+   Archive the Done Log row. Each doc is deleted once applied. Caller holds the script lock (or is the trigger). */
+function calBacklogApplyOps_() {
+  let ops = [];
+  try { ops = Store.calBacklog.ops(); } catch (e) { console.error('backlog ops: ' + e.message); return 0; }
+  if (!ops.length || !Store.calBacklog.exists()) return 0;
+  const rows = Store.calBacklog.rows(), logs = [];
+  ops.forEach(o => {
+    // 2026-12-06: Send to Backlog on the Cloud Function leaves `add` = JSON row tuple; append it once, then v (if any) closes it.
+    if (o.add && !rows.some(r => r[0] === String(o.id))) {
+      let t = null; try { t = JSON.parse(o.add); } catch (e) { console.error('backlog add op: ' + e.message); }
+      if (Array.isArray(t) && String(t[0]) === String(o.id)) {
+        const row = CAL_BACKLOG_HEAD.map((_, k) => String(t[k] == null ? '' : t[k]));
+        Store.calBacklog.add([row]); rows.push(row);
+      }
+    }
+    const i = rows.findIndex(r => r[0] === String(o.id));
+    if (i >= 0 && !rows[i][6] && o.v) { Store.calBacklog.setPlaced(i, String(o.v)); rows[i][6] = String(o.v); }
+    if (o.logDay && o.logTitle) logs.push([String(o.logDay), 'Backlog', String(o.logTitle), 'Marked done from the calendar backlog', 'Julius', '']);
+  });
+  if (logs.length) { const log = Store.sheetFirst('Done Log'); log.getRange(log.getLastRow() + 1, 1, logs.length, DONE_LOG_HEADERS.length).setValues(logs); }
+  ops.forEach(o => { try { Store.calBacklog.opDone(o); } catch (e) { console.error('backlog op delete: ' + e.message); } });
+  return ops.length;
+}
+function calBacklogList_() {
+  if (!Store.calBacklog.exists()) return [];
+  return Store.calBacklog.rows().filter(r => r[0] && !r[6]).map(r => ({
+    id: r[0], date: r[1], title: r[2], colorId: r[3], urg: r[4],
+    color: CAL_PANEL_COLORS_[r[3]] || CAL_PANEL_UNASSIGNED_COLOR_
+  }));
+}
+// Client entry: sweep if due (cheap check), roll the ↪ pile, then return the open backlog.
+function calBacklogSync() {
+  let sweep = {};
+  { const lock = LockService.getScriptLock(); if (lock.tryLock(5000)) { try { calBacklogApplyOps_(); } finally { lock.releaseLock(); } } }
+  try { sweep = calBacklogSweep_(); } catch (e) { console.error('calBacklogSweep_: ' + e); sweep = { error: String(e.message || e) }; }
+  try { calBacklogRoll_(); } catch (e) { console.error('calBacklogRoll_: ' + e); }
+  const items = calBacklogList_();
+  try { if (Store.calBacklog.dirty || sweep.swept) Store.calBacklog.publish(items, sweep); } catch (e) { console.error('backlog publish: ' + e.message); }
+  return { items: items, sweep: sweep };
+}
+/* D2 (2026-11-23): the app reads the open backlog from doc gantt/calBacklog. Every change publishes it; the 5-min
+   trigger runs the sweep + roll (so opening never waits on them) and republishes at least every 15 min. */
+function calBacklogPublishIfDirty_() {
+  try { if (Store.calBacklog.dirty) Store.calBacklog.publish(calBacklogList_()); } catch (e) { console.error('backlog publish: ' + e.message); }
+}
+function calBacklogTick_() {
+  if (!Store.plan.db_()) return { off: true };
+  const r = calBacklogSync(), last = Number(Store.props.getProperty('calBacklogPub')) || 0;
+  // 2026-11-24 fix: the stamp used to be written every run, so the 15-min republish never happened and the list doc
+  // went stale (> 20 min → the app and the Cloud Function fell back to Apps Script). Now stamped only on a publish.
+  if (Date.now() - last > 15 * 60000) { Store.calBacklog.publish(r.items); Store.props.setProperty('calBacklogPub', String(Date.now())); }
+  return { items: r.items.length, swept: r.sweep && r.sweep.swept || 0 };
+}
+/* D2: each Plan row's linked event info (getPlan's `ev`) cached on its doc, so the app has it without a calendar
+   read; the app prefers the calendar copy when the event is in it. Only changed ones are written. */
+function planEvRefresh_() {
+  if (!Store.plan.db_()) return { off: true };
+  // Read budget: every 30 min (the app prefers the live calendar copy anyway; this is the fallback cache).
+  const last = Number(Store.props.getProperty('planEvAt')) || 0;
+  if (Date.now() - last < 30 * 60000) return { skipped: true };
+  Store.props.setProperty('planEvAt', String(Date.now()));
+  const docs = Store.plan.docs_().filter(d => !Number(d.del) && d.event).slice(0, 60), list = [];
+  docs.forEach(d => {
+    const ev = planEventInfo_(d.event), txt = JSON.stringify(ev);
+    if (txt !== String(d.ev || '')) list.push([d.id || d.id_, txt]);
+  });
+  Store.plan.setEv(list);
+  return { rows: docs.length, written: list.length };
+}
+// Drop onto a day: MOVE the real ↪ event there (strip "↪ ", its own color kept — 2026-11-13) and mark
+// the row placed (or 'dropped' when cleared, which also deletes the ↪ event). Falls back to a new event if the
+// original is gone. 2026-11-12, Julius.
+function calBacklogPlace(req) {
+  try { return calBacklogPlace__(req); } finally { calBacklogPublishIfDirty_(); }
+}
+function calBacklogPlace__(req) {
+  const r = req || {};
+  if (!String(r.id || '')) throw new Error('Missing backlog id');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    calBacklogApplyOps_();
+    return calBacklogPlaceIn_(r, Store.calBacklog.rows());
+  } finally { lock.releaseLock(); }
+}
+// Bulk send (2026-11-15, Julius: "select a bunch at once, then send"): one lock and one sheet read for the batch.
+// Returns {ok, done: [ids], failed: [{id, error}]} — one bad row doesn't stop the rest.
+function calBacklogPlaceMany(reqs) {
+  try { return calBacklogPlaceMany__(reqs); } finally { calBacklogPublishIfDirty_(); }
+}
+function calBacklogPlaceMany__(reqs) {
+  const list = (Array.isArray(reqs) ? reqs : []).filter(r => r && r.id).slice(0, 100);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    calBacklogApplyOps_();
+    const rows = Store.calBacklog.rows(), done = [], failed = [];
+    list.forEach(r => { try { calBacklogPlaceIn_(r, rows); done.push(String(r.id)); } catch (e) { failed.push({ id: String(r.id), error: String(e && e.message || e) }); } });
+    return { ok: !failed.length, done: done, failed: failed };
+  } finally { lock.releaseLock(); }
+}
+function calBacklogPlaceIn_(r, rows) {
+  const id = String(r.id || '');
+  {
+    const i = rows.findIndex(x => x[0] === id);
+    if (i < 0) throw new Error('Not in the backlog any more — tap ↻');
+    if (rows[i][6]) return { ok: true, already: rows[i][6] };
+    const calId = EVENT_CALENDARS[0], evId = calBacklogEventId_(id);
+    if (r.drop) {
+      // ✕ = remove the task: off the list AND its calendar event deleted (2026-11-24 08:33, Julius: "it should remove
+      // the calendar event as well"). His own tap, so not "automation".
+      Store.calBacklog.setPlaced(i, 'dropped'); rows[i][6] = 'dropped';
+      try { Calendar.Events.remove(calId, evId); } catch (e) { console.error('calBacklogPlace drop: ' + e); }
+      return { ok: true };
+    }
+    const w = calPanelWhen_(Object.assign({}, r, { title: rows[i][2] }));
+    const color = rows[i][3] && rows[i][3] !== '8' && rows[i][3] !== CAL_BACKLOG_COLOR ? rows[i][3] : '';
+    const tz = Session.getScriptTimeZone();
+    let out = null;
+    try {
+      // 2026-11-15 (Julius: "speed up backlog → all day"): one patch, no Events.get first. The color goes in the same
+      // patch; the old Grape cleanup only runs when the patched event still comes back Grape (rare since 11-13).
+      const body = { summary: w.title };
+      if (color) body.colorId = color;
+      if (w.allDay) {
+        body.start = { date: Utilities.formatDate(w.start, tz, 'yyyy-MM-dd'), dateTime: null };
+        body.end = { date: Utilities.formatDate(w.end, tz, 'yyyy-MM-dd'), dateTime: null }; // w.end is already exclusive
+        body.extendedProperties = { private: {} }; body.extendedProperties.private[CAL_ORD_TAG] = String(Number(r.ord) || Date.now()); // bottom of the day
+      } else {
+        body.start = { dateTime: w.start.toISOString(), date: null };
+        body.end = { dateTime: w.end.toISOString(), date: null };
+      }
+      const ev = Calendar.Events.patch(body, calId, evId);
+      if (String(ev.colorId || '') === CAL_BACKLOG_COLOR) try { calBacklogRestoreColor_(calId, ev, rows); } catch (e) { console.error('calBacklogPlace color: ' + e); }
+      out = { id: ev.id };
+    } catch (e) {
+      console.error('calBacklogPlace move: ' + e); // original gone → make a fresh one
+      const cal = calPanelMain_(calId);
+      const ev = w.allDay ? (w.oneDay ? cal.createAllDayEvent(w.title, w.start) : cal.createAllDayEvent(w.title, w.start, w.end))
+        : cal.createEvent(w.title, w.start, w.end);
+      try { ev.removeAllReminders(); } catch (e2) { console.error(e2); }
+      if (color) try { ev.setColor(color); } catch (e2) { console.error(e2); }
+      out = calPanelOut_(ev, calId);
+    }
+    const placed = Utilities.formatDate(w.start, tz, 'yyyy-MM-dd');
+    Store.calBacklog.setPlaced(i, placed); rows[i][6] = placed;
+    return { ok: true, event: out };
+  }
+}
+/* Mark complete (2026-11-16, Julius): hold a backlog row → ✓ Done · Archive (default) or ✓ Done · Delete, on a
+   chosen day (default today; a date picker for tasks he finished earlier but never ticked).
+   - archive: the event is marked done where it sits (2026-11-24: no move) as "[x] Title" in Graphite (= done,
+     already accounted for, so Graphite transfers skip it), row marked 'done', and a Done Log row on that day (Project Backlog, by Julius).
+   - delete: the event is removed, row marked 'deleted', nothing logged.
+   The client holds the call ~6 s for Undo, so the server never needs to reverse it. */
+function calBacklogComplete(req) {
+  try { return calBacklogComplete__(req); } finally { calBacklogPublishIfDirty_(); }
+}
+function calBacklogComplete__(req) {
+  const r = req || {}, id = String(r.id || ''), mode = r.mode === 'delete' ? 'delete' : 'archive';
+  if (!id) throw new Error('Missing backlog id');
+  const tz = Session.getScriptTimeZone();
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(r.day || '')) ? String(r.day) : Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    calBacklogApplyOps_();
+    const rows = Store.calBacklog.rows(), i = rows.findIndex(x => x[0] === id);
+    if (i < 0) throw new Error('Not in the backlog any more — tap ↻');
+    if (rows[i][6]) return { ok: true, already: rows[i][6] };
+    const calId = EVENT_CALENDARS[0], evId = calBacklogEventId_(id);
+    const title = String(rows[i][2] || '').replace(/^↪\s*/, '').trim() || '(no title)';
+    if (mode === 'delete') {
+      try { Calendar.Events.remove(calId, evId); } catch (e) { console.error('calBacklogComplete delete: ' + e); }
+      Store.calBacklog.setPlaced(i, 'deleted');
+      return { ok: true, mode: mode };
+    }
+    try {
+      // 2026-11-24 (Julius: "don't auto move them"): marked done IN PLACE — Graphite + "[x] ", same day as planned.
+      // The chosen day only goes to the Done Log row.
+      Calendar.Events.patch({ summary: '[x] ' + title, colorId: '8' }, calId, evId);
+    } catch (e) { console.error('calBacklogComplete patch: ' + e); } // event gone → still logged
+    Store.calBacklog.setPlaced(i, 'done');
+    const log = Store.sheetFirst('Done Log');
+    log.getRange(log.getLastRow() + 1, 1, 1, DONE_LOG_HEADERS.length)
+      .setValues([[day, 'Backlog', title, 'Marked done from the calendar backlog', 'Julius', '']]);
+    return { ok: true, mode: mode, day: day };
+  } finally { lock.releaseLock(); }
+}

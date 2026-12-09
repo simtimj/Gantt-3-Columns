@@ -1,0 +1,174 @@
+/* =========================================================
+   CALENDAR EVENTS (2026-10-26, Julius)
+   Reference panel between Urgent and Inbox: today's events, then the next
+   few days. Read straight from Google Calendar, so anything Claude or a
+   script (e.g. the dog-walk "walking block") adds shows up on reload.
+   Calendars: his main one plus "Events" (gigs etc.). Add ids to
+   EVENT_CALENDARS to include more.
+   ========================================================= */
+const EVENT_CALENDARS = [
+  'juliussimtim@gmail.com',
+  'd9463b07581a50b3e95948fa273e7971bdcde4f97ebf8070c4cf0b215e8f063b@group.calendar.google.com' // Events
+];
+const EVENT_DAYS_AHEAD = 3;
+
+/* Calendar picker (2026-11-11, Julius): the 📅 panel and Cal Events show every calendar he ticks in the panel's
+   "Calendars" fold (saved in script property calPicked, so phone and desktop match; default = main + Events).
+   Editing works on any calendar he can edit (owner / writer); view-only ones (Time To Pet dog walks, holidays,
+   subscriptions) stay read-only. Urgency colors (Tomato / Banana / Blueberry) stay main-calendar only. */
+const CAL_PICK_PROP_ = 'calPicked';
+let CAL_ACCESS_MEMO_ = null; // one read per server call
+// Modern Google Calendar *calendar* colors by colorId (the event palette is CAL_PANEL_COLORS_).
+const CAL_LIST_COLORS_ = { '1': '#795548', '2': '#e67c73', '3': '#d50000', '4': '#f4511e', '5': '#ef6c00', '6': '#f09300',
+  '7': '#009688', '8': '#0b8043', '9': '#7cb342', '10': '#c0ca33', '11': '#e4c441', '12': '#f6bf26', '13': '#33b679',
+  '14': '#039be5', '15': '#4285f4', '16': '#3f51b5', '17': '#7986cb', '18': '#b39ddb', '19': '#616161', '20': '#a79b8e',
+  '21': '#ad1457', '22': '#d81b60', '23': '#8e24aa', '24': '#9e69af' };
+function calAccess_(fresh) {
+  if (!fresh && CAL_ACCESS_MEMO_) return CAL_ACCESS_MEMO_;
+  const cache = CacheService.getScriptCache();
+  if (!fresh) { try { const c = JSON.parse(cache.get('calAccess2') || 'null'); if (c) return (CAL_ACCESS_MEMO_ = c); } catch (e) {} }
+  const out = {};
+  try {
+    let token = null;
+    do {
+      const q = { maxResults: 250, fields: 'nextPageToken,items(id,summary,summaryOverride,backgroundColor,colorId,accessRole,primary)' };
+      if (token) q.pageToken = token;
+      const r = Calendar.CalendarList.list(q);
+      // The API's backgroundColor is Google's OLD pastel palette; the app shows the modern one. Map colorId → modern
+      // (2026-11-11, Julius: match what Google Calendar shows), fall back to backgroundColor for custom colors.
+      (r.items || []).forEach(c => { out[c.id] = { name: c.summaryOverride || c.summary || c.id, color: CAL_LIST_COLORS_[c.colorId] || c.backgroundColor || '#039be5', role: c.accessRole || 'reader' }; });
+      token = r.nextPageToken;
+    } while (token);
+  } catch (e) {
+    console.error('calAccess_ → CalendarApp fallback: ' + e);
+    CalendarApp.getAllCalendars().forEach(c => { out[c.getId()] = { name: c.getName(), color: String(c.getColor() || '#039be5'), role: c.isOwnedByMe() ? 'owner' : 'reader' }; });
+  }
+  if (!out[EVENT_CALENDARS[0]]) out[EVENT_CALENDARS[0]] = { name: EVENT_CALENDARS[0], color: '#039be5', role: 'owner' };
+  out[EVENT_CALENDARS[0]].role = 'owner';
+  try { cache.put('calAccess2', JSON.stringify(out), 21600); } catch (e) {}
+  return (CAL_ACCESS_MEMO_ = out);
+}
+function pickedCalendars_() {
+  let ids = null;
+  try { ids = JSON.parse(Store.props.getProperty(CAL_PICK_PROP_) || 'null'); } catch (e) { ids = null; }
+  if (!Array.isArray(ids)) ids = EVENT_CALENDARS.slice();
+  ids = ids.map(String).filter(Boolean);
+  return ids.length ? ids : [EVENT_CALENDARS[0]];
+}
+function calWritable_(calId) {
+  if (calId === EVENT_CALENDARS[0]) return true;
+  const a = calAccess_()[calId];
+  return !!a && (a.role === 'owner' || a.role === 'writer');
+}
+function calRequireWritable_(calId) {
+  if (!calWritable_(calId)) throw new Error('That calendar is view-only — edit it where it comes from');
+}
+// Panel fold: every calendar in his list, main first, then ticked ones, then the rest by name.
+function getCalendarPicker() {
+  const acc = calAccess_(true), picked = pickedCalendars_(), main = EVENT_CALENDARS[0];
+  const list = Object.keys(acc).map(id => ({ id: id, name: id === main ? 'Main (' + acc[id].name.split('@')[0] + ')' : acc[id].name,
+    color: acc[id].color, writable: calWritable_(id), picked: picked.indexOf(id) >= 0, main: id === main }));
+  list.sort((a, b) => Number(b.main) - Number(a.main) || Number(b.picked) - Number(a.picked) || a.name.localeCompare(b.name));
+  return { main: main, calendars: list };
+}
+function setCalendarPicked(ids) {
+  const acc = calAccess_();
+  const clean = (Array.isArray(ids) ? ids : []).map(String).filter(id => acc[id]).slice(0, 30);
+  Store.props.setProperty(CAL_PICK_PROP_, JSON.stringify(clean.length ? clean : [EVENT_CALENDARS[0]]));
+  return getCalendarPicker();
+}
+
+// Cal Events hide list (2026-11-11, Julius): calendars and title words kept off the Cal Events list (the timeline
+// still shows them). {cals:[{id,name}], words:[string]} in script property ceHide, same on every device.
+function getCalEventsHide() {
+  try { const raw = Store.kv.get('ceHide'); const h = raw ? JSON.parse(raw) : null;
+    return h && Array.isArray(h.cals) && Array.isArray(h.words) ? h : { cals: [], words: [] }; }
+  catch (e) { return { cals: [], words: [] }; }
+}
+function setCalEventsHide(h) {
+  const cals = (h && Array.isArray(h.cals) ? h.cals : []).filter(c => c && c.id).slice(0, 30)
+    .map(c => ({ id: String(c.id).slice(0, 200), name: String(c.name || c.id).slice(0, 80) }));
+  const words = (h && Array.isArray(h.words) ? h.words : []).map(w => String(w || '').trim().slice(0, 40)).filter(Boolean).slice(0, 60);
+  const out = { cals: cals, words: words };
+  Store.kv.set('ceHide', JSON.stringify(out));
+  return out;
+}
+
+// Event list view (2026-12-08, Julius): eventIds (iCalUID = a whole repeating series) whose comma titles the calendar
+// draws one item per line. Display only; Google Calendar keeps the title. kv key evList = JSON list (max 150, newest first: script properties cap a value at 9 KB).
+function evListOf_() { try { const v = JSON.parse(Store.kv.get('evList') || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } }
+function getEvList() { return evListOf_(); }
+function setEvList(id, on) {
+  id = String(id || '').slice(0, 200);
+  let list = evListOf_().filter(x => x !== id);
+  if (id && on) list.unshift(id);
+  list = list.slice(0, 150);
+  Store.kv.set('evList', JSON.stringify(list));
+  return list;
+}
+
+// Scheduled group calendars (2026-12-08, Julius): calendar ids whose timed events the full calendar's All day box lists
+// under Scheduled. Empty / unset = the main calendar only (client default). kv key fadCals = JSON list (max 40).
+function getFadCals() { try { const v = JSON.parse(Store.kv.get('fadCals') || 'null'); return Array.isArray(v) ? v.map(String) : null; } catch (e) { return null; } }
+function setFadCals(list) {
+  const out = (Array.isArray(list) ? list : []).map(x => String(x || '').slice(0, 200)).filter(Boolean).slice(0, 40);
+  Store.kv.set('fadCals', JSON.stringify(out));
+  return out;
+}
+
+// Center-bottom list: main calendar only (no archive path).
+function getMainCalendarEvents(dateString) {
+  const date = String(dateString || todayString_());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid calendar date');
+  const start = parseDate_(date), end = parseDate_(addDaysToDateString_(date, 1));
+  const tz = Session.getScriptTimeZone(), events = [];
+  // Follows the 📅 Calendars picker (2026-11-11, Julius); urgency-from-color stays main-calendar only.
+  pickedCalendars_().forEach(calId => {
+    let cal = null;
+    try { cal = CalendarApp.getCalendarById(calId); } catch (e) { cal = null; }
+    if (!cal) return;
+    const ro = !calWritable_(calId), isMain = calId === EVENT_CALENDARS[0];
+    // Calendar color from the API list (2026-11-11, Julius): the same pastels Google Calendar shows.
+    // CalendarApp.getColor() returns the old palette (dark navy for a light-blue calendar, etc.).
+    let calHex = '#039be5', calName = '';
+    try { const acc = calAccess_()[calId]; if (acc) { calHex = acc.color || calHex; calName = acc.name; } } catch (e) { console.error(e); }
+    if (!calName) try { calHex = String(cal.getColor() || calHex); calName = cal.getName(); } catch (e) { console.error(e); }
+    cal.getEvents(start, end).forEach(ev => {
+    const allDay = ev.isAllDayEvent();
+    const s = ev.getStartTime(), e = ev.getEndTime();
+    events.push({ title: ev.getTitle() || '(no title)', allDay: allDay, ro: ro, main: isMain,
+      id: ev.getId(), calId: calId,
+      done: String(ev.getColor() || '') === '8',
+      color: String(ev.getColor() || ''),
+      // 🕒 day view colors (2026-11-11, Julius): event color, else its calendar's color (main: neutral grey), like 📅.
+      hex: CAL_PANEL_COLORS_[String(ev.getColor() || '')] || (isMain ? CAL_PANEL_UNASSIGNED_COLOR_ : calHex), cal: calName,
+      start: (allDay ? ev.getAllDayStartDate() : s).getTime(), end: e.getTime(),
+      recurring: ev.isRecurringEvent(),
+      time: allDay ? 'All day' : Utilities.formatDate(s, tz, 'h:mm a') + '–' + Utilities.formatDate(e, tz, 'h:mm a') });
+    });
+  });
+  const saved = Store.calMeta.asProps();
+  events.forEach(ev => {
+    try { const m = JSON.parse(saved[calMetaKey_(ev.id, ev.start, ev.recurring)] || '{}'); delete m.s; Object.assign(ev, m); } catch (e) { console.error(e); }
+    // Color = urgency both ways (2026-11-05, Julius): an event colored red / yellow / blue elsewhere (Calendar app,
+    // Claude, ChatGPT) shows with that urgency here when the app hasn't saved one for it.
+    if (!ev.urg && ev.main) { const u = Object.keys(URG_EVENT_COLOR_).find(k => URG_EVENT_COLOR_[k] === ev.color); if (u) ev.urg = u; }
+    delete ev.color; delete ev.main;
+  });
+  events.sort((a,b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start);
+  return { date: date, events: events };
+}
+
+// + Task in Cal Events (2026-11-04, Julius): a real all-day event on the main calendar. No color is set; Julius picks urgency himself.
+function addAllDayTask(dateString, title) {
+  const date = String(dateString || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid calendar date');
+  const name = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!name) throw new Error('Task name is empty');
+  const cal = CalendarApp.getCalendarById(EVENT_CALENDARS[0]);
+  if (!cal) throw new Error('Main calendar is unavailable');
+  const ev = cal.createAllDayEvent(name, parseDate_(date));
+  try { ev.removeAllReminders(); } catch (e) { console.error(e); } // no notifications unless Julius asks (standing rule)
+  return { id: ev.getId(), date: date };
+}
+

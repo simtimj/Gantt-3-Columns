@@ -1,0 +1,181 @@
+/* =========================================================
+   CLAUDE NOTES: suggested day + day wrap-up (2026-10-26, Julius)
+   A nightly (~10 pm) Claude run adds entries to CLAUDE_NOTES in dayplan.js:
+   'plan' goes at the top of that date's Notes (Journal) cell, 'wrap' at the
+   end. Applied once per id (script property "claudeNotesApplied").
+   ========================================================= */
+function noteInline_(s) {
+  return doneEsc_(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<u>$1</u>');
+}
+// One rendered line of a note block (2026-10-26, Julius): '- x' keeps a real dash (no dots),
+// '[] x' is a checkbox task with a "→ Day" send button (data-send), '__x__' underlines.
+// Leading spaces nest (2 per level, Julius 2026-10-26): '  [] x' is a subtask under the task
+// above (sending the parent takes its subtasks); '  x' is an indented detail line under an item.
+// opt.gap adds a little space above a '- ' item (cells mode: entries are separated without blank lines).
+function noteLineHtml_(line, opt) {
+  line = String(line == null ? '' : line);
+  if (!line.trim()) return '<div><br></div>';
+  const lead = (line.match(/^ */) || [''])[0].length;
+  const level = Math.min(6, Math.floor(lead / 2));
+  line = line.replace(/^ +/, '');
+  if (/^##\s+/.test(line)) return '<div><b><u>' + noteInline_(line.replace(/^##\s+/, '')) + '</u></b></div>';
+  if (/^\[\s?\]\s+/.test(line)) return '<div class="check-line" data-level="' + level + '" data-send="1"' +
+    (level ? ' style="margin-left: ' + (level * 24) + 'px;"' : '') + '>' + doneCheck_(false) +
+    '<span class="check-text">' + noteInline_(line.replace(/^\[\s?\]\s+/, '')) + '</span></div>';
+  if (/^-\s+/.test(line)) {
+    const st = (opt && opt.gap ? 'padding-top: 6px;' : '') + (level ? ' padding-left: ' + (level * 16) + 'px;' : '');
+    return '<div' + (st ? ' style="' + st.trim() + '"' : '') + '>- ' + noteInline_(line.replace(/^-\s+/, '')) + '</div>';
+  }
+  if (level) return '<div style="padding-left: ' + (level * 14) + 'px;">' + noteInline_(line) + '</div>';
+  return '<div' + (opt && opt.gap ? ' style="padding-top: 6px;"' : '') + '>' + noteInline_(line) + '</div>';
+}
+// Boxed (Julius, 2026-10-26): the whole block sits in a table so it reads as a contained card;
+// styled by .editor table[data-cnote] in Index.html. cells:true (tried for the Suggested day,
+// Julius 2026-10-26): each '##' section gets its own row (divided cells) and '- ' entries get a
+// small gap above instead of blank lines, to stay space efficient
+// ('__Area__' header lines too, for the wrap-up's Focus and Priority check, Julius 2026-10-26).
+function noteBlockHtml_(item) {
+  const kind = item.kind === 'wrap' ? 'wrap' : 'plan';
+  const title = item.title || (kind === 'wrap' ? 'Day Wrap-Up' : 'Suggested Day');
+  const rows = [];
+  let cur = '<div><b><u>' + doneEsc_(title) + '</u></b> <i>· Claude</i></div>';
+  let first = true; // first entry in the current cell gets no gap
+  (item.lines || []).forEach(line => {
+    const raw = String(line == null ? '' : line);
+    if (item.cells && /^##\s+/.test(raw)) { rows.push(cur); cur = ''; first = true; }
+    if (item.cells && !raw.trim()) return; // cells mode spaces entries itself
+    const isItem = /^(-\s+|__)/.test(raw); // '- ' entries and '__Area__' headers start a spaced entry
+    cur += noteLineHtml_(raw, { gap: item.cells && isItem && !first });
+    if (isItem) first = false;
+  });
+  rows.push(cur);
+  return '<table data-cnote="' + doneEsc_(item.id) + '" data-ckind="' + kind + '"' + (item.cells ? ' data-ccells="1"' : '') +
+    '><tbody>' + rows.map(r => '<tr><td>' + r + '</td></tr>').join('') + '</tbody></table>';
+}
+
+// Pre-box flat form, only to find and convert blocks written before 2026-10-26 boxing.
+function noteBlockFlatHtml_(item) {
+  const kind = item.kind === 'wrap' ? 'wrap' : 'plan';
+  const title = item.title || (kind === 'wrap' ? 'Day Wrap-Up' : 'Suggested Day');
+  let html = '<div data-cnote="' + doneEsc_(item.id) + '"><b><u>' + doneEsc_(title) + '</u></b> <i>· Claude</i></div>';
+  (item.lines || []).forEach(line => {
+    line = String(line == null ? '' : line);
+    if (!line.trim()) html += '<div><br></div>';
+    else if (/^##\s+/.test(line)) html += '<div><b><u>' + noteInline_(line.replace(/^##\s+/, '')) + '</u></b></div>';
+    else if (/^-\s+/.test(line)) html += '<div>• ' + noteInline_(line.replace(/^-\s+/, '')) + '</div>';
+    else html += '<div>' + noteInline_(line) + '</div>';
+  });
+  return html;
+}
+
+/* Open tasks from Claude (2026-10-27, Julius): CLAUDE_TASKS in tasks.js → open check-lines (with urgency
+   and subtasks) appended once to that day's Today cell. data-tid marks the head line. */
+function applyClaudeTasks_() {
+  const props = Store.props;
+  let applied = [];
+  try { applied = JSON.parse(props.getProperty('claudeTasksApplied') || '[]'); } catch (e) { applied = []; }
+  let list = (typeof CLAUDE_TASKS !== 'undefined' && Array.isArray(CLAUDE_TASKS)) ? CLAUDE_TASKS : [];
+  try { list = list.concat(sheetTaskRows_(new Set(applied))); } catch (e) { console.error(e); }
+  // date: 'backlog' (Julius, 2026-10-29) puts the task in the Reference "Backlog" cell instead of a day,
+  // so it shows in Urgent without landing in Today. Skipped (retried later) until that cell exists.
+  const fresh = list.filter(x => x && x.id && x.title && (/^\d{4}-\d{2}-\d{2}$/.test(x.date || '') || x.date === 'backlog') && applied.indexOf(String(x.id)) < 0);
+  if (!fresh.length) return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    fresh.forEach(x => {
+      let card, rec;
+      if (x.date === 'backlog') {
+        card = getReference_().find(r => /^(backlog|undated tasks)$/.test(r.title.replace(/<[^>]*>/g, '').trim().toLowerCase()));
+        if (!card) return;
+      } else {
+        rec = Store.days.get(x.date, ['tasks']);
+      }
+      let html = rec ? rec.tasks : card.content;
+      if (html.indexOf('data-tid="' + doneEsc_(x.id) + '"') < 0) {
+        const u = [1, 2, 3].indexOf(Number(x.urg)) >= 0 ? ' data-urg="' + Number(x.urg) + '"' : '';
+        const line = (text, level, tid) => '<div class="check-line" data-level="' + level + '"' + u +
+          (tid ? ' data-tid="' + doneEsc_(tid) + '"' : '') + (level ? ' style="margin-left: ' + (level * 24) + 'px;"' : '') + '>' +
+          doneCheck_(false) + '<span class="check-text">' + doneEsc_(text) + '</span></div>';
+        let head = line(x.title, 0, x.id);
+        // Optional due date on the head line (2026-10-28): due: 'YYYY-MM-DD'.
+        if (/^\d{4}-\d{2}-\d{2}$/.test(x.due || '')) head = head.replace('<div class="check-line"', '<div class="check-line" data-due="' + x.due + '"');
+        // Optional duration in minutes (2026-10-28, auto-reshuffle step 1): dur: 45.
+        const dur = Math.round(Number(x.dur));
+        if (dur >= 1 && dur <= 6000) head = head.replace('<div class="check-line"', '<div class="check-line" data-dur="' + dur + '"');
+        // Time section (2026-11-02, Julius): a task for today goes under the section for when the AI added it.
+        // data-at = that time (row's Added, else now); data-ai-new tells the app to sort it on load. Any other day
+        // gets "-" (no time), and a cell with no times yet has its lines marked "-" so they don't count as new.
+        if (x.date !== 'backlog') {
+          const today = x.date === todayString_();
+          const at = !today ? '-' : (x.added || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'HH:mm'));
+          if (!/data-at=/.test(html)) html = html.replace(/<div\b[^>]*class="[^"]*check-line[^>]*>/g, tag =>
+            /data-level="[1-9]/.test(tag) ? tag : tag.replace('<div', '<div data-at="-"'));
+          head = head.replace('<div class="check-line"', '<div class="check-line" data-at="' + at + '"' + (today ? ' data-ai-new="1"' : ''));
+        }
+        html += head;
+        (Array.isArray(x.subtasks) ? x.subtasks : []).forEach(t => { html += line(t, 1, ''); });
+        if (rec) Store.days.set(x.date, { tasks: html }, rec); else Store.ref.update(card.id, { content: html }, card);
+      }
+      applied.push(String(x.id));
+    });
+    props.setProperty('claudeTasksApplied', JSON.stringify(applied.slice(-1000)));
+  } finally { lock.releaseLock(); }
+}
+
+function applyClaudeNotes_() {
+  const list = (typeof CLAUDE_NOTES !== 'undefined' && Array.isArray(CLAUDE_NOTES)) ? CLAUDE_NOTES : [];
+  if (!list.length) return;
+  const props = Store.props;
+  let applied = [];
+  try { applied = JSON.parse(props.getProperty('claudeNotesApplied') || '[]'); } catch (e) { applied = []; }
+  const valid = list.filter(x => x && x.id && /^\d{4}-\d{2}-\d{2}$/.test(x.date || ''));
+  const fresh = valid.filter(x => applied.indexOf(String(x.id)) < 0);
+  // rev (2026-10-26): bumping an entry's rev re-renders its block in place, once per rev.
+  // If he deleted the block, it stays deleted.
+  const revKey = x => String(x.id) + '@' + x.rev;
+  const redo = valid.filter(x => x.rev && applied.indexOf(String(x.id)) >= 0 && applied.indexOf(revKey(x)) < 0);
+  const box = props.getProperty('claudeNotesBoxed') !== '1';
+  if (!fresh.length && !redo.length && !box) return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    fresh.forEach(x => {
+      const rec = Store.days.get(x.date, ['journal']);
+      const before = rec.journal;
+      if (before.indexOf('data-cnote="' + doneEsc_(x.id) + '"') < 0) {
+        const block = noteBlockHtml_(x);
+        const gap = '<div><br></div>';
+        const html = !before.trim() ? block
+          : x.kind === 'wrap' ? before + gap + block
+          : block + gap + before;
+        Store.days.set(x.date, { journal: html }, rec);
+      }
+      applied.push(String(x.id));
+      if (x.rev) applied.push(revKey(x));
+    });
+    redo.forEach(x => {
+      const rec = Store.days.get(x.date, ['journal']);
+      if (rec.exists) {
+        const html = rec.journal;
+        const re = new RegExp('<table[^>]*data-cnote="' + doneEsc_(x.id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>[\\s\\S]*?<\\/table>');
+        if (re.test(html)) Store.days.set(x.date, { journal: html.replace(re, function () { return noteBlockHtml_(x); }) }, rec);
+      }
+      applied.push(revKey(x));
+    });
+    if (box) {
+      // One-time: put blocks written before boxing into the box (2026-10-26).
+      list.filter(x => x && x.id && applied.indexOf(String(x.id)) >= 0).forEach(x => {
+        const rec = Store.days.get(x.date, ['journal']);
+        if (!rec.exists) return;
+        const html = rec.journal;
+        const flat = noteBlockFlatHtml_(x);
+        if (html.indexOf(flat) >= 0) Store.days.set(x.date, { journal: html.replace(flat, noteBlockHtml_(x)) }, rec);
+      });
+      props.setProperty('claudeNotesBoxed', '1');
+    }
+    props.setProperty('claudeNotesApplied', JSON.stringify(applied.slice(-1000)));
+  } finally { lock.releaseLock(); }
+}
+
+

@@ -1,0 +1,111 @@
+    /* ---------- Opening from the database (H5 D) ----------
+       Same answer as the server's getWorkspaceData({ fast }): days (today −7 … +3, with hashes), Reference (live
+       cards), Urgent (every day with an urgency or due tag), Notes seeds (newest must / focus section), plus the
+       card categories and pins from the database (H5 F; before its seed: this device's last opening; the sync right after the
+       opening refreshes everything). Missing any part → the server answers as before. */
+    var PAST = 7, FUTURE = 3;
+    function addDays(d, n) { var t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) + n * 864e5); return t.toISOString().slice(0, 10); }
+    // Reference cards in the server's shape (getReference_ order) + its manifest (referenceManifest_).
+    function refShape(cards) {
+      var reference = cards.map(function (d) {
+        return { ref_: null, id: String(d.id), parentId: String(d.parentId || ''), type: String(d.type || 'item'), title: String(d.title || ''),
+          content: String(d.content || ''), expanded: Number(d.expanded) !== 0, sort: Number(d.sort) || 0, row: null, ch: hash(String(d.content || '')) };
+      }).sort(function (a, b) { return a.sort - b.sort; });
+      var items = reference.map(function (r) { return { id: r.id, parentId: r.parentId, type: r.type, title: r.title, expanded: r.expanded, sort: r.sort }; });
+      return { reference: reference, items: items, hash: hash(JSON.stringify(items)) };
+    }
+    /* Sync from the database (H, 2026-11-23): getSyncState's answer (changed days, changed / new cards, manifest, Inbox)
+       built from the docs, same hashes as the server. The server still answers the first sync of a session and then
+       one every 10 min (new-version check; the schedule move runs on its 5-min trigger anyway), and whenever a part
+       isn't on the database here (not seeded, offline, Inbox asked for but not ready). */
+    var lastSrvSync = 0;
+    // Cards: the Reference area's shared memory (one full read per device, then only changes; see refs liveCards).
+    function refCards() { return refs.cards(); }
+    /* Return speed (2026-11-26): the 10-min server check no longer blocks. Before, the first sync after a return
+       (> 10 min away) waited 1.2–4 s on Apps Script while the first edit's save went to the database and came back
+       `conflict` (Speed Log 11/25–26). Now the database answers at once and the server check runs behind it
+       (schedule move + trigger check side effects kept; its answer is only a safety net, not applied). */
+    var srvBg = false;
+    function srvCheck(req) {
+      if (srvBg || Date.now() - lastSrvSync <= 10 * 60000) return;
+      srvBg = true; lastSrvSync = Date.now();
+      call('getSyncState', [req]).catch(function () { lastSrvSync = Date.now() - 9 * 60000; }).then(function () { srvBg = false; });
+    }
+    function syncDb(req) {
+      if (!days || !refs || !navigator.onLine) { window.__fwSyncWhy = { off: !days ? 'days' : !refs ? 'ref' : 'offline', at: Date.now() }; return Promise.resolve(null); }
+      req = req || {};
+      var t0 = Date.now(), dates = Object.keys(req.days || {}).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
+      var refWant = req.ref || {}, wantRef = req.refSync === 2 || Object.keys(refWant).length > 0;
+      // Reads only what changed since the last look (cost: ~1–3 doc reads a minute, not the whole collections).
+      return Promise.all([dates.length ? days.forSync(dates[0], dates[dates.length - 1]) : {}, wantRef ? refCards() : 'skip', req.inbox ? (inbox ? inbox.opening() : null) : 'skip']).then(function (x) {
+        var by = x[0], cards = x[1], inb = x[2];
+        var list = by && dates.length ? days.build(by, dates[0], dates[dates.length - 1]) : by ? [] : null;
+        if (!list || !cards || !inb) { window.__fwSyncWhy = { days: !list, ref: !cards, inbox: !inb, at: Date.now() }; return null; } // why the server answered (Speed Log `why`, 12/8)
+        var out = { build: '', days: {}, ref: {} };
+        list.forEach(function (d) {
+          var want = req.days[d.date];
+          if (!want) return;
+          var e = { th: d.th, jh: d.jh, ph: d.ph, hh: d.hh };
+          if (want.th !== d.th) e.tasks = d.tasks;
+          if (want.jh !== d.jh) e.journal = d.journal;
+          if (want.ph !== undefined && want.ph !== d.ph) e.plan = d.plan;
+          if (want.hh !== undefined && want.hh !== d.hh) e.tho = d.tho;
+          if (e.tasks !== undefined || e.journal !== undefined || e.plan !== undefined || e.tho !== undefined) out.days[d.date] = e;
+        });
+        if (cards !== 'skip') {
+          var rs = refShape(cards);
+          rs.reference.forEach(function (r) {
+            var known = Object.prototype.hasOwnProperty.call(refWant, r.id);
+            if ((known && refWant[r.id] !== r.ch) || (!known && req.refSync === 2)) out.ref[r.id] = { content: r.content, ch: r.ch };
+          });
+          if (req.refSync === 2 && req.refManifestHash !== rs.hash) out.refManifest = { hash: rs.hash, items: rs.items };
+        }
+        if (inb !== 'skip') out.inbox = inb;
+        out.timing = { total: Date.now() - t0, steps: {}, fromDb: true };
+        srvCheck(req);
+        window.__PWA_SYNCDB = (window.__PWA_SYNCDB || 0) + 1; // tests: syncs answered here
+        return out;
+      });
+    }
+    function opening(opts) {
+      if (!days || !refs || !(opts && opts.fast) || !navigator.onLine) return Promise.resolve(null);
+      var last = null;
+      try { last = JSON.parse(ls.get(DATA_LS) || 'null'); } catch (e) {}
+      last = last && last.data;
+      if (!kv && !(last && last.cardCats)) return Promise.resolve(null);
+      var t0 = Date.now();
+      return Promise.all([days.history(), refs.cards(), kv ? kv.opening() : null, inbox ? inbox.opening() : null]).then(function (x) {
+        var by = x[0], cards = x[1], set = x[2] && x[2].has ? x[2] : null, inboxList = Array.isArray(x[3]) ? x[3] : [];
+        // Pins + card categories: from the database (H5 F), else this device's last opening, else the server.
+        if (!set) { if (!last || !last.cardCats) return null; set = { cardCats: last.cardCats, refPins: last.refPins || [] }; }
+        if (!by || !cards) return null;
+        var today = days.ymd(Date.now()), out = days.build(by, addDays(today, -PAST), addDays(today, FUTURE));
+        if (!out) return null;
+        var t1 = Date.now();
+        var rs = refShape(cards), reference = rs.reference, manifest = rs.items;
+        var urgent = [], seeds = {}, has = function (h) { return h.indexOf('data-urg=') >= 0 || h.indexOf('data-due=') >= 0; };
+        Object.keys(by).sort().forEach(function (date) {
+          var d = by[date], tasks = String(d.tasks || ''), journal = String(d.journal || ''), plan = String(d.plan || '');
+          if (has(tasks) || has(journal) || has(plan)) urgent.push({ date: date, tasks: has(tasks) ? tasks : '', journal: has(journal) ? journal : '', plan: has(plan) ? plan : '' });
+          if (date <= today && journal.indexOf('data-nsec') >= 0) ['must', 'focus'].forEach(function (k) {
+            if (new RegExp('data-nsec=["\']' + k + '["\']').test(journal)) seeds[k] = { date: date, journal: journal };
+          });
+        });
+        return { days: out, reference: reference, refManifestHash: rs.hash, urgent: urgent, inbox: inboxList,
+          cardCats: set.cardCats, refPins: set.refPins, notesSeeds: seeds, today: today,
+          timing: { total: Date.now() - t0, steps: { dbRead: t1 - t0, build: Date.now() - t1 }, release: '', fast: true, fromDb: true,
+            dayRows: Object.keys(by).length, refRows: reference.length } };
+      });
+    }
+    // Faster pickup (2026-12-06): on open / return, ask the function to pull outside calendar edits now (the 1-min
+    // schedule does it otherwise). Fire and forget, ≤ 1 per 45 s; the ganttCal listener shows what changed.
+    var pullAt = 0;
+    function pullSoon() {
+      if (!FN_URL || !CAL || !user || !navigator.onLine || document.hidden || Date.now() - pullAt < 45000) return;
+      pullAt = Date.now();
+      user.getIdToken().then(function (tok) {
+        return withTimeout(fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ fn: 'calPull', a: [] }) }), 15000);
+      }).catch(function () {});
+    }
+    document.addEventListener('visibilitychange', pullSoon);

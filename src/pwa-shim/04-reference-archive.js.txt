@@ -1,0 +1,233 @@
+    /* ---------- Reference + Archive (H5 C, 2026-11-23): doc per card ganttRef/{id} ----------
+       Same answers as the server's saveReferenceItem / addReferenceItem / saveReferenceOrder / saveReferenceExpanded /
+       deleteReferenceItem / getArchive / restoreArchivedItem. A deleted card keeps its doc with del = deleted-at (that's
+       the Archive). Online only (offline, Reference stays read-only); not seeded yet / card not in the database → the
+       server. Newest wins: every write carries a newer `at`; a refused write → the losing copy to ganttBackup + a sync. */
+    /* ---------- App settings (H5 F, 2026-11-23) ----------
+       Doc gantt/kv_<key> = { key, v (the same JSON string the server keeps in a property), at, up, dev }; same rules
+       as gantt/kim (newest `at` wins). Only once gantt/kvMeta.seeded (the server copied the properties in); else, or
+       refused / offline → the server. Answers match the server functions exactly (Fun / New things merge by id,
+       newest u wins, 30-day tombstones). */
+    function kvArea() {
+      var seeded = false;
+      function kdoc(k) { return db.collection('gantt').doc('kv_' + k); }
+      function ready() {
+        if (!navigator.onLine) return Promise.resolve(false);
+        // Seeded once checked on this device (2026-11-29: the server never un-seeds; one fewer round trip per open).
+        if (seeded || ls.get('pwa.kv.seen') === '1') return Promise.resolve(seeded = true);
+        return db.collection('gantt').doc('kvMeta').get({ source: 'server' }).then(function (s) { seeded = !!(s.exists && s.data().seeded); if (seeded) ls.set('pwa.kv.seen', '1'); return seeded; });
+      }
+      function get(k) { return kdoc(k).get({ source: 'server' }).then(function (s) { return s.exists ? s.data() : null; }); }
+      function put(k, v, prev) {
+        var at = Math.max(Date.now(), (prev && Number(prev.at) || 0) + 1);
+        return kdoc(k).set({ key: k, v: String(v), at: at, up: firebase.firestore.FieldValue.serverTimestamp(), dev: dev });
+      }
+      function json(d, def) { try { return d && d.v ? JSON.parse(d.v) : def; } catch (e) { return def; } }
+      function mergeList(a, b) {
+        var by = {}, cut = Date.now() - 30 * 864e5;
+        (a || []).forEach(function (i) { if (i && i.id) by[i.id] = i; });
+        (b || []).forEach(function (i) { if (i && i.id && (!by[i.id] || Number(i.u || 0) >= Number(by[i.id].u || 0))) by[i.id] = i; });
+        return Object.keys(by).map(function (k) { return by[k]; }).filter(function (i) { return !(i.x && Number(i.u || 0) < cut); });
+      }
+      function merged(key, def, what) {
+        return function (data) {
+          return get(key).then(function (d) {
+            var cur = json(d, def), out = { v: 1, items: mergeList(cur.items, data && data.items), cats: mergeList(cur.cats, data && data.cats) }, txt = JSON.stringify(out);
+            if (txt.length > 8500) throw new Error(what + ' too big (' + txt.length + ' chars)');
+            return put(key, txt, d).then(function () { return out; });
+          });
+        };
+      }
+      function hide(d) { var h = json(d, null); return h && Array.isArray(h.cals) && Array.isArray(h.words) ? h : { cals: [], words: [] }; }
+      function pinsOf(d) { var v = json(d, []); return Array.isArray(v) ? v.map(String) : []; }
+      var RUN = {
+        getFun: function () { return get('funData').then(function (d) { return json(d, { v: 1, items: [], cats: [] }); }); },
+        saveFun: merged('funData', { v: 1, items: [], cats: [] }, 'Fun list'),
+        getNewThings: function () { return get('newData').then(function (d) { return json(d, { v: 1, items: [] }); }); },
+        saveNewThings: merged('newData', { v: 1, items: [] }, 'New things log'),
+        getCalEventsHide: function () { return get('ceHide').then(hide); },
+        setCalEventsHide: function (h) {
+          var out = { cals: (h && Array.isArray(h.cals) ? h.cals : []).filter(function (c) { return c && c.id; }).slice(0, 30).map(function (c) { return { id: String(c.id).slice(0, 200), name: String(c.name || c.id).slice(0, 80) }; }),
+            words: (h && Array.isArray(h.words) ? h.words : []).map(function (w) { return String(w || '').trim().slice(0, 40); }).filter(Boolean).slice(0, 60) };
+          return get('ceHide').then(function (d) { return put('ceHide', JSON.stringify(out), d); }).then(function () { return out; });
+        },
+        setReferencePin: function (id, on) {
+          id = String(id || '');
+          return get('refPinned').then(function (d) {
+            var list = pinsOf(d); if (!id) return list;
+            list = list.filter(function (x) { return x !== id; }); if (on) list.unshift(id);
+            list = list.slice(0, 200);
+            return put('refPinned', JSON.stringify(list), d).then(function () { return list; });
+          });
+        },
+        getEvList: function () { return get('evList').then(pinsOf); },
+        // Scheduled group calendars (12/8): null = never set (client default = main only).
+        getFadCals: function () { return get('fadCals').then(function (d) { try { var v = JSON.parse(d && d.v != null ? d.v : 'null'); return Array.isArray(v) ? v.map(String) : null; } catch (e) { return null; } }); },
+        setFadCals: function (list) {
+          var out = (Array.isArray(list) ? list : []).map(function (x) { return String(x || '').slice(0, 200); }).filter(Boolean).slice(0, 40);
+          return get('fadCals').then(function (d) { return put('fadCals', JSON.stringify(out), d); }).then(function () { return out; });
+        },
+        setEvList: function (id, on) {
+          id = String(id || '').slice(0, 200);
+          return get('evList').then(function (d) {
+            var list = pinsOf(d).filter(function (x) { return x !== id; }); if (id && on) list.unshift(id);
+            list = list.slice(0, 150);
+            return put('evList', JSON.stringify(list), d).then(function () { return list; });
+          });
+        },
+        setArchiveAuto: function (on) { return get('archiveAuto').then(function (d) { return put('archiveAuto', on ? '1' : '0', d); }).then(function () { return !!on; }); }
+      };
+      return {
+        run: function (name, a) { return ready().then(function (ok) { return ok ? RUN[name].apply(null, a || []) : null; }); },
+        // Pins + card categories for the opening, or null (→ the device's last opening).
+        opening: function () {
+          return ready().then(function (ok) {
+            if (!ok) return null;
+            return Promise.all([get('refPinned'), get('cardCats')]).then(function (x) { return { refPins: pinsOf(x[0]), cardCats: json(x[1], null), has: !!(x[0] && x[1]) }; });
+          }).catch(function () { return null; });
+        }
+      };
+    }
+    var kv = KV ? kvArea() : null;
+
+    /* ---------- Calendar copy (H5 B2, 2026-11-23) ----------
+       The server copies the calendar window (month of today − 14 d … month of today + 75 d) into ganttCal/<yyyy-MM>
+       docs every 5 min and right after each app edit; ganttCal/meta says which months and when. One live listener
+       keeps them in memory, so getCalendarRange / getMainCalendarEvents answer at once, in the server's shapes.
+       Server path instead when: no copy / refused (rules not published) / outside the window / copy > 20 min old
+       (online) / an edit in the last 90 s that the copy hasn't caught up with. */
+    function calArea() {
+      var meta = null, months = {}, off = false, dirtyAt = 0, wantAt = 0, touchN = 0, watching = false, gotFirst, first = new Promise(function (ok) { gotFirst = ok; });
+      var DAYMS = 864e5;
+      function list(x) { try { var v = JSON.parse(x || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+      function watch() {
+        if (watching) return; watching = true;
+        try {
+          db.collection('ganttCal').onSnapshot(function (qs) {
+            qs.docChanges().forEach(function (c) {
+              var id = c.doc.id, d = c.doc.data() || {};
+              if (c.type === 'removed') { if (id === 'meta') meta = null; else delete months[id]; return; }
+              if (id === 'meta') meta = d;
+              else if (/^\d{4}-\d{2}$/.test(id)) months[id] = list(d.ev);
+            });
+            caught();
+            gotFirst();
+            if (typeof window.fwLinkRefresh === 'function') try { window.fwLinkRefresh(); } catch (e) {} // linked-task badges
+          }, function (e) { off = true; gotFirst(); console.warn('Calendar copy → server: ' + (e && e.code || e)); });
+        } catch (e) { off = true; gotFirst(); }
+      }
+      /* After an edit the copy counts only once it holds the re-copy that edit asked for (calSyncNow answers with its
+         meta `at`, server clock): a 5-min copy that read the calendar before the edit can finish after it and must
+         not count (it would put a just-dragged event back). Re-copy failed → server path for 6 min (the trigger catches up). */
+      function dirty() {
+        if (!dirtyAt) return false;
+        if (wantAt && meta && Number(meta.at) >= wantAt) { dirtyAt = 0; wantAt = 0; return false; }
+        if (!wantAt && Date.now() - dirtyAt > 6 * 60000) { dirtyAt = 0; return false; }
+        return true;
+      }
+      function caught() { if (dirtyAt) dirty(); }
+      function addDay(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * DAYMS).toISOString().slice(0, 10); }
+      // Events overlapping [s, e) (yyyy-MM-dd, e exclusive) from the copy, or null → server.
+      function pick(s, e) {
+        if (off || !meta || Number(meta.v) !== 1) return null;
+        if (dirty()) return null;
+        if (navigator.onLine && Date.now() - Number(meta.at) > 20 * 60000) return null;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e) || e <= s || s < meta.from || e > meta.to) return null;
+        var have = list(meta.months), seen = {}, out = [];
+        for (var m = s.slice(0, 7), last = addDay(e, -1).slice(0, 7); m <= last; m = addDay(m + '-28', 7).slice(0, 7)) {
+          if (have.indexOf(m) < 0 || !months[m]) return null;
+          months[m].forEach(function (ev) {
+            if (seen[ev.id]) return;
+            var hit = ev.allDay ? ev.start < e && ev.end > s : String(ev.start).slice(0, 16) < e + 'T00:00' && String(ev.end).slice(0, 16) > s + 'T00:00';
+            if (hit) { seen[ev.id] = 1; out.push(ev); }
+          });
+        }
+        return out;
+      }
+      function clean(ev) { var o = Object.assign({}, ev); delete o.uc; return o; }
+      // Local midnight (America/Los_Angeles) of a date, in ms, like the server's parseDate_.
+      function midnight(d) {
+        var probe = new Date(Date.parse(d + 'T12:00:00Z')), mins = 0;
+        try {
+          var t = new Intl.DateTimeFormat('en-US', { timeZone: meta.tz || 'America/Los_Angeles', timeZoneName: 'shortOffset' }).formatToParts(probe)
+            .filter(function (p) { return p.type === 'timeZoneName'; })[0].value, mm = t.match(/GMT([+-])(\d+)(?::(\d+))?/);
+          if (mm) mins = (mm[1] === '-' ? -1 : 1) * (Number(mm[2]) * 60 + Number(mm[3] || 0));
+        } catch (e) {}
+        return Date.parse(d + 'T00:00:00Z') - mins * 60000;
+      }
+      function hm(iso) { var h = Number(String(iso).slice(11, 13)), m = String(iso).slice(14, 16); return (h % 12 || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
+      // Something published at `at` (server clock) counts after a calendar edit only once it's the re-copy that edit asked for.
+      function okAt(at) { return !dirty() || (wantAt && Number(at) >= wantAt); }
+      var RUN = {
+        // H5 B: the Cal Events list as the server last published it (with its auto archive), if it's today's and fresh.
+        getCalendarEvents: function () {
+          return getDoc(db.collection('gantt').doc('calEvents')).then(function (d) {
+            if (!d || !d.json || String(d.today) !== localDay()) return null;
+            if (navigator.onLine && Date.now() - Number(d.at) > 20 * 60000) return null;
+            if (!okAt(d.at)) return null;
+            try { return JSON.parse(d.json); } catch (e) { return null; }
+          });
+        },
+        getCalendarRange: function (s, e) {
+          var evs = pick(String(s || ''), String(e || ''));
+          if (!evs) return null;
+          if (typeof window.calQOverlay === 'function') evs = window.calQOverlay(evs.map(clean), String(s || ''), String(e || ''));
+          return { events: evs.map(clean), calendars: list(meta.cals), failed: list(meta.failed), via: 'db', start: s, end: e, tz: meta.tz || 'America/Los_Angeles', ms: 0, at: Number(meta.at) };
+        },
+        // Same shape as the server's main-column list (Code.gs getMainCalendarEvents).
+        getMainCalendarEvents: function (date) {
+          date = String(date || '');
+          var evs = pick(date, /^\d{4}-\d{2}-\d{2}$/.test(date) ? addDay(date, 1) : '');
+          if (!evs) return null;
+          var out = evs.map(function (ev) {
+            var o = { title: ev.title, allDay: ev.allDay, ro: !ev.editable, id: ev.eventId, calId: ev.calId, done: !!ev.done, hex: ev.color, cal: ev.cal,
+              start: ev.allDay ? ev.startMs : Date.parse(ev.start), end: ev.allDay ? midnight(ev.end) : Date.parse(ev.end), recurring: !!ev.recurring,
+              time: ev.allDay ? 'All day' : hm(ev.start) + '–' + hm(ev.end) };
+            ['urg', 'due', 'dur', 'cat'].forEach(function (k) { if (ev[k]) o[k] = ev[k]; });
+            if (ev.uc && ev.calId !== meta.main) delete o.urg; // color → urgency: main calendar only in this list
+            return o;
+          });
+          out.sort(function (a, b) { return Number(b.allDay) - Number(a.allDay) || a.start - b.start; });
+          return { date: date, events: out };
+        }
+      };
+      return {
+        watch: watch,
+        // D2 (Plan): one event of the main calendar by id near startMs, or null (no usable copy / not in it).
+        find: function (id, ms) {
+          if (off || !meta || Number(meta.v) !== 1 || dirty()) return null;
+          var hit = null;
+          Object.keys(months).forEach(function (m) {
+            (months[m] || []).forEach(function (ev) {
+              if (!hit && ev.eventId === id && ev.calId === meta.main && Math.abs(Number(ev.startMs) - ms) < DAYMS) hit = ev;
+            });
+          });
+          return hit;
+        },
+        run: function (name, a) { return withTimeout(first, 3000).catch(function () {}).then(function () { return RUN[name].apply(null, a || []); }); },
+        okAt: okAt,
+        // Linked-task badges: every event in the copy that carries a task id (tid), or null (no usable copy).
+        linked: function () {
+          if (off || !meta || Number(meta.v) !== 1) return null;
+          var out = [];
+          Object.keys(months).forEach(function (m) { (months[m] || []).forEach(function (ev) { if (ev && ev.tid) out.push(clean(ev)); }); });
+          return out;
+        },
+        // The function already put its edit into the copy (meta.at = at): use the copy again once that arrives.
+        settle: function (at) { ++touchN; dirtyAt = Date.now(); wantAt = Number(at) || 0; caught(); },
+        // An edit just went through: use the server until the copy catches up, and ask it to catch up now.
+        mainId: function () { return meta ? String(meta.main || '') : ''; },
+        touch: function () {
+          var n = ++touchN;
+          dirtyAt = Date.now(); wantAt = 0;
+          call('calSyncNow', []).then(function (r) {
+            if (n !== touchN) return; // a newer edit asked for its own re-copy
+            if (r && r.off) { dirtyAt = 0; return; }
+            if (r && Number(r.at)) { wantAt = Number(r.at); caught(); }
+          }, function () {});
+        }
+      };
+    }
+    var cal = CAL ? calArea() : null;
+    window.fwCalCopyLinked = function () { return cal ? cal.linked() : null; };
+

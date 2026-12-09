@@ -25,7 +25,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
-|  | `calBacklogSend` | Code.gs:3904 ×3 · Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:744 ×2 · tools/pwa/shim.js.txt:150 ×2 |
+|  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:744 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:68 ×2 |
 | Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:56 ×2 · Index_ExtrasTimer.html:461 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 |
 |  | `listPaint` | Index_ExtrasTimer.html:310 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
@@ -35,28 +35,28 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:86 · src/cal-full/06-part.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:171 ×4 |
-| Done group clear / archive | `calClearDone` | Code.gs:3326 · functions/cal-core.mjs:780 ×3 · tools/pwa/shim.js.txt:150 ×2 · src/cal-full/04-today.js.txt:55 ×4 |
-|  | `archiveIntoDay_` | Code.gs:3260 ×3 · functions/cal-core.mjs:780 |
+| Done group clear / archive | `calClearDone` | functions/cal-core.mjs:780 ×3 · src/cal-full/04-today.js.txt:55 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
+|  | `archiveIntoDay_` | functions/cal-core.mjs:780 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_Calendar.html:228 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
-| urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
-|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:177 · Index_CalPlan.html:376 ×3 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +13 |
+| urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-part.gs.txt:111 |
+|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:376 ×3 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · Index_Extras.html:100 · +17 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
-|  | `refArea` | tools/pwa/shim.js.txt:1178 ×2 |
+|  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
-|  | `pullSoon` | tools/pwa/shim.js.txt:198 ×3 |
-| Speed Log | `logSpeed` | Code.gs:283 · src/main/02-narrow-panes-use-sat.js.txt:110 ×2 |
-|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · tools/pwa/shim.js.txt:1636 |
+|  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:67 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
+| Speed Log | `logSpeed` | src/main/02-narrow-panes-use-sat.js.txt:110 ×2 · src/server/02-speed-plan.gs.txt:101 |
+|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:94 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
-| imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 |
+| imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-part.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
-|  | `archiveTick_` | Code.gs:3199 · Store.gs:1321 |
-| storage layer (Store.*) | `Store.sheetFirst` | Code.gs:284 ×12 · Store.gs:217 ×2 · StudyLog.gs:256 ×2 |
-|  | `STORE_DB_AREAS_` | Code.gs:2730 · Store.gs:14 ×3 |
-| PWA shim / build | `refArea` | tools/pwa/shim.js.txt:1178 ×2 |
-|  | `INDEX_PARTS` | Code.gs:497 ×2 |
+|  | `archiveTick_` | Store.gs:1321 · src/server/17-move-to-date-for.gs.txt:100 |
+| storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 · src/server/03-part.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×2 · +3 |
+|  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:104 |
+| PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
+|  | `INDEX_PARTS` | src/server/03-part.gs.txt:111 ×2 |
 
 ## Features (where.mjs <feature> for full ranges)
 
@@ -73,7 +73,6 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - Index_LateCssLayout.html ×4
   - Index_Layout.html ×3: kimEd kimShown move
   - tools/pwa/ai.js.txt ×1: vtrackAdd
-  - tools/pwa/shim.js.txt ×1: batch
   - src/tracks/01-load-save.js.txt ×1
   - src/tracks/03-paint-groups.js.txt ×3: paintGroups kcNumOf
   - src/tracks/08-chips-setup.js.txt ×3: kcSave
@@ -105,6 +104,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/main/01-script.html.txt ×1: applyTypographySettings
   - src/main/05-prefer-live-loaded-data.js.txt ×1: appendDayRow
   - src/next-steps/01-script.html.txt ×1: ownerKey
+  - src/pwa-shim/09-gaunt-ai.js.txt ×1: batch
 - **full-calendar** (cp-full, fullStep, openFull, fullWkSync)
   - Index_LateCss.html ×1
   - Index_LateCssCal.html ×160
@@ -175,12 +175,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cal-full/01-full-screen-calendar.js.txt ×2: fswLeft closeOrHome
 - **reference** (refArea, refCellAway, metaById)
   - Index_CalTaskLog.html ×1: focBtnLine
-  - tools/pwa/shim.js.txt ×2: refArea overCards
   - src/sync/06-structural-lines.js.txt ×1: fwReconcileRef
   - src/sync/07-newer-app-version-pushed.js.txt ×3: fwApplyReferenceSync
   - src/reference/03-reference-card-editor-shown.js.txt ×2: refCellAway saveRefFromDom
+  - src/pwa-shim/06-block-timer.js.txt ×2: refArea overCards
 - **next-steps** (urg-group, Index_NextSteps)
-  - Code.gs ×1: cellHash_
   - Index.html ×1: got
   - Index_CardsDrag.html ×2: urgTargetAt
   - Index_CssMisc.html ×6
@@ -190,11 +189,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-dark/04-fixes.css.txt ×1
   - src/next-steps/03-per-level-counts-in.js.txt ×2: __urgAddOpen addItem
   - src/next-steps/04-part.js.txt ×1: urgArchiveGroup
+  - src/server/03-part.gs.txt ×1: cellHash_
 - **sync** (fwSync, syncDb, fwResume, fwCatchUpStart, fwImportsDue)
-  - Code.gs ×3: kb getReference_ saveReferenceItem
   - Index_CalEvents.html ×1: lock
   - Index_ExtrasBlocks.html ×1: fwTimer
-  - tools/pwa/shim.js.txt ×17: setOffline write forSync watchDays put lost save watchRef +5
   - src/tracks/02-undo.js.txt ×1: kText
   - src/cal-full/10-swipes-holds-inside-the.js.txt ×1: fwBig
   - src/search/02-even-columns.js.txt ×1: scratchShow
@@ -208,35 +206,47 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/sync/08-live-updates-while-the.js.txt ×6: fwImportsDue fwSyncEvery
   - src/main/02-narrow-panes-use-sat.js.txt ×1: __fwInit
   - src/main/03-one-calm-return.js.txt ×3: fwResume __FW_RESUME_LAST
+  - src/pwa-shim/01-gantt-pwa-shim.js.txt ×2: setOffline
+  - src/pwa-shim/03-live-sync-another-device.js.txt ×3: write forSync watchDays
+  - src/pwa-shim/05-focus-inbox-plan-cal.js.txt ×1: put
+  - src/pwa-shim/06-block-timer.js.txt ×5: lost save watchRef queue flush
+  - src/pwa-shim/07-opening-from-the-database.js.txt ×3: syncDb
+  - src/pwa-shim/09-gaunt-ai.js.txt ×2: dbRun
+  - src/pwa-shim/10-google-script-run-fetch.js.txt ×1: __PWA_INITIAL__
+  - src/server/01-part.gs.txt ×1: kb
+  - src/server/04-referencemanifest.gs.txt ×2: getReference_ saveReferenceItem
 - **calendar-save** (calSave, sendSaveMs, calQ, calPullTick, intoCopyMany)
   - Index_Calendar.html ×6: evHoldMs settleSoon sendSaveMs
   - functions/cal-core.mjs ×8: writable intoCopy intoCopyMany blPlace fail marker drop
   - functions/index.mjs ×1: calendar
-  - tools/pwa/shim.js.txt ×26: show okAt pullSoon calQ calQSet calQCan calQPut calQOverlay +4
+  - src/pwa-shim/02-calendar-copy.js.txt ×1
+  - src/pwa-shim/04-reference-archive.js.txt ×1: okAt
+  - src/pwa-shim/08-offline-calendar-edits.js.txt ×23: calQ calQSet calQCan calQPut calQOverlay calQFlush fwCalQueue fnRun
+  - src/pwa-shim/09-gaunt-ai.js.txt ×1: batch
 - **ai-voice** (fwAiRun, aiCommand, micStart, fwVoice, vsend)
   - functions/ai-core.mjs ×2: push
   - functions/index.mjs ×3: calendar
   - functions/watch-core.mjs ×1
   - tools/pwa/ai.js.txt ×29: run stats fwAiSpark VSR vbuild vopen vlisten vsend +2
-  - tools/pwa/shim.js.txt ×1: fwAiRun
   - src/cal-full/05-quick-add.js.txt ×5: micEnd micAi micStart drop
+  - src/pwa-shim/09-gaunt-ai.js.txt ×1: fwAiRun
 - **watch** (watchPair, watchAdd, watch-core)
   - functions/index.mjs ×6: calendar
   - functions/watch-core.mjs ×4: sha keys
   - tools/pwa/ai.js.txt ×2: vsend vpair
 - **speed-log** (logSpeed, __fwFnMs, fwSpeedContext)
-  - Code.gs ×1: logSpeed
   - Index_Calendar.html ×2: sendSaveMs
-  - tools/pwa/shim.js.txt ×2: load fnRun
   - src/sync/07-newer-app-version-pushed.js.txt ×1: fwSync
   - src/main/02-narrow-panes-use-sat.js.txt ×3: __fwInit fwSendSpeed fwSpeedContext
   - src/main/03-one-calm-return.js.txt ×2: __FW_RESUME_LAST fwUpdTapInfo
+  - src/pwa-shim/02-calendar-copy.js.txt ×1: load
+  - src/pwa-shim/08-offline-calendar-edits.js.txt ×1: fnRun
+  - src/server/02-speed-plan.gs.txt ×1: logSpeed
 
 ## Files
 
 | File | KB | Lines |
 |---|---|---|
-| Code.gs | 214 | 3956 |
 | Drafts.html | 4 | 62 |
 | Index.html | 31 | 401 |
 | Index_CalBacklog.html | 21 | 256 |
@@ -266,7 +276,6 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 26 | 356 |
-| tools/pwa/shim.js.txt | 132 | 2024 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -393,6 +402,38 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 135 |
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 8 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 80 |
+| src/pwa-shim/01-gantt-pwa-shim.js.txt | 8 | 132 |
+| src/pwa-shim/02-calendar-copy.js.txt | 8 | 116 |
+| src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
+| src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
+| src/pwa-shim/05-focus-inbox-plan-cal.js.txt | 22 | 328 |
+| src/pwa-shim/06-block-timer.js.txt | 20 | 302 |
+| src/pwa-shim/07-opening-from-the-database.js.txt | 8 | 112 |
+| src/pwa-shim/08-offline-calendar-edits.js.txt | 9 | 112 |
+| src/pwa-shim/09-gaunt-ai.js.txt | 8 | 133 |
+| src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
+| src/pwa-shim/11-c8.js.txt | 5 | 85 |
+| src/server/01-part.gs.txt | 10 | 183 |
+| src/server/02-speed-plan.gs.txt | 10 | 205 |
+| src/server/03-part.gs.txt | 11 | 203 |
+| src/server/04-referencemanifest.gs.txt | 10 | 232 |
+| src/server/05-archiverows.gs.txt | 10 | 256 |
+| src/server/06-claude-items-can-be.gs.txt | 11 | 200 |
+| src/server/07-fun-list.gs.txt | 10 | 197 |
+| src/server/08-doneitemhtml.gs.txt | 10 | 204 |
+| src/server/09-sheet-intake.gs.txt | 11 | 189 |
+| src/server/10-syncconfirmcard.gs.txt | 13 | 260 |
+| src/server/11-part.gs.txt | 11 | 182 |
+| src/server/12-part.gs.txt | 11 | 175 |
+| src/server/13-hold-menu-fields-for.gs.txt | 10 | 153 |
+| src/server/14-raw-range-read.gs.txt | 10 | 157 |
+| src/server/15-calrecurringedit.gs.txt | 10 | 159 |
+| src/server/16-part.gs.txt | 10 | 160 |
+| src/server/17-move-to-date-for.gs.txt | 11 | 220 |
+| src/server/18-clear-the-done-group.gs.txt | 10 | 183 |
+| src/server/19-send-task-to-day.gs.txt | 11 | 209 |
+| src/server/20-part.gs.txt | 11 | 192 |
+| src/server/21-send-to-backlog.gs.txt | 4 | 57 |
 | tools/smoke.mjs | 2 | 23 |
 | tools/smoke/_harness.mjs | 7 | 64 |
 | tools/smoke/calcache.mjs | 3 | 34 |
@@ -700,276 +741,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 545 Tracks number right of the buttons + wider count gap (2026-12-08 22:11, queued at 21:13, Julius: "that number 
 - 549 P13 step 1: src/ feature files generate Index parts (2026-12-08 ~22:20, Julius: "C and B")
 - 555 P13 step 2: every client part ≥ 50 KB comes from src/ (2026-12-08 ~22:35)
+- 561 P13 step 3: PWA shim + Code.gs from src/ (2026-12-08 ~22:45, Julius: "do all those optimizations")
 
 ## Functions (one per line: name file:line)
-
-### Code.gs
-
-- pwaKey_ Code.gs:43
-- apiOut_ Code.gs:51
-- apiCall Code.gs:54
-- apiPing Code.gs:72
-- pwaSetupPage_ Code.gs:74
-- doGet Code.gs:95
-- kb Code.gs:115
-- runImportSteps_ Code.gs:150
-- runImports Code.gs:172
-- importsTick Code.gs:187
-- importsSetup Code.gs:193
-- importsEnsureTrigger_ Code.gs:199
-- batchCalls Code.gs:208
-- getWorkspaceData Code.gs:217
-- kb Code.gs:254
-- deployedBuild_ Code.gs:265
-- speedTimer_ Code.gs:266
-- speedPart_ Code.gs:280
-- logSpeed Code.gs:283
-- readAllDays_ Code.gs:297
-- getNotesSeeds_ Code.gs:299
-- getUrgentDays_ Code.gs:319
-- has Code.gs:326
-- getDaysRange Code.gs:337
-- getDaysRange_ Code.gs:343
-- hashesFor Code.gs:346
-- saveDay Code.gs:399
-- savePlanPad Code.gs:425
-- saveThoughtPad Code.gs:441
-- getScratchPad Code.gs:456
-- saveScratchPad Code.gs:460
-- syncCol_ Code.gs:473
-- openTasks_ Code.gs:486
-- cellHash_ Code.gs:491
-- appBuild_ Code.gs:500
-- backupCell_ Code.gs:511
-- getSyncState Code.gs:527
-- readScheduleForSync_ Code.gs:544
-- syncDiff_ Code.gs:557
-- referenceManifest_ Code.gs:589
-- moveScheduleToNotes_ Code.gs:602
-- fixUrgentBold_ Code.gs:624
-- fix Code.gs:627
-- splitSchedule_ Code.gs:652
-- addToScheduleCell_ Code.gs:672
-- getRefPins_ Code.gs:701
-- setReferencePin Code.gs:705
-- getReference_ Code.gs:718
-- saveReferenceItem Code.gs:729
-- normalize Code.gs:758
-- saveReferenceOrder Code.gs:785
-- saveReferenceExpanded Code.gs:792
-- addReferenceItem Code.gs:798
-- deleteReferenceItem Code.gs:805
-- archiveRows_ Code.gs:820
-- getArchive Code.gs:825
-- key Code.gs:827
-- restoreArchivedItem Code.gs:843
-- todayString_ Code.gs:877
-- isDate_ Code.gs:886
-- addDaysToDateString_ Code.gs:893
-- formatDate_ Code.gs:908
-- parseDate_ Code.gs:943
-- inboxRead_ Code.gs:964
-- inboxWrite_ Code.gs:970
-- getCardCats_ Code.gs:982
-- cardCatsMisc_ Code.gs:1004
-- words Code.gs:1005
-- cardCatsLearn_ Code.gs:1012
-- words Code.gs:1013
-- cardCatsHealth_ Code.gs:1021
-- cardCatsBatch2_ Code.gs:1031
-- cardCatsBatch1_ Code.gs:1044
-- saveCardCats Code.gs:1064
-- focusGenerationText_ Code.gs:1083
-- fail Code.gs:1084
-- readFocus_ Code.gs:1100
-- writeFocus_ Code.gs:1109
-- focusMirror_ Code.gs:1118
-- readFocusProps_ Code.gs:1129
-- getFocus Code.gs:1151
-- mergeFocus_ Code.gs:1160
-- same Code.gs:1162
-- object Code.gs:1163
-- stamp Code.gs:1164
-- merge Code.gs:1165
-- records Code.gs:1180
-- uniq Code.gs:1181
-- order Code.gs:1190
-- saveFocus Code.gs:1211
-- writeFocusProps_ Code.gs:1232
-- getFun Code.gs:1277
-- saveFun Code.gs:1281
-- mergeList Code.gs:1286
-- getNewThings Code.gs:1301
-- saveNewThings Code.gs:1305
-- mergeList Code.gs:1310
-- inboxOut_ Code.gs:1325
-- inboxFromDocs_ Code.gs:1329
-- inboxDoc_ Code.gs:1337
-- getInbox Code.gs:1343
-- updateInboxItem Code.gs:1362
-- addInboxItem Code.gs:1391
-- dismissInboxItem Code.gs:1409
-- doneEsc_ Code.gs:1442
-- doneProject_ Code.gs:1450
-- doneItemName_ Code.gs:1451
-- doneCheck_ Code.gs:1452
-- doneHeaderHtml_ Code.gs:1453
-- normLogType_ Code.gs:1459
-- guessLogType_ Code.gs:1463
-- doneItemHtml_ Code.gs:1470
-- doneLineHtml_ Code.gs:1488
-- doneBlocks_ Code.gs:1495
-- doneAttr_ Code.gs:1506
-- doneText_ Code.gs:1507
-- doneUnesc_ Code.gs:1508
-- doneStrip_ Code.gs:1509
-- groupClaudeDone_ Code.gs:1513
-- groupOf Code.gs:1523
-- isBlank Code.gs:1572
-- doneNowHm_ Code.gs:1595
-- doneSecOfHm_ Code.gs:1596
-- doneSecNow_ Code.gs:1597
-- doneTargetDate_ Code.gs:1603
-- doneFutureLines_ Code.gs:1611
-- appendDoneInSection_ Code.gs:1628
-- sectionOf Code.gs:1630
-- stripDaySections_ Code.gs:1648
-- removeDaySections_ Code.gs:1653
-- intakeUrg_ Code.gs:1682
-- applyDeployedCodeLog_ Code.gs:1698
-- text Code.gs:1722
-- refInboxClean_ Code.gs:1746
-- applyRefInbox_ Code.gs:1754
-- confirmRows_ Code.gs:1792
-- confirmCardHtml_ Code.gs:1811
-- short Code.gs:1813
-- clip Code.gs:1814
-- render Code.gs:1823
-- syncConfirmCard_ Code.gs:1861
-- confirmCardWork_ Code.gs:1874
-- intakeDate_ Code.gs:1912
-- intakeDateFormatter_ Code.gs:1918
-- intakeTime_ Code.gs:1929
-- doneRowHashes_ Code.gs:1941
-- rowIdentityHashes_ Code.gs:1945
-- sheetDoneRows_ Code.gs:1983
-- sheetTaskRows_ Code.gs:2003
-- importGate_ Code.gs:2034
-- importEvery_ Code.gs:2049
-- applyClaudeDone_ Code.gs:2056
-- noteInline_ Code.gs:2126
-- noteLineHtml_ Code.gs:2134
-- noteBlockHtml_ Code.gs:2156
-- noteBlockFlatHtml_ Code.gs:2176
-- applyClaudeTasks_ Code.gs:2192
-- line Code.gs:2216
-- applyClaudeNotes_ Code.gs:2245
-- revKey Code.gs:2255
-- calAccess_ Code.gs:2326
-- pickedCalendars_ Code.gs:2351
-- calWritable_ Code.gs:2358
-- calRequireWritable_ Code.gs:2363
-- getCalendarPicker Code.gs:2367
-- setCalendarPicked Code.gs:2374
-- getCalEventsHide Code.gs:2383
-- setCalEventsHide Code.gs:2388
-- evListOf_ Code.gs:2399
-- getEvList Code.gs:2400
-- setEvList Code.gs:2401
-- getFadCals Code.gs:2412
-- setFadCals Code.gs:2413
-- getMainCalendarEvents Code.gs:2420
-- addAllDayTask Code.gs:2463
-- calMetaKey_ Code.gs:2477
-- syncCalUrgencyColor_ Code.gs:2482
-- setCalendarEventMeta Code.gs:2493
-- getCalendarEvents Code.gs:2506
-- calPanelSetOrder Code.gs:2568
-- calTidClean_ Code.gs:2583
-- calPanelEventOut_ Code.gs:2584
-- calPanelDesc_ Code.gs:2609
-- getCalendarRange Code.gs:2617
-- calPanelRead_ Code.gs:2628
-- calPanelAttachMeta_ Code.gs:2647
-- calPanelRangeApi_ Code.gs:2660
-- calCopyWindow_ Code.gs:2717
-- next Code.gs:2719
-- calCopyMonths_ Code.gs:2725
-- calCopySync_ Code.gs:2729
-- calSyncNow Code.gs:2751
-- calPanelMain_ Code.gs:2760
-- calApiStartMs_ Code.gs:2769
-- calApiInstance_ Code.gs:2770
-- calApiTimes_ Code.gs:2778
-- d Code.gs:2779
-- calRecurringEdit_ Code.gs:2783
-- calPanelWhen_ Code.gs:2804
-- calPanelOut_ Code.gs:2822
-- calPanelEditable_ Code.gs:2828
-- calPanelCreateEvent Code.gs:2834
-- calPanelUpdateEvent Code.gs:2858
-- calPanelMoveEvent Code.gs:2869
-- calPanelSetColor Code.gs:2891
-- calMetaUrgFromColor Code.gs:2902
-- calPanelDuplicateEvent Code.gs:2911
-- calPanelDeleteEvent Code.gs:2927
-- planEventParts_ Code.gs:2959
-- planEventInfo_ Code.gs:2964
-- getPlan Code.gs:2975
-- planSave Code.gs:2985
-- inGroup Code.gs:2990
-- planSchedule Code.gs:3035
-- planRelink_ Code.gs:3068
-- planRelinkEvent Code.gs:3077
-- planRelinkLocked_ Code.gs:3081
-- planMoveEv_ Code.gs:3086
-- planMoveEvent Code.gs:3101
-- calEventAt_ Code.gs:3110
-- calRetitleLinked Code.gs:3121
-- setCalendarEventTitle Code.gs:3141
-- setCalendarEventDone Code.gs:3152
-- archiveAuto_ Code.gs:3195
-- archiveTick_ Code.gs:3199
-- setArchiveAuto Code.gs:3207
-- archiveName_ Code.gs:3213
-- archiveMarker_ Code.gs:3215
-- archiveIsEligible_ Code.gs:3217
-- archiveCompletedTasks Code.gs:3228
-- archiveIntoDay_ Code.gs:3273
-- calClearDone Code.gs:3326
-- calRestoreArchived Code.gs:3369
-- authorizeCalendar Code.gs:3410
-- appendTasksToDay Code.gs:3417
-- taskMetaAttrs_ Code.gs:3438
-- getDayTasks Code.gs:3452
-- parseTasks_ Code.gs:3458
-- attr Code.gs:3466
-- taskText_ Code.gs:3485
-- appendTaskToDay Code.gs:3503
-- saveLookSnapshot Code.gs:3520
-- calBacklogRestoreColor_ Code.gs:3563
-- calBacklogEventId_ Code.gs:3576
-- calBacklogSweep_ Code.gs:3579
-- calBacklogIsDone_ Code.gs:3629
-- calBacklogStartDay_ Code.gs:3634
-- calBacklogRoll_ Code.gs:3641
-- calBacklogApplyOps_ Code.gs:3712
-- calBacklogList_ Code.gs:3734
-- calBacklogSync Code.gs:3742
-- calBacklogPublishIfDirty_ Code.gs:3753
-- calBacklogTick_ Code.gs:3756
-- planEvRefresh_ Code.gs:3766
-- calBacklogPlace Code.gs:3783
-- calBacklogPlace__ Code.gs:3786
-- calBacklogPlaceMany Code.gs:3798
-- calBacklogPlaceMany__ Code.gs:3801
-- calBacklogPlaceIn_ Code.gs:3812
-- calBacklogComplete Code.gs:3866
-- calBacklogComplete__ Code.gs:3869
-- calBacklogSend Code.gs:3904
-- calBacklogSend__ Code.gs:3907
-- getKim Code.gs:3940
-- saveKim Code.gs:3945
 
 ### Drafts.html
 
@@ -1949,221 +1723,6 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - vpair tools/pwa/ai.js.txt:320
 - vundo tools/pwa/ai.js.txt:330
 - fwVoiceAdd tools/pwa/ai.js.txt:339
-
-### tools/pwa/shim.js.txt
-
-- __PWA__ tools/pwa/shim.js.txt:18
-- fwBootDone tools/pwa/shim.js.txt:31
-- key tools/pwa/shim.js.txt:50
-- setOffline tools/pwa/shim.js.txt:54
-- block tools/pwa/shim.js.txt:71
-- flash tools/pwa/shim.js.txt:83
-- needKey tools/pwa/shim.js.txt:90
-- show tools/pwa/shim.js.txt:92
-- load tools/pwa/shim.js.txt:166
-- go tools/pwa/shim.js.txt:180
-- withTimeout tools/pwa/shim.js.txt:205
-- doc tools/pwa/shim.js.txt:208
-- shape tools/pwa/shim.js.txt:209
-- refused tools/pwa/shim.js.txt:215
-- read tools/pwa/shim.js.txt:216
-- cacheOnly tools/pwa/shim.js.txt:217
-- backup tools/pwa/shim.js.txt:220
-- unconf tools/pwa/shim.js.txt:224
-- save tools/pwa/shim.js.txt:225
-- watch tools/pwa/shim.js.txt:249
-- signButton tools/pwa/shim.js.txt:259
-- signIn tools/pwa/shim.js.txt:269
-- hash tools/pwa/shim.js.txt:278
-- daysArea tools/pwa/shim.js.txt:309
-- dayDoc tools/pwa/shim.js.txt:312
-- ymd tools/pwa/shim.js.txt:313
-- win tools/pwa/shim.js.txt:314
-- inWin tools/pwa/shim.js.txt:315
-- un tools/pwa/shim.js.txt:316
-- unSet tools/pwa/shim.js.txt:317
-- unPut tools/pwa/shim.js.txt:318
-- unDrop tools/pwa/shim.js.txt:319
-- localCopy tools/pwa/shim.js.txt:321
-- readDoc tools/pwa/shim.js.txt:329
-- cache tools/pwa/shim.js.txt:330
-- current tools/pwa/shim.js.txt:337
-- backup tools/pwa/shim.js.txt:351
-- openTasks tools/pwa/shim.js.txt:355
-- write tools/pwa/shim.js.txt:357
-- col tools/pwa/shim.js.txt:378
-- saveDay tools/pwa/shim.js.txt:384
-- savePad tools/pwa/shim.js.txt:398
-- scratch tools/pwa/shim.js.txt:409
-- metaAttrs tools/pwa/shim.js.txt:420
-- appendTasks tools/pwa/shim.js.txt:429
-- coll tools/pwa/shim.js.txt:450
-- seededMeta tools/pwa/shim.js.txt:451
-- ms tools/pwa/shim.js.txt:461
-- keep tools/pwa/shim.js.txt:462
-- docsOf tools/pwa/shim.js.txt:468
-- history tools/pwa/shim.js.txt:470
-- full tools/pwa/shim.js.txt:474
-- forSync tools/pwa/shim.js.txt:484
-- nextDay tools/pwa/shim.js.txt:488
-- entry tools/pwa/shim.js.txt:489
-- build tools/pwa/shim.js.txt:495
-- range tools/pwa/shim.js.txt:501
-- overlay tools/pwa/shim.js.txt:510
-- watchDays tools/pwa/shim.js.txt:529
-- editable tools/pwa/shim.js.txt:553
-- kvArea tools/pwa/shim.js.txt:581
-- kdoc tools/pwa/shim.js.txt:583
-- ready tools/pwa/shim.js.txt:584
-- get tools/pwa/shim.js.txt:590
-- put tools/pwa/shim.js.txt:591
-- json tools/pwa/shim.js.txt:595
-- mergeList tools/pwa/shim.js.txt:596
-- merged tools/pwa/shim.js.txt:602
-- hide tools/pwa/shim.js.txt:611
-- pinsOf tools/pwa/shim.js.txt:612
-- calArea tools/pwa/shim.js.txt:669
-- list tools/pwa/shim.js.txt:672
-- watch tools/pwa/shim.js.txt:673
-- dirty tools/pwa/shim.js.txt:692
-- caught tools/pwa/shim.js.txt:698
-- addDay tools/pwa/shim.js.txt:699
-- pick tools/pwa/shim.js.txt:701
-- clean tools/pwa/shim.js.txt:717
-- midnight tools/pwa/shim.js.txt:719
-- hm tools/pwa/shim.js.txt:728
-- okAt tools/pwa/shim.js.txt:730
-- fwCalCopyLinked tools/pwa/shim.js.txt:802
-- mergeFocus tools/pwa/shim.js.txt:814
-- same tools/pwa/shim.js.txt:816
-- object tools/pwa/shim.js.txt:817
-- stamp tools/pwa/shim.js.txt:818
-- merge tools/pwa/shim.js.txt:819
-- records tools/pwa/shim.js.txt:833
-- uniq tools/pwa/shim.js.txt:834
-- order tools/pwa/shim.js.txt:843
-- getDoc tools/pwa/shim.js.txt:863
-- cache tools/pwa/shim.js.txt:864
-- getColl tools/pwa/shim.js.txt:868
-- cache tools/pwa/shim.js.txt:869
-- localDay tools/pwa/shim.js.txt:874
-- addBackup tools/pwa/shim.js.txt:875
-- focusArea tools/pwa/shim.js.txt:880
-- fdoc tools/pwa/shim.js.txt:881
-- parse tools/pwa/shim.js.txt:882
-- same tools/pwa/shim.js.txt:883
-- reload tools/pwa/shim.js.txt:884
-- write tools/pwa/shim.js.txt:886
-- lost tools/pwa/shim.js.txt:895
-- inboxArea tools/pwa/shim.js.txt:922
-- coll tools/pwa/shim.js.txt:924
-- ready tools/pwa/shim.js.txt:926
-- build tools/pwa/shim.js.txt:934
-- listen tools/pwa/shim.js.txt:945
-- items tools/pwa/shim.js.txt:957
-- put tools/pwa/shim.js.txt:958
-- one tools/pwa/shim.js.txt:968
-- planArea tools/pwa/shim.js.txt:996
-- coll tools/pwa/shim.js.txt:999
-- meta tools/pwa/shim.js.txt:1001
-- listen tools/pwa/shim.js.txt:1008
-- rows tools/pwa/shim.js.txt:1018
-- parts tools/pwa/shim.js.txt:1025
-- hm tools/pwa/shim.js.txt:1026
-- evInfo tools/pwa/shim.js.txt:1028
-- out tools/pwa/shim.js.txt:1037
-- stamp tools/pwa/shim.js.txt:1046
-- save tools/pwa/shim.js.txt:1047
-- drop tools/pwa/shim.js.txt:1054
-- inGroup tools/pwa/shim.js.txt:1068
-- maxRank tools/pwa/shim.js.txt:1069
-- full tools/pwa/shim.js.txt:1070
-- find tools/pwa/shim.js.txt:1071
-- timerArea tools/pwa/shim.js.txt:1134
-- key tools/pwa/shim.js.txt:1136
-- meta tools/pwa/shim.js.txt:1137
-- refArea tools/pwa/shim.js.txt:1178
-- coll tools/pwa/shim.js.txt:1180
-- rdoc tools/pwa/shim.js.txt:1181
-- ready tools/pwa/shim.js.txt:1182
-- one tools/pwa/shim.js.txt:1192
-- all tools/pwa/shim.js.txt:1193
-- upOf tools/pwa/shim.js.txt:1198
-- docsOf tools/pwa/shim.js.txt:1199
-- keepAll tools/pwa/shim.js.txt:1200
-- since tools/pwa/shim.js.txt:1203
-- memList tools/pwa/shim.js.txt:1204
-- full tools/pwa/shim.js.txt:1205
-- step tools/pwa/shim.js.txt:1208
-- liveCards tools/pwa/shim.js.txt:1220
-- stamp tools/pwa/shim.js.txt:1225
-- backup tools/pwa/shim.js.txt:1226
-- lost tools/pwa/shim.js.txt:1230
-- openTasks tools/pwa/shim.js.txt:1234
-- card tools/pwa/shim.js.txt:1235
-- many tools/pwa/shim.js.txt:1241
-- tree tools/pwa/shim.js.txt:1251
-- save tools/pwa/shim.js.txt:1256
-- norm tools/pwa/shim.js.txt:1276
-- add tools/pwa/shim.js.txt:1294
-- archive tools/pwa/shim.js.txt:1301
-- restore tools/pwa/shim.js.txt:1311
-- watchRef tools/pwa/shim.js.txt:1327
-- un tools/pwa/shim.js.txt:1344
-- unSet tools/pwa/shim.js.txt:1345
-- canQueue tools/pwa/shim.js.txt:1346
-- queue tools/pwa/shim.js.txt:1347
-- flushOne tools/pwa/shim.js.txt:1356
-- flush tools/pwa/shim.js.txt:1372
-- overCards tools/pwa/shim.js.txt:1387
-- addDays tools/pwa/shim.js.txt:1438
-- refShape tools/pwa/shim.js.txt:1440
-- refCards tools/pwa/shim.js.txt:1454
-- srvCheck tools/pwa/shim.js.txt:1460
-- syncDb tools/pwa/shim.js.txt:1465
-- __PWA_SYNCDB tools/pwa/shim.js.txt:1497
-- opening tools/pwa/shim.js.txt:1501
-- pullSoon tools/pwa/shim.js.txt:1534
-- calQ tools/pwa/shim.js.txt:1550
-- calQSet tools/pwa/shim.js.txt:1551
-- calQCan tools/pwa/shim.js.txt:1552
-- calQPut tools/pwa/shim.js.txt:1560
-- calQOverlay tools/pwa/shim.js.txt:1569
-- calQOverlay tools/pwa/shim.js.txt:1570
-- calQFlush tools/pwa/shim.js.txt:1601
-- fwCalQueue tools/pwa/shim.js.txt:1623
-- fnRun tools/pwa/shim.js.txt:1626
-- fwAiRun tools/pwa/shim.js.txt:1655
-- dbRun tools/pwa/shim.js.txt:1674
-- kimKeep tools/pwa/shim.js.txt:1695
-- kimReal tools/pwa/shim.js.txt:1696
-- kimRun tools/pwa/shim.js.txt:1705
-- batch tools/pwa/shim.js.txt:1721
-- call tools/pwa/shim.js.txt:1787
-- runner tools/pwa/shim.js.txt:1807
-- google tools/pwa/shim.js.txt:1829
-- today tools/pwa/shim.js.txt:1837
-- copyFollow tools/pwa/shim.js.txt:1846
-- put tools/pwa/shim.js.txt:1848
-- copyApply tools/pwa/shim.js.txt:1864
-- copyWrite tools/pwa/shim.js.txt:1870
-- __fwCopyWrites tools/pwa/shim.js.txt:1876
-- saveData tools/pwa/shim.js.txt:1879
-- __PWA_INITIAL__ tools/pwa/shim.js.txt:1888
-- __PWA_INITIAL__ tools/pwa/shim.js.txt:1897
-- redate tools/pwa/shim.js.txt:1910
-- ms tools/pwa/shim.js.txt:1913
-- refreshCopy tools/pwa/shim.js.txt:1924
-- fwExportData tools/pwa/shim.js.txt:1943
-- __fwExported tools/pwa/shim.js.txt:1956
-- fwAppRefresh tools/pwa/shim.js.txt:1962
-- go tools/pwa/shim.js.txt:1965
-- wait tools/pwa/shim.js.txt:1970
-- offer tools/pwa/shim.js.txt:1981
-- go tools/pwa/shim.js.txt:1994
-- done tools/pwa/shim.js.txt:1997
-- wait tools/pwa/shim.js.txt:2002
-- check tools/pwa/shim.js.txt:2017
 
 ### tools/pwa/sw.js.txt
 
@@ -3622,6 +3181,579 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - addTasksToDay src/next-steps/07-reference-cell-as-open.js.txt:35
 - sendNoteTask src/next-steps/07-reference-cell-as-open.js.txt:57
 - removeLines src/next-steps/07-reference-cell-as-open.js.txt:62
+
+### src/pwa-shim/01-gantt-pwa-shim.js.txt
+
+- __PWA__ src/pwa-shim/01-gantt-pwa-shim.js.txt:18
+- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:31
+- key src/pwa-shim/01-gantt-pwa-shim.js.txt:50
+- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:54
+- block src/pwa-shim/01-gantt-pwa-shim.js.txt:71
+- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:83
+- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:90
+- show src/pwa-shim/01-gantt-pwa-shim.js.txt:92
+
+### src/pwa-shim/02-calendar-copy.js.txt
+
+- load src/pwa-shim/02-calendar-copy.js.txt:35
+- go src/pwa-shim/02-calendar-copy.js.txt:49
+- withTimeout src/pwa-shim/02-calendar-copy.js.txt:74
+- doc src/pwa-shim/02-calendar-copy.js.txt:77
+- shape src/pwa-shim/02-calendar-copy.js.txt:78
+- refused src/pwa-shim/02-calendar-copy.js.txt:84
+- read src/pwa-shim/02-calendar-copy.js.txt:85
+- cacheOnly src/pwa-shim/02-calendar-copy.js.txt:86
+- backup src/pwa-shim/02-calendar-copy.js.txt:89
+- unconf src/pwa-shim/02-calendar-copy.js.txt:93
+- save src/pwa-shim/02-calendar-copy.js.txt:94
+
+### src/pwa-shim/03-live-sync-another-device.js.txt
+
+- watch src/pwa-shim/03-live-sync-another-device.js.txt:3
+- signButton src/pwa-shim/03-live-sync-another-device.js.txt:13
+- signIn src/pwa-shim/03-live-sync-another-device.js.txt:23
+- hash src/pwa-shim/03-live-sync-another-device.js.txt:32
+- daysArea src/pwa-shim/03-live-sync-another-device.js.txt:63
+- dayDoc src/pwa-shim/03-live-sync-another-device.js.txt:66
+- ymd src/pwa-shim/03-live-sync-another-device.js.txt:67
+- win src/pwa-shim/03-live-sync-another-device.js.txt:68
+- inWin src/pwa-shim/03-live-sync-another-device.js.txt:69
+- un src/pwa-shim/03-live-sync-another-device.js.txt:70
+- unSet src/pwa-shim/03-live-sync-another-device.js.txt:71
+- unPut src/pwa-shim/03-live-sync-another-device.js.txt:72
+- unDrop src/pwa-shim/03-live-sync-another-device.js.txt:73
+- localCopy src/pwa-shim/03-live-sync-another-device.js.txt:75
+- readDoc src/pwa-shim/03-live-sync-another-device.js.txt:83
+- cache src/pwa-shim/03-live-sync-another-device.js.txt:84
+- current src/pwa-shim/03-live-sync-another-device.js.txt:91
+- backup src/pwa-shim/03-live-sync-another-device.js.txt:105
+- openTasks src/pwa-shim/03-live-sync-another-device.js.txt:109
+- write src/pwa-shim/03-live-sync-another-device.js.txt:111
+- col src/pwa-shim/03-live-sync-another-device.js.txt:132
+- saveDay src/pwa-shim/03-live-sync-another-device.js.txt:138
+- savePad src/pwa-shim/03-live-sync-another-device.js.txt:152
+- scratch src/pwa-shim/03-live-sync-another-device.js.txt:163
+- metaAttrs src/pwa-shim/03-live-sync-another-device.js.txt:174
+- appendTasks src/pwa-shim/03-live-sync-another-device.js.txt:183
+- coll src/pwa-shim/03-live-sync-another-device.js.txt:204
+- seededMeta src/pwa-shim/03-live-sync-another-device.js.txt:205
+- ms src/pwa-shim/03-live-sync-another-device.js.txt:215
+- keep src/pwa-shim/03-live-sync-another-device.js.txt:216
+- docsOf src/pwa-shim/03-live-sync-another-device.js.txt:222
+- history src/pwa-shim/03-live-sync-another-device.js.txt:224
+- full src/pwa-shim/03-live-sync-another-device.js.txt:228
+- forSync src/pwa-shim/03-live-sync-another-device.js.txt:238
+- nextDay src/pwa-shim/03-live-sync-another-device.js.txt:242
+- entry src/pwa-shim/03-live-sync-another-device.js.txt:243
+- build src/pwa-shim/03-live-sync-another-device.js.txt:249
+- range src/pwa-shim/03-live-sync-another-device.js.txt:255
+- overlay src/pwa-shim/03-live-sync-another-device.js.txt:264
+- watchDays src/pwa-shim/03-live-sync-another-device.js.txt:283
+- editable src/pwa-shim/03-live-sync-another-device.js.txt:307
+
+### src/pwa-shim/04-reference-archive.js.txt
+
+- kvArea src/pwa-shim/04-reference-archive.js.txt:11
+- kdoc src/pwa-shim/04-reference-archive.js.txt:13
+- ready src/pwa-shim/04-reference-archive.js.txt:14
+- get src/pwa-shim/04-reference-archive.js.txt:20
+- put src/pwa-shim/04-reference-archive.js.txt:21
+- json src/pwa-shim/04-reference-archive.js.txt:25
+- mergeList src/pwa-shim/04-reference-archive.js.txt:26
+- merged src/pwa-shim/04-reference-archive.js.txt:32
+- hide src/pwa-shim/04-reference-archive.js.txt:41
+- pinsOf src/pwa-shim/04-reference-archive.js.txt:42
+- calArea src/pwa-shim/04-reference-archive.js.txt:99
+- list src/pwa-shim/04-reference-archive.js.txt:102
+- watch src/pwa-shim/04-reference-archive.js.txt:103
+- dirty src/pwa-shim/04-reference-archive.js.txt:122
+- caught src/pwa-shim/04-reference-archive.js.txt:128
+- addDay src/pwa-shim/04-reference-archive.js.txt:129
+- pick src/pwa-shim/04-reference-archive.js.txt:131
+- clean src/pwa-shim/04-reference-archive.js.txt:147
+- midnight src/pwa-shim/04-reference-archive.js.txt:149
+- hm src/pwa-shim/04-reference-archive.js.txt:158
+- okAt src/pwa-shim/04-reference-archive.js.txt:160
+- fwCalCopyLinked src/pwa-shim/04-reference-archive.js.txt:232
+
+### src/pwa-shim/05-focus-inbox-plan-cal.js.txt
+
+- mergeFocus src/pwa-shim/05-focus-inbox-plan-cal.js.txt:11
+- same src/pwa-shim/05-focus-inbox-plan-cal.js.txt:13
+- object src/pwa-shim/05-focus-inbox-plan-cal.js.txt:14
+- stamp src/pwa-shim/05-focus-inbox-plan-cal.js.txt:15
+- merge src/pwa-shim/05-focus-inbox-plan-cal.js.txt:16
+- records src/pwa-shim/05-focus-inbox-plan-cal.js.txt:30
+- uniq src/pwa-shim/05-focus-inbox-plan-cal.js.txt:31
+- order src/pwa-shim/05-focus-inbox-plan-cal.js.txt:40
+- getDoc src/pwa-shim/05-focus-inbox-plan-cal.js.txt:60
+- cache src/pwa-shim/05-focus-inbox-plan-cal.js.txt:61
+- getColl src/pwa-shim/05-focus-inbox-plan-cal.js.txt:65
+- cache src/pwa-shim/05-focus-inbox-plan-cal.js.txt:66
+- localDay src/pwa-shim/05-focus-inbox-plan-cal.js.txt:71
+- addBackup src/pwa-shim/05-focus-inbox-plan-cal.js.txt:72
+- focusArea src/pwa-shim/05-focus-inbox-plan-cal.js.txt:77
+- fdoc src/pwa-shim/05-focus-inbox-plan-cal.js.txt:78
+- parse src/pwa-shim/05-focus-inbox-plan-cal.js.txt:79
+- same src/pwa-shim/05-focus-inbox-plan-cal.js.txt:80
+- reload src/pwa-shim/05-focus-inbox-plan-cal.js.txt:81
+- write src/pwa-shim/05-focus-inbox-plan-cal.js.txt:83
+- lost src/pwa-shim/05-focus-inbox-plan-cal.js.txt:92
+- inboxArea src/pwa-shim/05-focus-inbox-plan-cal.js.txt:119
+- coll src/pwa-shim/05-focus-inbox-plan-cal.js.txt:121
+- ready src/pwa-shim/05-focus-inbox-plan-cal.js.txt:123
+- build src/pwa-shim/05-focus-inbox-plan-cal.js.txt:131
+- listen src/pwa-shim/05-focus-inbox-plan-cal.js.txt:142
+- items src/pwa-shim/05-focus-inbox-plan-cal.js.txt:154
+- put src/pwa-shim/05-focus-inbox-plan-cal.js.txt:155
+- one src/pwa-shim/05-focus-inbox-plan-cal.js.txt:165
+- planArea src/pwa-shim/05-focus-inbox-plan-cal.js.txt:193
+- coll src/pwa-shim/05-focus-inbox-plan-cal.js.txt:196
+- meta src/pwa-shim/05-focus-inbox-plan-cal.js.txt:198
+- listen src/pwa-shim/05-focus-inbox-plan-cal.js.txt:205
+- rows src/pwa-shim/05-focus-inbox-plan-cal.js.txt:215
+- parts src/pwa-shim/05-focus-inbox-plan-cal.js.txt:222
+- hm src/pwa-shim/05-focus-inbox-plan-cal.js.txt:223
+- evInfo src/pwa-shim/05-focus-inbox-plan-cal.js.txt:225
+- out src/pwa-shim/05-focus-inbox-plan-cal.js.txt:234
+- stamp src/pwa-shim/05-focus-inbox-plan-cal.js.txt:243
+- save src/pwa-shim/05-focus-inbox-plan-cal.js.txt:244
+- drop src/pwa-shim/05-focus-inbox-plan-cal.js.txt:251
+- inGroup src/pwa-shim/05-focus-inbox-plan-cal.js.txt:265
+- maxRank src/pwa-shim/05-focus-inbox-plan-cal.js.txt:266
+- full src/pwa-shim/05-focus-inbox-plan-cal.js.txt:267
+- find src/pwa-shim/05-focus-inbox-plan-cal.js.txt:268
+
+### src/pwa-shim/06-block-timer.js.txt
+
+- timerArea src/pwa-shim/06-block-timer.js.txt:4
+- key src/pwa-shim/06-block-timer.js.txt:6
+- meta src/pwa-shim/06-block-timer.js.txt:7
+- refArea src/pwa-shim/06-block-timer.js.txt:48
+- coll src/pwa-shim/06-block-timer.js.txt:50
+- rdoc src/pwa-shim/06-block-timer.js.txt:51
+- ready src/pwa-shim/06-block-timer.js.txt:52
+- one src/pwa-shim/06-block-timer.js.txt:62
+- all src/pwa-shim/06-block-timer.js.txt:63
+- upOf src/pwa-shim/06-block-timer.js.txt:68
+- docsOf src/pwa-shim/06-block-timer.js.txt:69
+- keepAll src/pwa-shim/06-block-timer.js.txt:70
+- since src/pwa-shim/06-block-timer.js.txt:73
+- memList src/pwa-shim/06-block-timer.js.txt:74
+- full src/pwa-shim/06-block-timer.js.txt:75
+- step src/pwa-shim/06-block-timer.js.txt:78
+- liveCards src/pwa-shim/06-block-timer.js.txt:90
+- stamp src/pwa-shim/06-block-timer.js.txt:95
+- backup src/pwa-shim/06-block-timer.js.txt:96
+- lost src/pwa-shim/06-block-timer.js.txt:100
+- openTasks src/pwa-shim/06-block-timer.js.txt:104
+- card src/pwa-shim/06-block-timer.js.txt:105
+- many src/pwa-shim/06-block-timer.js.txt:111
+- tree src/pwa-shim/06-block-timer.js.txt:121
+- save src/pwa-shim/06-block-timer.js.txt:126
+- norm src/pwa-shim/06-block-timer.js.txt:146
+- add src/pwa-shim/06-block-timer.js.txt:164
+- archive src/pwa-shim/06-block-timer.js.txt:171
+- restore src/pwa-shim/06-block-timer.js.txt:181
+- watchRef src/pwa-shim/06-block-timer.js.txt:197
+- un src/pwa-shim/06-block-timer.js.txt:214
+- unSet src/pwa-shim/06-block-timer.js.txt:215
+- canQueue src/pwa-shim/06-block-timer.js.txt:216
+- queue src/pwa-shim/06-block-timer.js.txt:217
+- flushOne src/pwa-shim/06-block-timer.js.txt:226
+- flush src/pwa-shim/06-block-timer.js.txt:242
+- overCards src/pwa-shim/06-block-timer.js.txt:257
+
+### src/pwa-shim/07-opening-from-the-database.js.txt
+
+- addDays src/pwa-shim/07-opening-from-the-database.js.txt:7
+- refShape src/pwa-shim/07-opening-from-the-database.js.txt:9
+- refCards src/pwa-shim/07-opening-from-the-database.js.txt:23
+- srvCheck src/pwa-shim/07-opening-from-the-database.js.txt:29
+- syncDb src/pwa-shim/07-opening-from-the-database.js.txt:34
+- __PWA_SYNCDB src/pwa-shim/07-opening-from-the-database.js.txt:66
+- opening src/pwa-shim/07-opening-from-the-database.js.txt:70
+- pullSoon src/pwa-shim/07-opening-from-the-database.js.txt:103
+
+### src/pwa-shim/08-offline-calendar-edits.js.txt
+
+- calQ src/pwa-shim/08-offline-calendar-edits.js.txt:8
+- calQSet src/pwa-shim/08-offline-calendar-edits.js.txt:9
+- calQCan src/pwa-shim/08-offline-calendar-edits.js.txt:10
+- calQPut src/pwa-shim/08-offline-calendar-edits.js.txt:18
+- calQOverlay src/pwa-shim/08-offline-calendar-edits.js.txt:27
+- calQOverlay src/pwa-shim/08-offline-calendar-edits.js.txt:28
+- calQFlush src/pwa-shim/08-offline-calendar-edits.js.txt:59
+- fwCalQueue src/pwa-shim/08-offline-calendar-edits.js.txt:81
+- fnRun src/pwa-shim/08-offline-calendar-edits.js.txt:84
+
+### src/pwa-shim/09-gaunt-ai.js.txt
+
+- fwAiRun src/pwa-shim/09-gaunt-ai.js.txt:2
+- dbRun src/pwa-shim/09-gaunt-ai.js.txt:21
+- kimKeep src/pwa-shim/09-gaunt-ai.js.txt:42
+- kimReal src/pwa-shim/09-gaunt-ai.js.txt:43
+- kimRun src/pwa-shim/09-gaunt-ai.js.txt:52
+- batch src/pwa-shim/09-gaunt-ai.js.txt:68
+
+### src/pwa-shim/10-google-script-run-fetch.js.txt
+
+- call src/pwa-shim/10-google-script-run-fetch.js.txt:2
+- runner src/pwa-shim/10-google-script-run-fetch.js.txt:22
+- google src/pwa-shim/10-google-script-run-fetch.js.txt:44
+- today src/pwa-shim/10-google-script-run-fetch.js.txt:52
+- copyFollow src/pwa-shim/10-google-script-run-fetch.js.txt:61
+- put src/pwa-shim/10-google-script-run-fetch.js.txt:63
+- copyApply src/pwa-shim/10-google-script-run-fetch.js.txt:79
+- copyWrite src/pwa-shim/10-google-script-run-fetch.js.txt:85
+- __fwCopyWrites src/pwa-shim/10-google-script-run-fetch.js.txt:91
+- saveData src/pwa-shim/10-google-script-run-fetch.js.txt:94
+- __PWA_INITIAL__ src/pwa-shim/10-google-script-run-fetch.js.txt:103
+- __PWA_INITIAL__ src/pwa-shim/10-google-script-run-fetch.js.txt:112
+- redate src/pwa-shim/10-google-script-run-fetch.js.txt:125
+- ms src/pwa-shim/10-google-script-run-fetch.js.txt:128
+- refreshCopy src/pwa-shim/10-google-script-run-fetch.js.txt:139
+
+### src/pwa-shim/11-c8.js.txt
+
+- fwExportData src/pwa-shim/11-c8.js.txt:4
+- __fwExported src/pwa-shim/11-c8.js.txt:17
+- fwAppRefresh src/pwa-shim/11-c8.js.txt:23
+- go src/pwa-shim/11-c8.js.txt:26
+- wait src/pwa-shim/11-c8.js.txt:31
+- offer src/pwa-shim/11-c8.js.txt:42
+- go src/pwa-shim/11-c8.js.txt:55
+- done src/pwa-shim/11-c8.js.txt:58
+- wait src/pwa-shim/11-c8.js.txt:63
+- check src/pwa-shim/11-c8.js.txt:78
+
+### src/server/01-part.gs.txt
+
+- pwaKey_ src/server/01-part.gs.txt:43
+- apiOut_ src/server/01-part.gs.txt:51
+- apiCall src/server/01-part.gs.txt:54
+- apiPing src/server/01-part.gs.txt:72
+- pwaSetupPage_ src/server/01-part.gs.txt:74
+- doGet src/server/01-part.gs.txt:95
+- kb src/server/01-part.gs.txt:115
+- runImportSteps_ src/server/01-part.gs.txt:150
+- runImports src/server/01-part.gs.txt:172
+
+### src/server/02-speed-plan.gs.txt
+
+- importsTick src/server/02-speed-plan.gs.txt:5
+- importsSetup src/server/02-speed-plan.gs.txt:11
+- importsEnsureTrigger_ src/server/02-speed-plan.gs.txt:17
+- batchCalls src/server/02-speed-plan.gs.txt:26
+- getWorkspaceData src/server/02-speed-plan.gs.txt:35
+- kb src/server/02-speed-plan.gs.txt:72
+- deployedBuild_ src/server/02-speed-plan.gs.txt:83
+- speedTimer_ src/server/02-speed-plan.gs.txt:84
+- speedPart_ src/server/02-speed-plan.gs.txt:98
+- logSpeed src/server/02-speed-plan.gs.txt:101
+- readAllDays_ src/server/02-speed-plan.gs.txt:115
+- getNotesSeeds_ src/server/02-speed-plan.gs.txt:117
+- getUrgentDays_ src/server/02-speed-plan.gs.txt:137
+- has src/server/02-speed-plan.gs.txt:144
+- getDaysRange src/server/02-speed-plan.gs.txt:155
+- getDaysRange_ src/server/02-speed-plan.gs.txt:161
+- hashesFor src/server/02-speed-plan.gs.txt:164
+
+### src/server/03-part.gs.txt
+
+- saveDay src/server/03-part.gs.txt:13
+- savePlanPad src/server/03-part.gs.txt:39
+- saveThoughtPad src/server/03-part.gs.txt:55
+- getScratchPad src/server/03-part.gs.txt:70
+- saveScratchPad src/server/03-part.gs.txt:74
+- syncCol_ src/server/03-part.gs.txt:87
+- openTasks_ src/server/03-part.gs.txt:100
+- cellHash_ src/server/03-part.gs.txt:105
+- appBuild_ src/server/03-part.gs.txt:114
+- backupCell_ src/server/03-part.gs.txt:125
+- getSyncState src/server/03-part.gs.txt:141
+- readScheduleForSync_ src/server/03-part.gs.txt:158
+- syncDiff_ src/server/03-part.gs.txt:171
+
+### src/server/04-referencemanifest.gs.txt
+
+- referenceManifest_ src/server/04-referencemanifest.gs.txt:1
+- moveScheduleToNotes_ src/server/04-referencemanifest.gs.txt:14
+- fixUrgentBold_ src/server/04-referencemanifest.gs.txt:36
+- fix src/server/04-referencemanifest.gs.txt:39
+- splitSchedule_ src/server/04-referencemanifest.gs.txt:64
+- addToScheduleCell_ src/server/04-referencemanifest.gs.txt:84
+- getRefPins_ src/server/04-referencemanifest.gs.txt:113
+- setReferencePin src/server/04-referencemanifest.gs.txt:117
+- getReference_ src/server/04-referencemanifest.gs.txt:130
+- saveReferenceItem src/server/04-referencemanifest.gs.txt:141
+- normalize src/server/04-referencemanifest.gs.txt:170
+- saveReferenceOrder src/server/04-referencemanifest.gs.txt:197
+- saveReferenceExpanded src/server/04-referencemanifest.gs.txt:204
+- addReferenceItem src/server/04-referencemanifest.gs.txt:210
+- deleteReferenceItem src/server/04-referencemanifest.gs.txt:217
+
+### src/server/05-archiverows.gs.txt
+
+- archiveRows_ src/server/05-archiverows.gs.txt:1
+- getArchive src/server/05-archiverows.gs.txt:6
+- key src/server/05-archiverows.gs.txt:8
+- restoreArchivedItem src/server/05-archiverows.gs.txt:24
+- todayString_ src/server/05-archiverows.gs.txt:58
+- isDate_ src/server/05-archiverows.gs.txt:67
+- addDaysToDateString_ src/server/05-archiverows.gs.txt:74
+- formatDate_ src/server/05-archiverows.gs.txt:89
+- parseDate_ src/server/05-archiverows.gs.txt:124
+- inboxRead_ src/server/05-archiverows.gs.txt:145
+- inboxWrite_ src/server/05-archiverows.gs.txt:151
+- getCardCats_ src/server/05-archiverows.gs.txt:163
+- cardCatsMisc_ src/server/05-archiverows.gs.txt:185
+- words src/server/05-archiverows.gs.txt:186
+- cardCatsLearn_ src/server/05-archiverows.gs.txt:193
+- words src/server/05-archiverows.gs.txt:194
+- cardCatsHealth_ src/server/05-archiverows.gs.txt:202
+- cardCatsBatch2_ src/server/05-archiverows.gs.txt:212
+- cardCatsBatch1_ src/server/05-archiverows.gs.txt:225
+- saveCardCats src/server/05-archiverows.gs.txt:245
+
+### src/server/06-claude-items-can-be.gs.txt
+
+- focusGenerationText_ src/server/06-claude-items-can-be.gs.txt:9
+- fail src/server/06-claude-items-can-be.gs.txt:10
+- readFocus_ src/server/06-claude-items-can-be.gs.txt:26
+- writeFocus_ src/server/06-claude-items-can-be.gs.txt:35
+- focusMirror_ src/server/06-claude-items-can-be.gs.txt:44
+- readFocusProps_ src/server/06-claude-items-can-be.gs.txt:55
+- getFocus src/server/06-claude-items-can-be.gs.txt:77
+- mergeFocus_ src/server/06-claude-items-can-be.gs.txt:86
+- same src/server/06-claude-items-can-be.gs.txt:88
+- object src/server/06-claude-items-can-be.gs.txt:89
+- stamp src/server/06-claude-items-can-be.gs.txt:90
+- merge src/server/06-claude-items-can-be.gs.txt:91
+- records src/server/06-claude-items-can-be.gs.txt:106
+- uniq src/server/06-claude-items-can-be.gs.txt:107
+- order src/server/06-claude-items-can-be.gs.txt:116
+- saveFocus src/server/06-claude-items-can-be.gs.txt:137
+- writeFocusProps_ src/server/06-claude-items-can-be.gs.txt:158
+
+### src/server/07-fun-list.gs.txt
+
+- getFun src/server/07-fun-list.gs.txt:4
+- saveFun src/server/07-fun-list.gs.txt:8
+- mergeList src/server/07-fun-list.gs.txt:13
+- getNewThings src/server/07-fun-list.gs.txt:28
+- saveNewThings src/server/07-fun-list.gs.txt:32
+- mergeList src/server/07-fun-list.gs.txt:37
+- inboxOut_ src/server/07-fun-list.gs.txt:52
+- inboxFromDocs_ src/server/07-fun-list.gs.txt:56
+- inboxDoc_ src/server/07-fun-list.gs.txt:64
+- getInbox src/server/07-fun-list.gs.txt:70
+- updateInboxItem src/server/07-fun-list.gs.txt:89
+- addInboxItem src/server/07-fun-list.gs.txt:118
+- dismissInboxItem src/server/07-fun-list.gs.txt:136
+- doneEsc_ src/server/07-fun-list.gs.txt:169
+- doneProject_ src/server/07-fun-list.gs.txt:177
+- doneItemName_ src/server/07-fun-list.gs.txt:178
+- doneCheck_ src/server/07-fun-list.gs.txt:179
+- doneHeaderHtml_ src/server/07-fun-list.gs.txt:180
+- normLogType_ src/server/07-fun-list.gs.txt:186
+- guessLogType_ src/server/07-fun-list.gs.txt:190
+
+### src/server/08-doneitemhtml.gs.txt
+
+- doneItemHtml_ src/server/08-doneitemhtml.gs.txt:1
+- doneLineHtml_ src/server/08-doneitemhtml.gs.txt:19
+- doneBlocks_ src/server/08-doneitemhtml.gs.txt:26
+- doneAttr_ src/server/08-doneitemhtml.gs.txt:37
+- doneText_ src/server/08-doneitemhtml.gs.txt:38
+- doneUnesc_ src/server/08-doneitemhtml.gs.txt:39
+- doneStrip_ src/server/08-doneitemhtml.gs.txt:40
+- groupClaudeDone_ src/server/08-doneitemhtml.gs.txt:44
+- groupOf src/server/08-doneitemhtml.gs.txt:54
+- isBlank src/server/08-doneitemhtml.gs.txt:103
+- doneNowHm_ src/server/08-doneitemhtml.gs.txt:126
+- doneSecOfHm_ src/server/08-doneitemhtml.gs.txt:127
+- doneSecNow_ src/server/08-doneitemhtml.gs.txt:128
+- doneTargetDate_ src/server/08-doneitemhtml.gs.txt:134
+- doneFutureLines_ src/server/08-doneitemhtml.gs.txt:142
+- appendDoneInSection_ src/server/08-doneitemhtml.gs.txt:159
+- sectionOf src/server/08-doneitemhtml.gs.txt:161
+- stripDaySections_ src/server/08-doneitemhtml.gs.txt:179
+- removeDaySections_ src/server/08-doneitemhtml.gs.txt:184
+
+### src/server/09-sheet-intake.gs.txt
+
+- intakeUrg_ src/server/09-sheet-intake.gs.txt:10
+- applyDeployedCodeLog_ src/server/09-sheet-intake.gs.txt:26
+- text src/server/09-sheet-intake.gs.txt:50
+- refInboxClean_ src/server/09-sheet-intake.gs.txt:74
+- applyRefInbox_ src/server/09-sheet-intake.gs.txt:82
+- confirmRows_ src/server/09-sheet-intake.gs.txt:120
+- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:139
+- short src/server/09-sheet-intake.gs.txt:141
+- clip src/server/09-sheet-intake.gs.txt:142
+- render src/server/09-sheet-intake.gs.txt:151
+
+### src/server/10-syncconfirmcard.gs.txt
+
+- syncConfirmCard_ src/server/10-syncconfirmcard.gs.txt:1
+- confirmCardWork_ src/server/10-syncconfirmcard.gs.txt:14
+- intakeDate_ src/server/10-syncconfirmcard.gs.txt:52
+- intakeDateFormatter_ src/server/10-syncconfirmcard.gs.txt:58
+- intakeTime_ src/server/10-syncconfirmcard.gs.txt:69
+- doneRowHashes_ src/server/10-syncconfirmcard.gs.txt:81
+- rowIdentityHashes_ src/server/10-syncconfirmcard.gs.txt:85
+- sheetDoneRows_ src/server/10-syncconfirmcard.gs.txt:123
+- sheetTaskRows_ src/server/10-syncconfirmcard.gs.txt:143
+- importGate_ src/server/10-syncconfirmcard.gs.txt:174
+- importEvery_ src/server/10-syncconfirmcard.gs.txt:189
+- applyClaudeDone_ src/server/10-syncconfirmcard.gs.txt:196
+
+### src/server/11-part.gs.txt
+
+- noteInline_ src/server/11-part.gs.txt:7
+- noteLineHtml_ src/server/11-part.gs.txt:15
+- noteBlockHtml_ src/server/11-part.gs.txt:37
+- noteBlockFlatHtml_ src/server/11-part.gs.txt:57
+- applyClaudeTasks_ src/server/11-part.gs.txt:73
+- line src/server/11-part.gs.txt:97
+- applyClaudeNotes_ src/server/11-part.gs.txt:126
+- revKey src/server/11-part.gs.txt:136
+
+### src/server/12-part.gs.txt
+
+- calAccess_ src/server/12-part.gs.txt:26
+- pickedCalendars_ src/server/12-part.gs.txt:51
+- calWritable_ src/server/12-part.gs.txt:58
+- calRequireWritable_ src/server/12-part.gs.txt:63
+- getCalendarPicker src/server/12-part.gs.txt:67
+- setCalendarPicked src/server/12-part.gs.txt:74
+- getCalEventsHide src/server/12-part.gs.txt:83
+- setCalEventsHide src/server/12-part.gs.txt:88
+- evListOf_ src/server/12-part.gs.txt:99
+- getEvList src/server/12-part.gs.txt:100
+- setEvList src/server/12-part.gs.txt:101
+- getFadCals src/server/12-part.gs.txt:112
+- setFadCals src/server/12-part.gs.txt:113
+- getMainCalendarEvents src/server/12-part.gs.txt:120
+- addAllDayTask src/server/12-part.gs.txt:163
+
+### src/server/13-hold-menu-fields-for.gs.txt
+
+- calMetaKey_ src/server/13-hold-menu-fields-for.gs.txt:3
+- syncCalUrgencyColor_ src/server/13-hold-menu-fields-for.gs.txt:8
+- setCalendarEventMeta src/server/13-hold-menu-fields-for.gs.txt:19
+- getCalendarEvents src/server/13-hold-menu-fields-for.gs.txt:32
+- calPanelSetOrder src/server/13-hold-menu-fields-for.gs.txt:94
+- calTidClean_ src/server/13-hold-menu-fields-for.gs.txt:109
+- calPanelEventOut_ src/server/13-hold-menu-fields-for.gs.txt:110
+- calPanelDesc_ src/server/13-hold-menu-fields-for.gs.txt:135
+- getCalendarRange src/server/13-hold-menu-fields-for.gs.txt:143
+
+### src/server/14-raw-range-read.gs.txt
+
+- calPanelRead_ src/server/14-raw-range-read.gs.txt:2
+- calPanelAttachMeta_ src/server/14-raw-range-read.gs.txt:21
+- calPanelRangeApi_ src/server/14-raw-range-read.gs.txt:34
+- calCopyWindow_ src/server/14-raw-range-read.gs.txt:91
+- next src/server/14-raw-range-read.gs.txt:93
+- calCopyMonths_ src/server/14-raw-range-read.gs.txt:99
+- calCopySync_ src/server/14-raw-range-read.gs.txt:103
+- calSyncNow src/server/14-raw-range-read.gs.txt:125
+- calPanelMain_ src/server/14-raw-range-read.gs.txt:134
+- calApiStartMs_ src/server/14-raw-range-read.gs.txt:143
+- calApiInstance_ src/server/14-raw-range-read.gs.txt:144
+- calApiTimes_ src/server/14-raw-range-read.gs.txt:152
+- d src/server/14-raw-range-read.gs.txt:153
+
+### src/server/15-calrecurringedit.gs.txt
+
+- calRecurringEdit_ src/server/15-calrecurringedit.gs.txt:1
+- calPanelWhen_ src/server/15-calrecurringedit.gs.txt:22
+- calPanelOut_ src/server/15-calrecurringedit.gs.txt:40
+- calPanelEditable_ src/server/15-calrecurringedit.gs.txt:46
+- calPanelCreateEvent src/server/15-calrecurringedit.gs.txt:52
+- calPanelUpdateEvent src/server/15-calrecurringedit.gs.txt:76
+- calPanelMoveEvent src/server/15-calrecurringedit.gs.txt:87
+- calPanelSetColor src/server/15-calrecurringedit.gs.txt:109
+- calMetaUrgFromColor src/server/15-calrecurringedit.gs.txt:120
+- calPanelDuplicateEvent src/server/15-calrecurringedit.gs.txt:129
+- calPanelDeleteEvent src/server/15-calrecurringedit.gs.txt:145
+
+### src/server/16-part.gs.txt
+
+- planEventParts_ src/server/16-part.gs.txt:19
+- planEventInfo_ src/server/16-part.gs.txt:24
+- getPlan src/server/16-part.gs.txt:35
+- planSave src/server/16-part.gs.txt:45
+- inGroup src/server/16-part.gs.txt:50
+- planSchedule src/server/16-part.gs.txt:95
+- planRelink_ src/server/16-part.gs.txt:128
+- planRelinkEvent src/server/16-part.gs.txt:137
+- planRelinkLocked_ src/server/16-part.gs.txt:141
+- planMoveEv_ src/server/16-part.gs.txt:146
+
+### src/server/17-move-to-date-for.gs.txt
+
+- planMoveEvent src/server/17-move-to-date-for.gs.txt:2
+- calEventAt_ src/server/17-move-to-date-for.gs.txt:11
+- calRetitleLinked src/server/17-move-to-date-for.gs.txt:22
+- setCalendarEventTitle src/server/17-move-to-date-for.gs.txt:42
+- setCalendarEventDone src/server/17-move-to-date-for.gs.txt:53
+- archiveAuto_ src/server/17-move-to-date-for.gs.txt:96
+- archiveTick_ src/server/17-move-to-date-for.gs.txt:100
+- setArchiveAuto src/server/17-move-to-date-for.gs.txt:108
+- archiveName_ src/server/17-move-to-date-for.gs.txt:114
+- archiveMarker_ src/server/17-move-to-date-for.gs.txt:116
+- archiveIsEligible_ src/server/17-move-to-date-for.gs.txt:118
+- archiveCompletedTasks src/server/17-move-to-date-for.gs.txt:129
+- archiveIntoDay_ src/server/17-move-to-date-for.gs.txt:174
+
+### src/server/18-clear-the-done-group.gs.txt
+
+- calClearDone src/server/18-clear-the-done-group.gs.txt:8
+- calRestoreArchived src/server/18-clear-the-done-group.gs.txt:51
+- authorizeCalendar src/server/18-clear-the-done-group.gs.txt:92
+- appendTasksToDay src/server/18-clear-the-done-group.gs.txt:99
+- taskMetaAttrs_ src/server/18-clear-the-done-group.gs.txt:120
+- getDayTasks src/server/18-clear-the-done-group.gs.txt:134
+- parseTasks_ src/server/18-clear-the-done-group.gs.txt:140
+- attr src/server/18-clear-the-done-group.gs.txt:148
+- taskText_ src/server/18-clear-the-done-group.gs.txt:167
+
+### src/server/19-send-task-to-day.gs.txt
+
+- appendTaskToDay src/server/19-send-task-to-day.gs.txt:3
+- saveLookSnapshot src/server/19-send-task-to-day.gs.txt:20
+- calBacklogRestoreColor_ src/server/19-send-task-to-day.gs.txt:63
+- calBacklogEventId_ src/server/19-send-task-to-day.gs.txt:76
+- calBacklogSweep_ src/server/19-send-task-to-day.gs.txt:79
+- calBacklogIsDone_ src/server/19-send-task-to-day.gs.txt:129
+- calBacklogStartDay_ src/server/19-send-task-to-day.gs.txt:134
+- calBacklogRoll_ src/server/19-send-task-to-day.gs.txt:141
+
+### src/server/20-part.gs.txt
+
+- calBacklogApplyOps_ src/server/20-part.gs.txt:4
+- calBacklogList_ src/server/20-part.gs.txt:26
+- calBacklogSync src/server/20-part.gs.txt:34
+- calBacklogPublishIfDirty_ src/server/20-part.gs.txt:45
+- calBacklogTick_ src/server/20-part.gs.txt:48
+- planEvRefresh_ src/server/20-part.gs.txt:58
+- calBacklogPlace src/server/20-part.gs.txt:75
+- calBacklogPlace__ src/server/20-part.gs.txt:78
+- calBacklogPlaceMany src/server/20-part.gs.txt:90
+- calBacklogPlaceMany__ src/server/20-part.gs.txt:93
+- calBacklogPlaceIn_ src/server/20-part.gs.txt:104
+- calBacklogComplete src/server/20-part.gs.txt:158
+- calBacklogComplete__ src/server/20-part.gs.txt:161
+
+### src/server/21-send-to-backlog.gs.txt
+
+- calBacklogSend src/server/21-send-to-backlog.gs.txt:5
+- calBacklogSend__ src/server/21-send-to-backlog.gs.txt:8
+- getKim src/server/21-send-to-backlog.gs.txt:41
+- saveKim src/server/21-send-to-backlog.gs.txt:46
 
 ## CSS blocks (line comment)
 

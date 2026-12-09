@@ -1,0 +1,154 @@
+  /* ---------- google.script.run → fetch ---------- */
+  function call(fn, args) {
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ k: key(), fn: fn, a: args })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Server error ' + res.status);
+      return res.json();
+    }, function () {
+      setOffline(true);
+      throw new Error('Offline (can’t reach the server)');
+    }).then(function (j) {
+      if (offline) setOffline(false);
+      if (!j || !j.ok) {
+        if (j && j.auth) { ls.del(KEY_LS); needKey('That key didn’t work.'); }
+        throw new Error((j && j.e) || 'Server error');
+      }
+      return j.r;
+    });
+  }
+  function runner(ok, bad, user) {
+    return new Proxy({}, {
+      get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (f) { return runner(f, bad, user); };
+        if (name === 'withFailureHandler') return function (f) { return runner(ok, f, user); };
+        if (name === 'withUserObject') return function (u) { return runner(ok, bad, u); };
+        if (typeof name !== 'string') return undefined;
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          (fb.handles(name) ? fb.run(name, args) : call(name, args)).then(function (r) {
+            if (name === 'getWorkspaceData' && PAGE === 'index') saveData(r);
+            if (PAGE === 'index') copyFollow(name, args, r);
+            if (fb.after) fb.after(name);
+            r = fb.overlay(name, r, args[0]);
+            if (ok) ok(r, user);
+          }, function (err) {
+            if (bad) bad(err, user); else console.error(name + ': ' + err.message);
+          });
+        };
+      }
+    });
+  }
+  window.google = window.google || {};
+  window.google.script = {
+    run: runner(null, null, undefined),
+    host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} }, origin: location.origin },
+    url: { getLocation: function (cb) { cb({ hash: location.hash.slice(1), parameter: {}, parameters: {} }); } }
+  };
+
+  /* ---------- main page: open from the last data on this device ---------- */
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  /* Device copy follows saves (2026-11-28, Speed Log 11/28: the first day save after EVERY open came back `conflict`).
+     The copy was only refreshed once, 20 s after opening, so the next open started from an older version of any day
+     saved after that. Now each day save / sync answer patches that day (text + hash, i.e. the server's state) into the
+     copy, written 1.5 s after the last change. A full refresh that started before a patch keeps the patch. */
+  var copyPatch = {}, copyTimer = 0, copyFetchAt = 0;
+  function copyFollow(name, args, r) {
+    if (!r || typeof r !== 'object') return;
+    var put = function (date, f, text, h) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || typeof text !== 'string' || !h) return;
+      var p = copyPatch[date] || (copyPatch[date] = {}); p[f] = text; p[f === 'tasks' ? 'th' : 'jh'] = h; p.at = Date.now();
+    };
+    var o = args[3] || {}, any = false;
+    if (name === 'saveDay') {
+      if (r.tasks !== undefined) put(args[0], 'tasks', r.tasks, r.th); else if (o.ct && !r.conflictT) put(args[0], 'tasks', String(args[1] || ''), r.th);
+      if (r.journal !== undefined) put(args[0], 'journal', r.journal, r.jh); else if (o.cj && !r.conflictJ) put(args[0], 'journal', String(args[2] || ''), r.jh);
+      any = true;
+    } else if (name === 'getSyncState' && r.days) {
+      Object.keys(r.days).forEach(function (d) { var e = r.days[d]; if (e.tasks !== undefined) put(d, 'tasks', e.tasks, e.th); if (e.journal !== undefined) put(d, 'journal', e.journal, e.jh); });
+      any = true;
+    }
+    if (!any || !Object.keys(copyPatch).length) return;
+    clearTimeout(copyTimer); copyTimer = setTimeout(copyWrite, 1500);
+  }
+  function copyApply(data, since) {
+    (data.days || []).forEach(function (d) {
+      var p = copyPatch[d.date]; if (!p || p.at <= since || d.th === undefined || d.jh === undefined) return; // only days the copy tracks hashes for
+      ['tasks', 'th', 'journal', 'jh'].forEach(function (k) { if (p[k] !== undefined) d[k] = p[k]; });
+    });
+  }
+  function copyWrite() {
+    copyTimer = 0;
+    try {
+      var c = JSON.parse(ls.get(DATA_LS) || 'null'); if (!c || !c.data || !Array.isArray(c.data.days)) return;
+      copyApply(c.data, 0);
+      if (!ls.set(DATA_LS, JSON.stringify(c))) ls.del(DATA_LS);
+      window.__fwCopyWrites = (window.__fwCopyWrites || 0) + 1;
+    } catch (e) {}
+  }
+  function saveData(r) {
+    if (!r || !Array.isArray(r.days) || !r.today) return;
+    try {
+      var copy = Object.assign({}, r); delete copy.timing;
+      copy.days = copy.days.map(function (d) { return Object.assign({}, d); });
+      copyApply(copy, copyFetchAt); // patches made while this read was on its way are newer than it
+      if (!ls.set(DATA_LS, JSON.stringify({ at: Date.now(), data: copy }))) ls.del(DATA_LS);
+    } catch (e) {}
+  }
+  window.__PWA_INITIAL__ = null;
+  if (PAGE === 'index') {
+    var cached = null;
+    try { cached = JSON.parse(ls.get(DATA_LS) || 'null'); } catch (e) {}
+    // Editable local-first (H5 G, 2026-11-23): a copy from an earlier day (≤ 7 days) is re-dated to today and opened
+    // editable at once, like a same-day copy; the sync right after brings in every day that changed elsewhere.
+    var fresh = cached && cached.data && Array.isArray(cached.data.days) ? redate(cached.data, today()) : null;
+    if (fresh) window.__PWA__.redated = cached.data.today;
+    if (fresh || (cached && cached.data && offline)) {
+      window.__PWA_INITIAL__ = fb.overlay('getWorkspaceData', fresh || cached.data);
+      window.__PWA__.fromCache = cached.at;
+      window.addEventListener('load', function () {
+        // Catch up right away (days, Reference, imports); the stored copy refreshes a bit later.
+        setTimeout(function () { if (!offline && typeof window.fwSync === 'function') try { window.fwSync(true); } catch (e) {} }, 50);
+        setTimeout(refreshCopy, 20000);
+      });
+    } else {
+      window.addEventListener('load', function () { setTimeout(refreshCopy, 20000); });
+    }
+  }
+  // The device's last opening, moved to `day`: days day − 7 … day + 3 (dates the copy lacks start empty, with the
+  // empty-text hash, so the sync fetches them if they have text). Same day → as is; older than 7 days / future → null.
+  function redate(data, day) {
+    var EMPTY_H = 'd41d8cd98f00b204'; // cellHash_('') (MD5, first 16 hex)
+    if (!data.today || data.today === day) return data;
+    var ms = function (d) { return Date.parse(d + 'T00:00:00Z'); }, gap = (ms(day) - ms(data.today)) / 864e5;
+    if (!(gap > 0 && gap <= 7)) return null;
+    var by = {}, out = Object.assign({}, data), days = [];
+    data.days.forEach(function (d) { by[d.date] = d; });
+    for (var i = -7; i <= 3; i++) {
+      var d = new Date(ms(day) + i * 864e5).toISOString().slice(0, 10);
+      days.push(by[d] || { date: d, tasks: '', journal: '', plan: '', tho: '', th: EMPTY_H, jh: EMPTY_H, ph: EMPTY_H, hh: EMPTY_H });
+    }
+    out.days = days; out.today = day;
+    return out;
+  }
+  function refreshCopy() {
+    if (offline || document.hidden) return;
+    copyFetchAt = Date.now();
+    call('getWorkspaceData', [{ fast: true }]).then(saveData, function () {});
+  }
+
+  /* ---------- service worker + update button ---------- */
+  if ('serviceWorker' in navigator) {
+    // Reload only when "↻ Update ready" was tapped; the first install also changes the controller (clients.claim),
+    // and reloading then made the page jump on open (2026-11-21).
+    var wantReload = false, reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      // Fallback only: the update tap reloads on 'activated'; give it a moment before reloading here.
+      if (!wantReload || reloading) return;
+      setTimeout(function () { if (reloading) return; reloading = true; location.reload(); }, 1500);
+    });

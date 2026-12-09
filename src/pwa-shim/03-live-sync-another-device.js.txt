@@ -1,0 +1,324 @@
+    // Live sync: another device saved → the list merges it in. Also settles an edit left over from an earlier
+    // session: confirmed → forget it; the server kept a different copy → the leftover goes to Backup.
+    function watch() {
+      if (watching) return; watching = true;
+      doc().onSnapshot({ includeMetadataChanges: true }, function (snap) {
+        if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || !snap.exists) return;
+        var at = Number(snap.data().at) || 0, u = unconf();
+        if (u) { if (u.at !== at) backup(u.html, 'older edit lost (newest wins)'); ls.del(UNCONF); }
+        if (lastAt !== null && at !== lastAt && typeof window.fwKimReload === 'function') window.fwKimReload();
+        lastAt = at;
+      }, function (e) { watching = false; console.warn('Keep In Mind live sync stopped: ' + (e.code || e)); });
+    }
+    function signButton(show) {
+      if (!document.body) { document.addEventListener('DOMContentLoaded', function () { signButton(show); }); return; }
+      var b = document.getElementById('pwaSignIn');
+      if (show && !b) {
+        b = document.createElement('button');
+        b.id = 'pwaSignIn'; b.type = 'button'; b.textContent = DAYS ? 'Sign in · sync + offline edits' : 'Sign in · Keep In Mind sync';
+        b.onclick = signIn;
+        document.body.appendChild(b);
+      } else if (!show && b) b.remove();
+    }
+    function signIn() {
+      var p = new firebase.auth.GoogleAuthProvider();
+      p.setCustomParameters({ login_hint: OWNER, prompt: 'select_account' });
+      firebase.auth().signInWithPopup(p).catch(function (e) {
+        if (e && /popup-blocked|operation-not-supported/.test(e.code || '')) return firebase.auth().signInWithRedirect(p);
+        if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('Sign-in didn’t work: ' + (e.message || e));
+      });
+    }
+    // cellHash_ (Code.gs): first 8 bytes of the MD5 of the UTF-8 text, as hex. Same versions as the server's.
+    function hash(text) {
+      var b = new TextEncoder().encode(String(text || '')), n = b.length, words = new Array(((n + 8) >> 6) + 1 << 4).fill(0), i;
+      for (i = 0; i < n; i++) words[i >> 2] |= b[i] << (i % 4 * 8);
+      words[n >> 2] |= 0x80 << (n % 4 * 8);
+      words[words.length - 2] = n * 8;
+      var S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21], K = [];
+      for (i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+      var h = [0x67452301, 0xefcdab89 | 0, 0x98badcfe | 0, 0x10325476];
+      for (var o = 0; o < words.length; o += 16) {
+        var a = h[0], c = h[2], d = h[3], bb = h[1];
+        for (i = 0; i < 64; i++) {
+          var f, g, r = i >> 4;
+          if (r === 0) { f = (bb & c) | (~bb & d); g = i; }
+          else if (r === 1) { f = (d & bb) | (~d & c); g = (5 * i + 1) % 16; }
+          else if (r === 2) { f = bb ^ c ^ d; g = (3 * i + 5) % 16; }
+          else { f = c ^ (bb | ~d); g = (7 * i) % 16; }
+          var t = d; d = c; c = bb;
+          var x = (a + f + K[i] + words[o + g]) | 0, sh = S[r * 4 + i % 4];
+          bb = (bb + ((x << sh) | (x >>> (32 - sh)))) | 0; a = t;
+        }
+        h[0] = (h[0] + a) | 0; h[1] = (h[1] + bb) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0;
+      }
+      var out = '';
+      for (i = 0; i < 8; i++) out += ((h[i >> 2] >>> (i % 4 * 8)) & 255).toString(16).padStart(2, '0');
+      return out;
+    }
+    /* ---------- Days (H4): doc per day ganttDays/{date}, newest wins per section ----------
+       Same answers as the server's saveDay / savePlanPad / saveThoughtPad / saveScratchPad / getScratchPad, with
+       the same hashes (MD5 below = cellHash_). A section not in the database yet: online → the server (it writes the
+       doc); offline → checked against this device's last copy. Unconfirmed edits stay in localStorage and are laid
+       over server answers and the opening data until the database has them. */
+    function daysArea() {
+      var FIELDS = ['tasks', 'journal', 'plan', 'tho'], HKEY = { tasks: 'th', journal: 'jh', plan: 'ph', tho: 'hh' };
+      var DU = 'pwa.days.unconfirmed', WIN = 7, seen = {}, watching = false, live = null;
+      function dayDoc(d) { return db.collection('ganttDays').doc(d); }
+      function ymd(t) { var d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      function win() { var n = Date.now(); return [ymd(n - WIN * 864e5), ymd(n + WIN * 864e5)]; }
+      function inWin(d) { var w = win(); return !!d && d >= w[0] && d <= w[1]; }
+      function un() { try { return JSON.parse(ls.get(DU) || '{}') || {}; } catch (e) { return {}; } }
+      function unSet(m) { if (Object.keys(m).length) ls.set(DU, JSON.stringify(m)); else ls.del(DU); }
+      function unPut(d, f, v, at) { var m = un(); m[d + '|' + f] = { v: v, at: at }; unSet(m); }
+      function unDrop(d, f, at) { var m = un(), k = d + '|' + f; if (m[k] && (at == null || m[k].at === at)) { delete m[k]; unSet(m); } }
+      // This device's last copy of a section (offline check): an unconfirmed edit, else the stored opening data.
+      function localCopy(d, f) {
+        var u = un()[d + '|' + f]; if (u) return u.v;
+        try {
+          var c = JSON.parse(ls.get(DATA_LS) || 'null'), day = c && c.data && (c.data.days || []).filter(function (x) { return x.date === d; })[0];
+          return day && day[f] != null ? String(day[f]) : null;
+        } catch (e) { return null; }
+      }
+      // A day's doc (null = none). known = the answer is certain (from the database, or a cached "no such doc").
+      function readDoc(d) {
+        var cache = function () { return dayDoc(d).get({ source: 'cache' }).catch(function () { return null; }); };
+        return (navigator.onLine ? dayDoc(d).get({ source: 'server' }).catch(function (e) { if (refused(e)) throw e; return cache(); }) : cache()).then(function (snap) {
+          return { doc: snap && snap.exists ? snap.data() : null, known: !!snap };
+        });
+      }
+      // Current copy of each wanted section, or null when one isn't known here (→ server path). After the full
+      // history seed (H5 D) a day with no doc is an empty day, and a doc's missing section is empty too.
+      function current(d, fields) {
+        return Promise.all([readDoc(d), seededMeta()]).then(function (x) {
+          var doc = x[0].doc, full = !!x[1] && x[0].known;
+          var cur = { _doc: doc };
+          for (var i = 0; i < fields.length; i++) {
+            var f = fields[i];
+            if (doc && doc[f + 'At']) cur[f] = String(doc[f] == null ? '' : doc[f]);
+            else if (full) cur[f] = '';
+            else if (navigator.onLine) return null;
+            else { var lc = localCopy(d, f); if (lc == null) return null; cur[f] = lc; }
+          }
+          return cur;
+        });
+      }
+      function backup(d, f, html, reason) {
+        db.collection('ganttBackup').add({ area: 'days', date: d, field: f, html: String(html || ''), at: Date.now(), reason: reason, dev: dev })
+          .catch(function (e) { console.warn('Backup not saved: ' + (e.code || e)); });
+      }
+      function openTasks(h) { return (String(h || '').match(/class="check-line(?![^"]*\bdone\b)[^"]*"/g) || []).length; }
+      // Write the given sections (not awaited: offline it resolves only once the queued edit reaches the database).
+      function write(d, put, cur) {
+        var doc = cur._doc || {}, at = Date.now(), rec = { date: d, dev: dev, up: firebase.firestore.FieldValue.serverTimestamp() };
+        Object.keys(put).forEach(function (f) { at = Math.max(at, (Number(doc[f + 'At']) || 0) + 1); });
+        rec.at = at;
+        Object.keys(put).forEach(function (f) {
+          var old = cur[f];
+          if (old.length > 400 && put[f].length < old.length * 0.6) backup(d, f, old, 'big shrink');
+          else if (f === 'tasks' || f === 'journal') { if (openTasks(put[f]) < openTasks(old)) backup(d, f, old, 'open task removed'); }
+          rec[f] = put[f]; rec[f + 'At'] = at; rec[f + 'Base'] = hash(old);
+          unPut(d, f, put[f], at);
+        });
+        dayDoc(d).set(rec, { merge: true }).then(function () {
+          Object.keys(put).forEach(function (f) { unDrop(d, f, at); });
+        }, function (e) {
+          if (e && e.code === 'permission-denied') {
+            Object.keys(put).forEach(function (f) { backup(d, f, put[f], 'older edit lost (newest wins)'); unDrop(d, f, at); });
+            if (typeof window.fwSync === 'function') try { window.fwSync(false); } catch (x) {}
+          } else console.warn('Day not saved to the database: ' + (e.code || e));
+        });
+      }
+      // The server's rule for one section (syncCol_ / the pads): same as the copy the app started from → write.
+      function col(cur, mine, base, changed) {
+        var same = base ? hash(cur) === base : cur === '';
+        if (!changed) return { value: cur, write: false, sendBack: !same };
+        if (!same) return { value: cur, write: false, conflict: true, sendBack: true };
+        return { value: mine, write: true };
+      }
+      function saveDay(d, tasks, journal, opts) {
+        if (!opts) return Promise.resolve(null);
+        return current(d, ['tasks', 'journal']).then(function (cur) {
+          if (!cur) return null;
+          var t = col(cur.tasks, String(tasks || ''), opts.th, opts.ct), j = col(cur.journal, String(journal || ''), opts.jh, opts.cj), put = {};
+          if (t.write && t.value !== cur.tasks) put.tasks = t.value;
+          if (j.write && j.value !== cur.journal) put.journal = j.value;
+          if (Object.keys(put).length) write(d, put, cur);
+          var res = { th: hash(t.value), jh: hash(j.value), conflictT: !!t.conflict, conflictJ: !!j.conflict, build: '', release: '' };
+          if (t.sendBack) res.tasks = t.value;
+          if (j.sendBack) res.journal = j.value;
+          return res;
+        });
+      }
+      function savePad(f, d, html, base) {
+        return current(d, [f]).then(function (cur) {
+          if (!cur) return null;
+          html = String(html || '');
+          var c = col(cur[f], html, base, true), hk = HKEY[f], res = { build: '' };
+          if (c.conflict) { res[hk] = hash(cur[f]); res.conflict = true; res[f] = cur[f]; return res; }
+          if (html !== cur[f]) { var p = {}; p[f] = html; write(d, p, cur); }
+          res[hk] = hash(html);
+          return res;
+        });
+      }
+      function scratch(d, html, base) {
+        return current(d, ['tho']).then(function (cur) {
+          if (!cur) return null;
+          html = String(html || '');
+          if (base && hash(cur.tho) !== base) return { conflict: true, html: cur.tho, h: hash(cur.tho) };
+          if (html !== cur.tho) write(d, { tho: html }, cur);
+          return { h: hash(html) };
+        });
+      }
+      /* S2 (2026-12-08): "Send to a day that isn't loaded" (Code.gs appendTasksToDay) on the database: the lines go to the
+         end of that day's tasks through write() (queued offline, newest wins, backups), same HTML as the server. */
+      function metaAttrs(m) {
+        if (!m) return '';
+        var a = '', dur = Math.round(Number(m.dur));
+        if (/^[123]$/.test(String(m.urg || ''))) a += ' data-urg="' + m.urg + '"';
+        if (/^[a-z]{2,12}$/.test(String(m.cat || ''))) a += ' data-cat="' + m.cat + '"';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(m.due || ''))) a += ' data-due="' + m.due + '"';
+        if (dur >= 1 && dur <= 6000) a += ' data-dur="' + dur + '"';
+        return a;
+      }
+      function appendTasks(d, items) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return Promise.reject(new Error('Bad date'));
+        if (!Array.isArray(items) || !items.length) return Promise.resolve(false);
+        return current(d, ['tasks']).then(function (cur) {
+          if (!cur) return null;
+          var html = cur.tasks;
+          items.forEach(function (it) {
+            var lv = Math.max(0, Math.min(6, Math.floor(Number(it && it.level) || 0)));
+            html += '<div class="check-line" data-level="' + lv + '"' + metaAttrs(it && it.meta) + (lv ? ' style="margin-left: ' + (lv * 24) + 'px;"' : '') + '>' +
+              '<input type="checkbox"><span class="check-text">' + String((it && it.html) || '') + '</span></div>';
+          });
+          write(d, { tasks: html }, cur);
+          return true;
+        });
+      }
+      /* ---------- Full history (H5 D, 2026-11-23) ----------
+         The server seeds every Sheet day into ganttDays once (gantt/daysMeta = { seeded, first, last, days }). This
+         device keeps its own copy (Firestore's offline cache) up to date with one small query: days whose `up` is past
+         the last one seen here (10-min overlap, watermark in localStorage). Opening and past days are then built from
+         that copy, with the server's exact answer shape and hashes. Not seeded yet / copy incomplete → the server. */
+      var meta = null, metaMiss = 0, UPK = 'pwa.days.up';
+      function coll() { return db.collection('ganttDays'); }
+      function seededMeta() {
+        if (meta) return Promise.resolve(meta);
+        if (Date.now() - metaMiss < 60000) return Promise.resolve(null); // not seeded yet: look again in a minute
+        var g = db.collection('gantt').doc('daysMeta'), cache = function () { return g.get({ source: 'cache' }).catch(function () { return null; }); };
+        return (navigator.onLine ? g.get({ source: 'server' }).catch(function () { return cache(); }) : cache()).then(function (s) {
+          var m = s && s.exists ? s.data() : null;
+          if (m && m.seeded) meta = m; else metaMiss = Date.now();
+          return meta;
+        }, function () { return null; });
+      }
+      function ms(v) { return v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0; }
+      function keep(qs) {
+        var top = Number(ls.get(UPK)) || 0;
+        qs.docs.forEach(function (s) { top = Math.max(top, ms(s.data().up)); });
+        if (top) ls.set(UPK, String(top));
+        return qs;
+      }
+      function docsOf(qs) { var by = {}; qs.docs.forEach(function (s) { var x = s.data(); by[x.date || s.id] = x; }); return by; }
+      // Every day doc, by date, or null (not seeded, or offline without a full copy here).
+      function history() {
+        return seededMeta().then(function (m) {
+          if (!m) return null;
+          var last = Number(ls.get(UPK)) || 0, need = Number(m.days) || 0;
+          var full = function () { return navigator.onLine ? coll().get({ source: 'server' }).then(keep).then(docsOf) : null; };
+          if (!last) return full();
+          var catchUp = navigator.onLine ? coll().where('up', '>', new Date(last - 600000)).get({ source: 'server' }).then(keep) : Promise.resolve();
+          return catchUp.then(function () { return coll().get({ source: 'cache' }); }).then(function (qs) {
+            // Cleared browser data (or no offline copy): fewer docs here than were seeded → read them all again.
+            return qs.size < need ? full() : docsOf(qs);
+          });
+        });
+      }
+      // Day docs for a sync of [a, b]: the live window copy when it covers the range (and is under 10 min old), else history().
+      function forSync(a, b) {
+        if (live && a >= live.w[0] && b <= live.w[1] && Date.now() - live.at < 600000) { window.__fwSyncLive = (window.__fwSyncLive || 0) + 1; return Promise.resolve(live.by); }
+        return history();
+      }
+      function nextDay(d) { var t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) + 864e5); return t.toISOString().slice(0, 10); }
+      function entry(date, x) {
+        var o = { date: date };
+        FIELDS.forEach(function (f) { o[f] = x && x[f] != null ? String(x[f]) : ''; o[HKEY[f]] = hash(o[f]); });
+        return o;
+      }
+      // Every date from start to end (from the first Sheet day on, like the server's rows), as getDaysRange answers.
+      function build(by, start, end) {
+        var out = [], d = meta && meta.first && meta.first > start ? meta.first : start, n = 0;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return null;
+        for (; d <= end && n < 800; d = nextDay(d), n++) out.push(entry(d, by[d]));
+        return out;
+      }
+      function range(start, end) {
+        return seededMeta().then(function (m) {
+          if (!m) return null;
+          // Offline, only with a full copy on this device (otherwise an uncached day would show as empty).
+          if (!navigator.onLine) return Number(ls.get(UPK)) ? coll().where('date', '>=', start).where('date', '<=', end).get({ source: 'cache' }).then(function (qs) { return build(docsOf(qs), start, end); }) : null;
+          return coll().where('date', '>=', start).where('date', '<=', end).get({ source: 'server' }).then(function (qs) { return build(docsOf(qs), start, end); });
+        });
+      }
+      // Lay unconfirmed edits over a server answer, so a save still on its way isn't undone by an older copy.
+      function overlay(name, r) {
+        var m = un(), keys = Object.keys(m);
+        if (!r || !keys.length) return r;
+        var list = name === 'getWorkspaceData' ? r.days : name === 'getDaysRange' ? r : null;
+        if (Array.isArray(list)) {
+          list.forEach(function (day) {
+            FIELDS.forEach(function (f) { var u = m[day.date + '|' + f]; if (u) { day[f] = u.v; day[HKEY[f]] = hash(u.v); } });
+          });
+        } else if ((name === 'getSyncState' || name === 'runImports') && r.days && typeof r.days === 'object') {
+          Object.keys(r.days).forEach(function (d) {
+            var e = r.days[d];
+            FIELDS.forEach(function (f) { if (m[d + '|' + f]) { delete e[f]; delete e[HKEY[f]]; } });
+            if (!FIELDS.some(function (f) { return e[f] !== undefined; })) delete r.days[d];
+          });
+        }
+        return r;
+      }
+      // Live: another device's save within today ± 7 → the normal sync merges it in. Also settles edits left from an
+      // earlier session: in the database → forget them; the database kept something else → the leftover goes to Backup.
+      function watchDays() {
+        if (watching) return; watching = true;
+        var w = win(), first = true;
+        db.collection('ganttDays').where('date', '>=', w[0]).where('date', '<=', w[1]).onSnapshot({ includeMetadataChanges: true }, function (qs) {
+          var changed = false;
+          // Live copy of the window for syncs (12/8): a server-confirmed snapshot holds every day doc in today ± 7, so a
+          // sync inside that window answers from it (no cache scan of every day, no reads); outside → history().
+          if (qs.metadata && qs.metadata.fromCache === false) { var lv = {}; qs.docs.forEach(function (sn) { var x = sn.data(); lv[x.date || sn.id] = x; }); live = { by: lv, w: w, at: Date.now() }; }
+          qs.docs.forEach(function (snap) {
+            if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+            var x = snap.data(), d = x.date || snap.id, m = un();
+            FIELDS.forEach(function (f) {
+              var u = m[d + '|' + f], at = Number(x[f + 'At']) || 0;
+              if (u && at !== u.at) { backup(d, f, u.v, 'older edit lost (newest wins)'); unDrop(d, f, u.at); }
+              else if (u) unDrop(d, f, u.at);
+              var k = d + '|' + f;
+              if (!first && seen[k] !== at && x.dev !== dev) changed = true;
+              seen[k] = at;
+            });
+          });
+          first = false;
+          if (changed && typeof window.fwSync === 'function') try { window.fwSync(false); } catch (e) {}
+        }, function (e) { watching = false; console.warn('Days live sync stopped: ' + (e.code || e)); });
+      }
+      function editable(el) {
+        if (el.closest('#scratchPad')) return true;
+        var ed = el.closest('.day-editor[data-date],.journal-editor[data-date],.plan-pad[data-date],.thought-pad[data-date]');
+        return !!ed && inWin(ed.getAttribute('data-date'));
+      }
+      return {
+        watch: watchDays, overlay: overlay, editable: editable, history: history, forSync: forSync, range: range, build: build, ymd: ymd,
+        run: function (name, a) {
+          if (name === 'saveDay') return saveDay(a[0], a[1], a[2], a[3]);
+          if (name === 'appendTasksToDay') return appendTasks(a[0], a[1]);
+          if (name === 'savePlanPad') return savePad('plan', a[0], a[1], a[2]);
+          if (name === 'saveThoughtPad') return savePad('tho', a[0], a[1], a[2]);
+          if (name === 'saveScratchPad') return scratch(a[0], a[1], a[2]);
+          return current(a[0], ['tho']).then(function (cur) { return cur ? { html: cur.tho, h: hash(cur.tho) } : null; });
+        }
+      };
+    }
+    var days = DAYS ? daysArea() : null;

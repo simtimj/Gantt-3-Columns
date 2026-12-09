@@ -1,0 +1,204 @@
+/* Speed plan E (2026-11-23, NOTES "H5"): the imports run on a timed trigger (importsTick, every 5 min) instead of
+   from the page, so opening and coming back only read. The trigger installs itself on the first sync
+   (importsEnsureTrigger_; or run importsSetup once from the editor). runImports stays callable by hand. */
+const IMPORTS_TRIGGER_V_ = 'e1';
+function importsTick() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return; // a run is still going
+  try { runImportSteps_(speedTimer_()); } catch (e) { console.error('importsTick: ' + e.message); }
+  finally { lock.releaseLock(); }
+}
+function importsSetup() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'importsTick').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('importsTick').timeBased().everyMinutes(5).create();
+  Store.props.setProperty('importsTrigger', IMPORTS_TRIGGER_V_);
+  return 'importsTick every 5 min ✓';
+}
+function importsEnsureTrigger_() {
+  if (Store.props.getProperty('importsTrigger') === IMPORTS_TRIGGER_V_) return;
+  try { importsSetup(); } catch (e) { console.error('importsSetup: ' + e.message); }
+}
+
+/* One call for the calm-return queue (speed plan E): the jobs' read calls go to the server together.
+   list = [[name, args], …] → [{ok, r} | {ok:false, e}], same order. Only these read-only getters. */
+const BATCH_OK_ = { getSyncState: 1, getFocus: 1, getFun: 1, getNewThings: 1, getInbox: 1, getCalendarEvents: 1,
+  getMainCalendarEvents: 1, getTimerEvents: 1, getPlan: 1 };
+function batchCalls(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 20).map(c => {
+    const fn = c && c[0], f = BATCH_OK_[fn] && globalThis[fn];
+    if (typeof f !== 'function') return { ok: false, e: 'Not batchable: ' + fn };
+    try { return { ok: true, r: f.apply(null, Array.isArray(c[1]) ? c[1] : []) }; }
+    catch (e) { return { ok: false, e: (e && e.message) || String(e) }; }
+  });
+}
+
+function getWorkspaceData(opts) {
+  const fast = !!(opts && opts.fast);
+  const t = speedTimer_();
+  ensureSetup_(t); t.mark('setup');
+  if (!fast) runImportSteps_(t);
+
+  const today = todayString_();
+  // One read of the whole Days sheet for Urgent + Dailies seeds (2026-11-04: each used to read it on its own,
+  // ~800 rows of History HTML twice per load). Read after the apply steps above, so it includes their writes.
+  const allDays = readAllDays_(); t.mark('readAllDays');
+
+  const days = getDaysRange_(
+    addDaysToDateString_(today, -INITIAL_PAST_DAYS),
+    addDaysToDateString_(today, INITIAL_FUTURE_DAYS),
+    allDays
+  ); t.mark('days');
+  const reference = getReference_(); t.mark('reference');
+  const urgent = getUrgentDays_(allDays); t.mark('urgent');
+  const inbox = fast ? [] : (function () { try { return getInbox(); } catch (e) { return []; } })(); t.mark('inbox'); // fast: comes with runImports
+  const cardCats = getCardCats_(); t.mark('cardCats');
+  const refPins = getRefPins_(); t.mark('pins');
+  const notesSeeds = getNotesSeeds_(today, allDays); t.mark('seeds');
+
+  const out = {
+    days: days,
+    reference: reference,
+    refManifestHash: referenceManifest_(reference).hash,
+    urgent: urgent,
+    inbox: inbox,
+    cardCats: cardCats,
+    refPins: refPins,
+    notesSeeds: notesSeeds,
+    today: today,
+    timing: Object.assign(t.done(), { dayRows: allDays.rows.length, refRows: reference.length, fast: fast })
+  };
+  // The page asked for its own first data (instant screen): add what doGet used to add for the Speed Log.
+  if (opts && opts.page) {
+    const kb = v => Math.round(JSON.stringify(v || '').length / 1024);
+    out.timing.kb = { days: kb(days), reference: kb(reference), urgent: kb(urgent), seeds: kb(notesSeeds) };
+    try { out.timing.steps.prevPageBuild = Number(CacheService.getScriptCache().get('speedPageMs')) || 0; } catch (e) {}
+    out.timing.build = appBuild_();
+  }
+  return out;
+}
+
+/* Speed timing (2026-11-04, Julius: measure, then fix). Each load's server steps + the browser's numbers go to
+   the "Speed Log" tab, sent by the page after it has drawn, so logging never slows the load. Last 300 rows kept. */
+const SPEED_HEADERS = ['When', 'Kind', 'Total ms', 'Steps', 'Client', 'KB'];
+function deployedBuild_() { return typeof FW_DEPLOY_BUILD === 'string' ? FW_DEPLOY_BUILD : ''; }
+function speedTimer_() {
+  const start = Date.now(), steps = {};
+  let last = start;
+  return {
+    mark: name => { const n = Date.now(); steps[name] = n - last; last = n; },
+    // Nested durations overlap their parent mark; do not add them to parent totals.
+    measure: (name, work) => {
+      const begin = Date.now();
+      try { return work(); } finally { steps[name] = (steps[name] || 0) + Date.now() - begin; }
+    },
+    done: () => ({ total: Date.now() - start, steps: steps, release:deployedBuild_() })
+  };
+}
+// Optional instrumentation: preserve direct callers and old test timers without measure().
+function speedPart_(timer, name, work) {
+  return timer && typeof timer.measure === 'function' ? timer.measure(name, work) : work();
+}
+function logSpeed(kind, timing, client) {
+  const sheet = Store.sheetFirst('Speed Log');
+  const t = timing || {};
+  const context = Object.assign({}, client || {}, { schema:2, serverRelease:String(t.release || ''), serverBuild:String(t.build || '') });
+  sheet.appendRow([new Date(), String(kind || ''), Number(t.total) || 0, JSON.stringify(t.steps || {}),
+    JSON.stringify(context), JSON.stringify(t.kb || {})]);
+  const last = sheet.getLastRow();
+  if (last > 320) sheet.deleteRows(2, last - 301);
+}
+
+// Dailies belong to every day (Julius, 2026-11-03). Carry the latest saved
+// section forward, even after a gap longer than the visible date window.
+// Read only: historical cells and their completion states remain untouched.
+// Every Days row as {date, values} (columns A–D when present), read once.
+function readAllDays_() { return Store.days.all(); }
+
+function getNotesSeeds_(today, allDays) {
+  const seeds = {};
+  const rows = (allDays || readAllDays_()).rows;
+  if (!rows.length) return seeds;
+  rows.forEach(row => {
+    const journal = String(row[2] || '');
+    if (journal.indexOf('data-nsec') < 0) return; // skip the date formatting for most rows
+    const date = formatDate_(row[0]);
+    ['must', 'focus'].forEach(kind => {
+      if (date && date <= today && (!seeds[kind] || date > seeds[kind].date) &&
+          new RegExp('data-nsec=["\']' + kind + '["\']').test(journal))
+        seeds[kind] = { date: date, journal: journal };
+    });
+  });
+  return seeds;
+}
+
+
+// Days whose Today or Notes text has an urgency-tagged task (data-urg), for the
+// Urgent panel in Reference. Reads only the Date and Today columns.
+function getUrgentDays_(allDays) {
+  // Today and Journal (Notes) columns: urgency set on a task in Notes counts too (Julius, 2026-10-27).
+  // Plus the Plan pad (column D, 2026-10-29) when the sheet has it.
+  const all = allDays || readAllDays_();
+  const width = all.width, values = all.rows;
+  if (!values.length) return [];
+  const out = [];
+  const has = h => h.indexOf('data-urg=') >= 0 || h.indexOf('data-due=') >= 0; // urgent or has a due date
+  values.forEach(row => {
+    const html = String(row[1] || ''), journal = String(row[2] || ''), plan = width > 3 ? String(row[3] || '') : '';
+    if (!has(html) && !has(journal) && !has(plan)) return;
+    const key = formatDate_(row[0]);
+    if (key) out.push({ date: key, tasks: has(html) ? html : '', journal: has(journal) ? journal : '', plan: has(plan) ? plan : '' });
+  });
+  return out;
+}
+
+
+function getDaysRange(startDate, endDate) {
+  ensureSetup_();
+  return getDaysRange_(startDate, endDate);
+}
+
+
+function getDaysRange_(startDate, endDate, snapshot, hashDates, timer) {
+  // Schedule checks need the live text, but only requested sync dates need
+  // version hashes. No cross-request cache: each read still sees Sheet edits.
+  const hashesFor = date => !hashDates || hashDates.has(date);
+  // Initial loading has already read these exact rows for seeds and Urgent.
+  // Reuse only that request's snapshot; later calls still read current data.
+  if (snapshot && Array.isArray(snapshot.rows)) {
+    if (!snapshot.rows.length) return [];
+    // Skip distant Date cells before timezone formatting. Keep a conservative
+    // two-day margin for timezone offsets and 25-hour daylight-saving days.
+    const lo = parseDate_(startDate).getTime() - 2 * DAY_MS;
+    const hi = parseDate_(endDate).getTime() + 2 * DAY_MS;
+    return snapshot.rows.filter(row => {
+      const value = row[0];
+      if (!value) return false;
+      if (isDate_(value)) {
+        const time = value.getTime();
+        if (time < lo || time > hi) return false;
+      }
+      return true; // text dates still use the existing normalization below
+    }).map(row => ({ row: row, date: formatDate_(row[0]) }))
+      .filter(x => x.date && x.date >= startDate && x.date <= endDate)
+      .map(x => {
+        const row = x.row, plan = snapshot.width >= 4 ? String(row[3] || '') : '';
+        const tho = snapshot.width >= 5 ? String(row[4] || '') : '';
+        return { date:x.date, tasks:String(row[1] || ''), journal:String(row[2] || ''), plan:plan, tho:tho,
+          th:hashesFor(x.date) ? cellHash_(row[1]) : undefined,
+          jh:hashesFor(x.date) ? cellHash_(row[2]) : undefined,
+          ph:hashesFor(x.date) ? cellHash_(plan) : undefined,
+          hh:hashesFor(x.date) ? cellHash_(tho) : undefined };
+      }).sort((a,b) => a.date.localeCompare(b.date));
+  }
+  // Live read through the storage layer (Store.days.range: dates first, then only matching rows).
+  const days = Store.days.range(startDate, endDate, timer);
+  return speedPart_(timer, 'schedule.decode', () => days.map(d => ({
+    date: d.date, tasks: d.tasks, journal: d.journal, plan: d.plan, tho: d.tho,
+    th: hashesFor(d.date) ? cellHash_(d.tasks) : undefined,
+    jh: hashesFor(d.date) ? cellHash_(d.journal) : undefined,
+    ph: hashesFor(d.date) ? cellHash_(d.plan) : undefined,
+    hh: hashesFor(d.date) ? cellHash_(d.tho) : undefined
+  })));
+}
+
+

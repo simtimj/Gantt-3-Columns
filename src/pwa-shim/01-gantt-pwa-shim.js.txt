@@ -1,0 +1,131 @@
+/* Gantt PWA shim (2026-11-21, docs/NOTES.md H). Injected first in the hosted page by tools/build-pwa.mjs.
+   - google.script.run → fetch to the "Gantt API" router (POST text/plain, so no CORS preflight), with the app key.
+   - Main page: the last data seen on this device opens at once (if it's for today), then fwSync(true) catches up.
+   - Offline: read-only + banner. Service worker updates: "↻ Update ready" button, never an auto-reload.
+   - Database step (2026-11-22, NOTES H3): with a Firebase config, Keep In Mind reads/writes Firestore directly
+     (Google sign-in, his account only), works offline (Firestore queues the edits) and syncs live.
+   - Days (2026-11-22, NOTES H4): Today / Notes / Plan / Thoughts save to a doc per day, newest wins per section,
+     editable offline for today ± 7 days. */
+(function () {
+  'use strict';
+  var API = '__API__', PAGE = '__PAGE__', BUILD = '__BUILD__', FB_CFG = __FIREBASE__;
+  var KEY_LS = 'pwa.key', DATA_LS = 'pwa.initial.v1';
+  var ls = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  window.__PWA__ = { build: BUILD, page: PAGE };
+  /* No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it flickering through multiple views
+     until landing on the proper one?"). The app paints Home, then the calendar docks, then goes full screen (Index_Calendar
+     homeCal). Cover the page from the first paint until the full calendar is up and settled (fwBootDone, Index_Calendar), 10 s at most.
+     Same conditions as homeCal (main page, https, not a test browser unless fw.homeCalTest). */
+  (function () {
+    if (PAGE !== 'index') return;
+    if ((navigator.webdriver || location.protocol !== 'https:') && ls.get('fw.homeCalTest') !== '1') return;
+    var de = document.documentElement; de.classList.add('fw-bootcal');
+    var st = document.createElement('style'); st.id = 'fwBootCss';
+    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body{visibility:hidden!important}';
+    (document.head || de).appendChild(st);
+    var done = false;
+    window.fwBootDone = function () { if (done) return; done = true; de.classList.remove('fw-bootcal'); };
+    setTimeout(window.fwBootDone, 10000); // 12/1 22:10: room for the settle wait in Index_Calendar homeCal
+  })();
+
+  // Key from the setup link (#k=…): the fragment never reaches a server; save it, then strip it from the URL.
+  var m = location.hash.match(/[#&]k=([^&]+)/);
+  if (m) ls.set(KEY_LS, decodeURIComponent(m[1]));
+  // Look + layout settings copied from the old app (setup link &s=…): applied before the app's scripts read them.
+  var sm = location.hash.match(/[#&]s=([^&]+)/);
+  if (sm) {
+    try {
+      var st = JSON.parse(decodeURIComponent(sm[1])), n = 0;
+      Object.keys(st).forEach(function (k) {
+        if (/^(fw\.|focusWorkspace|tt\.ui\.)/.test(k) && typeof st[k] === 'string' && ls.set(k, st[k])) n++;
+      });
+      window.__PWA__.settingsCopied = n;
+    } catch (e) {}
+  }
+  if (m || sm) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+  function key() { return ls.get(KEY_LS) || ''; }
+
+  /* ---------- offline / read-only ---------- */
+  var offline = !navigator.onLine;
+  function setOffline(on) {
+    on = !!on;
+    if (on === offline && document.body && document.body.classList.contains('pwa-offline') === on) return;
+    offline = on;
+    if (!document.body) return;
+    document.body.classList.toggle('pwa-offline', on);
+    var bar = document.getElementById('pwaOffline');
+    if (on && !bar) {
+      bar = document.createElement('div');
+      bar.id = 'pwaOffline';
+      bar.textContent = fb.offlineText();
+      document.body.appendChild(bar);
+    } else if (!on && bar) bar.remove();
+  }
+  window.addEventListener('online', function () { setOffline(false); if (typeof window.fwSync === 'function') try { window.fwSync(true); } catch (e) {} });
+  window.addEventListener('offline', function () { setOffline(true); });
+  document.addEventListener('DOMContentLoaded', function () { if (offline) { offline = !offline; setOffline(true); } });
+  function block(e) {
+    if (!offline) return;
+    if (e.target && e.target.closest && e.target.closest('#pwaKeyBox')) return;
+    if (fb.editable(e.target)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    flash();
+  }
+  ['beforeinput', 'paste', 'drop', 'cut'].forEach(function (t) { document.addEventListener(t, block, true); });
+  document.addEventListener('click', function (e) {
+    if (offline && e.target && e.target.matches && e.target.matches('input[type=checkbox]')) block(e);
+  }, true);
+  var flashT = 0;
+  function flash() {
+    var bar = document.getElementById('pwaOffline'); if (!bar) return;
+    bar.classList.add('pwa-flash'); clearTimeout(flashT);
+    flashT = setTimeout(function () { bar.classList.remove('pwa-flash'); }, 600);
+  }
+
+  /* ---------- key prompt ---------- */
+  function needKey(msg) {
+    if (document.getElementById('pwaKeyBox')) return;
+    var show = function () {
+      var box = document.createElement('div');
+      box.id = 'pwaKeyBox';
+      box.innerHTML = '<div><b>App key needed</b><p>' + (msg || 'This device has no key yet.') +
+        ' Easiest: open your private /dev link with <code>?app=pwa</code> at the end, then tap “Open the Gaunt app”.</p>' +
+        '<input id="pwaKeyIn" type="password" autocomplete="off" placeholder="…or paste the key"><button id="pwaKeyOk">Save</button></div>';
+      document.body.appendChild(box);
+      document.getElementById('pwaKeyOk').onclick = function () {
+        var v = document.getElementById('pwaKeyIn').value.trim();
+        if (v) { ls.set(KEY_LS, v); location.reload(); }
+      };
+    };
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  }
+  if (!key()) needKey();
+
+  /* ---------- Firestore: Keep In Mind (database step, 2026-11-22, docs/NOTES.md → H3) ----------
+     getKim / saveKim go to Firestore doc gantt/kim = { html, at, base, dev } instead of the server. The SDK loads
+     after the page (no cost to the first paint) from this site (cached by the service worker, so it works offline).
+     Offline edits are queued by Firestore and sent when back online. Newest edit wins: the rules refuse an update
+     whose `at` isn't newer; the refused copy goes to ganttBackup (→ Backup tab via the Sheet mirror).
+     Not signed in, no doc yet, or the SDK not ready within 4 s → the old server path (getKim / saveKim). */
+  var fb = (function () {
+    var off = { handles: function () { return false; }, editable: function () { return false; },
+      offlineText: function () { return 'Offline · read-only'; }, overlay: function (n, r) { return r; } };
+    if (!FB_CFG || !FB_CFG.apiKey || PAGE !== 'index') return off;
+    var AREAS = FB_CFG.areas || ['kim'], KIM = AREAS.indexOf('kim') >= 0, DAYS = AREAS.indexOf('days') >= 0;
+    var NAMES = {}, UNCONF = 'pwa.kim.unconfirmed', DEV_LS = 'pwa.device';
+    if (KIM) { NAMES.getKim = 1; NAMES.saveKim = 1; }
+    var DAY_NAMES = { saveDay: 1, savePlanPad: 1, saveThoughtPad: 1, saveScratchPad: 1, getScratchPad: 1, appendTasksToDay: 1 };
+    if (DAYS) Object.keys(DAY_NAMES).forEach(function (n) { NAMES[n] = 1; });
+    // Full history (H5 D): opening + past days built from the database (+ this device's copy) when it's seeded.
+    if (DAYS) { NAMES.getDaysRange = 1; NAMES.getWorkspaceData = 1; }
+    var REF = AREAS.indexOf('ref') >= 0;
+    var REF_NAMES = { saveReferenceItem: 1, addReferenceItem: 1, saveReferenceOrder: 1, saveReferenceExpanded: 1, deleteReferenceItem: 1, getArchive: 1, restoreArchivedItem: 1 };
+    if (REF) Object.keys(REF_NAMES).forEach(function (n) { NAMES[n] = 1; });
+    // App settings (H5 F): Fun, New things, Cal Events hide list, pins, auto-archive.
+    var KV = AREAS.indexOf('kv') >= 0;
+    var KV_NAMES = { getFun: 1, saveFun: 1, getNewThings: 1, saveNewThings: 1, getCalEventsHide: 1, setCalEventsHide: 1, setReferencePin: 1, setArchiveAuto: 1, getEvList: 1, setEvList: 1, getFadCals: 1, setFadCals: 1 };
+    if (KV) Object.keys(KV_NAMES).forEach(function (n) { NAMES[n] = 1; });

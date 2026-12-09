@@ -1,0 +1,182 @@
+/* =========================================================
+   FOCUS WORKSPACE — Code.gs (2026-10-20)
+
+   Speed changes in this version:
+   - doGet builds the page with the first screen of data already inside it,
+     so the browser does not need a second server request to start.
+   - The full sheet setup (date coverage, frozen rows, formats) runs at most
+     once per day instead of on every page load and every week load.
+   - Lookups read only the Date or ID column, not the whole sheet with all
+     of its Today / Journal / Reference text.
+   ========================================================= */
+
+const DAYS_HEADERS = ['Date', 'Today', 'Journal'];
+const REF_HEADERS = ['ID', 'ParentID', 'Type', 'Title', 'Content', 'Expanded', 'Sort'];
+// Deleted Reference cells go here (same columns + when) instead of vanishing.
+const ARCHIVE_HEADERS = REF_HEADERS.concat(['DeletedAt']);
+
+// The browser keeps 7 days before today and 3 after on first load.
+const INITIAL_PAST_DAYS = 7;
+const INITIAL_FUTURE_DAYS = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Instant screen (2026-11-21): doGet serves the page without data; the page paints its saved snapshot, then loads.
+const INSTANT_SCREEN = true;
+
+// Viewport tags inside Index.html are ignored because the page runs inside
+// Google's frame; this is the one that actually applies.
+const VIEWPORT =
+  'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, ' +
+  'viewport-fit=cover, interactive-widget=resizes-content';
+
+
+
+/* =========================================================
+   PWA API (2026-11-21, docs/NOTES.md H)
+   The hosted app (GitHub Pages) calls the "Gantt API" router project, which runs this
+   project as a library in development mode (always the latest pushed code) and hands
+   every POST to apiCall(). Same functions google.script.run can call (no trailing _),
+   gated by the PWA_KEY script property.
+   ========================================================= */
+const PWA_URL = 'https://simtimj.github.io/Gantt-3-Columns/';
+
+function pwaKey_() {
+  const props = Store.props;
+  let k = props.getProperty('PWA_KEY');
+  if (!k) { k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); props.setProperty('PWA_KEY', k); }
+  return k;
+}
+
+const API_BLOCKED_ = { doGet: 1, doPost: 1, apiCall: 1, apiPing: 1, importsTick: 1, importsSetup: 1 };
+function apiOut_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+// Library entry (router doPost). body = '{"k":key,"fn":name,"a":[args]}'.
+function apiCall(body) {
+  let req;
+  try { req = JSON.parse(body || '{}'); } catch (e) { return apiOut_({ ok: false, e: 'Bad request' }); }
+  const key = Store.props.getProperty('PWA_KEY');
+  if (!key || req.k !== key) return apiOut_({ ok: false, auth: true, e: 'Wrong or missing app key' });
+  const fn = String(req.fn || '');
+  const f = globalThis[fn];
+  if (!/^[A-Za-z]\w*$/.test(fn) || /_$/.test(fn) || API_BLOCKED_[fn] || typeof f !== 'function' || /\[native code\]/.test(Function.prototype.toString.call(f))) return apiOut_({ ok: false, e: 'Unknown function: ' + fn });
+  try {
+    const r = f.apply(null, Array.isArray(req.a) ? req.a : []);
+    return apiOut_(r === undefined ? { ok: true } : { ok: true, r: r });
+  } catch (err) {
+    console.error(err);
+    return apiOut_({ ok: false, e: (err && err.message) || String(err) });
+  }
+}
+
+// Router's authorize() calls this once so Google asks for every permission up front.
+function apiPing() { return { ok: true, sheet: Store.ping() }; }
+
+function pwaSetupPage_(page) {
+  const url = PWA_URL + (page === 'tracker' ? 'tracker.html' : '') + '#k=' + encodeURIComponent(pwaKey_());
+  // Look + layout settings live in this browser's storage for the old app's address; the hosted app has its own,
+  // so the link carries a copy (2026-11-21, Julius: font too big, Focus colored, layout off in the PWA).
+  // Data, caches and drafts stay behind (they come from the server).
+  const script = '<script>(function(){var a=document.getElementById("go"),s={},n=0;' +
+    'var skip=/^(fw\\.calCache|fw\\.focus\\.(draft|recovery)|fw\\.timer|fw\\.resumes|fw\\.hiddenAt|fw\\.dev$|fw\\.cpTimed|fw\\.new\\.v1|fw\\.fun\\.v1|fw\\.dailyMatch)/;' +
+    'try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k);' +
+    'if(/^(fw\\.|focusWorkspace|tt\\.ui\\.)/.test(k)&&!skip.test(k)&&v!=null&&v.length<20000){s[k]=v;n++;}}}catch(e){}' +
+    'if(n){a.href+="&s="+encodeURIComponent(JSON.stringify(s));document.getElementById("n").textContent=n+" look and layout settings from this browser come along.";}' +
+    '})();</script>';
+  const html = '<p style="font:18px system-ui;margin:24px">' +
+    '<a id="go" href="' + url + '" target="_top" style="font-size:22px">📲 Open the Gaunt app</a><br><br>' +
+    'Opens the hosted app and saves this device\'s key there. <span id="n"></span> ' +
+    'Then use your browser menu → <b>Install app</b> / <b>Add to Home screen</b>.</p>' + script;
+  return HtmlService.createHtmlOutput(html).setTitle('Gaunt app setup')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+
+function doGet(e) {
+  // Time Tracker (2026-11-05): separate app in tracker/, its own spreadsheet; /dev?app=tracker.
+  if (e && e.parameter && e.parameter.app === 'tracker') return trackerPage_();
+  // PWA setup (2026-11-21): /dev?app=pwa opens the hosted app with this device's key (docs/NOTES.md H).
+  if (e && e.parameter && e.parameter.app === 'pwa') return pwaSetupPage_(e.parameter.page);
+  const template = HtmlService.createTemplateFromFile('Index');
+
+  // Instant screen (2026-11-21, speed item L): send the page WITHOUT the data, so the phone can paint the saved
+  // read-only snapshot at once while it asks for live data (getWorkspaceData({fast:true,page:true})).
+  // Set INSTANT_SCREEN = false to go back to building the data into the page.
+  let initial = null;
+  if (!INSTANT_SCREEN) try {
+    initial = getWorkspaceData({ fast: true }); // imports run after the page draws (runImports)
+  } catch (err) {
+    // The page falls back to loading the data itself.
+    console.error(err);
+  }
+
+  const evalStart = Date.now();
+  if (initial && initial.timing) {
+    const kb = v => Math.round(JSON.stringify(v || '').length / 1024);
+    initial.timing.kb = { days: kb(initial.days), reference: kb(initial.reference), urgent: kb(initial.urgent), seeds: kb(initial.notesSeeds) };
+    // How long the previous load spent building the page (can't be known before it's built).
+    try { initial.timing.steps.prevPageBuild = Number(CacheService.getScriptCache().get('speedPageMs')) || 0; } catch (e) {}
+  }
+
+  template.build = appBuild_(true);
+  if (initial && initial.timing) initial.timing.build = template.build;
+  template.initialData = JSON.stringify(initial)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+
+  // Refresh button target: the app's own URL, opened in the top window.
+  try { template.appUrl = ScriptApp.getService().getUrl(); } catch (err) { template.appUrl = ''; }
+
+  const page = template.evaluate()
+    .setTitle('Gaunt')
+    .addMetaTag('viewport', VIEWPORT)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  try { CacheService.getScriptCache().put('speedPageMs', String(Date.now() - evalStart), 3600); } catch (e) {}
+  return page;
+}
+
+
+/* SETUP (setupWorkspace, ensureSetup_, ensureDayRange_) moved to Store.gs → Sheet backend, 2026-11-21. */
+
+/* =========================================================
+   WEB APP DATA
+   ========================================================= */
+
+/* Imports that write into the sheet (Done Log, AI tasks, To Confirm card, study log, schedule moves, one-time
+   fixes). Fast start (2026-11-05, Julius: "update what it needs, like Google Sheets"): the first page load
+   (doGet → getWorkspaceData({fast:true})) skips them and shows what's saved; the page then calls runImports(),
+   which runs them and returns only the cells that changed, merged in place by the same code as fwSync. */
+function runImportSteps_(t, req) {
+  let snapshot = null;
+  try { applyDeployedCodeLog_(); } catch (e) { console.error(e); } t.mark('deployLog');
+  // Done Log → History import (Claude groups in the day's Today cell) stopped 2026-12-06 with the History column
+  // (Julius, New Tasks row 48). The Done Log tab itself keeps its rows; applyClaudeDone_ stays dormant.
+  try { applyClaudeNotes_(); } catch (e) { console.error(e); } t.mark('notes');
+  try { importGate_(t, 'refInbox', 'Ref Inbox', null, () => applyRefInbox_()); } catch (e) { console.error(e); } t.mark('refInbox');
+  try { importGate_(t, 'tasks', 'New Tasks', typeof CLAUDE_TASKS !== 'undefined' ? CLAUDE_TASKS : null, () => applyClaudeTasks_()); } catch (e) { console.error(e); } t.mark('tasks');
+  // To Confirm is dropped (Julius 2026-11-21): its card sync runs at most every 6 h instead of every imports run.
+  try { importEvery_(t, 'confirm', 6 * 3600, () => syncConfirmCard_(t)); } catch (e) { console.error(e); } t.mark('confirm');
+  try { syncStudyLog_(t); } catch (e) { console.error(e); } t.mark('study');
+  try { if (req) snapshot = readScheduleForSync_(req, t); else moveScheduleToNotes_(); }
+  catch (e) { snapshot = null; console.error(e); } t.mark('schedule');
+  // Both one-time fixes can write Days after the schedule read. Only an
+  // explicit no-op preserves the snapshot; failures may have partially written.
+  try { if (fixUrgentBold_() !== false) snapshot = null; }
+  catch (e) { snapshot = null; console.error(e); } t.mark('fixBold');
+  try { if (removeDaySections_() !== false) snapshot = null; }
+  catch (e) { snapshot = null; console.error(e); } t.mark('fixSecs');
+  return snapshot;
+}
+
+function runImports(req) {
+  const t = speedTimer_();
+  req = req || {};
+  const snapshot = runImportSteps_(t, req);
+  const out = syncDiff_(req, t, snapshot);
+  try { out.inbox = getInbox(); } catch (e) { console.error(e); } t.mark('inbox');
+  out.timing = t.done();
+  out.timing.build = out.build;
+  return out;
+}
+

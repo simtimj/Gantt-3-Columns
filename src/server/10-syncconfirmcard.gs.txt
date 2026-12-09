@@ -1,0 +1,259 @@
+function syncConfirmCard_(timer) {
+  const sheet = Store.sheetFirst('To Confirm', { create: false });
+  if (!sheet) return; // nothing until the tab exists
+  const sources = { sheet:sheet };
+  // Fast path (2026-11-04): most loads change nothing, so check without taking the script lock.
+  if (!confirmCardWork_(true,sources,timer)) return;
+  const lock = LockService.getScriptLock();
+  if (!speedPart_(timer, 'confirm.lock', () => lock.tryLock(5000))) return; // next load retries
+  try { speedPart_(timer, 'confirm.reconcile', () => confirmCardWork_(false,sources,timer)); } finally { lock.releaseLock(); }
+}
+
+
+// dryRun: true → only report whether a write is needed.
+function confirmCardWork_(dryRun,sources,timer) {
+  {
+    const phase = dryRun ? 'confirm.check' : 'confirm.write';
+    const sheet = sources ? sources.sheet : Store.sheetFirst('To Confirm');
+    let rows = confirmRows_(sheet,timer,phase);
+    const card = speedPart_(timer, phase + '.cardRead', () => Store.ref.peekConfirm()), cardRow = card.exists, cur = card.content;
+    // Ticked lines → Status works.
+    const ticked = new Set();
+    (cur.match(/<div\b[^>]*\bdata-kid="[^"]+"[^>]*>/g) || []).forEach(tag => {
+      const id = tag.match(/data-kid="([^"]+)"/)[1];
+      if (/\bclass="[^"]*\bdone\b/.test(tag)) ticked.add(id);
+    });
+    if (dryRun) {
+      const pending = rows.some(x => ticked.has(x.id) && x.status !== 'works');
+      return pending || !cardRow || cur.replace(/<!--fw-modified:\d+-->/, '') !== speedPart_(timer, phase + '.render', () => confirmCardHtml_(rows));
+    }
+    const today = todayString_();
+    rows.forEach(x => {
+      if (ticked.has(x.id) && x.status !== 'works') {
+        sheet.getRange(x.row, 5, 1, 2).setValues([['works', today]]);
+        x.status = 'works';
+      }
+    });
+    const html = speedPart_(timer, phase + '.render', () => confirmCardHtml_(rows));
+    if (cur.replace(/<!--fw-modified:\d+-->/, '') === html) return;
+    if (cardRow) {
+      if (cur) backupCell_('Reference ' + CONFIRM_CARD_ID, 'Content', 'To Confirm sync', cur, true);
+      Store.ref.update(CONFIRM_CARD_ID, { content: html }, card);
+    } else {
+      Store.ref.add({ id: CONFIRM_CARD_ID, parentId: '', type: 'item', title: 'To Confirm', content: html, expanded: true, sort: 0 });
+      const pins = getRefPins_().filter(x => x !== CONFIRM_CARD_ID);
+      pins.unshift(CONFIRM_CARD_ID);
+      Store.kv.set('refPinned', JSON.stringify(pins.slice(0, 200)));
+    }
+    return true;
+  }
+}
+
+function intakeDate_(value) {
+  return value instanceof Date ? formatDate_(value) : String(value || '').trim();
+}
+
+// A fresh formatter per source read, including the locked reread. Reuse only
+// pure date normalization for identical timestamps, never rows, IDs or content.
+function intakeDateFormatter_() {
+  const dates = new Map();
+  return value => {
+    if (!(value instanceof Date)) return intakeDate_(value);
+    const time = value.getTime();
+    if (!dates.has(time)) dates.set(time,intakeDate_(value));
+    return dates.get(time);
+  };
+}
+
+// Added column (2026-11-02, Julius): the time the AI added the row, as 'HH:MM' (24 h) or '2:30 PM'. '' if unreadable.
+function intakeTime_(value) {
+  const m = String(value || '').trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?(?:m\.?)?$/i);
+  if (!m) return '';
+  let h = Number(m[1]);
+  if (m[3]) h = (h % 12) + (/p/i.test(m[3]) ? 12 : 0);
+  if (h > 23 || Number(m[2]) > 59) return '';
+  return String(h).padStart(2, '0') + ':' + m[2];
+}
+
+// Memoize only deterministic ID digests, in small private cache blocks. Every
+// source row is still read/normalized, and all input strings must match exactly
+// before reusing a block. Cache eviction, corruption and failures only cost work.
+function doneRowHashes_(inputs, timer) {
+  return rowIdentityHashes_(inputs, timer, 'done', 'done');
+}
+
+function rowIdentityHashes_(inputs, timer, phase, scope) {
+  const blocks = [];
+  for (let i = 0; i < inputs.length; i += 32) {
+    const values = inputs.slice(i, i + 32);
+    blocks.push({ key:scope + '-id-hashes:v1:' + (i / 32), values:values,
+      eligible:i < 1024 && JSON.stringify(values).length <= 18000 });
+  }
+  const keys = blocks.filter(b => b.eligible).map(b => b.key);
+  let cache = null, found = {};
+  if (keys.length) {
+    try {
+      cache = CacheService.getScriptCache();
+      found = speedPart_(timer, phase + '.hashCacheRead', () => cache.getAll(keys)) || {};
+    } catch (e) { cache = null; found = {}; }
+  }
+  const pending = {}, result = [];
+  speedPart_(timer, phase + '.hashes', () => {}); // zero also identifies a fully warm read
+  blocks.forEach(b => {
+    let saved = null;
+    try { saved = JSON.parse(found[b.key] || 'null'); } catch (e) {}
+    const valid = Array.isArray(saved) && saved.length === 2 &&
+      Array.isArray(saved[0]) && Array.isArray(saved[1]) &&
+      saved[0].length === b.values.length && saved[1].length === b.values.length &&
+      b.values.every((value, i) => saved[0][i] === value &&
+        typeof saved[1][i] === 'string' && /^[a-f0-9]{16}$/.test(saved[1][i]));
+    const hashes = valid ? saved[1] : speedPart_(timer, phase + '.hashes', () => b.values.map(value => cellHash_(value)));
+    result.push(...hashes);
+    if (!valid && cache && b.eligible) {
+      const encoded = JSON.stringify([b.values, hashes]);
+      if (encoded.length <= 20000) pending[b.key] = encoded;
+    }
+  });
+  if (cache && Object.keys(pending).length) {
+    try { speedPart_(timer, phase + '.hashCacheWrite', () => cache.putAll(pending, 600)); } catch (e) {}
+  }
+  return result;
+}
+
+function sheetDoneRows_(timer) {
+  const sheet = Store.sheetFirst('Done Log');
+  const rows = speedPart_(timer, 'done.sourceRead', () => sheet.getDataRange().getValues());
+  if (rows[0][5] !== 'Type') sheet.getRange(1, 6).setValue('Type');
+  const oldest = addDaysToDateString_(todayString_(), -DONE_LOG_DAYS);
+  const dateOf = intakeDateFormatter_();
+  return speedPart_(timer, 'done.rows', () => {
+    const normalized = rows.slice(1).map(r => {
+      const date = dateOf(r[0]), project = String(r[1] || '').trim();
+      const title = String(r[2] || '').trim(), details = String(r[3] || '').trim();
+      return { date, project:project || 'Other', title, details,
+        mine:/^(julius|me)$/i.test(String(r[4] || '').trim()), type:normLogType_(r[5]),
+        input:[date, project, title, details].join('|') };
+    });
+    const hashes = doneRowHashes_(normalized.map(x => x.input), timer);
+    return normalized.map(({input, ...item}, i) => Object.assign({id:'s-' + hashes[i]}, item))
+      .filter(x => x.title && x.date >= oldest);
+  });
+}
+
+function sheetTaskRows_(appliedIds) {
+  const sheet = Store.sheetFirst('New Tasks');
+  const range = sheet.getDataRange();
+  const rows = range.getValues();
+  if (rows[0][6] !== 'Added') sheet.getRange(1, 7).setValue('Added'); // tab made before this column
+  const newScale = /0\s*-\s*2/.test(String(rows[0][2] || ''));
+  // Every raw row is still checked, including backdated appends and title/date
+  // changes. Displayed times are only needed for tasks not already applied.
+  const pending = rows.slice(1).map((r, i) => {
+    const raw = intakeDate_(r[0]);
+    const date = /^(backlog|undated)$/i.test(raw) ? 'backlog' : raw;
+    const title = String(r[1] || '').trim();
+    return { r:r, i:i, date:date, title:title, id:'s-' + cellHash_([raw, title].join('|')) };
+  }).filter(x => x.title && (!appliedIds || !appliedIds.has(x.id)));
+  if (!pending.length) return [];
+  const shown = range.getDisplayValues(); // time cells have raw 1899 dates
+  return pending.map(x => {
+    const r = x.r;
+    return {
+      id:x.id, date:x.date, title:x.title, urg: intakeUrg_(r[2], newScale), due: intakeDate_(r[3]), dur: Number(r[4]),
+      subtasks: String(r[5] || '').split('|').map(t => t.trim()).filter(Boolean),
+      added: intakeTime_(shown[x.i + 1][6]),
+    };
+  });
+}
+
+/* Imports skip (2026-12-01, Julius: "optimize everything"; Speed Log: imports every ~5 min took 2–8 s, the Done Log
+   step alone ~4 s = whole-tab read + id hashes + today check). A cheap signature (last row number + the last 5 rows'
+   shown text + the in-code list size + today's date) is compared with the one saved after the last full pass; same →
+   skip. Rows edited in place higher up still land: the saved signature lives 30 min, then a full pass runs. A failed
+   pass saves nothing, so the next run retries. */
+function importGate_(timer, key, tab, codeList, run) {
+  let sig = '', cache = null;
+  try {
+    cache = CacheService.getScriptCache();
+    sig = speedPart_(timer, key + '.sig', () => {
+      const sh = Store.sheetFirst(tab, { create: false }); if (!sh) return '';
+      const n = sh.getLastRow(), k = Math.min(5, Math.max(0, n - 1));
+      const tail = k ? sh.getRange(n - k + 1, 1, k, Math.min(8, Math.max(1, sh.getLastColumn()))).getDisplayValues() : [];
+      return cellHash_(JSON.stringify([n, tail, Array.isArray(codeList) ? codeList.length : -1, todayString_()]));
+    });
+    if (sig && cache.get('imp-sig:' + key) === sig) { speedPart_(timer, key + '.skip', () => {}); return; }
+  } catch (e) { sig = ''; }
+  run();
+  if (sig && cache) try { cache.put('imp-sig:' + key, sig, 1800); } catch (e) {}
+}
+function importEvery_(timer, key, secs, run) {
+  let cache = null;
+  try { cache = CacheService.getScriptCache(); if (cache.get('imp-ran:' + key)) { speedPart_(timer, key + '.skip', () => {}); return; } } catch (e) { cache = null; }
+  run();
+  if (cache) try { cache.put('imp-ran:' + key, '1', secs); } catch (e) {}
+}
+
+function applyClaudeDone_(timer) {
+  let list = (typeof CLAUDE_DONE !== 'undefined' && Array.isArray(CLAUDE_DONE)) ? CLAUDE_DONE : [];
+  try { list = list.concat(sheetDoneRows_(timer)); } catch (e) { console.error(e); }
+  if (!list.length) return;
+  const props = Store.props;
+  let applied = [];
+  try { applied = JSON.parse(props.getProperty('claudeDoneApplied') || '[]'); } catch (e) { applied = []; }
+  const valid = list.filter(x => x && x.id && /^\d{4}-\d{2}-\d{2}$/.test(x.date || ''));
+  const fresh = valid.filter(x => applied.indexOf(String(x.id)) < 0);
+  // One-time pass: regroup days already written in the old flat style.
+  // '2' (2026-10-26): re-render past days once so old lines get the "*" prefix.
+  const migrate = props.getProperty('claudeDoneGrouped') !== '2';
+  // One-time (2026-10-29): pull today's lines out of blocks that hadn't started yet.
+  const secFix = props.getProperty('claudeDoneSec') !== '1';
+  // Cheap check (one cell read): does today's cell hold done lines in a window that hasn't started yet?
+  const needFix = speedPart_(timer, 'done.todayCheck', () => {
+    const todaySnapshot = speedPart_(timer, 'done.todayRead', () => Store.days.peekTasks(todayString_()));
+    return speedPart_(timer, 'done.todayParse', () => todaySnapshot.exists && doneFutureLines_(todaySnapshot.tasks).moved.length > 0);
+  });
+  if (!fresh.length && !migrate && !secFix && !needFix) return;
+  const lock = LockService.getScriptLock();
+  speedPart_(timer, 'done.lock', () => lock.waitLock(10000));
+  try { speedPart_(timer, 'done.reconcile', () => {
+    const byDate = {};
+    fresh.forEach(x => { const d = doneTargetDate_(x.date); (byDate[d] = byDate[d] || []).push(x); });
+    // Move today's lines that sit in a window that hasn't started yet back to the night before (see doneFutureLines_).
+    const today = todayString_(), yday = addDaysToDateString_(today, -1);
+    const tRec = Store.days.get(today, ['tasks']);
+    if (tRec.exists) {
+      const tBefore = tRec.tasks;
+      const fut = doneFutureLines_(tBefore);
+      if (fut.moved.length) {
+        const yRec = Store.days.get(yday, ['tasks']), yBefore = yRec.tasks;
+        let yHtml = yBefore;
+        fut.moved.forEach(line => { yHtml = appendDoneInSection_(yHtml, line, 'evening'); });
+        yHtml = groupClaudeDone_(yHtml, valid);
+        backupCell_(yday, 'Today', 'Done lines moved from tomorrow (not yet started window)', yBefore);
+        Store.days.set(yday, { tasks: yHtml }, yRec);
+        backupCell_(today, 'Today', 'Done lines moved to the night before', tBefore);
+        Store.days.set(today, { tasks: groupClaudeDone_(fut.html, valid) }, tRec);
+      }
+    }
+    if (migrate) valid.forEach(x => { byDate[x.date] = byDate[x.date] || []; });
+    if (secFix) byDate[todayString_()] = byDate[todayString_()] || [];
+    Object.keys(byDate).forEach(date => {
+      const rec = Store.days.get(date, ['tasks']);
+      if (!rec.exists && !byDate[date].length) return;
+      const before = rec.tasks;
+      let html = before;
+      byDate[date].forEach(x => {
+        if (html.indexOf('data-cid="' + doneEsc_(x.id) + '"') < 0) html = appendDoneInSection_(html, doneLineHtml_(x), doneSecNow_(date));
+        applied.push(String(x.id));
+      });
+      html = groupClaudeDone_(html, valid);
+      // Groups stay separate in Morning, Afternoon and Evening (2026-11-03).
+      if (html !== before) { backupCell_(date, 'Today', 'Done Log section placement', before); Store.days.set(date, { tasks: html }, rec); }
+    });
+    props.setProperty('claudeDoneApplied', JSON.stringify(applied.slice(-1000)));
+    props.setProperty('claudeDoneGrouped', '2');
+    props.setProperty('claudeDoneSec', '1');
+  }); } finally { lock.releaseLock(); }
+}
+
+

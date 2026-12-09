@@ -1,0 +1,159 @@
+/* =========================================================
+   DAILY PLAN (Calendar panel phase 3a, 2026-11-08, Julius)
+   Big Three / Stretch (for one day) + Next Up / Backlog (undated) in the Sheet's `Plan` tab, so ChatGPT can read and
+   fill it too ("What should I do today?"). Rows LINK to tasks, never copy them:
+     Ref = 'tid:<data-tid>' (a Gantt line / Undated Tasks / Keep In Mind item, same ids as Task mirrors)
+         or 'cal:<eventId>' (a Google Calendar event).
+     Event = '<eventId>@<startMs>' of the event the row points at (cal refs) or the one made by Schedule (tid refs).
+   Columns: Id | Date | Group | Rank | Ref | Title | Target | Event | Updated. Date only for big / stretch.
+   One row per Ref (adding again moves it). Big Three and Stretch hold at most 3 each per day.
+   Schedule makes ONE all-day event per task on the main calendar (reminders off); again = move that event.
+   ========================================================= */
+const PLAN_SHEET = 'Plan';
+const PLAN_HEAD = ['Id', 'Date', 'Group', 'Rank', 'Ref', 'Title', 'Target', 'Event', 'Updated'];
+const PLAN_GROUPS = { big: 3, stretch: 3, next: 500, backlog: 500 };
+/* Big Three / Biggest Return (2026-11-08, Julius): 'big' is now a STANDING list (no date, the same every day, max 3);
+   'next' is shown as the Waiting list (ranked, no cap); 'stretch' is tabled (still read, not offered). Refs may also be
+   'card:<Reference id>' = a project. Only 'stretch' keeps a date. */
+const PLAN_DATED_ = { stretch: true };
+function planEventParts_(s) {
+  const m = String(s || '').match(/^(.+)@(\d+)$/);
+  return m ? { eventId: m[1], startMs: Number(m[2]) } : null;
+}
+// Live state of the event a row points at: title, done (Graphite), date. Missing → gone: true.
+function planEventInfo_(s) {
+  const p = planEventParts_(s);
+  if (!p) return null;
+  try {
+    const ev = calEventAt_(EVENT_CALENDARS[0], p.eventId, p.startMs), tz = Session.getScriptTimeZone();
+    const allDay = ev.isAllDayEvent(), st = allDay ? ev.getAllDayStartDate() : ev.getStartTime();
+    return { eventId: p.eventId, startMs: st.getTime(), title: ev.getTitle() || '', done: String(ev.getColor() || '') === '8',
+      date: Utilities.formatDate(st, tz, 'yyyy-MM-dd'), allDay: allDay, recurring: ev.isRecurringEvent(),
+      time: allDay ? '' : Utilities.formatDate(st, tz, 'h:mm a') };
+  } catch (e) { return { eventId: p.eventId, startMs: p.startMs, gone: true }; }
+}
+function getPlan(date) {
+  const d = String(date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Invalid plan date');
+  const items = Store.plan.list().filter(x => !PLAN_DATED_[x.group] || x.date === d);
+  items.forEach(x => { delete x.ref_; x.ev = x.event ? planEventInfo_(x.event) : null; });
+  items.sort((a, b) => a.rank - b.rank);
+  return { date: d, cal: EVENT_CALENDARS[0], items: items };
+}
+// op = {type:'upsert', date, item:{id?, group, ref, title, target?, event?}} | {type:'remove', date, id}
+//    | {type:'order', date, group, ids:[...]} | {type:'target', date, id, target}
+function planSave(op) {
+  const o = op || {}, d = String(o.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Invalid plan date');
+  Store.locked(() => {
+    const rows = Store.plan.list();
+    const inGroup = (g, except) => rows.filter(x => x.group === g && (!PLAN_DATED_[g] || x.date === d) && x !== except);
+    if (o.type === 'upsert') {
+      const it = o.item || {}, g = String(it.group || '');
+      if (PLAN_GROUPS[g] === undefined) throw new Error('Unknown plan group');
+      const ref = String(it.ref || '');
+      if (!/^(tid:m-[\w-]{2,60}|tid:[\w-]{2,60}|cal:[^\s]{3,200}|card:[\w-]{1,80})$/.test(ref)) throw new Error('Unknown task link');
+      // Same task already planned (for this day, or undated) → move it; never a second row.
+      let x = rows.find(r => r.ref === ref && (!PLAN_DATED_[r.group] || r.date === d));
+      if (inGroup(g, x).length >= PLAN_GROUPS[g]) throw new Error((g === 'big' ? 'Big Three' : 'Stretch') + ' is full (3) — remove one first');
+      if (!x) x = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ref: ref };
+      const moved = x.group !== g;
+      x.group = g; x.date = PLAN_DATED_[g] ? d : '';
+      x.title = String(it.title || x.title || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      if (it.target !== undefined) x.target = String(it.target || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (it.event && planEventParts_(it.event)) x.event = String(it.event);
+      if (moved || !x.rank) x.rank = inGroup(g, x).reduce((m, r) => Math.max(m, r.rank), 0) + 1;
+      Store.plan.write(x);
+    } else if (o.type === 'moveup') {
+      // Bubble up (confirmed by Julius): the finished Big Three item leaves; the chosen waiting item takes the slot.
+      const done = rows.find(r => r.id === String(o.doneId || '') && r.group === 'big');
+      const up = rows.find(r => r.id === String(o.upId || '') && r.group === 'next');
+      if (!up) throw new Error('That waiting item is gone — tap ↻');
+      if (done) { Store.plan.remove(done, rows); rows.splice(rows.indexOf(done), 1); }
+      if (inGroup('big', up).length >= 3) throw new Error('Big Three is full (3) — remove one first');
+      up.group = 'big'; up.date = '';
+      up.rank = inGroup('big', up).reduce((m, r) => Math.max(m, r.rank), 0) + 1;
+      Store.plan.write(up);
+    } else if (o.type === 'remove') {
+      const x = rows.find(r => r.id === String(o.id || ''));
+      if (x) Store.plan.remove(x, rows);
+    } else if (o.type === 'order') {
+      const ids = (o.ids || []).map(String);
+      ids.forEach((id, i) => { const x = rows.find(r => r.id === id && r.group === o.group); if (x && x.rank !== i + 1) { x.rank = i + 1; Store.plan.write(x); } });
+    } else if (o.type === 'target') {
+      const x = rows.find(r => r.id === String(o.id || ''));
+      if (!x) throw new Error('Plan item not found — tap ↻');
+      x.target = String(o.target || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      Store.plan.write(x);
+    } else throw new Error('Unknown plan change');
+  });
+  return getPlan(d);
+}
+// Schedule… a Gantt task: one all-day event per task (main calendar, reminders off, tagged with the tid). Again → move it.
+// Phase 3b: with r.start / r.end (+ r.allDay) it schedules at that slot (a plan row dropped on the timeline):
+// all-day 'yyyy-MM-dd' (end exclusive) or timed 'yyyy-MM-ddTHH:mm'. The task's existing event moves there in place.
+function planSchedule(req) {
+  const r = req || {}, ref = String(r.ref || ''), slot = !!(r.start && r.end);
+  const date = slot ? String(r.start).slice(0, 10) : String(r.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Pick a date');
+  if (!/^tid:[\w-]{2,64}$/.test(ref)) throw new Error('Only Gantt tasks can be scheduled this way');
+  const title = String(r.title || '').replace(/\s+/g, ' ').trim().slice(0, 300) || 'Task';
+  const w = slot ? calPanelWhen_({ title: title, allDay: !!r.allDay, start: r.start, end: r.end }) : null;
+  return Store.locked(() => {
+    const rows = Store.plan.list(), tid = ref.slice(4, 70);
+    const known = (rows.find(x => x.ref === ref && x.event) || {}).event || Store.plan.link(tid) || '';
+    let ev = null, moved = false;
+    const p = planEventParts_(known);
+    if (p) { try { ev = calEventAt_(EVENT_CALENDARS[0], p.eventId, p.startMs); } catch (e) { ev = null; } }
+    if (ev && !ev.isRecurringEvent()) {
+      if (w) { if (w.allDay) { if (w.oneDay) ev.setAllDayDate(w.start); else ev.setAllDayDates(w.start, w.end); } else ev.setTime(w.start, w.end); }
+      else planMoveEv_(ev, date);
+      moved = true;
+    } else {
+      const cal = calPanelMain_();
+      ev = !w ? cal.createAllDayEvent(title, parseDate_(date))
+        : w.allDay ? (w.oneDay ? cal.createAllDayEvent(title, w.start) : cal.createAllDayEvent(title, w.start, w.end))
+        : cal.createEvent(title, w.start, w.end);
+      try { ev.removeAllReminders(); } catch (e) { console.error(e); }
+      try { ev.setTag('ganttTid', ref.slice(4)); } catch (e) { console.error(e); }
+    }
+    const link = planRelink_(ev);
+    Store.plan.setLink(tid, link);
+    rows.filter(x => x.ref === ref && x.event !== link).forEach(x => { x.event = link; Store.plan.write(x); });
+    return { event: link, moved: moved, date: date };
+  });
+}
+// After an event moves, every plan row (and the Schedule property) pointing at it gets its new eventId@startMs,
+// so later lookups (calEventAt_ searches near startMs) keep finding it and Schedule never makes a second event.
+function planRelink_(ev) {
+  const st = (ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime()).getTime(), id = ev.getId(), link = id + '@' + st;
+  Store.plan.list().forEach(x => { const p = planEventParts_(x.event); if (p && p.eventId === id && x.event !== link) { x.event = link; Store.plan.write(x); } });
+  let tid = ''; try { tid = ev.getTag('ganttTid') || ''; } catch (e) { tid = ''; }
+  if (tid) Store.plan.setLink(tid.slice(0, 66), link);
+  return link;
+}
+// I (2026-11-24): after the Cloud Function moved / edited an event, the app calls this in the background so Plan rows and
+// Schedule links follow it (same as the Apps Script edits do inline).
+function planRelinkEvent(calId, eventId, startMs) {
+  try { planRelinkLocked_(calEventAt_(String(calId || EVENT_CALENDARS[0]), String(eventId), Number(startMs))); return { ok: true }; }
+  catch (e) { return { ok: false, e: e.message }; }
+}
+function planRelinkLocked_(ev) {
+  if (!Store.plan.exists()) return;
+  try { Store.locked(() => planRelink_(ev)); } catch (e) { console.error(e); }
+}
+// Move an event to another day, keeping its length (all-day) or its clock times (timed).
+function planMoveEv_(ev, date) {
+  const tz = Session.getScriptTimeZone();
+  if (ev.isAllDayEvent()) {
+    const s = ev.getAllDayStartDate(), e = ev.getAllDayEndDate(), days = Math.max(1, Math.round((e - s) / DAY_MS));
+    if (days === 1) ev.setAllDayDate(parseDate_(date));
+    else ev.setAllDayDates(parseDate_(date), parseDate_(addDaysToDateString_(date, days)));
+  } else {
+    const s = ev.getStartTime(), e = ev.getEndTime();
+    const shift = Math.round((parseDate_(date) - parseDate_(Utilities.formatDate(s, tz, 'yyyy-MM-dd'))) / DAY_MS);
+    const ns = new Date(s), ne = new Date(e);
+    ns.setDate(ns.getDate() + shift); ne.setDate(ne.getDate() + shift); // calendar days, so DST keeps the clock time
+    ev.setTime(ns, ne);
+  }
+}

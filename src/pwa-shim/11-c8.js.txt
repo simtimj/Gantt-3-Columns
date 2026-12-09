@@ -1,0 +1,84 @@
+    /* C8 (12/8, SPARE_USAGE_BACKLOG): one-tap backup file of what this device holds (opening copy: days + Reference,
+       Tracks, Focus, timer events, queued edits, settings). Never the app key or sign-in. A safety net if the cloud
+       side ever loses something; it doesn't change anything. */
+    window.fwExportData = function () {
+      var out = { app: 'Gaunt', made: new Date().toISOString(), build: (window.__PWA__ && window.__PWA__.build) || '', items: {} };
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!/^(pwa|fw)\./.test(k) || /key|token|auth/i.test(k)) continue;
+          var v = localStorage.getItem(k); try { out.items[k] = JSON.parse(v); } catch (e) { out.items[k] = v; }
+        }
+      } catch (e) {}
+      var day = new Date(), name = 'gaunt-backup-' + day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0') + '.json';
+      var blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      window.__fwExported = { name: name, keys: Object.keys(out.items).length, bytes: blob.size };
+      return window.__fwExported;
+    };
+    /* Whole-app refresh (12/8, the ↻ in the full calendar's All day header): flush saves (≤ 10 s), ask the service
+       worker for a newer build (taken if one is waiting), then reload. Same safety as the update tap. */
+    var swReg = null;
+    window.fwAppRefresh = function () {
+      if (reloading) return; var t0 = Date.now();
+      try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {}
+      var go = function () {
+        var w = swReg && swReg.waiting;
+        if (w) { w.addEventListener('statechange', function () { if (w.state === 'activated' && !reloading) { reloading = true; location.reload(); } }); wantReload = true; w.postMessage('skipWaiting'); setTimeout(function () { if (!reloading) { reloading = true; location.reload(); } }, 4000); }
+        else { reloading = true; location.reload(); }
+      };
+      var wait = function () {
+        var busy = false; try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
+        if (busy && Date.now() - t0 < 10000) { setTimeout(wait, 150); return; }
+        if (swReg && swReg.update) Promise.race([swReg.update().catch(function () {}), new Promise(function (ok) { setTimeout(ok, 2500); })]).then(function () { setTimeout(go, 300); });
+        else go();
+      };
+      setTimeout(wait, 50);
+    };
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        swReg = reg;
+        function offer(w) {
+          if (!w || !navigator.serviceWorker.controller || document.getElementById('pwaUpdate')) return;
+          var b = document.createElement('button');
+          b.id = 'pwaUpdate'; b.type = 'button'; b.textContent = '↻ Update ready';
+          /* Update tap (2026-11-27, Speed Log 11/27 9:06): (1) wait for the actual saves instead of a fixed 1.2 s
+             (a 2 s day save was still in flight, so the new page started from an old copy and its first save came
+             back `conflict`); (2) reload once the new worker is fully active, not at controllerchange (the reload's
+             page fetch sat ~1,000 ms before the worker answered: workerStart 1000). The old page stays on screen
+             during the wait instead of a blank reload. */
+          b.onclick = function () {
+            b.textContent = 'Saving…'; b.disabled = true;
+            try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {}
+            var t0 = Date.now();
+            var go = function () {
+              try { sessionStorage.setItem('fw.updTap', String(t0)); } catch (e) {}
+              b.textContent = 'Updating…';
+              var done = function () { if (reloading) return; reloading = true; location.reload(); };
+              w.addEventListener('statechange', function () { if (w.state === 'activated') done(); });
+              wantReload = true; w.postMessage('skipWaiting');
+              setTimeout(function () { wantReload = true; if (navigator.serviceWorker.controller === w || w.state === 'activated') done(); }, 4000);
+            };
+            var wait = function () {
+              var busy = false;
+              try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
+              if (busy && Date.now() - t0 < 10000) { setTimeout(wait, 150); return; }
+              go();
+            };
+            setTimeout(wait, 50);
+          };
+          document.body.appendChild(b);
+        }
+        if (reg.waiting) offer(reg.waiting);
+        reg.addEventListener('updatefound', function () {
+          var w = reg.installing;
+          if (w) w.addEventListener('statechange', function () { if (w.state === 'installed') offer(w); });
+        });
+        var check = function () { if (!document.hidden && navigator.onLine) reg.update().catch(function () {}); };
+        document.addEventListener('visibilitychange', check);
+        setInterval(check, 10 * 60 * 1000);
+      }).catch(function (e) { console.warn('SW', e); });
+    });
+  }
+})();

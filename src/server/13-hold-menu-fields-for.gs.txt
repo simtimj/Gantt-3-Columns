@@ -1,0 +1,152 @@
+// Hold-menu fields for a calendar event (2026-11-03, Julius): urgency, due, length, subject. Kept app-side so the
+// event itself stays unchanged. A one-off keeps them when moved; a repeating event has them per occurrence.
+function calMetaKey_(eventId, start, recurring) {
+  return 'calMeta:' + String(eventId).slice(0, 60) + (recurring ? ':' + Number(start) : '');
+}
+// Urgency shows on the calendar too (2026-11-04, Julius): 1 red (Tomato), 2 yellow (Banana), 3 blue (Blueberry), none = calendar default.
+const URG_EVENT_COLOR_ = { '1': '11', '2': '5', '3': '9' };
+function syncCalUrgencyColor_(calId, eventId, start, urg) {
+  if (calId !== EVENT_CALENDARS[0]) return; // urgency colors: main calendar only (2026-11-11, Julius)
+  const ev = calEventAt_(calId, eventId, start), color = URG_EVENT_COLOR_[urg] || '';
+  if (String(ev.getColor() || '') === '8') { // done stays Graphite; unticking brings back the new urgency color
+    Store.props.setProperty('calPrev:' + eventId.slice(0, 60) + ':' + Number(start), color || 'default');
+    try { ev.setTag('fwPrev', color || 'default'); } catch (e) { console.error(e); } // same tag the Cloud Function reads
+    return;
+  }
+  ev.setColor(color || '0');
+}
+
+function setCalendarEventMeta(eventId, start, recurring, meta, calId) {
+  const m = meta || {}, clean = {};
+  if (/^[123]$/.test(m.urg || '')) clean.urg = m.urg;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(m.due || '')) clean.due = m.due;
+  if (/^\d{1,4}$/.test(String(m.dur || ''))) clean.dur = String(m.dur);
+  if (/^[a-z]{2,12}$/.test(m.cat || '')) clean.cat = m.cat;
+  const key = calMetaKey_(eventId, start, recurring), oldUrg = ((Store.calMeta.get(key) || {}).urg) || '';
+  if ((clean.urg || '') !== oldUrg) syncCalUrgencyColor_(calId, eventId, start, clean.urg || '');
+  // Saved in gantt/calMeta (M) + the property; events more than 60 days past are dropped.
+  Store.calMeta.put(key, Object.keys(clean).length ? Object.assign({ s: Number(start) }, clean) : null);
+  return clean;
+}
+
+function getCalendarEvents() {
+  // Auto archive first (when on), so the list below is already tidy.
+  if (archiveAuto_()) { try { archiveCompletedTasks({}); } catch (e) { console.error(e); } }
+  const tz = Session.getScriptTimeZone();
+  const today = todayString_();
+  const start = parseDate_(today);
+  const end = parseDate_(addDaysToDateString_(today, EVENT_DAYS_AHEAD + 1));
+  const out = [];
+  pickedCalendars_().forEach(id => {
+    let cal = null;
+    try { cal = CalendarApp.getCalendarById(id); } catch (e) { cal = null; }
+    if (!cal) return;
+    const calName = cal.getName();
+    cal.getEvents(start, end).forEach(ev => {
+      const allDay = ev.isAllDayEvent();
+      const s = allDay ? ev.getAllDayStartDate() : ev.getStartTime();
+      const e = allDay ? ev.getAllDayEndDate() : ev.getEndTime();
+      let link = '';
+      try {
+        link = 'https://www.google.com/calendar/event?eid=' +
+          Utilities.base64EncodeWebSafe(ev.getId().split('@')[0] + ' ' + id).replace(/=+$/, '');
+      } catch (err) { link = ''; }
+      let color = '';
+      try { color = String(ev.getColor() || ''); } catch (err) { color = ''; }
+      out.push({
+        id: ev.getId(),
+        calId: id,
+        color: color,
+        done: color === '8', // Graphite = done (Julius's rule)
+        items: (ev.getTitle() || '').indexOf(ARCHIVE_PREFIX) === 0
+          ? String(ev.getDescription() || '').split('\n').filter(l => /^\[x\] /.test(l)).map(l => l.slice(4)) : null,
+        title: ev.getTitle() || '(no title)',
+        cal: calName,
+        allDay: allDay,
+        date: Utilities.formatDate(s, tz, 'yyyy-MM-dd'),
+        endDate: Utilities.formatDate(allDay ? new Date(e.getTime() - 1) : e, tz, 'yyyy-MM-dd'),
+        start: s.getTime(),
+        end: e.getTime(),
+        location: ev.getLocation() || '',
+        link: link
+      });
+    });
+  });
+  out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (b.allDay - a.allDay) || a.start - b.start);
+  let archive = { ready: 0, auto: archiveAuto_() };
+  try { archive.ready = archiveCompletedTasks({ dryRun: true }).ready; } catch (e) { console.error(e); }
+  return { today: today, events: out, archive: archive };
+}
+
+/* Calendar panel, phase 1 (2026-11-08, Julius): read-only range for the 📅 Calendar slide-out (FullCalendar).
+   Never writes: no archive pass (unlike getCalendarEvents), no color sync. Same calendars as Cal Events.
+   Dates are yyyy-MM-dd in the script zone (America/Los_Angeles); end is exclusive. All-day events come back as
+   plain dates (end exclusive, like Google), timed events as ISO with offset. color = the event's own color, else
+   neutral gray (not the calendar's background color). Phase 2+ plans: docs/NOTES.md → "Calendar panel (FullCalendar)". */
+// Colors as Julius's Google Calendar app shows them (2026-11-10, sampled from his phone screenshot): Tomato, Tangerine,
+// Banana, Sage, Peacock, Blueberry, Graphite. Lavender, Flamingo, Grape, Basil weren't on screen: Google's published values.
+const CAL_PANEL_COLORS_ = { '1': '#7986cb', '2': '#59af80', '3': '#8e24aa', '4': '#e67c73', '5': '#e6ba57', '6': '#db793a',
+  '7': '#5398cf', '8': '#808080', '9': '#7577c4', '10': '#0b8043', '11': '#de583d' };
+const CAL_PANEL_UNASSIGNED_COLOR_ = '#8a8f98'; // No priority/color: neutral, never calendar background.
+// One event in the panel's shape. editable = main calendar and not repeating (phase 2: repeating stay read-only).
+const CAL_ORD_TAG = 'fwOrd'; // private extended property: all-day order (2026-11-15, Julius: "rearrange the all day area, keep the positions"; new = bottom)
+// Saves the all-day order: [{eventId, startMs, calId, ord}] → tag each (one lock). Returns {ok, failed}.
+function calPanelSetOrder(list) {
+  const items = (Array.isArray(list) ? list : []).filter(x => x && x.eventId).slice(0, 200), failed = [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    items.forEach(x => { try { calEventAt_(String(x.calId || EVENT_CALENDARS[0]), x.eventId, x.startMs).setTag(CAL_ORD_TAG, String(Number(x.ord) || 0)); } catch (e) { failed.push(String(x.eventId)); } });
+  } finally { lock.releaseLock(); }
+  return { ok: !failed.length, failed: failed };
+}
+const CAL_SCHED_TAG = 'fwSched'; // private extended property: timed event that came from an all-day task
+/* Linked tasks (2026-11-23, Julius: "drag from Keep In Mind onto the calendar, mirrored"): an event made by dragging a
+   task line carries the line's data-tid (fwTid) and the title it was last synced with (fwTt). Title ≠ fwTt = renamed on
+   the calendar → the app renames the task; task renamed → calRetitleLinked renames its open events and resets fwTt.
+   Done stays per event (each occurrence ticks on its own; the task stays open). */
+const CAL_TID_TAG = 'fwTid', CAL_TT_TAG = 'fwTt';
+const calTidClean_ = t => String(t || '').replace(/[^\w-]/g, '').slice(0, 60);
+function calPanelEventOut_(ev, calId, calName, calColor, tz) {
+  const allDay = ev.isAllDayEvent();
+  let colorId = '';
+  try { colorId = String(ev.getColor() || ''); } catch (err) { colorId = ''; }
+  let link = '';
+  try { link = 'https://www.google.com/calendar/event?eid=' + Utilities.base64EncodeWebSafe(ev.getId().split('@')[0] + ' ' + calId).replace(/=+$/, ''); } catch (err) { link = ''; }
+  const st = allDay ? ev.getAllDayStartDate() : ev.getStartTime(), en = allDay ? ev.getAllDayEndDate() : ev.getEndTime();
+  const fmt = allDay ? 'yyyy-MM-dd' : "yyyy-MM-dd'T'HH:mm:ssXXX";
+  const recurring = ev.isRecurringEvent();
+  return {
+    id: ev.getId() + '|' + st.getTime(), eventId: ev.getId(), startMs: st.getTime(), calId: calId, cal: calName,
+    title: ev.getTitle() || '(no title)', allDay: allDay,
+    start: Utilities.formatDate(st, tz, fmt), end: Utilities.formatDate(en, tz, fmt),
+    color: CAL_PANEL_COLORS_[colorId] || (calId === EVENT_CALENDARS[0] ? CAL_PANEL_UNASSIGNED_COLOR_ : calColor), colorId: colorId, done: colorId === '8',
+    location: ev.getLocation() || '', desc: calPanelDesc_(ev.getDescription()), recurring: recurring, link: link,
+    editable: calWritable_(calId), // any calendar he can edit; repeating too, with a This day / All days choice (2026-11-11)
+    sched: !allDay && (function () { try { return ev.getTag(CAL_SCHED_TAG) === '1'; } catch (e) { return false; } })(),
+    ord: allDay ? (function () { try { return Number(ev.getTag(CAL_ORD_TAG)) || 0; } catch (e) { return 0; } })() : 0,
+    life: allDay && calId === EVENT_CALENDARS[1], // red "Events" calendar = birthdays etc.: own all-day group (2026-11-23)
+    tid: (function () { try { return ev.getTag(CAL_TID_TAG) || ''; } catch (e) { return ''; } })(),
+    tt: (function () { try { return ev.getTag(CAL_TT_TAG) || ''; } catch (e) { return ''; } })()
+  };
+}
+// Event popup notes (2026-11-14, Julius: "like Google Calendar's pop-up"): the description as plain text, short
+// enough for the cached copy (HTML from Google's editor → text; lists keep their line breaks).
+function calPanelDesc_(d) {
+  let t = String(d || '');
+  if (!t) return '';
+  t = t.replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, '\n').replace(/<li[^>]*>/gi, '• ').replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, (m, u, x) => x && x !== u ? x + ' ' + u : u)
+    .replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  t = t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return t.length > 700 ? t.slice(0, 700) + '…' : t;
+}
+function getCalendarRange(startDate, endDate) {
+  const s = String(startDate || ''), e = String(endDate || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e) || e <= s) throw new Error('Invalid calendar range');
+  const from = parseDate_(s), to = parseDate_(e);
+  if (to - from > 62 * DAY_MS) throw new Error('Calendar range too long');
+  const t0 = Date.now(), tz = Session.getScriptTimeZone();
+  const r = calPanelRead_(from, to, tz);
+  calPanelAttachMeta_(r.events);
+  return Object.assign(r, { start: s, end: e, tz: tz, ms: Date.now() - t0 });
+}

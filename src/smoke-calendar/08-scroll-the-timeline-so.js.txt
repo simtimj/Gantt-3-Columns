@@ -1,0 +1,131 @@
+        // Scroll the timeline so time t sits in the middle (all positions are read after this, never mid-scroll).
+        const center = t => pg.evaluate(t => { const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="' + t + ':00"]'); if (!lane) return; const sc = lane.closest('.fc-scroller'), r = sc.getBoundingClientRect(); sc.scrollTop += lane.getBoundingClientRect().top - r.top - r.height / 2; }, t).then(() => pg.waitForTimeout(120));
+        const setup = await pg.evaluate(async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          window.fwCalendar.open(); await wait(400);
+          const api = window.fwCalendar.api(); api.changeView('timeGridDay'); api.today(); api.incrementDate({ days: 5 });
+          for (let i = 0; i < 60 && !document.querySelector('#calPanel .fc-timegrid-event'); i++) await wait(50);
+          await wait(300);
+          // Fold the plan so the timeline has room for the event tests (it's unfolded again for the plan-row drops).
+          const plan = document.querySelector('#calPanel .cp-plan'); if (plan && !plan.classList.contains('folded')) document.querySelector('#calPanel [data-plan-act=fold]').click();
+          await wait(200); api.updateSize(); await wait(100);
+          return api.formatIso(api.getDate()).slice(0, 10);
+        });
+        const day = setup;
+        // Locked: done (Graphite), repeating, Events calendar are not draggable; editable ones are.
+        for (const [t, want] of [['Dentist', true], ['Old chore', false], ['Standup', false], ['Gig', false], ['All-day A', true]]) {
+          const p = await evPt(t); if (!p) { out.push(t + ' not on the calendar'); continue; }
+          if (p.drag !== want) out.push(t + (want ? ' is not draggable' : ' is draggable but should be locked'));
+        }
+        // Move: Dentist 9:00 → 10:30, same id, 1 hour kept.
+        await center('10:00');
+        let a = await evPt('Dentist'), b = await slotPt(day, '10:30');
+        if (a && b) {
+          await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await pg.waitForTimeout(200);
+          const e = await ev('b-' + day);
+          if (!e || !/T10:30/.test(e.start) || !/T11:30/.test(e.end) || e.allDay) out.push('drag did not move Dentist to 10:30–11:30 in place: ' + JSON.stringify(e && [e.start, e.end]));
+          if (await calls('calPanelCreateEvent') > 5 || await calls('calPanelDeleteEvent') > 1) out.push('a move created or deleted events');
+        } else out.push('could not find Dentist or the 10:30 slot');
+        // Resize: bottom edge 11:30 → 12:30 (touch: hold first to select the event, then drag the handle).
+        await center('11:00');
+        if (phone) { const p = await evPt('Dentist', 'middle'); await touch('touchStart', [p]); await pg.waitForTimeout(600);
+          await touch('touchEnd', [p]); await pg.waitForTimeout(300); await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click();
+            // 2026-11-13: a hold now also opens the hold menu (🗑 Delete); check it, then shut it the way a tap outside would.
+            const m = document.querySelector('.urg-picker'), del = m && m.querySelector('.urg-del'); if (del) del.click();
+            // 12/2 fast delete: no confirm; the event leaves with a 10 s Undo, which brings it back here.
+            const toast = document.querySelector('[data-bl-undo]'); window.__holdMenuDel = !!(del && toast && !toast.hidden && /Deleted/.test(toast.textContent)); if (window.fwUndo && window.fwUndo.current()) window.fwUndo.undo(); const m2 = document.querySelector('.urg-picker'); if (m2) m2.remove(); }); await pg.waitForTimeout(100);
+          await waitIdle(); await pg.waitForTimeout(300);
+          // Hold again to select it for the resize (the Undo redraw cleared the selection).
+          { const p2 = await evPt('Dentist', 'middle'); await touch('touchStart', [p2]); await pg.waitForTimeout(600); await touch('touchEnd', [p2]); await pg.waitForTimeout(300);
+            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); }); await pg.waitForTimeout(100); }
+          if (!(await pg.evaluate(() => window.__holdMenuDel))) out.push('hold on Dentist → 🗑 Delete did not delete it with Undo'); }
+        else { const p = await evPt('Dentist'); await pg.mouse.move(p.x, p.y + 10); await pg.waitForTimeout(150); }
+        const rz = await evPt('Dentist', 'resizer'), s1 = await slotPt(day, '11:30'), s2 = await slotPt(day, '12:00');
+        if (!rz || !s1) out.push('no resize handle on Dentist');
+        else {
+          await gesture(rz, { x: rz.x, y: rz.y + 2 * (s2.y - s1.y) }, phone ? 60 : 0); await waitIdle(); await pg.waitForTimeout(200);
+          const e = await ev('b-' + day);
+          if (!e || !/T10:30/.test(e.start) || !/T12:30/.test(e.end)) out.push('resize did not end Dentist at 12:30: ' + JSON.stringify(e && [e.start, e.end]));
+        }
+        // Fill gaps (2026-11-24): next day (fresh seed). ⇕ → tap 8:30, tap 14:00 → Dentist (9–10) stretches to the done
+        // Old chore's 1:00 start; done / repeating / Events calendar untouched; no new-event form; Undo puts 10:00 back.
+        {
+          const day2 = await pg.evaluate(async () => { const api = window.fwCalendar.api(); api.incrementDate({ days: 1 }); await new Promise(r => setTimeout(r, 400)); window.__fwFillMain = 'main'; return api.formatIso(api.getDate()).slice(0, 10); });
+          await waitIdle(); await pg.waitForTimeout(200);
+          const nCreate = await calls('calPanelCreateEvent'), f0 = await pg.evaluate(() => window.__fwFill || 0);
+          const btnOk = await pg.evaluate(() => { const b = document.querySelector('#calPanel .fc-cpFill-button'); if (!b) return false; b.click(); return b.classList.contains('cp-on'); });
+          if (!btnOk) out.push('fill gaps: no ⇕ button in the header, or it did not turn on');
+          await center('09:00'); let p1 = await slotPt(day2, '08:30'); if (p1) await pg.mouse.click(p1.x, p1.y + 2); await pg.waitForTimeout(150);
+          await center('13:30'); let p2 = await slotPt(day2, '14:00'); if (p2) await pg.mouse.click(p2.x, p2.y + 2);
+          await pg.waitForFunction(f0 => (window.__fwFill || 0) > f0, f0, { timeout: 4000 }).catch(() => out.push('fill gaps: taps did not run a fill'));
+          await waitIdle(); await pg.waitForTimeout(200);
+          const d = await ev('b-' + day2), c = await ev('c-' + day2), r2 = await ev('r-' + day2), g = await ev('g-' + day2);
+          if (!d || !/T09:00/.test(d.start) || !/T13:00/.test(d.end)) out.push('fill gaps: Dentist not 9:00–1:00 ' + JSON.stringify(d && [d.start, d.end]));
+          if (!c || !/T13:30/.test(c.end) || !r2 || !/T15:15/.test(r2.end) || !g || !/T21:00/.test(g.end)) out.push('fill gaps: touched a done / repeating / other-calendar event');
+          if (await calls('calPanelCreateEvent') !== nCreate) out.push('fill gaps: a tap opened / made a new event');
+          const f1 = await pg.evaluate(() => { document.querySelector('[data-fill-bar] [data-fill-b]').click(); return window.__fwFill || 0; });
+          await pg.waitForFunction(f1 => (window.__fwFill || 0) > f1, f1, { timeout: 4000 }).catch(() => out.push('fill gaps: Undo did not run'));
+          await waitIdle(); const d2 = await ev('b-' + day2);
+          if (!d2 || !/T10:00/.test(d2.end)) out.push('fill gaps: Undo did not put Dentist back to 10:00 ' + JSON.stringify(d2 && d2.end));
+          if (await pg.evaluate(() => window.fwCalendar.fill.active())) out.push('fill gaps: still picking after the fill');
+          await pg.evaluate(async () => { delete window.__fwFillMain; const b = document.querySelector('[data-fill-bar]'); if (b) b.hidden = true; window.fwCalendar.api().incrementDate({ days: -1 }); await new Promise(r => setTimeout(r, 400)); });
+          await waitIdle(); await pg.waitForTimeout(200);
+        }
+        // Redraw under a held finger (2026-11-28): a background re-read landing during the hold (before any drag copy)
+        // used to redraw the events and swap the held one out, so the pickup failed (the CI phone 'needed its retry').
+        if (phone) {
+          await center('11:00'); const p = await evPt('Dentist', 'middle');
+          if (p) {
+            await pg.evaluate(() => { const el = [...document.querySelectorAll('#calPanel .fc-event')].find(x => x.textContent.includes('Dentist')); if (el) el.dataset.smokeHeld = '1'; });
+            await touch('touchStart', [p]); await pg.waitForTimeout(150);
+            const held = await pg.evaluate(() => { const n0 = window.__fwRedrawHeld || 0; window.__smokeRan = window.__fwRedrawRan || 0; window.fwCalendar.redraw(); return { blocked: (window.__fwRedrawHeld || 0) > n0, same: !!document.querySelector('#calPanel .fc-event[data-smoke-held]') }; });
+            await touch('touchEnd', []); await pg.waitForTimeout(150);
+            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (d && !d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); });
+            // The held-back redraw runs once the finger is up (retry every 1.5 s): let it finish before the next step.
+            await pg.waitForFunction(() => (window.__fwRedrawRan || 0) > window.__smokeRan, null, { timeout: 5000 }).catch(() => out.push('the held-back redraw never ran after the finger lifted'));
+            await waitIdle(); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (d && !d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); });
+            if (!held.blocked || !held.same) out.push('a redraw ran under a finger held on an event: ' + JSON.stringify(held));
+          } else out.push('could not find Dentist for the held-redraw check');
+        }
+        // Timed → all-day row.
+        await center('11:00');
+        a = await evPt('Dentist'); b = await allDayPt(day);
+        if (a && b) { await gesture(a, b); await waitIdle(); await pg.waitForTimeout(200);
+          let e = await ev('b-' + day);
+          // CI-only flake (2026-11-25, failed 2 of ~10 CI runs, never locally): the drag sometimes lands short of the
+          // all-day row on the CI runner. One retry from fresh positions; a real break still fails twice.
+          if (!e || !e.allDay || e.start !== day) {
+            console.log('  ↻ calendar 3b: timed → all-day needed its retry (' + JSON.stringify(e && [e.allDay, e.start]) + ')'); // grep CI logs for "needed its retry"
+            await center('11:00'); await pg.waitForTimeout(300);
+            const a2 = await evPt('Dentist'), b2 = await allDayPt(day);
+            if (a2 && b2) { await gesture(a2, b2); await waitIdle(); await pg.waitForTimeout(300); e = await ev('b-' + day); }
+          }
+          if (!e || !e.allDay || e.start !== day) out.push('timed → all-day failed: ' + JSON.stringify(e && [e.allDay, e.start, e.end])); }
+        // All-day → 9:00 slot (gets 15 min).
+        await center('09:00');
+        a = await evPt('All-day A'); b = await slotPt(day, '09:00');
+        if (a && b) { await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await pg.waitForTimeout(200);
+          const e = await ev('a-' + day); if (!e || e.allDay || !/T09:00/.test(e.start) || !/T09:15/.test(e.end)) out.push('all-day → 9:00–9:15 timed failed: ' + JSON.stringify(e && [e.allDay, e.start, e.end])); }
+        // Done (Graphite) can't be dragged: nothing sent, nothing changed.
+        const nMove = await calls('calPanelMoveEvent'), chore0 = await ev('c-' + day);
+        await center('14:30');
+        a = await evPt('Old chore'); b = await slotPt(day, '16:00');
+        if (a && b) { await gesture(a, b); await pg.waitForTimeout(200);
+          const e = await ev('c-' + day); if (await calls('calPanelMoveEvent') !== nMove || !e || e.start !== chore0.start) out.push('a done (Graphite) event moved'); }
+        // Failed save: the event snaps back and a message shows.
+        // A long touch on the locked event above can open its details instead of dragging it.
+        // Close that overlay before targeting the next event, and prove a write was attempted.
+        await pg.evaluate(() => { const detail=document.querySelector('#calPanel [data-cal-detail]');if(!detail.hidden)detail.querySelector('[data-cal-detail-close]').click(); });
+        await pg.waitForTimeout(100);
+        await pg.evaluate(() => { window.__calFailWrite = 1; });
+        await center('10:00');
+        a = await evPt('All-day A'); b = await slotPt(day, '11:00');
+        if (a && b) { const attempts=await calls('calPanelMoveEvent');await gesture(a, { x: b.x, y: b.y + 2 });
+          if(await calls('calPanelMoveEvent')===attempts)out.push('failed-move gesture sent no write');
+          await pg.waitForFunction(() => /put it back/.test(document.querySelector('#calPanel [data-cal-state]').textContent), null, { timeout: 4000 }).catch(() => out.push('no "put it back" message after a failed move'));
+          const e = await ev('a-' + day); if (!/T09:00/.test(e.start)) out.push('failed move changed the event');
+          const shown = await pg.evaluate(() => { const el = [...document.querySelectorAll('#calPanel .fc-timegrid-event:not(.fc-event-mirror)')].find(x => /All-day A/.test(x.textContent)); return el ? el.textContent : ''; });
+          if (!/(^|[^\d:])9(:00)?(\s?am|\s?–\s?9:15)/i.test(shown)) out.push('failed move did not snap back on screen: ' + shown); } // 9am or the full 9 – 9:15am range (2026-12-03: no re-read after a save now, so the card can keep its 2-line form)
+        await pg.evaluate(() => { window.__calFailWrite = 0; });
+        await pg.waitForTimeout(5300);

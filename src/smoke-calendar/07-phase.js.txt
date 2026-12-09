@@ -1,0 +1,156 @@
+      // Phase 3a (2026-11-08): daily plan — link (never copy) Urgent / Undated / Keep In Mind / events, limits,
+      // rank, target, done sync both ways, Schedule = one all-day event, Move to date keeps the id, remove.
+      const res3 = await pg.evaluate(async () => {
+        const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+        const until = async (f, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (f()) return true; await wait(40); } return false; };
+        const panel = document.getElementById('calPanel'), det = panel.querySelector('[data-cal-detail]'), S = window.__cal;
+        const calls = m => window.__calls.filter(c => c[0] === m);
+        const planRow = t => [...panel.querySelectorAll('.cp-pi')].find(x => x.querySelector('.cp-ptt').textContent.includes(t));
+        const groupOf = t => { const r = planRow(t); return r && r.closest('[data-plan-group]').dataset.planGroup; };
+        const rows = () => S.plan || [];
+        const pick = async (text, g) => {
+          det.querySelector('[data-plan-act=addgroup][data-g=' + g + ']').click();
+          const b = [...det.querySelectorAll('[data-plan-act=pick]')].find(x => x.querySelector('span').textContent === text);
+          if (!b) { out.push('+ Add list has no "' + text + '"'); return; }
+          b.click(); await until(() => planRow(text)); await wait(60);
+        };
+        window.fwCalendar.open();
+        // Plan is hidden until the toolbar's Plan button opens it (2026-11-08).
+        await until(() => panel.querySelector('.fc-cpPlan-button'));
+        if (!panel.querySelector('.cp-plan.folded')) out.push('plan not hidden by default');
+        panel.querySelector('.fc-cpPlan-button').click(); await wait(60);
+        if (!await until(() => panel.querySelector('[data-plan-group=big]'))) return ['plan section never loaded: ' + panel.querySelector('[data-plan-body]').textContent];
+        const api = window.fwCalendar.api(); api.changeView('timeGridDay'); api.today(); await wait(300);
+        const day = api.formatIso(api.getDate()).slice(0, 10);
+        await until(() => calls('getPlan').some(c => c[1][0] === day));
+        if (!/Pick up to 3/.test(panel.querySelector('[data-plan-group=big]').textContent)) out.push('empty Big Three has no hint');
+        if (panel.querySelector('[data-plan-group=stretch]')) out.push('Stretch is tabled but still shown');
+        // + Add lists every source.
+        panel.querySelector('[data-plan-act=add]').click(); await wait(80);
+        const listText = det.textContent;
+        for (const [src, t] of [['Next Steps', 'Pay rent'], ['Undated Tasks', 'Fix bike'], ['Tracks', 'Gloves'], ['Events this day', 'Dentist']])
+          if (!listText.includes(src) || !listText.includes(t)) out.push('+ Add misses ' + src + ' / ' + t);
+        if (/Bait/.test(listText)) out.push('+ Add lists a finished Keep In Mind item');
+        const todayLine = () => [...document.querySelectorAll('#todayScroll .day-editor .check-line')].find(l => l.textContent.trim() === 'Pay rent');
+        const nLines = document.querySelectorAll('#todayScroll .day-editor .check-line').length;
+        await pick('Pay rent', 'big');
+        await pick('Fix bike', 'big');
+        await pick('Gloves', 'next');
+        await pick('Dentist', 'next');
+        det.querySelector('[data-cal-detail-close]').click(); await wait(60);
+        const tid = todayLine() && todayLine().dataset.tid;
+        if (!tid || !/^m-/.test(tid)) out.push('planned Gantt line got no task id');
+        if (document.querySelectorAll('#todayScroll .day-editor .check-line').length !== nLines) out.push('planning copied a line into Today');
+        const r1 = rows().find(x => x.ref === 'tid:' + tid);
+        if (!r1 || r1.group !== 'big' || r1.date) out.push('Plan row for Pay rent wrong (Big Three is standing, no date): ' + JSON.stringify(r1));
+        if (!rows().some(x => x.ref === 'tid:m-a' && x.group === 'next' && !x.date)) out.push('Keep In Mind item not linked by its id in Next Up');
+        if (!rows().some(x => /^cal:b-/.test(x.ref) && x.group === 'next')) out.push('event not linked as cal: ref in the Waiting list');
+        if (groupOf('Pay rent') !== 'big' || groupOf('Gloves') !== 'next' || groupOf('Dentist') !== 'next') out.push('plan groups drawn wrong');
+        // Adding the same task again moves it, never a second row.
+        panel.querySelector('[data-plan-act=add]').click(); await wait(60);
+        await pick('Gloves', 'backlog');
+        det.querySelector('[data-cal-detail-close]').click(); await wait(60);
+        if (rows().filter(x => x.ref === 'tid:m-a').length !== 1 || rows().find(x => x.ref === 'tid:m-a').group !== 'backlog') out.push('re-adding made a duplicate or did not move');
+        // Big Three holds 3: a 4th is refused without a server call.
+        panel.querySelector('[data-plan-act=add]').click(); await wait(60);
+        await pick('Book trip', 'big');
+        const nSave = calls('planSave').length;
+        det.querySelector('[data-plan-act=addgroup][data-g=big]').click();
+        const ev4 = [...det.querySelectorAll('[data-plan-act=pick]')].find(x => /Old chore|Standup|All-day A/.test(x.textContent));
+        if (ev4) { ev4.click(); await wait(100); }
+        det.querySelector('[data-cal-detail-close]').click(); await wait(60);
+        if (calls('planSave').length !== nSave || rows().filter(x => x.group === 'big').length !== 3) out.push('Big Three took a 4th item');
+        if (!/full/.test(panel.querySelector('[data-plan-body]').textContent)) out.push('no "full" message for a 4th Big Three item');
+        // Rank: ▼ on #1 swaps it with #2.
+        planRow('Pay rent').querySelector('[data-plan-act=down]').click();
+        await until(() => calls('planSave').some(c => c[1][0].type === 'order'));
+        await wait(100);
+        const order = [...panel.querySelectorAll('[data-plan-group=big] .cp-ptt')].map(x => x.textContent);
+        if (!/Fix bike/.test(order[0]) || !/Pay rent/.test(order[1])) out.push('reorder did not swap: ' + order.join(' | '));
+        // Target on a Big Three item.
+        planRow('Fix bike').querySelector('[data-plan-act=target]').click(); await wait(60);
+        det.querySelector('[data-plan-target-in]').value = 'tires pumped';
+        det.querySelector('[data-plan-act=tsave]').click();
+        await until(() => /🎯 tires pumped/.test(planRow('Fix bike')?.textContent || ''));
+        if (!/🎯 tires pumped/.test(planRow('Fix bike')?.textContent || '')) out.push('target not saved / shown');
+        // Done from the plan ticks the real Gantt line (and back).
+        const cb = planRow('Pay rent').querySelector('[data-plan-done]');
+        cb.click(); await wait(200);
+        if (!todayLine() || !todayLine().querySelector('input').checked) out.push('plan tick did not tick the Today line');
+        todayLine().querySelector('input').click(); await wait(500);
+        if (planRow('Pay rent').querySelector('[data-plan-done]').checked) out.push('unticking in Today did not untick the plan row');
+        // A Keep In Mind item ticks its item.
+        panel.querySelector('[data-plan-act=bkfold]').click(); await wait(60);
+        const kb = planRow('Gloves')?.querySelector('[data-plan-done]');
+        if (!kb) out.push('Backlog did not open'); else { kb.click(); await wait(150); if (!(window.focusFindItem('m-a') || {}).d) out.push('plan tick did not finish the Keep In Mind item'); }
+        // Schedule… a Gantt task → one all-day event, again → moved (same event).
+        planRow('Fix bike').querySelector('[data-plan-act=more]').click(); await wait(60);
+        det.querySelector('[data-plan-date]').value = day; det.querySelector('[data-plan-act=sched]').click();
+        await until(() => det.hidden && /📅/.test(planRow('Fix bike')?.textContent || ''));
+        const sch = Object.values(S.ev).filter(e => e.title === 'Fix bike');
+        if (sch.length !== 1 || !sch[0].allDay || sch[0].start !== day || !sch[0].tag) out.push('Schedule did not make one tagged all-day event: ' + JSON.stringify(sch));
+        const later = luxon.DateTime.fromISO(day).plus({ days: 2 }).toISODate();
+        planRow('Fix bike').querySelector('[data-plan-act=more]').click(); await wait(60);
+        det.querySelector('[data-plan-date]').value = later; det.querySelector('[data-plan-act=sched]').click();
+        await until(() => det.hidden); await wait(200);
+        const sch2 = Object.values(S.ev).filter(e => e.title === 'Fix bike');
+        if (sch2.length !== 1 || sch2[0].eventId !== sch[0].eventId || sch2[0].start !== later) out.push('rescheduling made a second event or did not move it');
+        // Tick an event in the plan → Graphite; Move to date keeps its id.
+        const dRow = planRow('Dentist'), did = rows().find(x => /^cal:b-/.test(x.ref)).ref.slice(4);
+        dRow.querySelector('[data-plan-done]').click();
+        await until(() => calls('setCalendarEventDone').length);
+        await wait(150);
+        if (S.ev[did].colorId !== '8') out.push('ticking an event in the plan did not make it Graphite');
+        planRow('Dentist').querySelector('[data-plan-act=more]').click(); await wait(60);
+        det.querySelector('[data-plan-date]').value = later; det.querySelector('[data-plan-act=move]').click();
+        await until(() => det.hidden); await wait(200);
+        if (!S.ev[did] || S.ev[did].start.slice(0, 10) !== later || !/09:00/.test(S.ev[did].start)) out.push('Move to date lost the event, its id or its time: ' + JSON.stringify(S.ev[did]));
+        // Remove from plan → row gone, task untouched.
+        planRow('Fix bike').querySelector('[data-plan-act=more]').click(); await wait(60);
+        det.querySelector('[data-plan-act=remove]').click(); await until(() => !planRow('Fix bike'));
+        if (rows().some(x => x.ref === 'tid:' + (backlogCell()?.querySelector('.check-line')?.dataset.tid || 'x'))) out.push('remove left the row');
+        if (!backlogCell() || !/Fix bike/.test(backlogCell().textContent)) out.push('remove touched the task itself');
+        // Fold persists; nothing on the calendar was created besides the Schedule event.
+        panel.querySelector('[data-plan-act=fold]').click(); await wait(60);
+        if (!panel.querySelector('.cp-plan.folded') || panel.querySelector('.cp-pi')) out.push('plan did not fold');
+        panel.querySelector('[data-plan-act=fold]').click(); await wait(60);
+        if (calls('calPanelCreateEvent').length > 5) out.push('planning created calendar events through the event form');
+        panel.querySelector('[data-cal-close]').click(); await wait(320);
+        return out;
+      });
+      errs.push(...res3.map(x => 'phase 3a: ' + x));
+      // Phase 3b (2026-11-08): real gestures — mouse on desktop, touch (hold 400 ms, then drag) on the phone.
+      // Move in place (same id), resize, timed ↔ all-day, Graphite / repeating / Events locked, failed save snaps
+      // back, plan rows dropped on the timeline (task length or 30 min; one event per task, moved on a second drop).
+      {
+        const out = [], phone = !!view.isMobile, cdp = phone ? await ctx.newCDPSession(pg) : null;
+        const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })) });
+        const gesture = async (a, b, hold = phone ? 600 : 0) => {
+          const steps = 14;
+          if (phone) {
+            await touch('touchStart', [a]); await pg.waitForTimeout(hold);
+            for (let i = 1; i <= steps; i++) { await touch('touchMove', [{ x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps }]); await pg.waitForTimeout(25); }
+            await pg.waitForTimeout(80); await touch('touchEnd', []);
+          } else {
+            await pg.mouse.move(a.x, a.y); await pg.mouse.down(); await pg.waitForTimeout(hold || 30);
+            for (let i = 1; i <= steps; i++) { await pg.mouse.move(a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps); await pg.waitForTimeout(20); }
+            await pg.waitForTimeout(60); await pg.mouse.up();
+          }
+          await pg.waitForTimeout(400);
+        };
+        const ev = (k) => pg.evaluate(k => { const e = window.__cal.ev[k]; return e ? Object.assign({}, e) : null; }, k);
+        const calls = m => pg.evaluate(m => window.__calls.filter(c => c[0] === m).length, m);
+        const waitIdle = () => pg.waitForFunction(() => !/Saving/.test(document.querySelector('#calPanel [data-cal-state]').textContent), null, { timeout: 4000 }).catch(() => {});
+        // Point helpers (viewport coordinates). Slots / events are scrolled into the middle first.
+        const slotPt = (d, t) => pg.evaluate(([d, t]) => {
+          const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="' + t + ':00"]'), col = document.querySelector('#calPanel .fc-timegrid-col[data-date="' + d + '"]');
+          if (!lane || !col) return null;
+          const l = lane.getBoundingClientRect(), c = col.getBoundingClientRect(); return { x: c.left + c.width / 2, y: l.top + 4 };
+        }, [d, t]);
+        const allDayPt = d => pg.evaluate(d => { const c = document.querySelector('#calPanel .fc-daygrid-body .fc-daygrid-day[data-date="' + d + '"]'); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top + r.height / 2 }; }, d);
+        const evPt = (title, where = 'top') => pg.evaluate(([t, w]) => {
+          const el = [...document.querySelectorAll('#calPanel .fc-event:not(.fc-event-mirror)')].find(x => x.textContent.includes(t)); if (!el) return null;
+          if (w === 'middle') { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+          if (w === 'resizer') { const z = el.querySelector('.fc-event-resizer-end'); if (!z) return null; const r = z.getBoundingClientRect(); return r.height ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }
+          const r = el.getBoundingClientRect(); return { x: r.left + Math.min(30, r.width / 2), y: r.top + Math.min(8, r.height / 3), drag: el.classList.contains('fc-event-draggable') };
+        }, [title, where]);

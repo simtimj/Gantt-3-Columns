@@ -1,0 +1,138 @@
+              // Dark mode = solid fill, 20 % darker (2026-12-01, outline look undone); light = Google's exact color.
+              if (document.documentElement.getAttribute('data-theme') === 'dark') {
+                const ts = getComputedStyle(timed);
+                if (ts.backgroundColor !== 'rgb(182, 4, 4)') out.push('dark: timed event not solid, 16 % darker (2026-12-03): ' + ts.backgroundColor);
+                if (ts.outlineStyle === 'solid' && !timed.classList.contains('cp-focused')) out.push('dark: timed event still outlined (2026-12-01)');
+              } else if (getComputedStyle(timed).backgroundColor !== 'rgb(196, 0, 0)') out.push('timed event not solid, 8 % darker than Google (2026-12-03): ' + getComputedStyle(timed).backgroundColor);
+              // Title fills the card (2026-11-25): --cp-tl = whole lines that fit above the time; the title stays inside the card.
+              await until(() => timed.querySelector('.cp-ev-t').style.getPropertyValue('--cp-tl'), 1500);
+              const ft = timed.querySelector('.cp-ev-t'), fm = timed.querySelector('.cp-ev-m'), fn = Number(ft.style.getPropertyValue('--cp-tl'));
+              const flh = parseFloat(getComputedStyle(ft).lineHeight), fr = timed.getBoundingClientRect();
+              const fRoom = timed.clientHeight - (fm.offsetTop > ft.offsetTop ? fm.offsetHeight : 0);
+              if (!fm.querySelector('.cp-ap')) out.push('time line: am / pm is not marked optional (2026-11-28)');
+              if (fm.scrollWidth > fm.clientWidth + 1 && !timed.classList.contains('cp-tight1')) out.push('time line overflows but nothing was dropped');
+              if (!(fn >= 1) || (fn > 1 && fn * flh > fRoom) || (fRoom - fn * flh) >= flh + 6) out.push('title lines do not fill the card: ' + JSON.stringify({ fn, flh, fRoom }));
+              if (fm.getBoundingClientRect().bottom > fr.bottom + 1) out.push('time spills out of the card');
+            }
+            const allDay = [...panel.querySelectorAll('.fc-daygrid-event')].find(x => /All-day A/.test(x.textContent));
+            if (!allDay) out.push('all-day event not in the all-day row');
+            else {
+              const col = panel.querySelector('.fc-timegrid-col:not(.fc-timegrid-axis)').getBoundingClientRect().width;
+              if (allDay.getBoundingClientRect().width > col * 1.3) out.push('one-day all-day event spans more than its day');
+            }
+            if (!panel.querySelector('.cp-done')) out.push('done (Graphite) event not marked');
+            if (!panel.querySelector('.fc-timeGridDay-button') || !panel.querySelector('.fc-timeGridWeek-button') || !panel.querySelector('.fc-today-button') || !panel.querySelector('.fc-prev-button') || !panel.querySelector('.fc-next-button')) out.push('Day / Week / Today / prev / next missing');
+            // Google look (2026-11-08): the week title is only the month, so compare the view's first day.
+            const viewDay = () => window.fwCalendar.api().view.activeStart.toISOString();
+            const title = viewDay();
+            // Cache (2026-11-08): the week before / after came with the first read, so stepping a day or a week is
+            // drawn at once from the cache with no new server call.
+            if (!phone) panel.querySelector('.fc-timeGridDay-button').click();
+            const nCalls = window.__calls.filter(c => c[0] === 'getCalendarRange').length;
+            for (const k of ['next', 'next', 'prev', 'prev', 'prev']) {
+              panel.querySelector('.fc-' + k + '-button').click(); await wait(0);
+              if (!/Dentist/.test(evText())) { out.push('stepping ' + k + ': events not drawn at once from the cache'); break; }
+            }
+            // Crossing into another week may warm the week beyond it in the background (one call), never block on it.
+            if (window.__calls.filter(c => c[0] === 'getCalendarRange').length > nCalls + 1) out.push('stepping days nearby asked the server again: ' + JSON.stringify(window.__calls.filter(c => c[0] === 'getCalendarRange').map(c => c[1])));
+            panel.querySelector('.fc-today-button').click();
+            if (!phone) panel.querySelector('.fc-timeGridWeek-button').click();
+            await wait(50);
+            panel.querySelector('.fc-next-button').click(); await wait(150);
+            if (viewDay() === title) out.push('next did not move');
+            panel.querySelector('.fc-today-button').click(); await wait(150);
+            if (viewDay() !== title) out.push('Today did not come back');
+            panel.querySelector('.fc-timeGridWeek-button').click(); await wait(200);
+            if (panel.querySelectorAll('.fc-col-header-cell').length !== 7) out.push('week view is not 7 days');
+            panel.querySelector('.fc-timeGridDay-button').click(); await wait(200);
+            if (panel.querySelectorAll('.fc-col-header-cell').length !== 1) out.push('day view is not 1 day');
+            // 3 / 4-day views (2026-11-21, Julius): one button cycles Day → 3D → 4D → Wk → Day; 3D starts on the day shown;
+            // ‹ › moves one day; holding the button opens a picker; the view is remembered.
+            {
+              const api = window.fwCalendar.api(), vb = panel.querySelector('.fc-cpView-button'), st = () => api.view.currentStart.toISOString().slice(0, 10);
+              const cols = () => panel.querySelectorAll('.fc-col-header-cell').length;
+              if (!vb || !vb.getClientRects().length) out.push('3/4-day: no view button shown');
+              else {
+                api.next(); await wait(150); const shown = st();
+                const seq = []; for (let i = 0; i < 3; i++) { vb.click(); await wait(200); seq.push(api.view.type + ':' + cols()); }
+                if (seq.join(',') !== 'timeGrid3:3,timeGridWeek:7,timeGridDay:1') out.push('3/4-day: cycle went ' + seq.join(',')); // 4D removed 2026-11-24
+                vb.click(); await wait(200);
+                if (st() !== shown) out.push('3/4-day: 3D did not start on the day shown (' + st() + ' vs ' + shown + ')');
+                const s0 = st(); panel.querySelector('.fc-next-button').click(); await wait(150);
+                const dd = (Date.parse(st()) - Date.parse(s0)) / 864e5; if (dd !== 1) out.push('3/4-day: › moved ' + dd + ' days');
+                if (localStorage.getItem('fw.calView') !== 'timeGrid3') out.push('3/4-day: view not remembered');
+                vb.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await wait(50);
+                // 3D header is one line "Mon 23" (2026-11-24)
+                const hc = panel.querySelector('.fc-timeGrid3-view .fc-col-header-cell-cushion');
+                if (!hc || getComputedStyle(hc).flexDirection !== 'row' || !/^[A-Z][a-z]{2}\s*\d{1,2}$/.test(hc.textContent.trim())) out.push('3D header not one line: ' + (hc && hc.textContent));
+                if (panel.querySelector('.cp-vpick [data-cpv="timeGrid4"]')) out.push('4D still in the picker');
+                const pk = panel.querySelector('.cp-vpick [data-cpv="timeGridWeek"]');
+                if (!pk) out.push('3/4-day: no picker on hold');
+                else { pk.click(); await wait(200); if (api.view.type !== 'timeGridWeek') out.push('3/4-day: picker did not switch'); }
+                api.changeView('timeGridDay'); panel.querySelector('.fc-today-button').click(); await wait(200);
+              }
+            }
+            await until(() => panel.querySelector('.fc-timegrid-event'));
+            // Tap an event → detail card; read-only (no edit controls).
+            panel.querySelector('.fc-timegrid-event').click(); await wait(phone ? 300 : 80); // phone: let the sheet finish sliding up
+            const det = panel.querySelector('[data-cal-detail]');
+            if (det.hidden) out.push('tapping an event shows no detail');
+            else {
+              // Popup card beside / under the event (2026-11-11), inside the panel, with a visible border.
+              const dr = det.getBoundingClientRect(), br = det.parentElement.getBoundingClientRect(), er = panel.querySelector('.fc-timegrid-event').getBoundingClientRect();
+              if (phone) {
+                // Phone = bottom sheet (2026-12-02, Julius: "like Toggl Track"): full width, on the bottom edge, top border.
+                if (!det.classList.contains('cp-bsheet') || det.classList.contains('cp-pop')) out.push('phone detail is not a side tab');
+                // Side tab (12/5): on the left edge, ≤ 72 % wide (event visible on the right), 8 px from the top, as tall as its content.
+                if (Math.abs(dr.left) > 1 || dr.width > Math.max(200, Math.min(innerWidth * 0.5, 340)) + 1 || Math.abs(dr.top - 8) > 2) out.push('side tab not on the left edge / wider than half the screen: ' + JSON.stringify([dr.left, dr.top, dr.width, innerWidth].map(Math.round)));
+                if (dr.bottom > innerHeight - 7) out.push('side tab runs off the bottom');
+                if (document.documentElement.classList.contains('cal-card-open') !== true) out.push('cal-card-open not set while the card is open');
+                { const cf = det.querySelector('.cp-ecfold'); if (cf) { const vis = [...cf.querySelectorAll('button[data-c]')].filter(b => b.offsetWidth).length;
+                    if (vis) out.push('colors not folded into one dot (' + vis + ' shown)');
+                    cf.querySelector('.cp-ectog').click(); await new Promise(r => setTimeout(r, 60));
+                    if (cf.querySelectorAll('button[data-c]').length !== [...cf.querySelectorAll('button[data-c]')].filter(b => b.offsetWidth).length) out.push('color dot did not open the grid');
+                    cf.querySelector('.cp-ectog').click(); } }
+              } else {
+                if (!det.classList.contains('cp-pop')) out.push('detail is not a popup');
+                if (dr.left < br.left - 1 || dr.right > br.right + 1 || dr.top < br.top - 1 || dr.bottom > br.bottom + 1) out.push('popup outside the panel');
+                if (dr.left < er.right - 1 && dr.right > er.left + 1 && dr.top < er.bottom - 1 && dr.bottom > er.top + 1) out.push('popup covers the event');
+              }
+              { const cs = getComputedStyle(det); if (Math.max(...['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['border' + k + 'Width']) || 0)) < 1) out.push('popup has no border'); }
+              // Google-style date / time rows (2026-12-02): "Wed, Dec 2, 2026" + time button; the time list keeps the length.
+              const qf = det.querySelector('[data-cal-qform]');
+              if (qf) {
+                const dl = qf.querySelector('[data-dl=sd]'), tb = qf.querySelector('[data-tp=st]'), sw = qf.querySelector('.cp-sw input[name=allDay]');
+                if (!dl || !/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(dl.textContent)) out.push('date row not "Wed, Dec 2, 2026": ' + (dl && dl.textContent));
+                if (!sw) out.push('no All day switch');
+                if (tb && !qf.classList.contains('allday')) {
+                  if (!/^\d{1,2}:\d{2} [AP]M$/.test(tb.textContent)) out.push('time button text: ' + tb.textContent);
+                  const toM = v => +v.slice(0, 2) * 60 + +v.slice(3, 5), len0 = toM(qf.elements.et.value) - toM(qf.elements.st.value);
+                  tb.click(); await wait(50);
+                  const pop = det.querySelector('.cp-tpop');
+                  if (!pop || pop.children.length < 10) out.push('time list did not open');
+                  else {
+                    if (pop.getBoundingClientRect().height > 230) out.push('time list too tall');
+                    const pick = [...pop.querySelectorAll('[data-tv]')].find(b => b.dataset.tv !== qf.elements.st.value && b.dataset.tv >= '01:00' && b.dataset.tv <= '20:00');
+                    pick.click(); await wait(30);
+                    if (det.querySelector('.cp-tpop')) out.push('time list stayed open after a pick');
+                    if (qf.elements.st.value !== pick.dataset.tv) out.push('start time not set from the list');
+                    if (qf.elements.sd.value === qf.elements.ed.value && toM(qf.elements.et.value) - toM(qf.elements.st.value) !== len0) out.push('picking a start did not keep the length');
+                    if (!qf.classList.contains('dirty')) out.push('time pick did not show Save');
+                    det.querySelector('[data-cal-qcancel]').click(); await wait(50);
+                  }
+                }
+              }
+            }
+            const close = panel.querySelector('[data-cal-close]').getBoundingClientRect();
+            if (close.top < 0 || close.right > innerWidth + 1 || close.height < 30) out.push('close button not reachable ' + JSON.stringify([innerWidth, Math.round(close.right), Math.round(close.height), [...panel.querySelectorAll('.fc-header-toolbar .fc-button')].map(b => b.className.match(/fc-(\w+)-button/)[1] + ':' + Math.round(b.getBoundingClientRect().width))]));
+            if (phone && Math.abs(panel.getBoundingClientRect().width - (innerWidth - 28)) > 2) out.push('phone panel should leave a 28px left peek');
+            if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page scrolls sideways with the panel open');
+          }
+          if (i === 1) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          else if (i === 2) document.getElementById('calPanelBackdrop').click();
+          else panel.querySelector('[data-cal-close]').click();
+          await wait(320);
+          // 2026-11-13: closed = back in the right column (docked Day view), not floating over the app.
+          if (document.body.classList.contains('cal-open') || !(getComputedStyle(panel).visibility === 'hidden' || panel.closest('#calPane'))) out.push('close #' + (i + 1) + ' did not close the panel');
+        }
+        if (document.querySelectorAll('#calPanel').length !== 1 || document.querySelectorAll('#calPanel .fc-view-harness').length !== 1 || document.querySelectorAll('#calPanel .fc-header-toolbar').length !== 1) out.push('duplicate panels or calendars after reopening');

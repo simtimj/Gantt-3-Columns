@@ -1,0 +1,145 @@
+            // 2026-12-02 (Julius): the line drags again (was fixed half / half 11-15) and is remembered.
+            await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.3, g.gy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
+            const f2 = await pg.evaluate(() => ({ w: document.querySelector('#calPanel .cp-fad').getBoundingClientRect().width, ls: Number(localStorage.getItem('fw.calFullLw')) }));
+            if (Math.abs(f2.w + 4 - g.bw * 0.3) > 8) errs.push('full screen: dragging the line to 30 % did not resize (' + Math.round(f2.w) + ' of ' + Math.round(g.bw) + ')');
+            if (Math.abs(f2.ls - 0.3) > 0.03) errs.push('full screen: line position not remembered (' + f2.ls + ')');
+            await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await pg.waitForTimeout(200);
+          }
+          // Trackpad = phone (2026-12-03, Julius on his Mac): in 3D, sideways scroll left on day 1 = back to Day; on day 3 = days move.
+          if (name === 'desktop') {
+            await pg.evaluate(() => window.fwCalendar.api().changeView('timeGrid3')); await pg.waitForTimeout(500);
+            const tc = await pg.evaluate(() => { const cs = [...document.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
+              const sc = document.querySelector('#calMount .fc-timegrid-body').getBoundingClientRect();
+              return cs.length < 3 ? null : { d1: cs[0].left + 12, d3: cs[2].left + 12, y: Math.max(sc.top + 80, Math.min(sc.bottom - 40, sc.top + 200)), s0: window.fwCalendar.api().view.activeStart.toISOString() }; });
+            if (!tc) errs.push('trackpad 3D: no 3 day columns');
+            else {
+              await pg.waitForTimeout(800); // past the opening coast guard
+              const wh = async x => { await pg.mouse.move(x, tc.y); for (let i = 0; i < 4; i++) { await pg.mouse.wheel(-40, 0); await pg.waitForTimeout(20); } await pg.waitForTimeout(900); };
+              await wh(tc.d3);
+              const t3 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.api().view.activeStart.toISOString()]);
+              if (t3[0] !== 'timeGrid3') errs.push('trackpad 3D: scroll left on day 3 left 3D (' + t3[0] + ')');
+              else if (t3[1] === tc.s0) errs.push('trackpad 3D: scroll left on day 3 did not change the days');
+              // One step per gesture (12/8): a long swipe with momentum (30 events, 16 ms apart) moves exactly one day.
+              { const a0 = await pg.evaluate(() => window.fwCalendar.api().view.activeStart.getTime());
+                await pg.mouse.move(tc.d3, tc.y); for (let i = 0; i < 30; i++) { await pg.mouse.wheel(40, 0); await pg.waitForTimeout(16); } await pg.waitForTimeout(700);
+                const a1 = await pg.evaluate(() => window.fwCalendar.api().view.activeStart.getTime()), days = Math.round((a1 - a0) / 864e5);
+                if (days !== 1) errs.push('trackpad 3D: one long swipe moved ' + days + ' days (want 1)');
+                for (let i = 0; i < 4; i++) { await pg.mouse.wheel(40, 0); await pg.waitForTimeout(20); } await pg.waitForTimeout(700); // a new gesture after a pause = one more
+                const a2 = await pg.evaluate(() => window.fwCalendar.api().view.activeStart.getTime());
+                if (Math.round((a2 - a1) / 864e5) !== 1) errs.push('trackpad 3D: second gesture after a pause did not move one day'); }
+              await wh(tc.d1);
+              const t1 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
+              if (t1[0] !== 'timeGridDay' || !t1[1]) errs.push('trackpad 3D: scroll left on day 1 did not go back to Day (' + t1 + ')');
+            }
+            await pg.evaluate(() => { const c = window.fwCalendar.api(); c.changeView('timeGridDay'); c.today(); }); await pg.waitForTimeout(400);
+          }
+          // Day ⇄ 3D slide on the left boxes (2026-11-30 night, Julius): slide left on All day = 3D, slide right = back to Day.
+          if (name === 'phone') {
+            await pg.evaluate(() => window.fwCalendar.api().changeView('timeGridDay')); await pg.waitForTimeout(300);
+            const cdp = await pg.context().newCDPSession(pg);
+            const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+            const sw = async (x0, y, dx) => { await T('touchStart', x0, y); for (let i = 1; i <= 8; i++) { await T('touchMove', x0 + dx * i / 8, y); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(500); };
+            const fr = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-fadb, #calPanel .cp-fad').getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + Math.min(r.height / 2, 60) }; });
+            await sw(fr.x, fr.y, -120);
+            const v1 = await pg.evaluate(() => window.fwCalendar.api().view.type);
+            if (v1 !== 'timeGrid3') errs.push('full 3D: slide left on All day did not open 3D (' + v1 + ')');
+            else {
+              // 3D = only the 3 days (12/1 22:21): slide right on the 3rd day = days move, still 3D; on day 1 = back to Day.
+              const cx = await pg.evaluate(() => { const cs = [...document.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
+                const sc = document.querySelector('#calMount .fc-timegrid-body').getBoundingClientRect(); return { d1: cs[0].left + 12, d3: cs[2].left + 12, y: Math.max(sc.top + 80, Math.min(sc.bottom - 40, sc.top + 200)), s0: window.fwCalendar.api().view.activeStart.toISOString() }; });
+              await sw(cx.d3, cx.y, 90); await pg.waitForTimeout(300);
+              const v3 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.api().view.activeStart.toISOString()]);
+              if (v3[0] !== 'timeGrid3') errs.push('full 3D: slide right on day 3 left 3D (' + v3[0] + ')');
+              else if (v3[1] === cx.s0) errs.push('full 3D: slide right on day 3 did not change the days');
+              await sw(cx.d1, cx.y, 90);
+              const v2 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
+              if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on day 1 did not go back to Day (' + v2 + ')');
+              else { // Day → half view (2026-12-01 20:54, Julius): calendar column at the right edge, not the far left
+                const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20 }; });
+                await sw(br.x, br.y, 100); await pg.waitForTimeout(800);
+                const half = () => pg.evaluate(() => { const w = document.getElementById('workspace'), c = document.getElementById('calPane');
+                  return [window.fwCalendar.isFull(), Math.round(c.getBoundingClientRect().right - w.getBoundingClientRect().right), w.scrollLeft]; });
+                const h = await half();
+                if (h[0] || Math.abs(h[1]) > 4) errs.push('full 3D: slide right in Day did not land on the half view (full ' + h[0] + ', calendar edge off by ' + h[1] + ', scroll ' + h[2] + ')');
+                await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
+                // ✕ / Esc from the full calendar = the same half view.
+                await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(800);
+                const he = await half();
+                if (he[0] || Math.abs(he[1]) > 4) errs.push('full calendar: Esc did not land on the half view (full ' + he[0] + ', calendar edge off by ' + he[1] + ')');
+                // Quick add button (12/1 22:11): from the half view → full calendar with the All day "New task…" box focused.
+                const qa = await pg.evaluate(async () => { window.fwCalendar.quickAdd(); await new Promise(r => setTimeout(r, 400));
+                  const a = document.activeElement; return [window.fwCalendar.isFull(), !!(a && a.matches && a.matches('[data-fad-in]'))]; });
+                if (!qa[0] || !qa[1]) errs.push('quick add: ' + JSON.stringify({ full: qa[0], focused: qa[1] }));
+                await pg.evaluate(() => { const a = document.activeElement; if (a && a.blur) a.blur(); });
+                await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
+              }
+            }
+          }
+          // Full-screen 3D (2026-11-30 night, Julius): task log on the left with its own draggable width, all-day strip on
+          // the 3 days, all 3 days in view, and an all-day event drags to the next day.
+          {
+            await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().changeView('timeGrid3'); }); await pg.waitForTimeout(400);
+            const g = await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-body'), bl = p.querySelector('.cp-bl'), gr = p.querySelector('.cp-flgrip');
+              const br = b.getBoundingClientRect(), m = p.querySelector('#calMount').getBoundingClientRect(), cols = [...p.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
+              const gv = gr && getComputedStyle(gr).display !== 'none' ? gr.getBoundingClientRect() : null;
+              return { on: p.classList.contains('cp-full3') && !p.classList.contains('cp-fullwk'), blOpen: b.classList.contains('bl-open'), bw: br.width, bl: br.left, blw: bl ? bl.getBoundingClientRect().width : 0,
+                fad: getComputedStyle(p.querySelector('.cp-fad')).display, strip: !!p.querySelector('#calMount .fc-daygrid-body'), n: cols.length,
+                inView: cols.every(c => c.left >= m.left - 1 && c.right <= m.right + 1), gx: gv ? gv.x + gv.width / 2 : 0, gy: gv ? gv.y + gv.height / 2 : 0 }; });
+            if (!g.on) errs.push('full 3D: cp-full3 layout not on');
+            if (g.fad !== 'none') errs.push('full 3D: All day box still shown in the left column');
+            if (!g.strip) errs.push('full 3D: no all-day strip on the 3 days');
+            if (g.n !== 3 || !g.inView) errs.push('full 3D: 3 days not all in view (' + g.n + ', ' + g.inView + ')');
+            // 3D = only the 3 days (12/1 22:21): no task log / width line, the days start at the body's left edge.
+            { const z = await pg.evaluate(() => { const p = document.getElementById('calPanel'), bl = p.querySelector('.cp-bl'), gr = p.querySelector('.cp-flgrip');
+                return { bl: bl ? getComputedStyle(bl).display : 'none', gr: gr ? getComputedStyle(gr).display : 'none', ml: p.querySelector('#calMount').getBoundingClientRect().left - p.querySelector('.cp-body').getBoundingClientRect().left }; });
+              if (z.bl !== 'none' || z.gr !== 'none') errs.push('full 3D: task log / width line still shown (' + z.bl + ', ' + z.gr + ')');
+              if (z.ml > 14) errs.push('full 3D: calendar does not start at the left edge (' + Math.round(z.ml) + ' px in)'); }
+            // All-day event → next day in the strip.
+            const d = await pg.evaluate(() => { const api = window.fwCalendar.api(), e = api.getEvents().find(x => x.title === 'All-day A' && x.allDay && (x.extendedProps || {}).editable); if (!e) return null;
+              api.gotoDate(e.startStr.slice(0, 10)); return { id: e.id, day: e.startStr.slice(0, 10) }; });
+            if (!d) errs.push('full 3D: no editable All-day A to drag');
+            else {
+              await pg.waitForTimeout(300);
+              const pts = await pg.evaluate(day => { const el = [...document.querySelectorAll('#calPanel #calMount .fc-daygrid-event')].find(x => /All-day A/.test(x.textContent) && x.closest('[data-date="' + day + '"]'));
+                const days = [...document.querySelectorAll('#calPanel #calMount .fc-daygrid-day[data-date]')]; const i = days.findIndex(x => x.getAttribute('data-date') === day);
+                if (!el || i < 0 || !days[i + 1]) return null; const a = el.getBoundingClientRect(), b = days[i + 1].getBoundingClientRect();
+                return { x: a.x + Math.min(20, a.width / 2), y: a.y + a.height / 2, tx: b.x + b.width / 2, ty: a.y + a.height / 2, to: days[i + 1].getAttribute('data-date') }; }, d.day);
+              if (!pts) errs.push('full 3D: All-day A or the next day not drawn');
+              else {
+                await pg.mouse.move(pts.x, pts.y); await pg.mouse.down(); await pg.waitForTimeout(80);
+                await pg.mouse.move(pts.x + 15, pts.y, { steps: 3 }); await pg.mouse.move(pts.tx, pts.ty, { steps: 10 }); await pg.waitForTimeout(80); await pg.mouse.up();
+                const ok = await pg.evaluate(async to => { for (let i = 0; i < 30; i++) { if (window.fwCalendar.api().getEvents().some(x => x.title === 'All-day A' && x.startStr.slice(0, 10) === to)) return true; await new Promise(r => setTimeout(r, 100)); } return false; }, pts.to);
+                if (!ok) errs.push('full 3D: dragging All-day A to the next day did not move it');
+              }
+            }
+            // 3D edge flip (12/8, "C"): a timed event held at the right edge flips the days ahead (glow on), the drag carries on
+            // and drops past the 3 days first shown; left edge flips back.
+            {
+              const e0 = await pg.evaluate(async () => { const api = window.fwCalendar.api(), v0 = api.view.currentStart.valueOf();
+                const el = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => /Dentist/.test(n.textContent) && n.closest('.fc-timegrid-col[data-date]'));
+                if (!el) return null; el.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 150));
+                const r = el.getBoundingClientRect(), cols = document.querySelector('#calPanel #calMount .fc-timegrid-cols').getBoundingClientRect();
+                return { x: r.left + r.width * 0.7, y: r.top + Math.min(14, r.height / 2), day: el.closest('.fc-timegrid-col[data-date]').getAttribute('data-date'), right: cols.right, mid: cols.left + cols.width / 2, v0 }; });
+              if (!e0) errs.push('full 3D edge: no Dentist event drawn');
+              else {
+                const cdp = name === 'phone' ? await pg.context().newCDPSession(pg) : null;
+                const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+                const go = async (x0, y0, x1, y1, n) => { for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (cdp) { await T('touchMove', x, y); await pg.waitForTimeout(25); } else await pg.mouse.move(x, y); } };
+                if (cdp) { await T('touchStart', e0.x, e0.y); await pg.waitForTimeout(900); } else { await pg.mouse.move(e0.x, e0.y); await pg.mouse.down(); await pg.waitForTimeout(80); }
+                await go(e0.x, e0.y, e0.x + 15, e0.y + 4, 3); await go(e0.x + 15, e0.y + 4, e0.right - 12, e0.y + 4, 10);
+                await pg.waitForTimeout(150);
+                const glow = await pg.evaluate(() => [document.getElementById('calPanel').classList.contains('cp-edgeR'), window.fwEdgeFlip.side(), JSON.stringify(window.fwEdgeFlip.st())]);
+                await pg.waitForTimeout(1100); await go(e0.right - 12, e0.y + 4, e0.right - 10, e0.y + 6, 2);
+                const v1 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.valueOf());
+                await go(e0.right - 10, e0.y + 6, e0.mid, e0.y + 6, 8); await pg.waitForTimeout(80);
+                if (cdp) await T('touchEnd'); else await pg.mouse.up();
+                await pg.waitForTimeout(300);
+                if (!glow[0] || glow[1] !== 1) errs.push('full 3D edge: no right-edge glow while held (' + glow + ')');
+                const days = Math.round((v1 - e0.v0) / 864e5);
+                if (days < 1) errs.push('full 3D edge: holding at the right edge did not flip the days (' + days + ')');
+                const lim = new Date(Date.parse(e0.day + 'T12:00:00Z') + 3 * 864e5).toISOString().slice(0, 10);
+                const moved = await pg.evaluate(async a => { for (let i = 0; i < 30; i++) { const e = window.fwCalendar.api().getEvents().find(x => (x.extendedProps || {}).eventId === 'b-' + a[1] && x.startStr.slice(0, 10) >= a[0]); if (e) return e.startStr.slice(0, 10); await new Promise(r => setTimeout(r, 100)); } return ''; }, [lim, e0.day]);
+                if (days >= 1 && !moved) errs.push('full 3D edge: drop after the flip did not land past the first 3 days');
+                if (await pg.evaluate(() => /cp-edge[LR]/.test(document.getElementById('calPanel').className))) errs.push('full 3D edge: glow left on after the drop');
+              }
+            }

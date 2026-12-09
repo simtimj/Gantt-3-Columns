@@ -1,0 +1,160 @@
+    // Urgent tick = done + archived (2026-11-05); unticking it in Archive brings it back.
+    row('Pay rent').querySelector('.urg-box').click(); await wait(400);
+    if (!line('Pay rent')?.querySelector('input').checked || !line('Pay rent').dataset.arch) out.push('Urgent tick did not finish + archive Pay rent');
+    const levelRow = [...document.querySelectorAll('#urgentPanel .urg-group:not(.urg-arch) .urg-row')].some(r => r.querySelector('.urg-text')?.textContent.trim() === 'Pay rent');
+    if (levelRow) out.push('archived task still in its urgency group');
+    if (!document.querySelector('#urgentPanel .urg-arch .urg-row')) document.querySelector('#urgentPanel .urg-arch-head')?.click();
+    await wait(200);
+    row('Pay rent')?.querySelector('.urg-box').click(); await wait(400);
+    want('untick in Archive → task open + back in Urgent:', 'Pay rent', false);
+    if (line('Pay rent')?.dataset.arch) out.push('untick did not unarchive');
+    // A task that lives outside today (Reference card): ticking it in Urgent copies a done line into today's History.
+    row('Renew license')?.querySelector('.urg-box').click(); await wait(500);
+    const copy = [...document.querySelectorAll('#todayScroll .day-editor .check-line[data-ulogof]')].find(l => /Renew license/.test(l.textContent));
+    if (!copy || !copy.classList.contains('done') || !copy.dataset.dt) out.push('Reference urgent task not logged in today’s History');
+    if (document.querySelector('#urgentPanel .urg-arch .urg-row') === null) document.querySelector('#urgentPanel .urg-arch-head')?.click();
+    await wait(200);
+    row('Renew license')?.querySelector('.urg-box').click(); await wait(500);
+    if ([...document.querySelectorAll('#todayScroll .day-editor .check-line[data-ulogof]')].some(l => /Renew license/.test(l.textContent))) out.push('untick did not remove the History copy');
+    line('Pay rent').querySelector('input').click(); await wait(400);
+    want('tick the task → Urgent checked:', 'Pay rent', true);
+    line('Pay rent').querySelector('input').click(); await wait(400);
+    want('untick the task → Urgent unchecked:', 'Pay rent', false);
+    row('Pick dates').querySelector('.urg-box').click(); await wait(400);
+    want('subtask tick in Urgent:', 'Pick dates', true);
+    if (!row('Book trip') || row('Book trip').classList.contains('done')) out.push('subtask tick changed its parent');
+    // Saved: the last save of the day has the subtask checked (so it survives a refresh) and keeps its urgency.
+    await wait(2500);
+    const saves = (window.__calls || []).filter(c => c[0] === 'saveDay').map(c => String(c[1][1] || ''));
+    const last = saves[saves.length - 1] || '';
+    const m = last.match(/<div[^>]*data-level="1"[^>]*>(?:(?!<\/div>).)*Pick dates/);
+    if (!m || !/data-urg="3"/.test(m[0])) out.push('saved subtask lost its urgency or was not saved');
+    if (!/<input[^>]*checked[^>]*>(?:(?!<\/div>).)*Pick dates/.test(last)) out.push('done state not in the saved day');
+    return out;
+  });
+  urg.forEach(x => errs.push('Urgent: ' + x));
+  // Urgent add box (2026-11-05): has a checkbox; Enter makes a real row and puts the caret in it; Tab indents it.
+  const uadd = await pg.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    window.fwRefDrawer && fwRefDrawer.open(); await wait(250); // 4-panel (2026-11-11): Next Steps is in the drawer
+    const form = document.querySelector('#urgentPanel .urg-adder[data-urg="2"]');
+    if(!form) return ['no add box'];
+    if(!form.querySelector('.urg-box')) return ['add box has no checkbox'];
+    const ta = form.querySelector('textarea'); ta.focus(); ta.value = 'Smoke new task';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(600);
+    const a = document.activeElement;
+    if(!(a && a.matches && a.matches('#urgentPanel .urg-text') && /Smoke new task/.test(a.textContent))) return ['caret not in the new row (' + (a && a.tagName + '.' + a.className) + ') rows=' + [...document.querySelectorAll('#urgentPanel .urg-text')].map(x => x.textContent + ':' + x.contentEditable).join(',') + ' backlog=' + !!backlogCell()];
+    if(!a.parentElement.querySelector('.urg-box')) return ['new row has no checkbox'];
+    a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); await wait(400);
+    const ln = [...backlogCell().querySelectorAll('.check-line')].find(l => /Smoke new task/.test(l.textContent));
+    if(!ln || ln.dataset.level !== '1') return ['Tab did not indent (level ' + (ln && ln.dataset.level) + ')'];
+    document.activeElement && document.activeElement.blur(); window.fwRefDrawer && fwRefDrawer.close(); await wait(250);
+    return [];
+  });
+  uadd.forEach(x => errs.push('Urgent add: ' + x));
+  // Keep In Mind (2026-11-13): one shared list in ⭐, built once from yesterday's lines + the old categories as plain lines.
+  const kim = await pg.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
+    document.querySelector('[data-ctab="focus"]')?.click(); await wait(600);
+    const ed = document.querySelector('#kimScroll .kim-editor');
+    if (!ed || getComputedStyle(document.getElementById('kimScroll')).display === 'none') return ['shared list not shown in ⭐'];
+    const txt = ed.textContent.replace(/\s+/g, ' ');
+    for (const w of ['Trip', 'Pack rods', 'Crabbing prep', 'Gear', 'Before Friday', 'Gloves', 'Bait']) if (!txt.includes(w)) out.push('missing ' + w + ' in: ' + txt);
+    if (txt.indexOf('Trip') > txt.indexOf('Crabbing prep')) out.push('old categories not at the bottom');
+    if (ed.querySelector('span[style]')) out.push('font color kept');
+    if (document.querySelector('.fx')) out.push('category dashboard still there');
+    const g = [...ed.querySelectorAll('.check-line')].find(l => /Gloves/.test(l.textContent));
+    if (!g || g.dataset.tid !== 'm-a') out.push('Gloves lost its id');
+    if (!(window.__calls || []).some(c => c[0] === 'saveKim' && String(c[1][0]).includes('Gloves'))) out.push('first copy not saved');
+    // Same on every day: the list lives outside the day cells.
+    if (ed.closest('.day-row')) out.push('list is inside a day');
+    // 2026-11-13: each group (header + lines down to the empty line) gets a border; no stacked empty lines.
+    await wait(100);
+    const boxes = document.querySelectorAll('#kimScroll > .kg-box').length;
+    if (boxes < 2) out.push('group borders: ' + boxes);
+    const kids = [...ed.children], bl = n => !n.classList.contains('check-line') && !n.textContent.trim();
+    if (kids.some((n, i) => i && bl(n) && bl(kids[i - 1]))) out.push('stacked empty lines kept');
+    if ((window.__calls || []).filter(c => c[0] === 'saveKim').some(c => /kg-box/.test(String(c[1][0])))) out.push('group border saved into the list');
+    document.querySelector('[data-ctab="notes"]')?.click(); await wait(200);
+    return out;
+  });
+  kim.forEach(x => errs.push('Keep In Mind: ' + x));
+  // Weather (2026-11-07): one ☁️ tab (hourly + daily merged).
+  const wxTabs = await pg.evaluate(() => document.querySelectorAll('.center-tabs [data-ctab="weather"], .center-tabs [data-ctab="wxdaily"]').length);
+  if (wxTabs !== 1) errs.push('Weather: expected one tab, found ' + wxTabs);
+  // Day Review group header (2026-11-07): name + count on one title line, New / Fixes / Tweaks under it (not two columns).
+  const drg = await pg.evaluate(async () => {
+    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
+    ed.insertAdjacentHTML('beforeend','<div data-cgrp="Userscripts"><b><u>Userscripts</u></b></div><div class="check-line done" data-level="0" data-cid="u1" data-ltype="new"><input type="checkbox" checked><span class="check-text"><b>*EH search box</b>: summary</span></div><div class="check-line done" data-level="0" data-cid="u2" data-ltype="fix"><input type="checkbox" checked><span class="check-text"><b>*EH pipe</b>: literal</span></div>');
+    document.querySelector('[data-ctab="review"]').click(); await new Promise(r => setTimeout(r, 600));
+    const g = [...document.querySelectorAll('#dayReviewScroll .dr-group')].find(x => /Userscripts/.test(x.textContent));
+    if (!g) return ['no Userscripts group'];
+    const nm = g.querySelector('summary .dr-gname'), tc = g.querySelector('summary .dr-tcount');
+    if (!nm || !tc) return ['header parts missing'];
+    const a = nm.getBoundingClientRect(), c = tc.getBoundingClientRect();
+    const out = c.top >= a.bottom - 1 && Math.abs(c.left - a.left) < 2 ? [] : ['counts beside the name: ' + JSON.stringify([a.left, a.bottom, c.left, c.top])];
+    // Day in words (2026-11-07): folded by default; opens to sentences with the total and a share.
+    const sm = document.querySelector('#dayReviewScroll .dr-sum');
+    if (!sm) out.push('no In words box');
+    else {
+      if (sm.open) out.push('In words open by default');
+      sm.querySelector('summary').click(); await new Promise(r => setTimeout(r, 50));
+      const tx = sm.textContent;
+      const hs = [...sm.querySelectorAll('.dr-sum-h')].map(x => x.textContent).join('|');
+      if (!/^\d+ things done/.test(sm.querySelector('.dr-sum-title')?.textContent || '') || !/\d+%/.test(tx) || !/Userscripts/.test(tx)) out.push('In words text: ' + tx.slice(0, 200));
+      if (!/^Share\|Biggest/.test(hs) || /yourself|day before/.test(tx)) out.push('In words headings: ' + hs);
+      sm.querySelector('summary').click();
+    }
+    document.querySelector('[data-ctab="notes"]').click();
+    return out;
+  });
+  drg.forEach(x => errs.push('Day Review group: ' + x));
+  // Time section header lines (2026-11-07): 1px, the section's own color, no line above Aft / Eve.
+  const secLines = await pg.evaluate(async () => {
+    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
+    ed.insertAdjacentHTML('beforeend','<div><br></div><div data-tsec="afternoon" contenteditable="false">Afternoon</div><div class="check-line done" data-level="0" data-dt="15:00"><input type="checkbox" checked><span class="check-text">Aft task</span></div><div><br></div><div data-tsec="evening" contenteditable="false">Evening</div><div class="check-line done" data-level="0" data-dt="21:00"><input type="checkbox" checked><span class="check-text">Eve task</span></div>');
+    refreshTitleLines(ed); await new Promise(r => setTimeout(r, 200));
+    const want = { morning: '227, 189, 67', afternoon: '223, 139, 58', evening: '156, 116, 201' }, out = [];
+    for (const k of Object.keys(want)) { const h = ed.querySelector(':scope > [data-tsec="' + k + '"]'); if (!h) { out.push('no ' + k); continue; }
+      const c = getComputedStyle(h); if (h.dataset.tsf !== 'o') continue;
+      if (c.borderBottomWidth !== '1px' || !c.borderBottomColor.includes(want[k])) out.push(k + ' line: ' + c.borderBottomWidth + ' ' + c.borderBottomColor);
+      if (k !== 'morning' && c.borderTopWidth !== '0px') out.push(k + ' has a line above: ' + c.borderTopWidth); }
+    return out;
+  });
+  secLines.forEach(x => errs.push('Time section lines: ' + x));
+  // Title-line button never wraps (2026-11-07: "+ 2 hidden" showed as "hidd / en").
+  const tlWrap = await pg.evaluate(() => { const n = document.querySelector('#todayScroll [data-tlon]'); if (!n) return ''; const c = getComputedStyle(n, '::before'); return c.whiteSpace === 'nowrap' && c.flexShrink === '0' ? '' : c.whiteSpace + ' shrink ' + c.flexShrink; });
+  if (tlWrap) errs.push('Title button can wrap: ' + tlWrap);
+  // History date line (2026-11-07): year as 26, no weekday icon, count "n ✓" / "n/m ✓" on the date line, not cut off.
+  const dl = await pg.evaluate(() => { const row = document.querySelector('#todayScroll .day-row[data-date="' + localToday() + '"]'); if (!row) return ['no today row'];
+    const lab = row.querySelector('.day-label'), d = lab.querySelector('.day-dash'), out = [];
+    if (/20\d\d/.test(lab.querySelector('.day-date').innerText)) out.push('4-digit year: ' + lab.querySelector('.day-date').innerText);
+    if (lab.querySelector('.wd-icon')) out.push('weekday icon still shown');
+    if (!d || !/^\d+(\/\d+)? ✓$/.test(d.textContent)) out.push('count: ' + (d && d.textContent));
+    else if (d.getBoundingClientRect().right > row.getBoundingClientRect().right + 1) out.push('count cut off');
+    return out; });
+  dl.forEach(x => errs.push('History date line: ' + x));
+  // Count tap cycles Mini → Types → Full (2026-11-11); Big Three strip hidden at the top of History.
+  const cyc = await pg.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
+    const d = document.querySelector('#todayScroll .day-row[data-date="' + localToday() + '"] .day-dash');
+    if (!d) return ['no count'];
+    const prev = document.body.dataset.hist, seen = [];
+    for (let i = 0; i < 3; i++) { d.click(); await wait(120); seen.push(document.body.dataset.hist); }
+    const start = seen.indexOf('mini');
+    const order = start < 0 ? seen : seen.slice(start).concat(seen.slice(0, start));
+    if (order.join() !== 'mini,types,full') out.push('cycle: ' + seen.join());
+    if (document.body.dataset.hist !== 'types') { while (document.body.dataset.hist !== 'types') { d.click(); await wait(100); } }
+    if (document.querySelector('#todayScroll [data-tsec]') && !document.querySelector('#todayScroll [data-tsf="c"]')) out.push('Types left sections open');
+    const b3 = document.getElementById('b3Strip');
+    if (b3 && getComputedStyle(b3).display !== 'none') out.push('Big Three strip still shows');
+    // back to where it was
+    if (prev && window.setHistMode) window.setHistMode(prev);
+    else { const fs = document.querySelector('#histMode [data-hm="' + (prev || 'full') + '"]'); if (fs) fs.click(); await wait(100); }
+    return out; });
+  cyc.forEach(x => errs.push('History count cycle: ' + x));
+  // (2026-12-06) History column removed: its fold / short-list / group-box / zoom checks went with it.
+  // History counts read ✓ instead of "done" (2026-11-07).
+  const doneWord = await pg.evaluate(() => [...document.querySelectorAll('#todayScroll [data-tlinfo],#todayScroll [data-tsinfo]')].map(n => n.dataset.tlinfo || n.dataset.tsinfo).filter(t => / done$/.test(t)));
+  if (doneWord.length) errs.push('History: still says done: ' + doneWord.slice(0,3).join(' | '));

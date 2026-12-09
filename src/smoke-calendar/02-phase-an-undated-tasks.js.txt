@@ -1,0 +1,130 @@
+    // Phase 3a: an Undated Tasks card (plus the Keep In Mind items from `focus`) so + Add has every source.
+    const calData = JSON.parse(JSON.stringify(data));
+    calData.reference.push({ id: 'r-und', parentId: '', type: 'item', title: 'Undated Tasks', content: '<h2>Undated Tasks</h2>' + line('Fix bike'), expanded: true, sort: 2 });
+    const cHtml = readIndexHtml()
+      .replace("<?!= HtmlService.createHtmlOutputFromFile('WeekdayIcons').getContent() ?>", fs.readFileSync('WeekdayIcons.html', 'utf8'))
+      .replace("<?!= HtmlService.createHtmlOutputFromFile('Drafts').getContent() ?>", fs.readFileSync('Drafts.html', 'utf8'))
+      .replace('<?!= initialData ?>', JSON.stringify(calData)).replace(/<\?= appUrl \?>/g, '#').replace('<?= build ?>', 'smoke')
+      .replace('<head>', '<head>' + calStub.replace('<script>', '<script>window.__focus=' + JSON.stringify(focus) + ';'));
+    const cOut = path.join(os.tmpdir(), 'gantt-cal-smoke.html');
+    fs.writeFileSync(cOut, cHtml);
+    const libs = { 'luxon@3.4.4/build/global/luxon.min.js': 'luxon/build/global/luxon.min.js',
+      'fullcalendar@6.1.15/index.global.min.js': 'fullcalendar/index.global.min.js',
+      '@fullcalendar/luxon3@6.1.15/index.global.min.js': '@fullcalendar/luxon3/index.global.min.js' };
+    for (const [name, view] of H.view(only('calendar') ? [['desktop', { width: 1300, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
+      const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch, timezoneId: 'America/New_York' });
+      await ctx.route('https://cdn.jsdelivr.net/npm/**', r => {
+        const k = Object.keys(libs).find(x => r.request().url().endsWith(x));
+        return k ? r.fulfill({ path: path.join(fcDir, libs[k]), contentType: 'application/javascript' }) : r.abort();
+      });
+      const pg = await ctx.newPage();
+      const errs = [];
+      pg.on('pageerror', e => errs.push(e.message));
+      // Fixed time of day (2026-12-01): the fake events sit at set hours and follow-now / popups scroll to the now line,
+      // so the real clock made 'follow now' + 'popup covers the event' fail after midnight / in the morning. Today 8 pm
+      // Pacific (CI was green 3 pm – 11:40 pm), clock still ticks.
+      { const la = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()), off = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName').value.replace('GMT', '') || '+0';
+        const [, sg, hh] = off.match(/([+-])(\d+)/); await pg.clock.install({ time: new Date(la + 'T20:00:00' + sg + hh.padStart(2, '0') + ':00') }); }
+      await pg.addInitScript(() => { try { if (!sessionStorage.getItem('smoke.tabSeeded')) { sessionStorage.setItem('smoke.tabSeeded', '1'); localStorage.setItem('fw.centerTab', 'notes'); } } catch (e) {} }); // last tab ≠ Keep In Mind
+      await pg.addInitScript(src => { window.__aiSrc = src; }, fs.readFileSync('tools/pwa/ai.js.txt', 'utf8')); // run only by the ✦ tab check
+      await pg.goto('file://' + cOut);
+      await pg.waitForTimeout(5000); // let the app's own start-up (imports, live refresh) settle before snapshotting
+      // Opening view (2026-11-26, Julius): Keep In Mind tab on the left half, docked calendar on the right half.
+      { const ov = await pg.evaluate(() => { const out = [], ws = document.getElementById('workspace'), W = ws.getBoundingClientRect();
+          const j = document.getElementById('journalPane'), c = document.getElementById('calPane');
+          if (j.dataset.ctab !== 'focus') out.push('left tab is ' + j.dataset.ctab + ', not Keep In Mind');
+          if (ws.classList.contains('ws-halves')) { const jr = j.getBoundingClientRect(), cr = c.getBoundingClientRect();
+            if (Math.abs(jr.left - W.left) > 3) out.push('tabs column not on the left half: ' + Math.round(jr.left));
+            if (Math.abs(cr.right - W.right) > 3) out.push('calendar not on the right half: ' + Math.round(cr.right) + ' / ' + Math.round(W.right)); }
+          else out.push('half view not on at opening');
+          if (!document.querySelector('#calPane .cp-docked, #calPane #calPanel.cp-docked, #calPanel.cp-docked')) out.push('calendar not docked at opening');
+          return out; });
+        errs.push(...ov.map(x => 'opening: ' + x)); }
+      // CAL_SHOT=dir (2026-11-13): screenshot the docked calendar (app slid to the calendar half) for a look.
+      if (process.env.CAL_SHOT) { await pg.evaluate(() => { const w = document.getElementById('workspace'); w.scrollLeft = w.scrollWidth; }); await pg.waitForTimeout(600);
+        await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'cal-' + name + '.png') });
+        const cp = await pg.$('#calPane'); if (cp) await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-' + name + '.png') });
+        // Midnight shot (2026-11-21, job N): the Meditate → Sleep back-to-back pair.
+        if (cp) { await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00'); } catch (e) {} }); await pg.waitForTimeout(800); await pg.waitForTimeout(400);
+          await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-night-' + name + '.png') });
+          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomIn-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
+          await pg.waitForTimeout(300); await pg.evaluate(() => { try { window.fwCalendar.api().scrollToTime('00:00'); } catch (e) {} }); await pg.waitForTimeout(400);
+          await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-nightzoom-' + name + '.png') });
+          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomOut-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
+          await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await pg.waitForTimeout(300);
+          // Full calendar shot (12/5): left boxes + timeline cell.
+          await pg.evaluate(() => { try { window.fwCalendar.openFull(); } catch (e) {} }); await pg.waitForTimeout(900);
+          await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'full-' + name + '.png') });
+          { const bl = await pg.$('#calPanel .cp-bl'); await pg.evaluate(() => { const p = document.getElementById('calPanel'); if (p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } const k = p.querySelector('[data-bl-tab="kim"]'); if (k) k.click(); }); await pg.waitForTimeout(400);
+            if (bl) await bl.screenshot({ path: path.join(process.env.CAL_SHOT, 'tasklog-' + name + '.png') });
+            await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-blh > b'); if (b) b.click(); if (!p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } }); await pg.waitForTimeout(200); }
+          await pg.evaluate(() => { try { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')][0]; if (e) e.click(); } catch (x) {} }); await pg.waitForTimeout(700);
+          await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'fullcard-' + name + '.png') });
+          await pg.evaluate(() => { try { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); } catch (e) {} }); await pg.waitForTimeout(400); } }
+      // Back-to-back layout (2026-11-21, job N, Julius): touching events stack with a small gap (no inset / offset),
+      // a real overlap is Google-style (inset, opaque), a 10-minute event is tall enough for its text and never covers the next.
+      { const bb = await pg.evaluate(async () => { const out = [], a = window.fwCalendar.api(), wait = ms => new Promise(r => setTimeout(r, ms));
+          a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00');
+          let el = t => [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => x.textContent.includes(t));
+          for (let i = 0; i < 60 && !(el('Meditate') && el('Sleep') && el('Walk') && el('Pills')); i++) await wait(50);
+          await wait(150);
+          const M = el('Meditate'), S = el('Sleep'), W = el('Walk'), P = el('Pills'), B = el('Breakfast');
+          if (!M || !S || !W || !P || !B) out.push('back-to-back events not drawn');
+          else { const r = x => x.getBoundingClientRect(), gap = r(S).top - r(M).bottom, ins = x => x.parentElement.getAttribute('style'), off = x => r(x).left > r(S).left + 2;
+            if (gap < 1.5 || gap > 4) out.push('touching events gap ' + gap.toFixed(1) + ' px (want a small gap)');
+            if (Math.abs(r(S).left - r(M).left) > 1) out.push('touching events offset like an overlap'); // right edge may differ: Sleep shares its time with Walk (side by side since 2026-11-25)
+            if (r(W).left < r(S).right - 1) out.push('overlapping events not side by side (Walk over Sleep)');
+            if (!off(W)) out.push('overlap not Google-style (offset over Sleep)');
+            if (!/color\(srgb [\d.]+ [\d.]+ [\d.]+\)$|^rgb\(/.test(getComputedStyle(W).backgroundColor)) out.push('overlapping event not solid: ' + getComputedStyle(W).backgroundColor);
+            if (!/^rgb\(|color\(srgb [\d.]+ [\d.]+ [\d.]+\)$/.test(getComputedStyle(S).backgroundColor)) out.push('plain event not solid (Google style, 2026-11-21): ' + getComputedStyle(S).backgroundColor);
+            if (r(P).height < 16) out.push('10-minute event too short for its text: ' + r(P).height.toFixed(1));
+            // 2026-11-30 (Julius): a short event never covers the one right after it — beside it if needed — and the
+            // later one is marked "right after" (cp-next: link line), not as a real overlap.
+            const hx = (x, y) => r(x).left < r(y).right - 1 && r(y).left < r(x).right - 1, vy = (x, y) => r(x).bottom > r(y).top + 1 && r(y).bottom > r(x).top + 1;
+            if (hx(P, B) && vy(P, B)) out.push('short event covers the next one (Pills over Breakfast): ' + [r(P).top, r(P).bottom, r(B).top].map(Math.round).join('/'));
+            if (off(P)) out.push('short event got offset: ' + ins(P));
+            if (off(B) && !B.parentElement.classList.contains('cp-next')) out.push('right-after event offset without the cp-next mark');
+            if (B.parentElement.classList.contains('cp-next') && getComputedStyle(B, '::after').content === 'none') out.push('right-after event has no link line');
+            if (S.parentElement.classList.contains('cp-next') || W.parentElement.classList.contains('cp-next')) out.push('cp-next on a real overlap / long event');
+            // Zoomed out, a short event covering the next one keeps a page-colored edge (2026-11-21 12:48, Julius: "they merge into one").
+            if (!/rgb/.test(getComputedStyle(P).boxShadow || '')) out.push('short event has no edge ring: ' + getComputedStyle(P).boxShadow); }
+          a.today(); a.scrollToTime('08:00'); await wait(300); return out; });
+        if (bb.length) errs.push(...bb); }
+      // Gap labels (2026-11-21, Julius): today's stub = Dentist 9–10, Old chore 1–1:30, Standup 3–3:15, Gig 7–9 pm →
+      // "3 h", "1 h 30 m", "3 h 45 m" between them; nothing before the first / after the last; click-through; no loop.
+      { const gl = await pg.evaluate(async () => { const out = [], a = window.fwCalendar.api(), wait = ms => new Promise(r => setTimeout(r, ms));
+          a.changeView('timeGridDay'); a.today(); a.scrollToTime('08:00');
+          const labs = () => [...document.querySelectorAll('#calPanel .cp-gap')].map(g => g.textContent);
+          for (let i = 0; i < 60 && !labs().includes('3 h 45 m'); i++) await wait(50);
+          const L = labs();
+          ['3 h', '1 h 30 m', '3 h 45 m'].forEach(t => { if (!L.includes(t)) out.push('gap label missing: ' + t + ' (have ' + L.join(' | ') + ')'); });
+          if (L.length !== 3) out.push('gap labels: want 3 today, got ' + L.length + ': ' + L.join(' | '));
+          const g = [...document.querySelectorAll('#calPanel .cp-gap')].find(x => x.textContent === '3 h 45 m');
+          if (g && getComputedStyle(g).pointerEvents !== 'none') out.push('gap label catches clicks');
+          if (g && g.classList.contains('cp-gap-x')) out.push('3 h 45 m gap label hidden at default zoom');
+          // Top-right of the gap, fully inside it (2026-11-21 12:37, Julius: "align it to the top right", was cut off).
+          if (g && !g.classList.contains('cp-gap-x')) { const gr = g.getBoundingClientRect(), tr = g.firstChild.getBoundingClientRect();
+            if (tr.top - gr.top > 6 || gr.right - tr.right > 8) out.push('gap label not top-right');
+            if (tr.top < gr.top - 0.5 || tr.bottom > gr.bottom + 0.5 || tr.left < gr.left - 0.5 || tr.right > gr.right + 0.5) out.push('gap label cut off'); }
+          const n0 = document.querySelectorAll('#calPanel .cp-gap').length; await wait(400);
+          const fresh = [...document.querySelectorAll('#calPanel .cp-gap')]; if (fresh.length !== n0 || !fresh.includes(g)) out.push('gap labels keep redrawing');
+          return out; });
+        if (gl.length) errs.push(...gl); }
+      const res = await pg.evaluate(async (phone) => {
+        const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+        const until = async (f, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (f()) return true; await wait(50); } return false; };
+        const panel = document.getElementById('calPanel'), tb = document.getElementById('toolbar');
+        const btn = tb.querySelector('[data-cal-open]');
+        if (!btn) return ['no Calendar button in the top header'];
+        const before = [...tb.querySelectorAll('button,a')].map(x => x.textContent.trim()).join('|');
+        const ws = [...document.querySelectorAll('#todayScroll .day-editor, #todayScroll .plan-editor')].map(x => x.innerHTML).join('');
+        const visible = () => { const r = panel.getBoundingClientRect(); return getComputedStyle(panel).visibility === 'visible' && r.left >= -1 && r.right <= innerWidth + 1; };
+        const evText = () => [...panel.querySelectorAll('.fc-event')].map(x => x.textContent).join(' / ');
+        for (let i = 0; i < 3; i++) {
+          window.fwCalendar.open(); // the old pop-out (📅 now opens full screen, tested below)
+          if (!await until(() => visible() && panel.querySelector('.fc-timegrid-event'))) { out.push('open #' + (i + 1) + ': panel or events not shown (' + (panel.querySelector('[data-cal-state]').textContent || 'no state') + ')'); break; }
+          if (i === 0) {
+            const timed = [...panel.querySelectorAll('.fc-timegrid-event')].find(x => /Dentist/.test(x.textContent));
+            if (!timed) out.push('timed event missing: ' + evText());
+            else {
+              if (!/(^|[^\d:])9(:00)?(\s?am| – 10(:00)?\s?am)/i.test(timed.textContent)) out.push('timed event not at 9:00 Los Angeles time: ' + timed.textContent);

@@ -1,0 +1,128 @@
+        // 12/6: each chip shows done/total; the row is a 3-column grid that grows down.
+        { const c7 = row.querySelector('[data-kc-key="7"] .kim-chip-c'); if (!c7 || c7.textContent !== '0/1') out.push('chips: no done/total count (' + (c7 && c7.textContent) + ')'); }
+        // 12/6: hold a chip = color (data-tbc on the title, saved); the chip shows it.
+        if (typeof window.fwKimChipColor !== 'function' || !window.fwKimChipColor('7')) out.push('chips: no color picker');
+        else { const sw = document.querySelector('.kc-pop [data-c]'); if (!sw) out.push('chips: picker has no swatches'); else { sw.click(); await wait(300);
+          if (!ha.getAttribute('data-tbc') || !row.querySelector('[data-kc-key="7"][data-col]')) out.push('chips: color not on the title / chip'); } }
+        document.querySelectorAll('.kc-pop').forEach(p => p.remove());
+        // 12/6 09:37: chip titles wrap, never cut with …
+        { const t = row.querySelector('.kim-chip-t'), cs = t && getComputedStyle(t); if (!cs || cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis') out.push('chips: title still cut off'); }
+        // 12/6 13:08: the count follows the title text on its last line, not its own column.
+        { const c = row.querySelector('.kim-chip-c'), t = c && c.previousElementSibling;
+          if (!c || getComputedStyle(c).display !== 'inline') out.push('chips: count not inline after the title');
+          else if (t) { const rs = t.getClientRects(), last = rs[rs.length - 1], cr = c.getBoundingClientRect();
+            if (last && Math.abs(cr.top + cr.height / 2 - (last.top + last.height / 2)) > 6) out.push('chips: count not on the title’s last line'); } }
+        // Edge bounce: a wheel past the top of a scroller nudges it, then it springs back.
+        { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
+          else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));
+            if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await wait(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
+        { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols < 1 || cols > 3) out.push('chips: not a ≤ 3-column grid (' + cols + ')'); }
+        row.querySelector('[data-kc-key="7"]').click(); await wait(60);
+        if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('chips: tap did not open the list');
+        { const tx = ha.querySelector('.check-text'), cs = getComputedStyle(tx);
+          if (parseInt(cs.fontWeight) < 700 || /underline/.test(cs.textDecorationLine)) out.push('Tracks titles: want bold, no underline (12/8 19:19) (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
+          { const nr = [...document.querySelectorAll('#kimScroll .kg-num-r')].find(n => n.textContent), ad = [...document.querySelectorAll('#kimScroll .kg-add')]; if (!nr) out.push('Tracks number: not drawn right of the buttons (12/8 22:11)'); else if (!ad.some(x => Math.abs(x.getBoundingClientRect().top - nr.getBoundingClientRect().top) < 12 && nr.getBoundingClientRect().left >= x.getBoundingClientRect().right + 6)) out.push('Tracks number: not ≥ 6 px right of its ＋'); }
+          if (getComputedStyle(tx, '::before').display !== 'none') out.push('Tracks number: still before the title text'); }
+        // Tracks cells (12/8 12:44): one container, no per-list boxes; caret in a task → one box over it + its subtasks.
+        { const sc = document.getElementById('kimScroll');
+          if (!sc.querySelector('.kg-box') || ![...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)')) out.push('Tracks categories: no tinted cell per list (12/8 21:31)');
+          { const tc = ha.querySelector('.check-text'), nb = getComputedStyle(ha, '::before').content; if (!/▾/.test(nb)) out.push('Tracks count: no ▾ open arrow (' + nb + ')'); }
+          if (getComputedStyle(ed).backgroundImage !== 'none') out.push('Tracks cells: title boxes still drawn');
+          if (parseFloat(getComputedStyle(ed).borderTopWidth) > 0) out.push('Tracks cells: container border shows while nothing is tapped (12/8 19:19: none)');
+          const tk = ha.nextElementSibling; ed.focus(); const r = document.createRange(); r.selectNodeContents(ha.querySelector('.check-text')); r.collapse(false);
+          getSelection().removeAllRanges(); getSelection().addRange(r); window.fwKimCellPaint();
+          const c = sc.querySelector('.kim-tcell'), k = window.__fwKimCell;
+          { const on = [...sc.querySelectorAll('.kg-box.kg-on')]; if (on.length !== 1 || on[0]._a !== ha) out.push('Tracks categories: active list has no border (' + on.length + ')');
+            const off = [...sc.querySelectorAll('.kg-box:not(.kg-on)')].find(b => b.offsetParent); if (off && parseFloat(getComputedStyle(off).borderTopWidth) && getComputedStyle(off).borderTopColor !== 'rgba(0, 0, 0, 0)') out.push('Tracks categories: an inactive list has a border'); }
+          if (!c || !c.offsetHeight) out.push('Tracks cells: no box on the tapped task');
+          else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
+          else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }
+          ed.blur(); window.fwKimCellPaint(); if (sc.querySelector('.kim-tcell')) out.push('Tracks cells: box stays after leaving Tracks'); }
+        // 12/8: an open list keeps its cell, lit, with its number.
+        { const on = row.querySelector('[data-kc-key="7"][data-on]'); if (!on || !on.querySelector('.kim-chip-n')) out.push('chips: open list has no lit cell with a number'); }
+        // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).
+        if (row.previousElementSibling !== ed) out.push('chips: row not below the lists');
+        // 12/8 22:11: the open list's number is drawn right of its ＋ (checked above), not before the title.
+        refreshCards(ed); await wait(150);
+        if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old') || row.querySelector('[data-kc-key="7"][data-on]')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
+        // Tracks friction batch (12/7): ＋ Track is the last cell and makes an open title; Enter at a title's end = its first
+        // task (no copied title attributes, the old "Weekend shows again" bug); right-click on the line being typed in keeps
+        // the browser's menu; chip row has a divider and even edges.
+        { const add = row.lastElementChild; if (!add || !add.matches('.kim-chip-add')) out.push('＋ Track: not the last cell');
+          else { add.click(); await wait(120); const nt = ed.lastElementChild;
+            if (!nt || nt.getAttribute('data-tl') !== '1' || nt.hasAttribute('data-kchiphid') || !nt.getAttribute('data-tcr')) out.push('＋ Track: no open title made');
+            else { nt.textContent = 'Smoke track'; const r = document.createRange(); r.selectNodeContents(nt); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
+              ed.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await wait(60);
+              const nx = nt.nextElementSibling;
+              if (!nx || !nx.classList.contains('check-line') || nx.hasAttribute('data-tl') || nx.getAttribute('data-tcr') || nx.dataset.level !== '1') out.push('title Enter: not a fresh task line (' + (nx && nx.outerHTML.slice(0, 90)) + ')');
+              else { const tx = nx.querySelector('.check-text'); tx.textContent = 'x'; const r2 = document.createRange(); r2.selectNodeContents(tx); r2.collapse(false); sl.removeAllRanges(); sl.addRange(r2); ed.focus();
+                tx.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 2, pointerType: 'mouse'}));
+                const ok = tx.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 20, clientY: 20})); await wait(40);
+                if (!ok || !document.getElementById('contextMenu').hidden) out.push('right-click while typing: app menu instead of the browser menu');
+                nx.remove(); }
+              // 12/8: a copy of the title (the phone's own Enter) → a task line; an old saved copy → removed.
+              { const cp = nt.cloneNode(false); cp.innerHTML = '<br>'; nt.after(cp); const old = nt.cloneNode(true); ed.appendChild(old);
+                window.fwKimTitleCopies(); await wait(30);
+                if (old.isConnected) out.push('title copy: old saved copy not removed');
+                const nx2 = nt.nextElementSibling; if (!nx2 || !nx2.classList.contains('check-line') || nx2.hasAttribute('data-tcr')) out.push('title copy: Enter copy not turned into a task');
+                else nx2.remove(); }
+              // 12/8: a list with 2+ open lines and a Completed section settles: a re-layout moves nothing (it used to move
+              // the last open line after itself on every click, dropping the caret to the start).
+              { const lines = ['A', 'B'].map(t => { const l = createCheckboxLine(1); l.querySelector('.check-text').textContent = 'Kd ' + t; return l; });
+                const dn = createCheckboxLine(1); dn.classList.add('done'); dn.querySelector('input').checked = true; dn.querySelector('.check-text').textContent = 'Kd done';
+                nt.after(...lines, dn); window.fwKimDoneLayout(); await wait(20);
+                let moves = 0; const mo = new MutationObserver(ms => ms.forEach(m => { if (m.type === 'childList' && [...m.removedNodes].some(n => n.classList && n.classList.contains('check-line'))) moves++; }));
+                mo.observe(ed, {childList: true}); window.fwKimDoneLayout(); window.fwKimDoneLayout(); await wait(20); mo.disconnect();
+                if (moves) out.push('Completed layout: moved settled lines again (' + moves + ')');
+                [...lines, dn].forEach(l => l.remove()); ed.querySelectorAll(':scope > [data-render-kd]').forEach(h => h.remove()); }
+              nt.remove(); } } }
+        { const cs = getComputedStyle(row); if (!(parseFloat(cs.borderTopWidth) >= 1)) out.push('chips: no divider above the row');
+          const c = row.querySelector('.kim-chip:not(.kim-chip-add)'); if (c) { const k = getComputedStyle(c); if (k.boxShadow !== 'none' || k.paddingLeft !== k.paddingRight || parseFloat(k.borderRadius) > 8) out.push('chips: uneven edges / still round (' + k.boxShadow + ' ' + k.paddingLeft + '/' + k.paddingRight + ' r' + k.borderRadius + ')'); } }
+        [...ed.querySelectorAll('[data-kc-q="a"],[data-kc-q="b"]')].forEach(h => { const nx = h.nextElementSibling; if (nx) nx.remove(); }); ed.querySelectorAll('[data-kc-q]').forEach(x => x.remove());
+        try { localStorage.removeItem('fw.kimChipOpen'); } catch (e) {} window.fwKimChipLayout(); }
+      t.insertAdjacentHTML('afterend', L('Under Q', 1)); refreshCards(ed); await wait(200);
+      const n0 = ed.querySelectorAll('.check-line').length;
+      // Run the same removal the 🗑 Delete section button does.
+      const cov = titleCovered(t); captureBeforeEdit(ed); cov.forEach(x => x.remove()); t.remove(); finishEditorEdit(ed);
+      if (ed.querySelectorAll('.check-line').length !== n0 - 2) out.push('delete section did not remove title + its line');
+      document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      return out; });
+    k.forEach(x => errs.push('Keep In Mind section: ' + x));
+    // TRACKS_SHOT=dir (12/5): a look at Tracks titles (count pill + ＋).
+    if (process.env.TRACKS_SHOT) { await pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); const ed = document.querySelector('#kimScroll .kim-editor');
+        const L = (t, lv, tl, on) => '<div class="check-line' + (on ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
+        ed.insertAdjacentHTML('afterbegin', '<div data-tl="1">Music practice and songs</div>' + L('Scales', 1) + L('Learn the new riff', 1, false, true) + L('Record', 1) + L('Mic check', 2) + L('Levels', 2, false, true) + '<div><br></div>' + L('Career long title line here', 0, true) + L('Resume', 1, false, true) + L('Apply to jobs', 1) + L('Write cover letter', 2) + L('Send it', 3) + '<div><br></div>');
+        refreshCards(ed); await new Promise(r => setTimeout(r, 500)); if (window.kimRepaintGroups) window.kimRepaintGroups(); await new Promise(r => setTimeout(r, 200)); });
+      const el = await pg.$('#kimScroll'); if (el) await el.screenshot({ path: path.join(process.env.TRACKS_SHOT, 'tracks-' + name + '.png') });
+      await pg.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(ed); for (let i = 0; i < 10; i++) ed.firstElementChild && ed.firstElementChild.remove(); finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); }); }
+  }
+  // Nested title lines + per-title folded look (2026-11-15, Julius).
+  {
+    const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
+      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
+      const L = (t, lv, tl, done) => '<div class="check-line' + (done ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (done ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
+      ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('Crab trip', 0, true) + L('Due day of trip', 1, true) + L('Check gear', 2) + L('Pack bait', 2, false, true) + L('Book boat', 1) + '<div><br></div>' + L('After gap', 0));
+      refreshCards(ed); await wait(200);
+      const f = t => [...ed.querySelectorAll('.check-line')].find(l => l.textContent.trim() === t);
+      const names = a => a.map(x => x.textContent.trim()).join(',');
+      const outer = f('Crab trip'), inner = f('Due day of trip');
+      if (names(titleCovered(inner)) !== 'Check gear,Pack bait') out.push('inner covers: ' + names(titleCovered(inner)));
+      if (names(titleCovered(outer)) !== 'Due day of trip,Check gear,Pack bait,Book boat') out.push('outer covers: ' + names(titleCovered(outer)));
+      toggleTitleFold(inner, ed); refreshTitleLines(ed);
+      if (!f('Check gear').hasAttribute('data-tlhid') || f('Book boat').hasAttribute('data-tlhid') || inner.hasAttribute('data-tlhid')) out.push('inner fold hid the wrong lines');
+      if (inner.hasAttribute('data-tlsum')) out.push('Hidden look still shows a list');
+      toggleTitleFold(outer, ed); refreshTitleLines(ed);
+      if (!['Due day of trip', 'Check gear', 'Book boat'].every(t => f(t).hasAttribute('data-tlhid')) || f('After gap').hasAttribute('data-tlhid')) out.push('outer fold hid the wrong lines');
+      setTitleMode(outer, ed, 'c'); refreshTitleLines(ed);
+      const sum = outer.dataset.tlsum || '';
+      if (outer.dataset.tlmode !== 'c' || !/▸ Due day of trip/.test(sum) || !/✓ Pack bait/.test(sum) || !/○ Book boat/.test(sum)) out.push('Compact list: ' + JSON.stringify(sum));
+      const saved = cardCleanHtml(ed);
+      if (!/data-tlmode="c"[^>]*>[\s\S]{0,80}Crab trip|Crab trip/.test(saved) || !/data-tlmode="c"/.test(saved)) out.push('look not saved with the title');
+      if (/data-tlsum/.test(saved)) out.push('render-only list leaked into the saved cell');
+      const gaps = [outer.previousElementSibling, f('After gap').previousElementSibling]; // the two blank lines added above
+      captureBeforeEdit(ed); [outer, ...titleCovered(outer), f('After gap'), ...gaps].forEach(x => x.remove()); finishEditorEdit(ed);
+      document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      return out; });
+    k.forEach(x => errs.push('Nested titles: ' + x));
+  }

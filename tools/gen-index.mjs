@@ -69,6 +69,7 @@ const rd = f => fs.readFileSync(f, 'utf8');
 import { SRC_PARTS, srcFiles, generatedParts } from './parts.mjs';
 const GEN = new Set(generatedParts());
 const SRC = SRC_PARTS.flatMap(([, d]) => srcFiles(d));
+const SRC_CODE = SRC.filter(f => !f.startsWith('src/smoke-'));
 export function codeFiles() {
   return [
     // Root data files (donelog / dayplan / inbox / tasks .js) are written by scheduled runs, not code: skipped.
@@ -76,9 +77,9 @@ export function codeFiles() {
     ...ls('functions').filter(f => /\.mjs$/.test(f)),
     ...ls('tools/pwa').filter(f => /\.js\.txt$/.test(f)),
     ...ls('tracker').filter(f => /\.(js|html|gs)$/.test(f)),
-  ].map(f => f.replace(/^\.\//, '')).filter(f => !GEN.has(f)).concat(SRC);
+  ].map(f => f.replace(/^\.\//, '')).filter(f => !GEN.has(f)).concat(SRC_CODE);
 }
-export const smokeFiles = () => [...(exists('tools/smoke.mjs') ? ['tools/smoke.mjs'] : []), ...ls('tools/smoke').filter(f => /\.mjs$/.test(f))];
+export const smokeFiles = () => [...(exists('tools/smoke.mjs') ? ['tools/smoke.mjs'] : []), ...ls('tools/smoke').filter(f => /\.mjs$/.test(f) && !GEN.has(f)), ...SRC.filter(f => f.startsWith('src/smoke-'))];
 export const noteFiles = () => ls('docs/notes').filter(f => /\.md$/.test(f));
 
 export const FN = /^\s*(?:async\s+)?function\s+([\w$]+)|^\s*(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)|^\s{0,4}([\w$]+)\s*\([^)]*\)\s*\{\s*$|^\s*(?:window|fw)\.([\w$]+)\s*=(?!=)/;

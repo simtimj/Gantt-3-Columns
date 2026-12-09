@@ -65,3 +65,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-08 · dev pipeline: where / start / clock tools, commit hook, docs archive, README slim, feature table + cards, parallel views in quick-check (P1–P11; P6 part, P12 parked) · ✅ tools run · SPARE_USAGE_BACKLOG P
 - 2026-12-08 · P13 step 1: src/tracks generates Index_CardsKim (tools/parts.mjs; check / hook / where wired); Tracks number right + count gap · 🧪 · notes "P13 step 1"
 - 2026-12-08 · P13 step 2: 13 more parts generated from src/ (~120 files, 2–18 KB) · ✅ check · notes "P13 step 2"
+- 2026-12-08 · P13 step 3 (shim + Code.gs from src), P12 unit tests (25 checks, 10 ms), P6 smoke suites from src · ✅ check · notes "P12 fast logic tests"

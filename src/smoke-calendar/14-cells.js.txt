@@ -1,0 +1,122 @@
+                  // Cells (12/1 23:34): 1st tap picks (border, nothing sent), 2nd tap on it sends.
+                  ps.click(); await w(120);
+                  if (!row() || !row().classList.contains('cp-cellon')) out.push('Prev cell: 1st tap did not pick it');
+                  if (/Sent to/.test(toast())) out.push('Prev cell: 1st tap already sent it');
+                  { const r0 = row(), r1 = [...p.querySelectorAll('.cp-prevr')].find(x => x !== r0); if (r1) { r1.querySelector('.cp-prevt').click(); await w(80);
+                      if (r0.classList.contains('cp-cellon') || !r1.classList.contains('cp-cellon')) out.push('Prev cell: picking another did not move the border'); r0.querySelector('.cp-prevt').click(); await w(80); } }
+                  ps.click(); await w(150);
+                  if (!/Sent to/.test(toast())) out.push('Prev send: toast ' + JSON.stringify(toast()));
+                  if (row()) out.push('Prev send: row still shown'); if (!waits()) out.push('Prev send: no stand-in card');
+                  if (row() && row().querySelector('input').checked) out.push('Prev send: text tap ticked it');
+                  window.fwUndo.undo(); await w(150);
+                  if (!row()) out.push('Prev send: Undo did not bring the row back'); if (waits()) out.push('Prev send: stand-in stays after Undo');
+                  if (window.__sendCap.length) out.push('Prev send: saved despite Undo');
+                  row().querySelector('[data-prev-send]').click(); await w(60); row().querySelector('[data-prev-send]').click(); await w(80); window.fwUndo.flush(); await w(250);
+                  const mv = window.__sendCap[0];
+                  if (!mv || !mv.allDay || mv.start !== day) out.push('Prev send: move not saved for ' + day + ': ' + JSON.stringify(mv));
+                  // Tick = done after the Undo window
+                  await w(1000); const r2 = row(), n0 = window.__calls.filter(c => c[0] === 'setCalendarEventDone').length;
+                  if (r2) { const id2 = r2.dataset.prevId; r2.querySelector('input').click(); await w(150);
+                    if (!/Done/.test(toast())) out.push('Prev tick: no Undo toast');
+                    // Done rows stay (12/1 night): the row moves under its day's ✓ Done, ticked, instead of leaving.
+                    { const rd = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
+                      let g = rd && rd.previousElementSibling; while (g && !g.matches('.cp-prevg, .cp-prevh')) g = g.previousElementSibling;
+                      if (!rd || !rd.querySelector('input').checked || !g || g.dataset.prevG !== 'done') out.push('Prev tick: row not under ✓ Done (' + (rd ? (g && g.textContent) : 'gone') + ')'); }
+                    window.fwUndo.undo(); await w(250);
+                    { const ro = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
+                      if (!ro || ro.querySelector('input').checked || window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0) out.push('Prev tick: Undo did not keep it open'); } } }
+                // Folds (12/1 23:34): a day header and a Not done label fold their rows; tapping again unfolds.
+                { const fh = p.querySelector('.cp-prevh[data-prev-fold]');
+                  if (!fh) out.push('Prev fold: no day header');
+                  else { const k = fh.dataset.prevFold, dayEl = () => p.querySelector('.cp-prevh[data-prev-fold="' + CSS.escape(k) + '"]').closest('.cp-prevday');
+                    fh.click(); await w(80);
+                    if (!dayEl().classList.contains('cp-fold') || [...dayEl().querySelectorAll('.cp-prevr')].some(r => r.offsetParent)) out.push('Prev fold: day did not fold');
+                    dayEl().querySelector('.cp-prevh').click(); await w(80);
+                    if (dayEl().classList.contains('cp-fold')) out.push('Prev fold: day did not unfold');
+                    const gl = dayEl().querySelector('.cp-prevg[data-prev-fold]');
+                    if (gl) { const gk = gl.dataset.prevFold; gl.click(); await w(80); const g2 = p.querySelector('.cp-prevg[data-prev-fold="' + CSS.escape(gk) + '"]').closest('.cp-prevgrp');
+                      if (!g2.classList.contains('cp-fold') || [...g2.querySelectorAll('.cp-prevr')].some(r => r.offsetParent)) out.push('Prev fold: Not done / Done label did not fold');
+                      g2.querySelector('.cp-prevg').click(); await w(80); } } }
+                // Upcoming + Earlier (12/8): today first in Upcoming, + 7 more days / Fewer, drag a row to another day moves it there.
+                { const secs = [...p.querySelectorAll('.cp-prevv > [data-prev-sec]')].map(x => x.dataset.prevSec);
+                  if (secs.join() !== 'up,past') out.push('Prev sections: ' + secs.join());
+                  const t0 = luxon.DateTime.now().setZone('America/Los_Angeles').toISODate(), upDays = () => [...p.querySelectorAll('[data-prev-sec="up"] [data-prev-day]')].map(x => x.dataset.prevDay);
+                  const pastDays = [...p.querySelectorAll('[data-prev-sec="past"] [data-prev-day]')].map(x => x.dataset.prevDay);
+                  if (upDays()[0] !== t0 || upDays().length !== 7) out.push('Prev Upcoming days: ' + upDays().join());
+                  if (pastDays.length !== 7 || pastDays.some(d => d >= t0)) out.push('Prev Earlier days: ' + pastDays.join());
+                  if (!p.querySelector('[data-prev-sec="up"] .cp-prevtoday')) out.push('Prev: no Today tag');
+                  const mb = p.querySelector('[data-prev-more="1"]'); if (!mb) out.push('Prev: no + 7 more days');
+                  else { mb.click(); await w(150); if (upDays().length !== 14) out.push('Prev + 7 more: ' + upDays().length + ' days');
+                    const fb = p.querySelector('[data-prev-more="-1"]'); if (!fb) out.push('Prev: no Fewer'); else { fb.click(); await w(150); if (upDays().length !== 7) out.push('Prev Fewer: ' + upDays().length); } }
+                  const r = p.querySelector('.cp-prevr[data-prev-drag]');
+                  if (r && window.fwPrevDrop) { const id = r.dataset.prevId, from = r.closest('[data-prev-day]').dataset.prevDay, to = upDays().find(d => d !== from);
+                    const hb = p.querySelector('[data-prev-day="' + to + '"] .cp-prevh').getBoundingClientRect();
+                    if (window.fwPrevDrop.at(hb.left + 4, hb.top + hb.height / 2) !== to) out.push('Prev drop target: day under the point not found');
+                    window.__sendCap = []; window.fwPrevDrop.drop(id, to); await w(200);
+                    const mv = window.__sendCap[0]; if (!mv || !mv.allDay || mv.start !== to) out.push('Prev drag between days: move not saved for ' + to + ': ' + JSON.stringify(mv));
+                    await w(1200); }
+                  else if (!r) out.push('Prev: no draggable row for the drag test');
+                  { // edge scroll while dragging (12/8, D): mouse drag of a row held at the bottom edge scrolls the list
+                    const pv = p.querySelector('.cp-prevv'); p.querySelector('[data-prev-more="1"]') && p.querySelector('[data-prev-more="1"]').click(); await w(150);
+                    const rr = pv.querySelector('.cp-prevr[data-prev-drag]'), vr = pv.getBoundingClientRect();
+                    if (window.fwPrevDrop.edge(vr.top + 2) >= 0 || window.fwPrevDrop.edge(vr.bottom - 2) <= 0 || window.fwPrevDrop.edge(vr.top + vr.height / 2) !== 0) out.push('Prev edge speeds wrong');
+                    if (rr && pv.scrollHeight > pv.clientHeight + 20) { pv.scrollTop = 0; const b0 = rr.getBoundingClientRect(), x = b0.left + 10;
+                      const fire = (type, y, tg) => (tg || document).dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true }));
+                      fire('mousedown', b0.top + 4, rr.querySelector('.cp-prevt')); fire('mousemove', b0.top + 30); fire('mousemove', vr.bottom - 3); await w(300);
+                      const moved = pv.scrollTop; document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: vr.bottom - 3, bubbles: true })); await w(100);
+                      const after = pv.scrollTop; await w(150);
+                      if (moved < 10) out.push('Prev edge scroll: list did not scroll (' + moved + ')');
+                      if (pv.scrollTop !== after) out.push('Prev edge scroll: kept scrolling after release'); pv.scrollTop = 0; }
+                    const fb = p.querySelector('[data-prev-more="-1"]'); if (fb) { fb.click(); await w(150); } } }
+                // ↻ right of the date in the All day header (12/8)
+                { const fd = p.querySelector('.cp-fadh [data-fad-date]'), rb = p.querySelector('.cp-fadh .cp-fadref[data-app-refresh]');
+                  // 12/8: this ↻ = whole-app refresh (fwAppRefresh in the PWA); here (no PWA) it falls back to the events re-read.
+                  if (rb) { let hit = 0; const o = window.fwAppRefresh; window.fwAppRefresh = () => { hit++; }; rb.click(); window.fwAppRefresh = o; if (hit !== 1) out.push('All day ↻: not the whole-app refresh'); }
+                  if (!rb || !rb.offsetParent) out.push('All day header: no ↻'); else if (fd && fd.textContent && rb.getBoundingClientRect().left < fd.getBoundingClientRect().right - 1) out.push('All day header: ↻ not right of the date');
+                  // Today button right of ↻ (12/8): goes to today; timed events (not app-scheduled) listed in Scheduled.
+                  const tb = p.querySelector('.cp-fadh [data-fad-today]'), api = window.fwCalendar.api();
+                  if (!tb || !tb.offsetParent) out.push('All day header: no Today button');
+                  else { if (rb && tb.getBoundingClientRect().left < rb.getBoundingClientRect().right - 1) out.push('All day header: Today not right of ↻');
+                    api.incrementDate({ days: 2 }); await w(150); tb.click(); await w(250);
+                    const td = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+                    if (api.view.currentStart.toISOString().slice(0, 10) > td || api.view.currentEnd.toISOString().slice(0, 10) <= td) out.push('Today button: view does not show today'); }
+                  window.fwCalendar.fadRender(); await w(50);
+                  const vs = api.view.currentStart.toISOString().slice(0, 10), ve = api.view.currentEnd.toISOString().slice(0, 10);
+                  const tms = () => api.getEvents().filter(e => { const x = e.extendedProps || {}, d = String(x.start || '').slice(0, 10); return !e.allDay && !x.sched && !x.schCopy && !x.blTmp && !x.fqTmp && d >= vs && d < ve; });
+                  const tmN = tms().filter(e => window.fwFadCals.on((e.extendedProps || {}).calId)).length;
+                  const rows = () => p.querySelectorAll('.cp-fadb .cp-fatm').length;
+                  if (rows() !== tmN) out.push('All day box: timed events listed ' + rows() + ' of ' + tmN);
+                  // Scheduled calendars (12/8): pick none → no outside rows; pick every calendar → all; tap the header → menu.
+                  { const prev = window.fwFadCals.list(), ids = [...new Set(tms().map(e => (e.extendedProps || {}).calId))];
+                    window.fwFadCals.set([]); window.fwCalendar.fadRender(); await w(50);
+                    if (rows()) out.push('Scheduled calendars: rows shown with no calendar picked (' + rows() + ')');
+                    window.fwFadCals.set(ids); window.fwCalendar.fadRender(); await w(50);
+                    if (rows() !== tms().length) out.push('Scheduled calendars: all picked shows ' + rows() + ' of ' + tms().length);
+                    const sh = p.querySelector('.cp-fadb [data-fa-sch]:not([data-fa])');
+                    if (sh) { sh.click(); await w(80); const mn = document.querySelector('.urg-picker[data-fad-cals]');
+                      if (!mn || !mn.querySelector('[data-fad-cal]')) out.push('Scheduled calendars: header tap did not open the menu');
+                      if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); }
+                    if (!window.__calls.some(c => c[0] === 'setFadCals')) out.push('Scheduled calendars: choice not saved (setFadCals)');
+                    window.fwFadCals.set(prev); } }
+                // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
+                window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
+                window.fwCalendar.blReload(); await w(300);
+                p.querySelector('.cp-blh > b').click(); await w(150);
+                const br = [...p.querySelectorAll('.cp-bli .cp-blt')].find(x => x.offsetParent);
+                if (!br) out.push('Backlog send: no row');
+                else { const bid = br.closest('[data-blid]').dataset.blid, has = () => !!p.querySelector('.cp-bli[data-blid="' + CSS.escape(bid) + '"]');
+                  br.click(); await w(120); // 1st tap = pick (12/1 23:34)
+                  if (!has() || !br.closest('.cp-bli').classList.contains('cp-cellon') || waits()) out.push('Backlog cell: 1st tap did not just pick it');
+                  if (getComputedStyle(br.closest('.cp-bli')).backgroundImage !== 'none' || br.closest('.cp-bli').style.background) out.push('Backlog cell: row still filled in the full calendar');
+                  br.click(); await w(150);
+                  if (has() || !/Sent to/.test(toast()) || !waits()) out.push('Backlog send: ' + JSON.stringify({ row: has(), t: toast(), w: waits() }));
+                  window.fwUndo.undo(); await w(150);
+                  if (!has() || waits()) out.push('Backlog send: Undo did not put it back');
+                  // Fold (12/1 23:34): tap the group header → its rows hide; tap again → back. Urgency font color on the row.
+                  { const g = p.querySelector('.cp-blg[data-bl-fold]'); if (!g) out.push('Backlog fold: no group header');
+                    else { const k = g.dataset.blFold; g.click(); await w(100);
+                      if (has() || !p.querySelector('.cp-blg[data-bl-fold="' + CSS.escape(k) + '"]').classList.contains('cp-fold')) out.push('Backlog fold: group did not fold');
+                      p.querySelector('.cp-blg[data-bl-fold="' + CSS.escape(k) + '"]').click(); await w(100);
+                      if (!has()) out.push('Backlog fold: group did not unfold'); } }
+                  { const r = p.querySelector('.cp-bli[data-blid="' + CSS.escape(bid) + '"]'); if (r && r.dataset.urg !== '1') out.push('Backlog: row has no urgency (' + r.dataset.urg + ')'); } }
+                window.__calSrv = srv; window.fwCalendar.blReload(); await w(300);

@@ -437,9 +437,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke.mjs | 2 | 23 |
 | tools/smoke/_harness.mjs | 7 | 64 |
 | tools/smoke/calcache.mjs | 3 | 34 |
-| tools/smoke/calendar.mjs | 317 | 2916 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 135 | 1434 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
 | tools/smoke/pwa-d2.mjs | 25 | 272 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
@@ -450,15 +448,43 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
+| src/smoke-calendar/01-smoke-suite-calendar.js.txt | 15 | 106 |
+| src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 15 | 131 |
+| src/smoke-calendar/03-dark-mode-solid-fill.js.txt | 14 | 139 |
+| src/smoke-calendar/04-error-retry.js.txt | 16 | 148 |
+| src/smoke-calendar/05-focus-follows-the-calendar.js.txt | 14 | 138 |
+| src/smoke-calendar/06-lost-reply-the-server.js.txt | 14 | 168 |
+| src/smoke-calendar/07-phase.js.txt | 14 | 157 |
+| src/smoke-calendar/08-scroll-the-timeline-so.js.txt | 14 | 132 |
+| src/smoke-calendar/09-plan-rows-timeline-unfold.js.txt | 15 | 158 |
+| src/smoke-calendar/10-linked-tasks.js.txt | 14 | 133 |
+| src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
+| src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
+| src/smoke-calendar/13-half-calendar.js.txt | 41 | 331 |
+| src/smoke-calendar/14-cells.js.txt | 14 | 123 |
+| src/smoke-calendar/15-kim-caret-on-task.js.txt | 14 | 122 |
+| src/smoke-calendar/16-restore.js.txt | 16 | 138 |
+| src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
+| src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 128 |
+| src/smoke-calendar/19-part.js.txt | 17 | 146 |
+| src/smoke-calendar/20-focus.js.txt | 13 | 134 |
+| src/smoke-main/01-smoke-suite-main.js.txt | 14 | 146 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 16 | 129 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 15 | 157 |
+| src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
+| src/smoke-main/05-pin.js.txt | 15 | 160 |
+| src/smoke-main/06-urgent-tick-done-archived.js.txt | 14 | 161 |
+| src/smoke-main/07-fun-tab-shows-its.js.txt | 15 | 159 |
+| src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
+| src/smoke-main/09-lock-proof-block-started.js.txt | 15 | 170 |
+| src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 44 |
 
 ## Smoke suites
 
 Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by changed file).
 
 - tools/smoke/calcache.mjs: calcache:8
-- tools/smoke/calendar.mjs: calendar:119
 - tools/smoke/drafts.mjs: drafts:7
-- tools/smoke/main.mjs: main:6
 - tools/smoke/pwa-cal.mjs: pwa-cal:8
 - tools/smoke/pwa-d2.mjs: pwa-d2:9
 - tools/smoke/pwa-days.mjs: pwa-days:9
@@ -469,6 +495,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - tools/smoke/resume.mjs: resume:6
 - tools/smoke/snap.mjs: snap:8
 - tools/smoke/tracker.mjs: tracker:17
+- src/smoke-calendar/02-phase-an-undated-tasks.js.txt: calendar:14
+- src/smoke-main/01-smoke-suite-main.js.txt: main:6
 
 ## Notes sections (docs/notes)
 
@@ -742,6 +770,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 549 P13 step 1: src/ feature files generate Index parts (2026-12-08 ~22:20, Julius: "C and B")
 - 555 P13 step 2: every client part ≥ 50 KB comes from src/ (2026-12-08 ~22:35)
 - 561 P13 step 3: PWA shim + Code.gs from src/ (2026-12-08 ~22:45, Julius: "do all those optimizations")
+- 565 P12 fast logic tests + P6 test files from src/ (2026-12-08 ~23:00)
 
 ## Functions (one per line: name file:line)
 

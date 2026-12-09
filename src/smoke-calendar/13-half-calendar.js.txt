@@ -1,0 +1,330 @@
+            // Half calendar (2026-11-15 13:25, Julius): the card may be wider than its column, stays on screen and on top.
+            { const r = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), b = d.getBoundingClientRect(), col = document.getElementById('calPanel').getBoundingClientRect();
+                const top = document.elementFromPoint(b.left + b.width / 2, b.top + 12);
+                return { w: Math.round(b.width), col: Math.round(col.width), vw: innerWidth, vh: innerHeight, l: b.left, r: b.right, t: b.top, bt: b.bottom, onTop: !!top && d.contains(top) }; });
+              if (r.w < Math.max(200, Math.min(r.vw * 0.5, 340)) - 1) errs.push('half calendar card: not using the room — side tab half the screen (12/5) (' + r.w + ' wide, column ' + r.col + ', screen ' + r.vw + ')');
+              if (r.l < 0 || r.r > r.vw + 1 || r.t < 0 || r.bt > r.vh + 1) errs.push('half calendar card: off screen ' + JSON.stringify(r));
+              if (!r.onTop) errs.push('half calendar card: covered by something'); }
+            // All-day row (2026-11-15 13:21, Julius): clear line under it, no empty cell left of it. 2026-11-22 (Julius,
+            // maintenance batch): in the half calendar it's one 1px line, still visible; 3px since 2026-11-29 (Julius: thicker, easier to drag).
+            { const r = await pg.evaluate(() => { const td = [...document.querySelectorAll('#calPanel .fc-scrollgrid-section-body > td')].find(x => x.querySelector('.fc-daygrid-body')), ax = document.querySelector('#calPanel .fc-daygrid-body .fc-timegrid-axis');
+                return td ? { bw: getComputedStyle(td).borderBottomWidth, bc: getComputedStyle(td).borderBottomColor, ax: ax ? Math.round(ax.getBoundingClientRect().width) : -1 } : null; });
+              if (!r) errs.push('all-day row: not found');
+              else { if (r.bw !== '3px' || /, 0\)$/.test(r.bc)) errs.push('all-day row: line under it is ' + r.bw + ' ' + r.bc);
+                if (r.ax > 1) errs.push('all-day row: empty cell left of it is still ' + r.ax + 'px wide'); } }
+            // Rounded hour tiles (2026-11-30, Julius): each hour lane is a rounded tile one hour tall, no horizontal
+            // lines (they cut the sunrise / sunset stripe), hour numbers right-aligned against the timeline.
+            { const r = await pg.evaluate(() => {
+                const lanes = [...document.querySelectorAll('#calPanel td.fc-timegrid-slot-lane[data-time]')], hr = lanes.find(l => /:00:00$/.test(l.dataset.time)), nx = hr && lanes[lanes.indexOf(hr) + 1];
+                const lab = document.querySelector('#calPanel td.fc-timegrid-slot-label[data-time$=":00:00"]');
+                if (!hr || !lab) return null;
+                const b = getComputedStyle(hr, '::before'), h1 = lanes.find((l, i) => i > lanes.indexOf(hr) && /:00:00$/.test(l.dataset.time));
+                return { rad: b.borderTopLeftRadius, bg: b.backgroundColor, h: parseFloat(b.height), hour: h1 ? h1.getBoundingClientRect().top - hr.getBoundingClientRect().top : 0,
+                  lines: [hr, nx, lab].filter(Boolean).map(x => getComputedStyle(x).borderTopWidth + '/' + getComputedStyle(x).borderBottomWidth).join(' '),
+                  tick: getComputedStyle(lab, '::after').content, align: getComputedStyle(lab).textAlign }; });
+              if (!r) errs.push('hour tiles: no hour lane / label');
+              else {
+                if (r.rad !== '6px' || /, 0\)$|transparent/.test(r.bg)) errs.push('hour tiles: hour lane is not a rounded tile ' + JSON.stringify(r));
+                if (r.hour && Math.abs(r.h - (r.hour - 2)) > 1.5) errs.push('hour tiles: tile height ' + r.h + ' vs hour ' + r.hour);
+                if (/[1-9]/.test(r.lines)) errs.push('hour tiles: horizontal lines left ' + r.lines);
+                if (r.tick !== 'none' && r.tick !== 'normal') errs.push('hour tiles: gutter tick still drawn');
+                if (r.align !== 'right') errs.push('hour tiles: hour numbers not right-aligned (' + r.align + ')'); } }
+            // Left line (2026-12-03 21:52, Julius: "one clean line, all the way up"): 1 px on the fixed body cell (not the scrolling
+            // body), full height of the timeline section, left of the hour numbers.
+            { const r = await pg.evaluate(() => { const td = document.querySelector('#calPanel.cp-docked .fc-scrollgrid-section-body:not(:has(.fc-daygrid-body)) > td'); if (!td) return null;
+                const c = getComputedStyle(td, '::before'), tr = td.getBoundingClientRect(), lab = document.querySelector('#calPanel td.fc-timegrid-slot-label .fc-timegrid-slot-label-cushion .cp-sl');
+                return { w: c.borderLeftWidth, top: c.top, bottom: c.bottom, left: tr.left, lab: lab ? lab.getBoundingClientRect().left : 0 }; });
+              if (r && (r.w !== '1px' || r.top !== '0px' || r.bottom !== '0px' || (r.lab && r.left + 2 > r.lab))) errs.push('main calendar: left line not one full-height 1 px line left of the hour numbers ' + JSON.stringify(r)); }
+            const jp = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(), c = document.querySelector('#calPanel [data-cal-detail]').getBoundingClientRect();
+              const x = Math.max(r.left + 20, 20); // workspace shell: aim beside the card, not on it
+              if (x < c.left - 2 || x > c.right + 2) return { x, y: r.top + r.height / 2 };
+              return { x, y: c.bottom + 12 < r.bottom - 4 ? c.bottom + 12 : Math.max(r.top + 4, c.top - 12) }; });
+            await pg.mouse.click(jp.x, jp.y); await pg.waitForTimeout(300);
+            if (!(await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').hidden))) errs.push('card close: tapping outside (middle column) did not close the card');
+          }
+          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(400);
+        }
+        const slideIn = async () => {
+          if (name === 'phone') {
+            const cdp = await pg.context().newCDPSession(pg);
+            const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+            await T('touchStart', 100, 120); for (let i = 1; i <= 10; i++) { await T('touchMove', 100 - 15 * i, 120); await pg.waitForTimeout(16); } await T('touchEnd');
+          } else { await pg.mouse.move(view.width * 0.25, view.height / 2); for (let i = 0; i < 5; i++) { await pg.mouse.wheel(60, 0); await pg.waitForTimeout(16); } }
+          await pg.waitForTimeout(700);
+        };
+        await slideIn();
+        let a = await st();
+        // ↻ ✕ top right, no 3rd toolbar row; backlog ▾ minimizes it so all-day grows (2026-11-14, Julius).
+        if (a.full) { const fb = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), p = document.getElementById('calPanel'), out = [];
+          const b = p.querySelector('.cp-fbtns'), br = b.getBoundingClientRect(), pr = p.getBoundingClientRect();
+          if (br.width < 40 || br.top - pr.top > 8 || pr.right - br.right > 8) out.push('↻ ✕ not at the top right');
+          const tb = p.querySelector('#calMount .fc-header-toolbar'), rowsOf = () => { const ys = [...tb.querySelectorAll('.fc-button,.fc-toolbar-title')].filter(x => x.offsetParent).map(x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }).sort((m, n) => m - n); let n = 0, last = -99; ys.forEach(y => { if (y - last > 14) n++; last = y; }); return { size: n }; }, tops = rowsOf();
+          if (tops.size > 2) out.push('toolbar still has ' + tops.size + ' rows');
+          { const pl = p.querySelector('.cp-plan'), was = pl.classList.contains('folded'); pl.classList.add('folded'); await w(150);
+            const t2 = rowsOf();
+            if (t2.size > 2) out.push('Plan folded: toolbar has ' + t2.size + ' rows');
+            const cb = p.querySelector('.cp-fbtns').getBoundingClientRect(), hit = [...tb.querySelectorAll('.fc-button')].filter(x => x.offsetParent).some(x => { const r = x.getBoundingClientRect(); return r.right > cb.left && r.left < cb.right && r.bottom > cb.top && r.top < cb.bottom; });
+            if (hit) out.push('Plan folded: a toolbar button sits under ↻ ✕ ' + JSON.stringify([...tb.children].map(c => { const r = c.getBoundingClientRect(); return [c.className, Math.round(r.left), Math.round(r.top), Math.round(r.width), getComputedStyle(c).marginRight]; })) + ' btns ' + JSON.stringify([Math.round(cb.left), Math.round(cb.top), Math.round(cb.bottom)]));
+            if (!was) pl.classList.remove('folded'); await w(100); }
+          const tb3 = p.querySelector('.fc-cpBacklog-button'); if (tb3 && tb3.offsetParent) out.push('BL button still shown');
+          // ▾ removed 12/5 (Julius: "don't need it"): the task log opens by default, no ▾ shown; the minimized state stays reachable for the checks below.
+          if (p.classList.contains('cp-blmin')) out.push('task log minimized by default');
+          { const mb = p.querySelector('[data-bl-min]'); if (mb && mb.offsetParent) out.push('▾ minimize button still shown'); }
+          p.classList.add('cp-blmin'); await w(150);
+          const f = p.querySelector('.cp-fad'), h0 = f.getBoundingClientRect().height, bl = p.querySelector('.cp-bl').getBoundingClientRect();
+          if (bl.top < f.getBoundingClientRect().bottom || bl.height > 60) out.push('minimized backlog is not a bar under all-day');
+          { // Prev tab (2026-11-26): switches, opens the box, shaded; tapping it again minimizes; Backlog tab goes back.
+            { const kt = p.querySelector('[data-bl-tab="kim"]'); kt.click(); await w(120); // the real Keep In Mind moves in, editable
+              const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
+              if (!sc || !sc.closest('.cp-kimv') || !ed || ed.getAttribute('contenteditable') !== 'true' || !sc.offsetParent) out.push('KIM tab: the real Keep In Mind is not in the task log');
+              if (p.classList.contains('cp-blmin')) out.push('KIM tab tap minimized');
+              // Tracks friction batch (12/7): chip row (with ＋ Track) at the bottom of the box; task log box lighter gray in dark.
+              { const row = sc && sc.querySelector('.kim-chips'), v = sc && sc.closest('.cp-kimv');
+                if (!row || !row.dataset.sig) { /* Tracks not loaded in this page (no getKim answer): chip layout never ran */ }
+                else if (row.hidden || !row.querySelector('.kim-chip-add')) out.push('Tracks tab: no chip row with ＋ Track');
+                else if (v && v.scrollHeight <= v.clientHeight + 1 && Math.abs(row.getBoundingClientRect().bottom - v.getBoundingClientRect().bottom) > 12) out.push('Tracks tab: chips not at the bottom (' + Math.round(row.getBoundingClientRect().bottom) + ' / ' + Math.round(v.getBoundingClientRect().bottom) + ')');
+                const bg = getComputedStyle(p.querySelector('.cp-bl')).backgroundColor; if (document.documentElement.dataset.theme !== 'light' && bg !== 'rgb(42, 43, 46)') out.push('task log not the lighter gray: ' + bg); } }
+            { // Focus / Thinking tab (12/5, Julius): the docked pad moves in, editable; ↑ per open task in a narrow right column; goes home on switch.
+              const ft = p.querySelector('[data-bl-tab="focus"]');
+              if (!ft || !ft.offsetParent) out.push('no Focus tab');
+              else { const pad0 = document.querySelector('#blocksScroll > .thought-pad') || document.querySelector('.thought-pad');
+                ft.click(); await w(150);
+                if (!p.classList.contains('cp-focustab') || p.classList.contains('cp-blmin')) out.push('Focus tab did not open');
+                const pad = p.querySelector('.cp-focv > .thought-pad');
+                if (pad0 && (!pad || pad !== pad0 || !pad.offsetParent || pad.getAttribute('contenteditable') !== 'true')) out.push('Focus tab: the real Focus / Thinking pad is not in the task log');
+                { // Earlier days under the pad, like Prev (12/6, Julius): 7 read-only day blocks, newest first, no ids, boxes disabled.
+                  const fp = p.querySelector('.cp-focv > .cp-focprev'), days = fp ? fp.querySelectorAll(':scope > .cp-focday') : [];
+                  if (!fp || (pad && fp.previousElementSibling !== pad)) out.push('Focus tab: no earlier-days list under the pad');
+                  else if (days.length !== 7) out.push('Focus tab: earlier days ' + days.length + ' ≠ 7');
+                  if (fp && fp.querySelector('[contenteditable="true"],[data-tid],input:not([disabled]):not([type=checkbox][data-foc-ix])')) out.push('Focus tab: an earlier day is editable / linked');
+                  // 12/8: a box in an earlier day ticks the real line in that day's pad (saved there).
+                  if (pad && pad.dataset.date) { const y = luxon.DateTime.fromISO(pad.dataset.date).minus({days: 1}).toISODate();
+                    const src = document.querySelector('#todayScroll .day-row[data-date="' + y + '"] > .thought-pad');
+                    if (src) { const keep = src.innerHTML; src.innerHTML = '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Old focus task</span></div>';
+                      p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      const cb = fp.querySelector('.cp-focold input[type=checkbox]'), n0 = window.__calls.length;
+                      if (!cb) out.push('Focus tab: earlier day box missing'); else { cb.click(); await w(2600);
+                        if (!src.querySelector('input').checked || !window.__calls.slice(n0).some(c => c[0] === 'saveThoughtPad')) out.push('Focus tab: ticking an earlier day did not tick / save that day');
+                        const cb2 = p.querySelector('.cp-focold input[type=checkbox]'); if (!cb2 || !cb2.checked) out.push('Focus tab: earlier day copy not shown ticked'); }
+                      src.innerHTML = keep; p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200); } }
+                  const fh = fp && fp.querySelector('[data-foc-fold]');
+                  if (fh) { const k = fh.dataset.focFold; fh.click(); await w(60); const nh = fp.querySelector('[data-foc-fold="' + k + '"]');
+                    if (!nh || !nh.closest('.cp-focday').classList.contains('cp-fold')) out.push('Focus tab: day header did not fold');
+                    else { nh.click(); await w(60); } } }
+                if (pad) { const was = pad.innerHTML;
+                  pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc><input type="checkbox"><span class="check-text">Smoke focus task</span></div><div class="check-line" data-level="0" data-smoke-foc><input type="checkbox" checked><span class="check-text">Done one</span></div>');
+                  await w(400);
+                  const ln = pad.querySelector('[data-smoke-foc]'), gos = [...p.querySelectorAll('.cp-focv .cp-focgo')];
+                  if (gos.length < 1) out.push('Focus tab: no ↑ for an open task');
+                  else { const g = gos[gos.length - 1].getBoundingClientRect(), lr = ln.getBoundingClientRect(), v = p.querySelector('.cp-focv').getBoundingClientRect();
+                    if (Math.round(g.width) !== 18) out.push('Focus ↑ not 18 px wide: ' + Math.round(g.width));
+                    if (v.right - g.right > 4) out.push('Focus ↑ not at the right edge (' + Math.round(v.right - g.right) + ')');
+                    window.__focGap = Math.round(v.right - g.right);
+                    if (Math.abs((g.top + g.height / 2) - (lr.top + Math.min(lr.height, 20) / 2)) > 6) out.push('Focus ↑ not on its line');
+                    if (gos.length !== [...pad.querySelectorAll('.check-line')].filter(l => { const b = l.querySelector(':scope > input'); return b && !b.checked && (l.textContent || '').trim(); }).length) out.push('Focus ↑ count ≠ open tasks');
+                    const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = {l, tg}; return true; };
+                    gos[0].click(); await w(60);
+                    const job = window.fwUndo && window.fwUndo.current();
+                    if (!job || job.kind !== 'send') out.push('Focus ↑: no send with Undo');
+                    if (window.fwUndo) window.fwUndo.flush(); await w(60);
+                    window.fwCalTaskDrop = real;
+                    if (job && (!got || got.l !== ln || !got.tg.allDay)) out.push('Focus ↑: line not sent all-day: ' + JSON.stringify(got && got.tg)); }
+                  { // checkbox hold menu: + Subtask / Indent → / ← Outdent (12/5 15:08)
+                    const cb = ln.querySelector('input'); if (typeof showUrgencyPicker !== 'function') out.push('no showUrgencyPicker');
+                    else { const r = cb.getBoundingClientRect(); showUrgencyPicker(cb, r.left, r.bottom); await w(60);
+                      const ib = document.querySelector('[data-foc-struct] [data-foc-struct="in"]');
+                      if (!ib || !document.querySelector('[data-foc-struct] [data-foc-struct="sub"]')) out.push('Focus checkbox hold: no + Subtask / Indent');
+                      else { ib.click(); await w(80); if (ln.dataset.level !== '1') out.push('Focus Indent → did not indent (level ' + ln.dataset.level + ')');
+                        showUrgencyPicker(cb, r.left, r.bottom); await w(60); const sb = document.querySelector('[data-foc-struct] [data-foc-struct="sub"]'), n0 = pad.querySelectorAll('.check-line').length;
+                        if (sb) { sb.click(); await w(80); const nx = ln.nextElementSibling; if (pad.querySelectorAll('.check-line').length !== n0 + 1 || !nx || nx.dataset.level !== '2') out.push('Focus + Subtask did not add a level-2 line under it'); else nx.setAttribute('data-smoke-foc', ''); }
+                        if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } } }
+                  { // the goal line becomes an underlined Title Case title
+                    pad.insertAdjacentHTML('afterbegin', '<div data-smoke-foc>what do i want to do today?</div>'); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                    const gl = pad.querySelector('[data-smoke-foc]'); if (!gl || gl.dataset.tl !== '1' || gl.textContent.trim() !== 'What Do I Want to Do Today?') out.push('Focus goal line not a Title Case title: ' + (gl && gl.outerHTML));
+                    else if (!/underline/.test(getComputedStyle(gl).textDecorationLine)) out.push('Focus goal title not underlined'); }
+                  { // "Goals for Today" (12/2 friction): an empty today pad gets the underlined title + an empty task once; 19 px line pitch
+                    const keep = pad.innerHTML, d = pad.dataset.date, k = 'fw.focGoals.' + d, k0 = localStorage.getItem(k);
+                    if (d && d >= luxon.DateTime.now().setZone('America/Los_Angeles').toISODate()) {
+                      pad.innerHTML = ''; localStorage.removeItem(k); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      const t = pad.firstElementChild;
+                      if (!t || t.dataset.tl !== '1' || t.textContent.trim() !== 'Goals for Today' || !/underline/.test(getComputedStyle(t).textDecorationLine)) out.push('Focus: no underlined Goals for Today title on top: ' + (t && t.outerHTML));
+                      else if (!t.nextElementSibling || !t.nextElementSibling.classList.contains('check-line')) out.push('Focus: no empty task under Goals for Today');
+                      t && t.remove(); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      if (pad.querySelector('[data-foc-goals]') || [...pad.children].some(n => n.textContent.trim() === 'Goals for Today')) out.push('Focus: deleted Goals for Today came back');
+                      pad.innerHTML = keep; if (k0) localStorage.setItem(k, k0); }
+                    pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch one</span></div><div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch two</span></div>');
+                    await w(40); const [l1, l2] = pad.querySelectorAll('[data-pitch]'), pt = Math.round(l2.getBoundingClientRect().top - l1.getBoundingClientRect().top);
+                    if (pt > 19) out.push('Focus line pitch ' + pt + ' px > 19'); }
+                  { // Backspace on an emptied Focus task deletes the line (12/5 16:40, Julius), keydown + Android beforeinput
+                    for (const kind of ['keydown', 'beforeinput']) {
+                      pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-bs-keep><input type="checkbox"><span class="check-text">BS keep</span></div><div class="check-line" data-level="0" data-smoke-foc data-bs-empty><input type="checkbox"><span class="check-text"></span></div>');
+                      await w(40); const tx = pad.querySelector('[data-bs-empty] .check-text'); pad.focus();
+                      const rg = document.createRange(); rg.selectNodeContents(tx); rg.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(rg);
+                      tx.dispatchEvent(kind === 'keydown' ? new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }) : new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }));
+                      await w(40);
+                      if (pad.querySelector('[data-bs-empty]')) out.push('Focus backspace (' + kind + ') did not delete the empty task');
+                      const keep = pad.querySelector('[data-bs-keep]'); if (!keep) out.push('Focus backspace (' + kind + ') deleted the line above');
+                      else { const a = getSelection().anchorNode; if (!a || !keep.contains(a)) out.push('Focus backspace (' + kind + '): caret not on the line above'); keep.remove(); } } }
+                  pad.querySelectorAll('[data-smoke-foc]').forEach(x => x.remove()); if (pad.innerHTML !== was) pad.innerHTML = was; }
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
+                if (pad0 && pad0.closest('#calPanel')) out.push('Focus pad did not go back to its dock'); } }
+            { // Buy tab (12/5, Julius): the real Buy Reference card's editor moves in, edits save through the card, goes home on switch.
+              const bt = p.querySelector('[data-bl-tab="buy"]');
+              if (!bt || !bt.offsetParent) out.push('no Buy tab');
+              else { bt.click(); await w(100);
+                if (!p.classList.contains('cp-buytab')) out.push('Buy tab did not open');
+                if (!/Buy/.test(p.querySelector('.cp-buyv').textContent || '')) out.push('Buy tab: no message without a Buy card');
+                const item = { id: 'smoke-buy', parentId: '', type: 'item', title: '', content: '<h2>🛒 Buy</h2><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Milk</span></div>', expanded: false, sort: 99 };
+                state.reference.push(item); const wrap = createReferenceCell(item), ed0 = wrap.querySelector(':scope > .ref-cell');
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(60); bt.click(); await w(120);
+                const ed = p.querySelector('.cp-buyv .cp-buyhost > .ref-cell');
+                if (!ed || ed !== ed0 || !ed.offsetParent || ed.getAttribute('contenteditable') !== 'true') out.push('Buy tab: the real Buy card editor is not in the task log (collapsed card)');
+                else { ed.querySelector('.check-text').textContent = 'Milk and eggs'; ed.dispatchEvent(new Event('input', { bubbles: true })); await w(30);
+                  if (!/Milk and eggs/.test(item.content || '')) out.push('Buy tab: an edit did not save to the card');
+                  clearTimeout(item._timer); item._timer = 0;
+                  if (p.querySelector('.cp-buyv').getBoundingClientRect().height < 40) out.push('Buy list box too small'); }
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(80);
+                if (wrap.querySelector(':scope > .ref-cell') !== ed0 || ed0.closest('#calPanel')) out.push('Buy card editor did not go back to its Reference card');
+                wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); } }
+            { // Timer tab (12/6, Julius): stopwatch entries as a vertical list; name + ▶ starts, ■ stops, row ▶ starts again.
+              const tt = p.querySelector('[data-bl-tab="tmr"]');
+              if (!tt || !tt.offsetParent) out.push('no Timer tab');
+              else if (window.fwTimer && window.fwTimer.swStart) { tt.click(); await w(150);
+                const v = p.querySelector('.cp-tmrv');
+                if (!p.classList.contains('cp-tmrtab') || !v || !v.offsetParent) out.push('Timer tab did not open');
+                else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await w(1100); }
+                  const inp = v.querySelector('.cp-tm-in');
+                  if (!inp) out.push('Timer tab: no name box');
+                  else { inp.value = 'Smoke timer row'; inp.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="go"]').click(); await w(1200);
+                    if (!v.querySelector('.cp-tm-top.run') || (v.querySelector('.cp-tm-rn') || {}).value !== 'Smoke timer row') out.push('Timer tab: ▶ did not start a listed entry: ' + v.textContent.slice(0, 80));
+                    const st = v.querySelector('[data-tm="stop"]'); if (st) st.click(); await w(1200);
+                    const again = [...v.querySelectorAll('.cp-tm-row')].find(r => /Smoke timer row/.test(r.textContent));
+                    if (!again || !again.querySelector('[data-tm="again"]')) out.push('Timer tab: finished entry not a row with ▶');
+                    if (!v.querySelector('.cp-tm-day')) out.push('Timer tab: no day header');
+                    if (again) { const nm = again.querySelector('.cp-tm-nm'), wh = again.querySelector('.cp-tm-when');
+                      if (nm && wh && Math.abs(nm.getBoundingClientRect().top - wh.getBoundingClientRect().top) > 6) out.push('Timer tab: history row not one line'); }
+                    { const lb = v.querySelector('[data-tm="lane"]'); // lane toggle hides / shows the calendar lane
+                      if (!lb) out.push('Timer tab: no calendar lane toggle');
+                      else { lb.click(); await w(1100); if (p.querySelector('.cp-swl')) out.push('Timer tab: lane Off still shows lines');
+                        v.querySelector('[data-tm="lane"]').click(); await w(1100); } }
+                    // Toggl-style groups (12/8): two entries named "Grp T" today = one row ×2 with the total; tap ×2 = the entries.
+                    { for (let k = 0; k < 2; k++) { window.fwTimer.swStart('Grp T'); await w(1100); window.fwTimer.swStop(); await w(1100); }
+                      const g = [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent));
+                      if (!g) out.push('Timer groups: no group row for 2 same-name entries');
+                      else { if ((g.querySelector('.cp-tm-gn') || {}).textContent !== '2') out.push('Timer groups: count not 2');
+                        if ([...v.querySelectorAll('.cp-tm-row')].some(r => /Grp T/.test(r.textContent))) out.push('Timer groups: single rows shown while closed');
+                        g.querySelector('.cp-tm-gn').click(); await w(1100);
+                        if (v.querySelectorAll('.cp-tm-row.cp-tm-sub').length !== 2) out.push('Timer groups: opening did not show 2 entries');
+                        [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent)).querySelector('.cp-tm-gn').click(); await w(1100);
+                        if (v.querySelector('.cp-tm-row.cp-tm-sub')) out.push('Timer groups: closing left the entries'); } }
+                    // Untracked gaps (12/8): an entry 2 h ago (20 min long) + the one just made = a gap row; + → name → an entry fills it.
+                    { const T = window.fwTimer, n0 = Date.now(), gid = T.rid('sw-');
+                      T.swRec([{act: 'start', id: gid, name: 'Gap A'}, {act: 'finish', id: gid}, {act: 'fix', id: gid, item: 'swa', value: n0 - 7200e3, name: 'Gap A'}, {act: 'fix', id: gid, item: 'swb', value: n0 - 6000e3, name: 'Gap A'}]);
+                      await w(1100);
+                      const gr = v.querySelector('.cp-tm-gap');
+                      if (!gr) out.push('Timer gaps: no untracked row');
+                      else { gr.querySelector('[data-tm="gap"]').click(); await w(150);
+                        const gi = v.querySelector('.cp-tm-gin'); if (!gi) out.push('Timer gaps: + did not open the name box');
+                        else { gi.value = 'Filled gap'; v.querySelector('[data-tm="gapsave"]').click(); await w(1200);
+                          if (!window.__fwGapFills) out.push('Timer gaps: save did not fill');
+                          const fr = [...v.querySelectorAll('.cp-tm-row')].find(r => /Filled gap/.test(r.textContent)); if (!fr) out.push('Timer gaps: filled entry not listed'); } } }
+                    // 12/7: tap a row → edit card: rename + start 30 min earlier (end stays) → Save; duration typed → end moves; hold a row = delete, Undo.
+                    const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
+                    const chg = (el, val) => { el.value = val; el.dispatchEvent(new Event('change', {bubbles: true})); };
+                    const r0 = rowOf(/Smoke timer row/), cd = () => document.querySelector('.tm-cardwrap .tm-card');
+                    if (!r0) out.push('Timer tab: row missing');
+                    else { r0.querySelector('.cp-tm-nm').click(); await w(120);
+                      const c = cd();
+                      if (!c) out.push('Timer tab: tap a row did not open the edit card');
+                      else { c.querySelector('.tm-c-name').value = 'Smoke timer edited';
+                        const ta = c.querySelector('.tm-c-a'), [hh, mm] = ta.value.split(':').map(Number), t = (hh * 60 + mm + 1440 - 30) % 1440;
+                        chg(ta, String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
+                        if (!/^(29|30|31):\d\d$/.test(c.querySelector('.tm-c-d').value)) out.push('edit card: earlier start did not update the duration (' + c.querySelector('.tm-c-d').value + ')');
+                        const b0 = c.querySelector('.tm-c-b').value; chg(c.querySelector('.tm-c-d'), '45:00');
+                        if (c.querySelector('.tm-c-b').value === b0) out.push('edit card: typed duration did not move the end');
+                        chg(c.querySelector('.tm-c-d'), '30:00');
+                        c.querySelector('[data-tc="save"]').click(); await w(200);
+                        if (document.querySelector('.tm-cardwrap')) out.push('edit card: Save did not close it');
+                        const r2 = rowOf(/Smoke timer edited/), d = ((r2 && r2.querySelector('.cp-tm-d')) || {}).textContent || '';
+                        if (!r2) out.push('edit card: rename not saved');
+                        else if (!/^30:\d\d$/.test(d)) out.push('edit card: times not saved (' + d + ')');
+                        if (r2) { r2.querySelector('.cp-tm-nm').click(); await w(120); const c2 = cd();
+                          if (c2) { const ea = c2.querySelector('.tm-c-a'), eb = c2.querySelector('.tm-c-b'); chg(eb, ea.value);
+                            if (!c2.querySelector('[data-tc="save"]').disabled && !/after start|day/.test(c2.querySelector('.tm-c-msg').textContent)) out.push('edit card: end = start not flagged');
+                            c2.querySelector('[data-tc="cancel"]').click(); await w(80); } }
+                            if (r2) { const rr = r2.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: rr.left + 40, clientY: rr.top + 10, pointerId: 2, isPrimary: true};
+                              r2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(600); r2.dispatchEvent(new PointerEvent('pointerup', o)); await w(200);
+                              // 12/6 22:00: hold = 🗑 Delete button; a tap outside closes it (entry stays), tap it → deleted
+                              let hb = document.querySelector('.cp-tm-holdm .urg-del');
+                              if (!rowOf(/Smoke timer edited/)) out.push('Timer tab: hold deleted the entry with no button');
+                              if (!hb) out.push('Timer tab: hold did not show the 🗑 Delete button');
+                              else { document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 2, clientY: 2})); await w(50);
+                                if (document.querySelector('.cp-tm-holdm') || !rowOf(/Smoke timer edited/)) out.push('Timer tab: a tap outside did not just close the Delete menu');
+                                const r4 = rowOf(/Smoke timer edited/); if (r4) { const q = r4.getBoundingClientRect(), o2 = {...o, clientX: q.left + 40, clientY: q.top + 10};
+                                  r4.dispatchEvent(new PointerEvent('pointerdown', o2)); await w(600); r4.dispatchEvent(new PointerEvent('pointerup', o2)); await w(150); }
+                                hb = document.querySelector('.cp-tm-holdm .urg-del'); if (hb) hb.click(); await w(200); }
+                              if (rowOf(/Smoke timer edited/)) out.push('Timer tab: 🗑 Delete did not delete the entry');
+                              else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo(); await w(1100);
+                                const r3 = rowOf(/Smoke timer edited/);
+                                if (!r3) out.push('Timer tab: Undo did not bring the entry back');
+                                else { window.fwTimer.swDel(r3.dataset.id); window.fwUndo.flush && window.fwUndo.flush(); } } } } } }
+                  { // 12/7 timer blocks from comma lists: ▶ on "A, B, C" → a block, first runs; ✓ → next; Enter on an item adds one after; + at the end; lane = one column.
+                    if (!window.fwSwBlock) out.push('timer block: no fwSwBlock');
+                    else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await w(300); }
+                      const n = window.fwSwBlock('Smoke blk A, Smoke blk B, Smoke blk C'); await w(1100);
+                      const bk = () => [...v.querySelectorAll('.cp-tm-blk')].find(b => /Smoke blk A, Smoke blk B/.test(b.textContent));
+                      const its = () => bk() ? [...bk().querySelectorAll('.cp-tm-it')] : [];
+                      const top = () => (v.querySelector('.cp-tm-rn') || {}).value;
+                      if (n !== 3 || !bk()) out.push('timer block: not made (' + n + ')');
+                      else { let I = its();
+                        if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
+                        if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
+                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await w(1100); I = its();
+                        if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');
+                        const ib = I[1].querySelector('.cp-tm-iin'); ib.focus(); ib.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await w(250); I = its();
+                        if (I.length !== 4 || !I[2].classList.contains('wait') || document.activeElement !== I[2].querySelector('.cp-tm-iin')) out.push('timer block: Enter did not add a focused item right after');
+                        else { const ni = I[2].querySelector('.cp-tm-iin'); ni.value = 'Smoke blk B2'; ni.blur(); await w(1100);
+                          if (!its().some(i => i.querySelector('.cp-tm-iin').value === 'Smoke blk B2')) out.push('timer block: new item name not saved'); }
+                        bk().querySelector('[data-tm="badd"]').click(); await w(250); I = its();
+                        if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
+                        else { document.activeElement.blur(); await w(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        const bars = [...p.querySelectorAll('.cp-swl-bar.blk')];
+                        if (bars.length < 2) out.push('timer block: lane boxes not drawn (' + bars.length + ')');
+                        else if (new Set(bars.map(b => b.style.left)).size !== 1) out.push('timer block: lane boxes not in one column');
+                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await w(1100);
+                        if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
+                        window.fwTimer.swStop(); await w(200);
+                        const ids = its().map(i => i.dataset.iid); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await w(1100);
+                        if (bk()) out.push('timer block: still listed after deleting its items'); } } }
+                  if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
+            const pt = p.querySelector('[data-bl-tab="prev"]');
+            if (!pt || !pt.offsetParent) out.push('no Prev tab');
+            else { pt.click(); await w(120);
+              if (!p.classList.contains('cp-prevtab') || p.classList.contains('cp-blmin')) out.push('Prev tab did not open');
+              else if (!p.querySelector('.cp-prevv').offsetParent) out.push('Prev list not shown');
+              else if (getComputedStyle(pt).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('Prev tab not shaded when open');
+              { const g = p.querySelector('.cp-bl').getBoundingClientRect().top - p.querySelector('.cp-fad').getBoundingClientRect().bottom; // ~4 px (11/30 night)
+                if (g > 7 || g < 1) out.push('gap between all-day box and task log is ' + Math.round(g) + ' px (want ~4)'); }
+              pt.click(); await w(80); if (p.classList.contains('cp-blmin')) out.push('tapping the open Prev tab minimized (only ▾ should)');
+              { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
+                const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
+              { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
+                if (order !== 'focus kim prev bl buy tmr') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5; Timer 12/6
+                if (!p.querySelector('[data-bl-tab="buy"] svg.cp-buyi')) out.push('Buy tab: no drawn cart icon');
+                if (!p.querySelector('[data-bl-tab="focus"] svg.cp-foci')) out.push('Focus tab: no drawn ring icon');
+                if (p.querySelector('[data-bl-tab="ai"]')) out.push('✦ AI tab still in the task log');
+                { const pv = (p.querySelector('[data-bl-tab="prev"]').innerText || '').trim(); if (pv !== 'Prev') out.push('Prev tab label: ' + pv); }
+                if (!p.querySelector('[data-bl-tab="kim"] svg.cp-trk')) out.push('Tracks tab: no drawn tracks icon');
+                if ((p.querySelector('.cp-blh > b').innerText || '').trim() !== 'BL') out.push('BL tab label: ' + p.querySelector('.cp-blh > b').innerText); }
+              { // Send to day + 10 s Undo (2026-12-01): Prev text tap, Backlog row tap, KIM ➜. Saves are captured, not applied.
+                const api = window.fwCalendar.api(), waits = () => api.getEvents().filter(e => /^udwait-/.test(e.id)).length;
+                const toast = () => (document.querySelector('[data-bl-undo]:not([hidden])') || {}).textContent || '';
+                const srv = window.__calSrv; window.__sendCap = [];
+                window.__calSrv = (m, a) => m === 'calPanelMoveEvent' ? (window.__sendCap.push(a[0]), { ok: true }) : srv(m, a);
+                const day = window.fwSendToDay.day();
+                if (day !== window.fwCalendar.api().view.activeStart.toISOString().slice(0, 10) && api.view.type === 'timeGridDay') out.push('send: day is ' + day);
+                pt.click(); await w(150);
+                const ps = p.querySelector('.cp-prevr [data-prev-send]');
+                if (!ps) out.push('Prev send: no row');
+                else { const id = ps.closest('[data-prev-id]').dataset.prevId, row = () => p.querySelector('[data-prev-id="' + CSS.escape(id) + '"]');

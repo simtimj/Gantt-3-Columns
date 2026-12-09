@@ -25,6 +25,8 @@ export const SRC_PARTS = [
   ['Index_NextSteps.html', 'src/next-steps'],
   ['Index_LateCssGcal.html', 'src/css-late-gcal'],
   ['tools/pwa/shim.js.txt', 'src/pwa-shim'],
+  ['tools/smoke/calendar.mjs', 'src/smoke-calendar'], // P6: test suites too (they still run as one file)
+  ['tools/smoke/main.mjs', 'src/smoke-main'],
   ['Code.gs', 'src/server'], // server (Apps Script): one global scope, so order only matters for top-level consts; tests still read Code.gs // PWA google.script.run → Firestore / Functions shim (build-pwa.mjs)
 ];
 

@@ -60,3 +60,13 @@ if (!process.env.CHECK_NO_INDEX) {
   if (indexStale()) { console.error('✗ docs/INDEX.md is stale: run node tools/gen-index.mjs and commit it'); process.exit(1); }
   console.log('✓ docs/INDEX.md current');
 }
+// D9 (2026-12-08): every smoke suite must be in a CI matrix job (reference-checks.yaml), or it would silently never run in CI.
+{
+  const fs2 = await import('fs');
+  const suites = eval((fs2.readFileSync('tools/smoke.mjs', 'utf8').match(/const SUITES = (\[[^\]]*\]);/) || [])[1] || '[]');
+  const wf = fs2.readFileSync('.github/workflows/reference-checks.yaml', 'utf8');
+  const inCi = new Set([...wf.matchAll(/only:\s*'?([\w,-]+)'?/g)].flatMap(m => m[1].split(',')));
+  const missing = suites.filter(s => !inCi.has(s));
+  if (missing.length) { console.error('✗ smoke suite(s) not in the CI matrix (reference-checks.yaml): ' + missing.join(', ')); process.exit(1); }
+  console.log('✓ CI matrix covers all ' + suites.length + ' smoke suites');
+}

@@ -59,3 +59,5 @@ fs.writeFileSync(out, html);
 const only = part => !process.env.SMOKE_ONLY || process.env.SMOKE_ONLY.split(',').includes(part);
 const b = await chromium.launch(process.env.SMOKE_CHROME ? { executablePath: process.env.SMOKE_CHROME } : {});
 export { fs, os, path, require, chromium, readIndexHtml, laDate, today, yday, line, focus, data, imported, stub, html, out, only, b };
+// D10 (2026-12-08): SMOKE_VIEW=desktop|phone runs one viewport (iterating / CI split); unset = both.
+export const view = l => process.env.SMOKE_VIEW ? l.filter(([n]) => n === process.env.SMOKE_VIEW) : l;

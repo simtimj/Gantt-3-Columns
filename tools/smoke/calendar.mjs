@@ -116,7 +116,7 @@ let fails = 0;
     const libs = { 'luxon@3.4.4/build/global/luxon.min.js': 'luxon/build/global/luxon.min.js',
       'fullcalendar@6.1.15/index.global.min.js': 'fullcalendar/index.global.min.js',
       '@fullcalendar/luxon3@6.1.15/index.global.min.js': '@fullcalendar/luxon3/index.global.min.js' };
-    for (const [name, view] of (only('calendar') ? [['desktop', { width: 1300, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
+    for (const [name, view] of H.view(only('calendar') ? [['desktop', { width: 1300, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
       const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch, timezoneId: 'America/New_York' });
       await ctx.route('https://cdn.jsdelivr.net/npm/**', r => {
         const k = Object.keys(libs).find(x => r.request().url().endsWith(x));

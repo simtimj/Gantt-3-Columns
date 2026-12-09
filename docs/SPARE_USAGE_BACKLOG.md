@@ -1,0 +1,58 @@
+# Spare-usage backlog — speed + resilience (standing list)
+
+**How to use**: when usage is about to reset, say **"spare-usage backlog"** (or "do the backlog, keep it rolling").
+Claude takes items top-down by **Status = open**, one at a time: build → tests → push → mark done here with the date
+and one result line. No questions mid-run (CLAUDE.md "Unattended runs"). Add new ideas at the bottom of their group.
+
+Each item: **Goal** (measurable) · **Risk** · **Done when**. Numbers come from the Speed Log (New Gantt Sheet tab
+"Speed Log"; read with the Sheets connector) and CI run times. Plan + history: `docs/OPTIMIZATION_PLAN.md`,
+`docs/EFFICIENCY_HANDOFF.md`.
+
+Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Julius** (what he does).
+
+## A. Measure first (cheap, guides everything else)
+
+| ID | Item | Goal | Risk | Status |
+|---|---|---|---|---|
+| A1 | Read the Speed Log: `ap` split on imports / sync rows (days / Reference / inbox ms), calSave `tok` / `fn` / `net` / `find` / `gup` / `copy` | know which part of the post-open freeze (2.3 s phone, 5–8 s desktop) and of calSave (2.5–3.7 s) is slow | none | open (needs a day of rows after 12/8 20:30) |
+| A2 | Speed summary tool: `tools/speed-summary.mjs` prints p50 / p95 per kind + the new splits from a pasted range | one command per check instead of hand math | none | open |
+| A3 | Weekly health line: function `?check=2` + Backup tab size + Firestore usage → one line in docs/state/log.md on Mondays | catch silent breakage (copy stale, fallbacks rising) | none | open |
+
+## B. App speed (user-felt)
+
+| ID | Item | Goal | Risk | Status |
+|---|---|---|---|---|
+| B1 | Fix whatever A1 shows in the post-open apply (likely Reference manifest / day reconcile): chunk it over idle frames | no main-thread block > 200 ms after open | med (sync order) | open (after A1) |
+| B2 | Start the Firebase SDK load right after first paint (idle callback) instead of `load` + 200 ms | database answers (Tracks, sync, calendar copy) ~0.5 s sooner after open | low–med (paint competition) — measure `ready` before / after | open |
+| B3 | Lazy Reference: build only expanded / visible cards; collapsed ones on first open | open `dom` / `ready` (1.2–2.8 s) down; Reference sync cheaper | med (search, drag, pins touch all cards) | open |
+| B4 | Defer hidden panes' init (Search, Fun, New things, weather, Day Review) to first use | `ready` −20 % | med | open |
+| B5 | calSave: skip the event lookup call (`find`) — keep Google's event id in the copy, use events.get / patch by id | −1 call (~150–300 ms) per tick / move | low | open (after A1 shows `find` cost) |
+| B6 | Function cold start: compare `fn` ms at 6–7 am vs midday; if cold starts show, `minInstances: 1` on `cal` (~$2–4 / month) or widen calWarm hours | no 1–3 s first save of the day | low (cost) | needs Julius (cost OK?) |
+| B7 | Calendar copy month docs → smaller (strip unused fields: link, desc beyond 200 chars) | fewer KB per listener update | low | open |
+| B8 | Speed Log: fewer Apps Script calls (batch rows in localStorage, send every 10 min / on hide) | less background server time | low | open |
+
+## C. Resilience (never lose anything, keep working when parts fail)
+
+| ID | Item | Goal | Risk | Status |
+|---|---|---|---|---|
+| C1 | Offline calendar edits: queue ticks / moves / adds while offline, replay in order online (same opIds) | calendar usable on the dog walk with no signal | med–high | open |
+| C2 | Function down drill: smoke that forces every calendar op to fail on the function → Apps Script fallback works for each | proof every op has a working fallback | low | open |
+| C3 | Firestore down drill: smoke with the database refusing → app opens from device copy, edits queue, banner says so | proof of the offline story | low | open |
+| C4 | Backup tab watch: Monday review line counts new Backup rows (lost "newest wins" edits) | catch silent conflicts | none | open |
+| C5 | Watch app offline queue for several items (now: one pending text) | no lost voice adds | low | open |
+| C6 | Daily Firestore → Sheet mirror check: compare doc counts / hashes, log mismatches | the Sheet stays a true backup | low | open |
+| C7 | Undo for "Delete all finished" in the All day box (archive is restorable; delete isn't) | no permanent mistakes from one tap | low | open |
+
+## D. Dev speed (faster, cheaper sessions)
+
+| ID | Item | Goal | Risk | Status |
+|---|---|---|---|---|
+| D9 | CI smoke in parallel jobs (calendar / main + rest / PWA suites) | CI 12–13 min → ~5 min | low | done 2026-12-08: 4 parallel jobs (calendar desktop / phone split); check.mjs fails if a suite isn't in the matrix |
+| D10 | `SMOKE_VIEW=desktop\|phone` to run one viewport while iterating (full run before push) | calendar suite 6.5 → ~3 min while iterating | low | done 2026-12-08: `SMOKE_VIEW=desktop` (H.view in calendar / main / tracker) |
+| D11 | quick-check: skip suites already green for the same file hashes this session (cache by content hash) | no re-running unchanged suites | low | open |
+| D12 | Split Code.gs by area (Apps Script shares one global scope; tests that read Code.gs must read all .gs) | smaller greps | med (tests load Code.gs by name) | open |
+| D13 | Index_LateCssBatch split (and move the "last block" rule to its new last part; CLAUDE.md edit needs Julius or a session that can edit it) | smaller greps | low | needs Julius (CLAUDE.md) |
+| D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | open |
+
+## Done log (newest first)
+- 2026-12-08: S2 / S3 / D2 Cards+Extras+Css split / live-window sync / Reference keep-order / timing splits (see EFFICIENCY_HANDOFF "Evening speed batch").

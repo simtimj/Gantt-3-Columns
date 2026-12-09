@@ -112,7 +112,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
 | tools/smoke.mjs | 1 | 16 |
-| tools/smoke/_harness.mjs | 6 | 62 |
+| tools/smoke/_harness.mjs | 7 | 64 |
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/calendar.mjs | 313 | 2892 |
 | tools/smoke/drafts.mjs | 7 | 66 |

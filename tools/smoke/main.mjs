@@ -3,7 +3,7 @@ import { readIndexHtml } from '../index-html.mjs';
 export default async function (H) {
 const { fs, os, path, require, chromium, laDate, today, yday, line, focus, data, imported, stub, html, out, only, b } = H;
 let fails = 0;
-for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
+for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
   const mainCtx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch, timezoneId: 'America/Los_Angeles' }); // Julius's browser clock
   // Calendar libraries off (2026-11-25): with them (CI has internet) Cal Events docks the big calendar instead of the
   // mini timeline these checks test; cloud sessions have no CDN access. Same page everywhere; the dock is the calendar suite's job.

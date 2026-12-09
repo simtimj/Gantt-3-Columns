@@ -101,6 +101,28 @@ jobs:
       - run: node tools/done-read-test.mjs
       - run: node tools/study-read-test.mjs
       - run: python3 tools/deploy-log-test.py
+  # D9 (2026-12-08, SPARE_USAGE_BACKLOG): smoke suites in parallel jobs (was one ~12 min run). The calendar suite is
+  # split by viewport (SMOKE_VIEW). Every suite still runs on every push.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: calendar-desktop, only: calendar, view: desktop }
+          - { name: calendar-phone, only: calendar, view: phone }
+          - { name: main-and-rest, only: 'main,drafts,snap,tracker,resume,calcache', view: '' }
+          - { name: pwa, only: 'pwa,pwa-fb,pwa-days,pwa-hist,pwa-ref,pwa-cal,pwa-d2', view: '' }
+    name: smoke (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - run: npm install --no-save playwright@1.62.1 esbuild@0.25.12
       - run: npx playwright install --with-deps chromium
       - run: node tools/smoke.mjs
+        env:
+          SMOKE_ONLY: ${{ matrix.only }}
+          SMOKE_VIEW: ${{ matrix.view }}

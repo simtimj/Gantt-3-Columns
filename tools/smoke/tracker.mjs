@@ -14,7 +14,7 @@ let fails = 0;
     .replace("<?!= trackerInclude_('tracker/Core') ?>", fs.readFileSync('tracker/Core.html', 'utf8')).replace('<head>', '<head>' + ttStub);
   const tOut = path.join(os.tmpdir(), 'tracker-smoke.html');
   fs.writeFileSync(tOut, tHtml);
-  for (const [name, view] of (only('tracker') ? [['desktop', { width: 1200, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
+  for (const [name, view] of H.view(only('tracker') ? [['desktop', { width: 1200, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
     const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch });
     const pg = await ctx.newPage();
     const errs = [];

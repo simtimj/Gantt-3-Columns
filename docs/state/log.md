@@ -46,3 +46,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 19:50 · Maintenance: STATE.md untested list + next refreshed after the evening run · — · —
 2026-12-08 20:05 · Speed: in-window syncs from the live day listener; Reference sync keeps card order (no re-append); apply + calSave split timings in the Speed Log · 🧪 · notes/2026-12 "Evening speed batch"
 2026-12-08 20:30 · calSave Speed Log rows: function split find / Google save / copy write · — · EFFICIENCY_HANDOFF "Evening speed batch"
+2026-12-08 21:00 · docs/SPARE_USAGE_BACKLOG.md (standing speed + resilience list); D9 CI smoke in 4 parallel jobs + matrix guard; D10 SMOKE_VIEW · ✅ tooling · SPARE_USAGE_BACKLOG

@@ -30,6 +30,7 @@ for (const k of Object.keys(by).sort()) {
   if (k === 'load') {
     line('screen', a.map(x => x.c.screen));
     ['days', 'ref', 'rest'].forEach(s => line('init.' + s, a.map(x => x.c.init && x.c.init[s])));
+    ['draft', 'scratch', 'urgent', 'inbox', 'cats', 'cal'].forEach(s => line('rest.' + s, a.map(x => x.c.init && x.c.init.rs && x.c.init.rs[s])));
     ['start', 'sdk', 'auth', 'ready'].forEach(s => line('fb.' + s, a.map(x => x.c.fb && x.c.fb[s])));
   }
   if (k === 'imports' || k === 'sync') {

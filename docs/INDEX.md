@@ -47,7 +47,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
-| Speed Log | `logSpeed` | Store.gs:1324 · src/main/02-narrow-panes-use-sat.js.txt:110 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
+| Speed Log | `logSpeed` | Store.gs:1324 · src/main/02-narrow-panes-use-sat.js.txt:112 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
 |  | `calSave` | Index_Calendar.html:159 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-part.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
@@ -386,7 +386,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/reference/06-part.js.txt | 8 | 134 |
 | src/reference/07-part.js.txt | 3 | 59 |
 | src/main/01-script.html.txt | 8 | 171 |
-| src/main/02-narrow-panes-use-sat.js.txt | 9 | 158 |
+| src/main/02-narrow-panes-use-sat.js.txt | 10 | 160 |
 | src/main/03-one-calm-return.js.txt | 8 | 113 |
 | src/main/04-the-early-script.js.txt | 12 | 220 |
 | src/main/05-prefer-live-loaded-data.js.txt | 18 | 357 |
@@ -3048,13 +3048,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - releaseEditor src/main/02-narrow-panes-use-sat.js.txt:66
 - applyWorkspaceData src/main/02-narrow-panes-use-sat.js.txt:76
 - __fwInit src/main/02-narrow-panes-use-sat.js.txt:94
-- fwObserveSave src/main/02-narrow-panes-use-sat.js.txt:113
-- fwSpeedQKeep src/main/02-narrow-panes-use-sat.js.txt:123
-- fwSpeedFlush src/main/02-narrow-panes-use-sat.js.txt:124
-- fwSpeedFlush src/main/02-narrow-panes-use-sat.js.txt:131
-- fwSendSpeed src/main/02-narrow-panes-use-sat.js.txt:132
-- fwSpeedContext src/main/02-narrow-panes-use-sat.js.txt:141
-- fwStartInfo src/main/02-narrow-panes-use-sat.js.txt:148
+- fwObserveSave src/main/02-narrow-panes-use-sat.js.txt:115
+- fwSpeedQKeep src/main/02-narrow-panes-use-sat.js.txt:125
+- fwSpeedFlush src/main/02-narrow-panes-use-sat.js.txt:126
+- fwSpeedFlush src/main/02-narrow-panes-use-sat.js.txt:133
+- fwSendSpeed src/main/02-narrow-panes-use-sat.js.txt:134
+- fwSpeedContext src/main/02-narrow-panes-use-sat.js.txt:143
+- fwStartInfo src/main/02-narrow-panes-use-sat.js.txt:150
 
 ### src/main/03-one-calm-return.js.txt
 

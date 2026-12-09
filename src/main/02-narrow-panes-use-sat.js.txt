@@ -92,13 +92,15 @@
     applyReferenceCollapseState();
     const iT2 = performance.now();
     window.__fwInit = {days: Math.round(iT1 - iT0), ref: Math.round(iT2 - iT1), refN: (state.reference || []).length, nDays: (state.days || []).length};
-    setTimeout(() => { if(window.__fwInit) window.__fwInit.rest = Math.round(iT3 - iT2); }, 0);
-    fwDraftInit();
-    if(window.scratchShow) window.scratchShow();
-    initUrgentSource(data.urgent);
-    setInbox(data.inbox);
-    if(typeof applyServerCardCats === 'function') applyServerCardCats(data.cardCats); else window.__FW_CARDCATS__ = data.cardCats;
-    loadCalendar();
+    // init.rest split (12/8 23:40, Speed Log: rest p50 0.4 s while days / ref are ~25 ms): `rs` = ms per step.
+    const rs = {}, mark = (k, t0) => { rs[k] = Math.round(performance.now() - t0); };
+    setTimeout(() => { if(window.__fwInit){ window.__fwInit.rest = Math.round(iT3 - iT2); window.__fwInit.rs = rs; } }, 0);
+    let tq = performance.now(); fwDraftInit(); mark('draft', tq);
+    tq = performance.now(); if(window.scratchShow) window.scratchShow(); mark('scratch', tq);
+    tq = performance.now(); initUrgentSource(data.urgent); mark('urgent', tq);
+    tq = performance.now(); setInbox(data.inbox); mark('inbox', tq);
+    tq = performance.now(); if(typeof applyServerCardCats === 'function') applyServerCardCats(data.cardCats); else window.__FW_CARDCATS__ = data.cardCats; mark('cats', tq);
+    tq = performance.now(); loadCalendar(); mark('cal', tq);
     var iT3 = performance.now();
     setStatus('Ready');
     // Fast start (2026-11-05): the page came without the imports (Done Log, AI tasks, To Confirm, study log);

@@ -66,3 +66,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-08 · P13 step 1: src/tracks generates Index_CardsKim (tools/parts.mjs; check / hook / where wired); Tracks number right + count gap · 🧪 · notes "P13 step 1"
 - 2026-12-08 · P13 step 2: 13 more parts generated from src/ (~120 files, 2–18 KB) · ✅ check · notes "P13 step 2"
 - 2026-12-08 · P13 step 3 (shim + Code.gs from src), P12 unit tests (25 checks, 10 ms), P6 smoke suites from src · ✅ check · notes "P12 fast logic tests"
+- 2026-12-08 · backlog run: B2b parallel database start, E1 instant ticks/renames, B8 Speed Log batching, C3 drill, D17 guard, C6/A3/C4 health, init.rest split · 🧪 · notes "Backlog run after the dev pipeline"

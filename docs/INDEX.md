@@ -97,7 +97,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_RefOptions.html | 67 | 1199 |
 | Index_Reference.html | 58 | 1126 |
 | Index_Search.html | 87 | 1323 |
-| Index_Sync.html | 70 | 1384 |
+| Index_Sync.html | 70 | 1385 |
 | Store.gs | 83 | 1601 |
 | StudyLog.gs | 18 | 328 |
 | Timer.gs | 3 | 57 |
@@ -2457,9 +2457,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwApplyReferenceSync Index_Sync.html:1183
 - attach Index_Sync.html:1236
 - fwSync Index_Sync.html:1256
-- fwImportsDue Index_Sync.html:1317
-- fwSyncEvery Index_Sync.html:1322
-- blank Index_Sync.html:1365
+- fwImportsDue Index_Sync.html:1318
+- fwSyncEvery Index_Sync.html:1323
+- blank Index_Sync.html:1366
 
 ### Store.gs
 

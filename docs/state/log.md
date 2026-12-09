@@ -55,3 +55,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-09 00:10 · C1 offline calendar: ticks + new all-day tasks queue on the phone, show at once, sent in order online · 🧪 · notes/2026-12 "C1: offline calendar ticks + new tasks"
 2026-12-09 00:40 · C1b offline calendar: moves / renames / deletes (one occurrence) queue too · 🧪 · notes/2026-12 "C1: offline calendar ticks + new tasks"
 2026-12-09 01:00 · Load rows: `init` split (days / Reference / rest ms) for B3/B4; D12 parked · — · SPARE_USAGE_BACKLOG
+2026-12-09 01:30 · A2 tools/speed-read.mjs; sync rows carry `why` the database didn't answer (A4) · ✅ tooling · SPARE_USAGE_BACKLOG A2 / A4

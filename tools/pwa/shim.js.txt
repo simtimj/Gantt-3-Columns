@@ -1458,7 +1458,7 @@
       call('getSyncState', [req]).catch(function () { lastSrvSync = Date.now() - 9 * 60000; }).then(function () { srvBg = false; });
     }
     function syncDb(req) {
-      if (!days || !refs || !navigator.onLine) return Promise.resolve(null);
+      if (!days || !refs || !navigator.onLine) { window.__fwSyncWhy = { off: !days ? 'days' : !refs ? 'ref' : 'offline', at: Date.now() }; return Promise.resolve(null); }
       req = req || {};
       var t0 = Date.now(), dates = Object.keys(req.days || {}).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
       var refWant = req.ref || {}, wantRef = req.refSync === 2 || Object.keys(refWant).length > 0;
@@ -1466,7 +1466,7 @@
       return Promise.all([dates.length ? days.forSync(dates[0], dates[dates.length - 1]) : {}, wantRef ? refCards() : 'skip', req.inbox ? (inbox ? inbox.opening() : null) : 'skip']).then(function (x) {
         var by = x[0], cards = x[1], inb = x[2];
         var list = by && dates.length ? days.build(by, dates[0], dates[dates.length - 1]) : by ? [] : null;
-        if (!list || !cards || !inb) return null;
+        if (!list || !cards || !inb) { window.__fwSyncWhy = { days: !list, ref: !cards, inbox: !inb, at: Date.now() }; return null; } // why the server answered (Speed Log `why`, 12/8)
         var out = { build: '', days: {}, ref: {} };
         list.forEach(function (d) {
           var want = req.days[d.date];
@@ -1671,7 +1671,7 @@
         if (!user) return null;
         if (name === 'getWorkspaceData') return withTimeout(opening(args[0]), 6000);
         if (name === 'getDaysRange') return withTimeout(days.range(String(args[0]), String(args[1])), 5000);
-        if (name === 'getSyncState') return withTimeout(syncDb(args[0]), 6000);
+        if (name === 'getSyncState') return withTimeout(syncDb(args[0]), 6000).catch(function (e) { window.__fwSyncWhy = { timeout: String(e && e.message || e).slice(0, 40), at: Date.now() }; throw e; });
         if (DAY_NAMES[name]) return days.run(name, args);
         if (REF_NAMES[name]) return refs.run(name, args);
         if (KV_NAMES[name]) return kv.run(name, args);

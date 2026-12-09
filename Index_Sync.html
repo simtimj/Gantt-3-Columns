@@ -1305,7 +1305,8 @@
         if(out.timing && (rpcMs > 4000 || fwSaveSamples.length >= 10 || Date.now() - fwSyncLogAt > 1800000)){
           fwSyncLogAt = Date.now();
           fwSendSpeed(withImports ? 'imports' : 'sync',out.timing,
-            fwSpeedContext({rpcMs,applyMs:Math.round(performance.now() - applyStarted),ap}));
+            fwSpeedContext({rpcMs,applyMs:Math.round(performance.now() - applyStarted),ap,
+              ...(out.timing && !out.timing.fromDb && window.__fwSyncWhy && Date.now() - window.__fwSyncWhy.at < rpcMs + 2000 ? {why: window.__fwSyncWhy} : {})}));
         }
       })
       .withFailureHandler(() => { fwSyncBusy = false; fwCatchUpDone(); })

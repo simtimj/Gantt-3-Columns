@@ -15,8 +15,10 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | ID | Item | Goal | Risk | Status |
 |---|---|---|---|---|
 | A1 | Read the Speed Log: `ap` split on imports / sync rows (days / Reference / inbox ms), calSave `tok` / `fn` / `net` / `find` / `gup` / `copy` | know which part of the post-open freeze (2.3 s phone, 5–8 s desktop) and of calSave (2.5–3.7 s) is slow | none | open (needs a day of rows after 12/8 20:30) |
-| A2 | Speed summary tool: `tools/speed-summary.mjs` prints p50 / p95 per kind + the new splits from a pasted range | one command per check instead of hand math | none | open |
+| A2 | Speed summary tool | one command per check instead of hand math | none | done 2026-12-08: `node tools/speed-read.mjs speed.json [--since "12/8/2026 20:30"]` (save the Sheets answer as JSON first): p50 / p95 per kind + init / fb / ap / calSave splits + why syncs went to Apps Script |
 | A3 | Weekly health line: function `?check=2` + Backup tab size + Firestore usage → one line in docs/state/log.md on Mondays | catch silent breakage (copy stale, fallbacks rising) | none | open |
+
+| A4 | Why syncs go to Apps Script: 12/7–12/8 rows show most logged sync / imports answers came from Apps Script (3.6–16 s). Rows now carry `why` {days / ref / inbox missing, timeout, off} — fix the cause it shows | most syncs from the database | low | open (needs rows) |
 
 ## B. App speed (user-felt)
 

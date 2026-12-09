@@ -56,7 +56,7 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | D13 | Index_LateCssBatch split (and move the "last block" rule to its new last part; CLAUDE.md edit needs Julius or a session that can edit it) | smaller greps | low | needs Julius (CLAUDE.md) |
 | D15 | Flake: calendar phone "full 3D: tapping an event did not focus it" (12/8 quick-check, passed on rerun) — find the timing race | no reruns | low | done 2026-12-08: the edge test's drop → settle re-read redrew under the tap; the focus test now waits for the re-read |
 | D16 | Background redraw closing a just-opened event card (3D focus smoke still flaky after D15; test now retries once and prints "needed a second tap") — find what redraws under an open card | no lost taps | med | open |
-| D17 | Flake: calendar desktop "resize: width not restored after reload (679 → 880, saved 679, style -)" (seen 11/28, 12/8): saved value is there, but after reload the panel has no inline width — find what resets / rebuilds #calPanel after the restore | no reruns | low | open |
+| D17 | Flake: calendar desktop "resize: width not restored after reload (679 → 880, saved 679, style -)" (seen 11/28, 12/8): saved value is there, but after reload the panel has no inline width — find what resets / rebuilds #calPanel after the restore | no reruns | low | open — failure text now adds the stored value + #calPanel count after reload (12/8) |
 | D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | open |
 
 ## Done log (newest first)

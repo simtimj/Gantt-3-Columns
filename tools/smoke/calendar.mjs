@@ -1216,7 +1216,7 @@ let fails = 0;
         await pg.evaluate(() => window.fwCalendar.open());
         const w2 = await pg.waitForFunction(w => { const x = document.getElementById('calPanel').getBoundingClientRect().width; return Math.abs(x - w) <= 3 ? x : 0; }, w1, { timeout: 3000 })
           .then(h => h.jsonValue()).catch(() => pg.evaluate(() => document.getElementById('calPanel').getBoundingClientRect().width));
-        if (Math.abs(w2 - w1) > 3) errs.push('resize: width not restored after reload (' + w1 + ' → ' + w2 + ', saved ' + savedW + ', style ' + await pg.evaluate(() => document.getElementById('calPanel').style.width || '-') + ')');
+        if (Math.abs(w2 - w1) > 3) errs.push('resize: width not restored after reload (' + w1 + ' → ' + w2 + ', saved ' + savedW + ', style ' + await pg.evaluate(() => document.getElementById('calPanel').style.width || '-') + ', stored now ' + await pg.evaluate(() => localStorage.getItem('fw.calWidth')) + ', panels ' + await pg.evaluate(() => document.querySelectorAll('#calPanel').length) + ')'); // D17 diag
       }
       // Hold to quick add (2026-11-22, Julius): hold on empty space in a half-calendar all-day cell → blank row in that
       // cell; type + Enter = all-day task on that day; a quick tap still opens New event (touch) / no row.

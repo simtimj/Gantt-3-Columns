@@ -128,8 +128,8 @@
     const rows=fwSpeedQ.slice(); fwSpeedQAt=Date.now();
     google.script.run.withSuccessHandler(()=>{fwSpeedQ=fwSpeedQ.filter(r=>!rows.includes(r));fwSpeedQKeep();}).withFailureHandler(()=>{}).logSpeedMany(rows);
   }
-  setInterval(()=>fwSpeedFlush(false),60000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')fwSpeedFlush(true);});
+  if(typeof setInterval==='function')setInterval(()=>fwSpeedFlush(false),60000);
+  if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')fwSpeedFlush(true);});
   window.fwSpeedFlush=fwSpeedFlush;
   function fwSendSpeed(kind,timing,client){
     const batch=fwSaveSamples.slice(),sent=new Set(batch.map(s=>s.sampleId));

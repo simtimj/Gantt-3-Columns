@@ -51,9 +51,13 @@ const gs = files.some(f => /\.gs$/.test(f));
 
 execSync('node tools/parts.mjs', { stdio: 'ignore' }); execSync('node tools/gen-index.mjs', { stdio: 'ignore' }); // keep INDEX fresh before check (stale INDEX used to stop the run)
 run('node tools/check.mjs');
-if (gs || unknown) run('node tools/store-test.mjs');
+// All node tests every time (12/8: ~4 s for all 18; a B8 change broke save-timing-test, which only CI ran).
+{ const tests = fs.readdirSync('tools').filter(f => /-test\.mjs$/.test(f)).sort(); const t0 = Date.now(), bad = [];
+  for (const t of tests) { try { execSync('node tools/' + t, { stdio: 'pipe' }); } catch (e) { bad.push(t); process.stdout.write(String(e.stdout || '') + String(e.stderr || '')); } }
+  if (bad.length) { console.error('✗ node tests failed: ' + bad.join(', ')); process.exit(1); }
+  console.log('✓ node tests: ' + tests.length + ' passed in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'); }
 // draft-test pulls saveDay / sync helpers out of Index_Sync + Drafts (2026-11-30: a new helper broke it, only CI caught it).
-if (gs || unknown || files.some(f => /^(Index_Sync\.html|Drafts\.html|tools\/draft-test\.mjs)$/.test(f))) run('node tools/draft-test.mjs');
+
 // D11 (2026-12-08): suites that already passed on exactly this code (tools/smoke-cache.mjs) are skipped; --full ignores the cache.
 let done = new Set(); let require0 = null; try { require0 = await import('./smoke-cache.mjs'); } catch (e) {}
 if (!full) try { const c = await import('./smoke-cache.mjs'); done = c.passed(c.codeHash()); } catch (e) {}

@@ -38,7 +38,11 @@ if (only('pwa-hist')) {
       where: (f, op, v) => query(coll, fl.concat([[f, op, v instanceof Date ? v.getTime() : v]])),
       get: o => { S.gets.push(coll + ':' + (o && o.source) + ':' + fl.map(x => x[0]).join(',')); const all = S[coll];
         return Promise.resolve(qset(Object.keys(all).filter(id => fl.every(([f, op, v]) => { const a = all[id][f]; return op === '>' ? a > v : op === '>=' ? a >= v : op === '<=' ? a <= v : a === v; })).map(id => snap(id, all[id])))); },
-      onSnapshot: (o, cb) => { setTimeout(() => cb(coll === 'days' ? qset([]) : { docChanges: () => [] }), 0); return () => {}; } });
+      onSnapshot: (o, cb) => { const push = () => { if (coll !== 'days') return cb({ docChanges: () => [] });
+        // 12/8: a server snapshot of the day window (live copy for syncs), like Firestore's confirmed answers; S.dayPush = another device saved.
+        const all = S.days, ids = Object.keys(all).filter(id => fl.every(([f, op, v]) => { const a = all[id][f]; return op === '>=' ? a >= v : op === '<=' ? a <= v : a === v; }));
+        cb(Object.assign(qset(ids.map(id => snap(id, all[id]))), { metadata: { fromCache: false } })); };
+        if (coll === 'days') S.dayPush = push; setTimeout(push, 0); return () => {}; } });
     const dayDoc = d => ({ get: () => Promise.resolve(snap(d, S.days[d])), set: (rec, o) => { S.days[d] = Object.assign(o && o.merge && S.days[d] || {}, rec, { up: Date.now() }); return Promise.resolve(); } });
     const gantt = { doc: n => n === 'daysMeta' ? { get: () => Promise.resolve(snap(n, S.meta)) } : n === 'refMeta' ? { get: () => Promise.resolve(snap(n, { seeded: 1 })) }
       : n === 'kvMeta' ? { get: () => Promise.resolve(snap(n, S.meta.seeded && S.kv.cardCats ? { seeded: 1 } : null)) }
@@ -173,8 +177,9 @@ if (only('pwa-hist')) {
   }
   // Another device changes today's Today + the card → the next sync brings exactly those.
   await pg.evaluate(t => { const n = Date.now(); Object.assign(window.__fs.days[t], { tasks: '<div>other device</div>', tasksAt: n, up: n });
-    Object.assign(window.__fs.ref.r1, { content: '<h2>Edited elsewhere</h2>', at: n, up: n }); }, today);
+    Object.assign(window.__fs.ref.r1, { content: '<h2>Edited elsewhere</h2>', at: n, up: n }); if (window.__fs.dayPush) window.__fs.dayPush(); }, today);
   sy = await run('getSyncState', sreq);
+  if (!(await pg.evaluate(() => window.__fwSyncLive || 0))) errs.push('sync inside today ± 7 did not use the live window copy');
   const e = sy && sy.days && sy.days[today];
   if (!e || e.tasks !== '<div>other device</div>' || e.th !== md5('<div>other device</div>') || e.journal !== undefined) errs.push('changed day: ' + JSON.stringify(e));
   if (!sy.ref.r1 || sy.ref.r1.content !== '<h2>Edited elsewhere</h2>' || sy.ref.r1.ch !== md5('<h2>Edited elsewhere</h2>')) errs.push('changed card: ' + JSON.stringify(sy.ref));

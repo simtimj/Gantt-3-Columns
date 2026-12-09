@@ -168,7 +168,10 @@
   }
   function sendSaveMs(){
     if(!saveMs.length || typeof fwSendSpeed !== 'function') return; const a = saveMs; saveMs = [];
-    try { fwSendSpeed('calSave', {total: Math.round(a.reduce((x, y) => x + y, 0) / a.length), steps: {n: a.length, max: Math.max.apply(null, a)}}, {}); } catch (e) {}
+    // + the function's split (12/8, S5): avg sign-in token ms, function work ms, network trip ms (PWA shim __fwFnMs).
+    const f = (window.__fwFnMs || []).splice(0), avg = k => f.length ? Math.round(f.reduce((x, y) => x + (y[k] || 0), 0) / f.length) : undefined;
+    const st = {n: a.length, max: Math.max.apply(null, a)}; if(f.length){ st.tok = avg('tok'); st.fn = avg('fn'); st.net = Math.max(0, avg('all') - avg('fn') - avg('tok')); }
+    try { fwSendSpeed('calSave', {total: Math.round(a.reduce((x, y) => x + y, 0) / a.length), steps: st}, {}); } catch (e) {}
   }
   // Speed Log read 12/3 23:40: no calSave rows yet. The row only went out after the 4 s settle, so closing / switching
   // apps right after a tick lost it; send what's collected when the page hides too.

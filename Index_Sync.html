@@ -1201,7 +1201,7 @@
     const tree = document.getElementById('referenceTree');
     const nodes = new Map([...tree.querySelectorAll('.ref-cell-wrapper')].map(n => [String(n.dataset.id),n]));
     const byId = new Map((state.reference || []).map(it => [String(it.id),it]));
-    const ids = new Set(manifest.items.map(m => String(m.id)));
+    const ids = new Set(manifest.items.map(m => String(m.id))), metaById = new Map(manifest.items.map(m => [String(m.id),m]));
     state.reference = manifest.items.map(meta => {
       let item = byId.get(String(meta.id));
       if(!item){ item = {...meta,...out.ref[meta.id]}; refBase(item); }
@@ -1223,7 +1223,7 @@
     items.forEach(item => {
       let pid = String(item.parentId || '');
       const seen = new Set([String(item.id)]);
-      for(let p = pid; ids.has(p); p = String(byId.get(p)?.parentId || manifest.items.find(m => String(m.id) === p)?.parentId || '')){
+      for(let p = pid; ids.has(p); p = String(byId.get(p)?.parentId || metaById.get(p)?.parentId || '')){
         if(seen.has(p)){ pid = ''; break; } seen.add(p);
       }
       if(!ids.has(pid)) pid = '';
@@ -1231,12 +1231,18 @@
       children.get(pid).push(item);
     });
     const attached = new Set();
-    const attach = (pid,container) => (children.get(pid) || []).forEach(item => {
-      const id = String(item.id); if(attached.has(id)) return; attached.add(id);
-      const node = nodes.get(id) || createReferenceCell(item,container);
-      container.appendChild(node);
-      attach(id,node.querySelector(':scope > .ref-children'));
-    });
+    /* 12/8 optimization: re-appending every card moved every editor node on each sync with a manifest (style recalc +
+       observers for hundreds of cards). A container whose cards are already in the wanted order is left alone. */
+    const attach = (pid,container) => {
+      const list = [];
+      (children.get(pid) || []).forEach(item => { const id = String(item.id); if(attached.has(id)) return; attached.add(id);
+        list.push([nodes.get(id) || createReferenceCell(item,container), id]); });
+      const cur = [...container.children].filter(n => n.classList.contains('ref-cell-wrapper'));
+      const same = cur.length === list.length && list.every(([n],k) => cur[k] === n) && (!cur.length || container.lastElementChild === cur[cur.length - 1]);
+      if(!same) list.forEach(([n]) => container.appendChild(n));
+      else window.__fwRefKept = (window.__fwRefKept || 0) + 1;
+      list.forEach(([n,id]) => attach(id,n.querySelector(':scope > .ref-children')));
+    };
     attach('',tree);
     if(!items.length) renderReference();
     applyReferenceCollapseState(); filterReference();
@@ -1270,6 +1276,9 @@
         if(!out){ fwCatchUpDone(); return; }
         fwCheckBuild(out.build);
         let note = '', retry = false;
+        // Apply breakdown (12/8 optimization: imports rows showed applyMs ~2.3 s on the phone, 5–8 s on desktop): days /
+        // Reference / inbox ms + counts go into the Speed Log row, so the slow part is measured, not guessed.
+        const ap = {d: 0, r: 0, i: 0, nd: Object.keys(out.days || {}).length, nr: Object.keys(out.ref || {}).length, man: out.refManifest ? (out.refManifest.items || []).length : 0}; let apT = performance.now();
         Object.keys(out.days || {}).forEach(date => {
           const e = out.days[date];
           if(e.plan !== undefined && window.odPadTheirs) odPadTheirs(date,e.plan,e.ph);
@@ -1281,9 +1290,12 @@
           if(e.journal !== undefined) note = fwReconcileDay(date,'journal',e.journal,e.jh) || note;
         });
         fwCatchUpDone();
+        ap.d = Math.round(performance.now() - apT); apT = performance.now();
         if(refEpoch === fwRefEpoch) note = fwApplyReferenceSync(out) || note;
+        ap.r = Math.round(performance.now() - apT); apT = performance.now();
         if(note) setStatus(note);
         if(Array.isArray(out.inbox)) try{ setInbox(out.inbox); }catch(e){}
+        ap.i = Math.round(performance.now() - apT);
         if(retry) setTimeout(() => fwSync(false),2500);
         // New AI tasks arrive with data-ai-new: sort them into today's time sections.
         if(Object.keys(out.days || {}).length && typeof tsecPlaceAi === 'function') setTimeout(() => { try{ tsecPlaceAi(); }catch(e){} },0);
@@ -1293,7 +1305,7 @@
         if(out.timing && (rpcMs > 4000 || fwSaveSamples.length >= 10 || Date.now() - fwSyncLogAt > 1800000)){
           fwSyncLogAt = Date.now();
           fwSendSpeed(withImports ? 'imports' : 'sync',out.timing,
-            fwSpeedContext({rpcMs,applyMs:Math.round(performance.now() - applyStarted)}));
+            fwSpeedContext({rpcMs,applyMs:Math.round(performance.now() - applyStarted),ap}));
         }
       })
       .withFailureHandler(() => { fwSyncBusy = false; fwCatchUpDone(); })

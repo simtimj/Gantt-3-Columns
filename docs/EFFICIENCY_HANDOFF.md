@@ -308,3 +308,9 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 ## S2: Send to a day on the database (2026-12-08, implemented + tested in smoke pwa-days, not yet tested live)
 - "Send to a day that isn't on screen" (Index_NextSteps sendNoteTask -> Code.gs appendTasksToDay) was an Apps Script round trip (~1-2 s, fails offline).
 - Shim daysArea `appendTasks`: same line HTML as the server (level, urg / cat / due / dur attrs, margin), appended to the day doc's tasks through `write()` (queued offline, newest wins, big-shrink / open-task backups). Day not known here -> server as before.
+
+## Evening speed batch (2026-12-08, implemented + tested in smoke, not yet tested live)
+- Speed Log read (rows 12/7 22:00 – 12/8 13:23): phone opens 0.5-1.0 s to screen, resume <= 34 ms; **imports rows applyMs ~2.3 s on the phone, 5-8 s on desktop** (sync answer applied on the main thread after open); desktop (w 885) syncs often answered by Apps Script (3.6-16 s) instead of the database.
+- Syncs inside today +/- 7 answer from the live day listener's last server snapshot (shim `days.forSync`): no full-cache scan of every day doc, no extra reads; outside the window → `history()` as before.
+- Reference sync with a manifest: cards already in the wanted order are not re-appended (every card used to be moved on each such sync); parent lookup by Map (was a find per step).
+- Measurement added: `ap` {d, r, i ms, nd, nr, man} on sync / imports rows (which part of the apply is slow); calSave rows get `tok` / `fn` / `net` (sign-in token, function work, network). Re-check: next rows.

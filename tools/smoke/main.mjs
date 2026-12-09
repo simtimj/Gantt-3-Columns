@@ -1363,6 +1363,12 @@ for (const [name, view] of (only('main') ? [['desktop', { width: 1300, height: 9
     check(node('b')?.parentElement===a.querySelector(':scope > .ref-children'),'remote nesting not applied');
     check(!!node('c') && a.classList.contains('ref-collapsed'),'new card or collapse missing');
     check(a.querySelector('.ref-cell').textContent.includes('Renamed parent'),'remote title/body missing');
+    // 12/8: same manifest order again → cards stay where they are (no re-append), still correct.
+    { const k0 = window.__fwRefKept || 0, mo = []; const ob = new MutationObserver(l => l.forEach(x => mo.push(...x.removedNodes))); ob.observe(document.getElementById('referenceTree'), {childList: true, subtree: true});
+      state.refManifestHash = 'x'; fwApplyReferenceSync({ref:{}, refManifest:{hash:'added2', items:[metadata('a','',false),metadata('b','a'),metadata('c')]}});
+      ob.disconnect(); check((window.__fwRefKept || 0) > k0, 'unchanged order still re-appended cards');
+      check(!mo.some(n => n.classList && n.classList.contains('ref-cell-wrapper')), 'unchanged order moved a card');
+      check(node('b')?.parentElement===a.querySelector(':scope > .ref-children') && !!node('c'), 'unchanged order lost nesting'); }
     // Parent deletion with a surviving, reparented child must not discard the child's DOM node.
     fwApplyReferenceSync({ref:{},refManifest:{hash:'removed',items:[metadata('b')]}});
     check(!node('a') && !node('c') && node('b')===b && b.parentElement.id==='referenceTree','delete/reparent lost a surviving editor');

@@ -63,6 +63,22 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | D17 | Flake: calendar desktop "resize: width not restored after reload (679 → 880, saved 679, style -)" (seen 11/28, 12/8): saved value is there, but after reload the panel has no inline width — find what resets / rebuilds #calPanel after the restore | no reruns | low | open — failure text now adds the stored value + #calPanel count after reload (12/8) |
 | D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | open |
 
+## E. Far end (latency + file size; queued 2026-12-08, Julius: "willing to optimize this very far… can wait")
+
+Estimates, not measured. Before each: read the Speed Log for the current number; after: re-measure and write the result.
+
+| ID | Item | Now | Possible | Risk | Status |
+|---|---|---|---|---|---|
+| E1 | Calendar edits always local-first: every tick / move / add / title goes through the C1 queue (shown at once, sent in the background, retried), not only offline | save felt 2.5–3.7 s | ~0 ms felt; send still ~1–2 s behind | med (conflicts, error display) | open |
+| E2 | Code split the PWA page: Full calendar, editors, Search, Ref options, Fun load on first use (esbuild chunks, cached by the service worker) | 1.14 MB page | ~400–500 KB first load | med (load order, globals) | open |
+| E3 | Firestore persistent local cache (persistentLocalCache) + a startup read of today/meta only | database answers ~0.5–2 s after open | ~100 ms from local cache | low–med | open |
+| E4 | Google Calendar push (events.watch → Cloud Function → Firestore copy) instead of the 1-min pull | outside edits ~1 min | ~5–10 s | med (channel renewal every ~7 days) | open |
+| E5 | Apps Script out of the hot path: Speed Log rows, imports, remaining syncs via Firestore / Functions only (Apps Script = fallback) | some syncs 3.6–16 s via Apps Script | all < 1 s | med | open (after A4 / desktop sign-in) |
+| E6 | Main-thread budget: no task > 50 ms after open (chunk Reference build, virtualize long lists) | blocks up to 200 ms+ | < 50 ms | med | open (with B1 / B3) |
+| E7 | Source as real JS / CSS modules (one feature per file, 10–30 KB) joined by the build, replacing byte-split HTML parts | parts 60–130 KB, Code.gs 215 KB | 10–30 KB files, no byte-split rules | high (big rewrite; one area per session) | open — confirm with Julius first |
+| E8 | Fast node unit tests for logic (sync, queue, parsing, dates); headless Chrome only for UI | local check ~1–6 min per change | logic changes in seconds | low | open |
+| E9 | Measure dev time: log per-task time (first read → push) in docs/state/log.md for a week | unknown | a real number to improve | none | open |
+
 ## Done log (newest first)
 - 2026-12-08 night: C1 + C1b offline calendar, C2 fallback drill, C5 watch queue, C7 delete Undo, C8 export, B2 earlier database start, B9 fewer return imports, D9 parallel CI, D10 SMOKE_VIEW, D11 smoke cache, A2 speed reader, D15 / D16 flake fixes; measuring: ap / why / fb / init / calSave splits. Open next: A1 + A4 (read rows), D17, B1 / B3 / B5 after A1.
 - 2026-12-08: S2 / S3 / D2 Cards+Extras+Css split / live-window sync / Reference keep-order / timing splits (see EFFICIENCY_HANDOFF "Evening speed batch").

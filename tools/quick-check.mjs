@@ -2,7 +2,7 @@
 //   node tools/quick-check.mjs            → changes vs origin/main (committed + uncommitted)
 //   node tools/quick-check.mjs --full     → everything (same as CI)
 // The full suite runs in CI on every push to main (reference-checks.yaml), so a miss here still gets caught.
-import { execSync } from 'child_process';
+import { execSync, spawn } from 'child_process';
 import fs from 'fs';
 
 const sh = c => execSync(c, { encoding: 'utf8' }).trim();
@@ -52,13 +52,30 @@ if (gs || unknown) run('node tools/store-test.mjs');
 // draft-test pulls saveDay / sync helpers out of Index_Sync + Drafts (2026-11-30: a new helper broke it, only CI caught it).
 if (gs || unknown || files.some(f => /^(Index_Sync\.html|Drafts\.html|tools\/draft-test\.mjs)$/.test(f))) run('node tools/draft-test.mjs');
 // D11 (2026-12-08): suites that already passed on exactly this code (tools/smoke-cache.mjs) are skipped; --full ignores the cache.
-let done = new Set();
+let done = new Set(); let require0 = null; try { require0 = await import('./smoke-cache.mjs'); } catch (e) {}
 if (!full) try { const c = await import('./smoke-cache.mjs'); done = c.passed(c.codeHash()); } catch (e) {}
 const ALL = (fs.readFileSync('tools/smoke.mjs', 'utf8').match(/const SUITES = \[([^\]]*)\]/) || ['', ''])[1].split(',').map(x => x.trim().replace(/'/g, '')).filter(Boolean);
 const want = unknown ? ALL : [...suites];
 const todo = want.filter(s => !done.has(s));
 if (want.length && todo.length < want.length) console.log('Already passed on this exact code: ' + want.filter(s => done.has(s)).join(', '));
-if (todo.length) { if (unknown && todo.length === ALL.length) { console.log('Full smoke (' + (full ? '--full' : 'unmapped file changed') + ')'); run('node tools/smoke.mjs'); } else run('node tools/smoke.mjs', { SMOKE_ONLY: todo.join(',') }); }
+// P6 (2026-12-08): suites with desktop + phone runs (H.view) run both views at the same time in two processes
+// (main 141 s → 71 s measured, 2 CPUs); the rest run in one process as before. Set QC_SERIAL=1 to turn it off.
+const VIEWS = ['main', 'calendar', 'tracker'];
+const runP = (c, env) => new Promise(res => { const p = spawn(c, { shell: true, env: { ...process.env, ...env } }); let o = '';
+  p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('close', code => res({ code, o })); });
+if (todo.length) {
+  const pair = process.env.QC_SERIAL ? [] : todo.filter(s => VIEWS.includes(s)), rest = todo.filter(s => !pair.includes(s));
+  if (unknown && todo.length === ALL.length) console.log('Full smoke (' + (full ? '--full' : 'unmapped file changed') + ')');
+  for (const s of pair) {
+    console.log('▶ node tools/smoke.mjs  [' + s + '] desktop ∥ phone');
+    const h0 = (() => { try { return require0.codeHash(); } catch (e) { return ''; } })();
+    const r = await Promise.all(['desktop', 'phone'].map(v => runP('node tools/smoke.mjs', { SMOKE_ONLY: s, SMOKE_VIEW: v })));
+    r.forEach(x => process.stdout.write(x.o));
+    if (r.some(x => x.code)) { console.error('✗ smoke ' + s + ' failed'); process.exit(1); }
+    try { if (h0 && require0.codeHash() === h0) require0.markPassed(h0, [s]); } catch (e) {}
+  }
+  if (rest.length) run('node tools/smoke.mjs', { SMOKE_ONLY: rest.join(',') });
+}
 else if (want.length) console.log('All needed suites already passed on this code.');
 else console.log('Docs only: no smoke needed.');
 console.log('✓ quick-check passed (' + files.length + ' files)');

@@ -2058,7 +2058,9 @@ let fails = 0;
                       if (pv.scrollTop !== after) out.push('Prev edge scroll: kept scrolling after release'); pv.scrollTop = 0; }
                     const fb = p.querySelector('[data-prev-more="-1"]'); if (fb) { fb.click(); await w(150); } } }
                 // ↻ right of the date in the All day header (12/8)
-                { const fd = p.querySelector('.cp-fadh [data-fad-date]'), rb = p.querySelector('.cp-fadh .cp-fadref[data-cal-refresh]');
+                { const fd = p.querySelector('.cp-fadh [data-fad-date]'), rb = p.querySelector('.cp-fadh .cp-fadref[data-app-refresh]');
+                  // 12/8: this ↻ = whole-app refresh (fwAppRefresh in the PWA); here (no PWA) it falls back to the events re-read.
+                  if (rb) { let hit = 0; const o = window.fwAppRefresh; window.fwAppRefresh = () => { hit++; }; rb.click(); window.fwAppRefresh = o; if (hit !== 1) out.push('All day ↻: not the whole-app refresh'); }
                   if (!rb || !rb.offsetParent) out.push('All day header: no ↻'); else if (fd && fd.textContent && rb.getBoundingClientRect().left < fd.getBoundingClientRect().right - 1) out.push('All day header: ↻ not right of the date');
                   // Today button right of ↻ (12/8): goes to today; timed events (not app-scheduled) listed in Scheduled.
                   const tb = p.querySelector('.cp-fadh [data-fad-today]'), api = window.fwCalendar.api();

@@ -36,7 +36,7 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | ID | Item | Goal | Risk | Status |
 |---|---|---|---|---|
 | C1 | Offline calendar edits: queue ticks / moves / adds while offline, replay in order online (same opIds) | calendar usable on the dog walk with no signal | med–high | open |
-| C2 | Function down drill: smoke that forces every calendar op to fail on the function → Apps Script fallback works for each | proof every op has a working fallback | low | open |
+| C2 | Function down drill: smoke that forces every calendar op to fail on the function → Apps Script fallback works for each | proof every op has a working fallback | low | done 2026-12-08: smoke pwa-d2 drill (all 20 ops, refused + down → Apps Script) + check.mjs fails if an op has no Code.gs function |
 | C3 | Firestore down drill: smoke with the database refusing → app opens from device copy, edits queue, banner says so | proof of the offline story | low | open |
 | C4 | Backup tab watch: Monday review line counts new Backup rows (lost "newest wins" edits) | catch silent conflicts | none | open |
 | C5 | Watch app offline queue for several items (now: one pending text) | no lost voice adds | low | done 2026-12-08: queue of waiting adds (oldest first), sent one by one on open; kept through a re-pair |

@@ -1847,8 +1847,28 @@
       if (!wantReload || reloading) return;
       setTimeout(function () { if (reloading) return; reloading = true; location.reload(); }, 1500);
     });
+    /* Whole-app refresh (12/8, the ↻ in the full calendar's All day header): flush saves (≤ 10 s), ask the service
+       worker for a newer build (taken if one is waiting), then reload. Same safety as the update tap. */
+    var swReg = null;
+    window.fwAppRefresh = function () {
+      if (reloading) return; var t0 = Date.now();
+      try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {}
+      var go = function () {
+        var w = swReg && swReg.waiting;
+        if (w) { w.addEventListener('statechange', function () { if (w.state === 'activated' && !reloading) { reloading = true; location.reload(); } }); wantReload = true; w.postMessage('skipWaiting'); setTimeout(function () { if (!reloading) { reloading = true; location.reload(); } }, 4000); }
+        else { reloading = true; location.reload(); }
+      };
+      var wait = function () {
+        var busy = false; try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
+        if (busy && Date.now() - t0 < 10000) { setTimeout(wait, 150); return; }
+        if (swReg && swReg.update) Promise.race([swReg.update().catch(function () {}), new Promise(function (ok) { setTimeout(ok, 2500); })]).then(function () { setTimeout(go, 300); });
+        else go();
+      };
+      setTimeout(wait, 50);
+    };
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').then(function (reg) {
+        swReg = reg;
         function offer(w) {
           if (!w || !navigator.serviceWorker.controller || document.getElementById('pwaUpdate')) return;
           var b = document.createElement('button');

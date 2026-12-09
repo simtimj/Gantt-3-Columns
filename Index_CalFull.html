@@ -100,7 +100,7 @@
   }, {passive: false});
   // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
   const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
-  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadref" data-cal-refresh title="Reload events from Google Calendar" aria-label="Reload events">↻</button><button type="button" class="cp-fadref cp-fadtoday" data-fad-today title="Go to today" aria-label="Go to today">Today</button><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
+  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadref" data-app-refresh title="Refresh the whole app (saves first, picks up updates)" aria-label="Refresh the app">↻</button><button type="button" class="cp-fadref cp-fadtoday" data-fad-today title="Go to today" aria-label="Go to today">Today</button><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
   const fadGrip = document.createElement('div'); fadGrip.className = 'cp-fadgrip'; fadGrip.title = 'Drag to share the column between all-day tasks and the backlog (double-tap = default)';
   cpBodyEl.insertBefore(fadEl, cpBodyEl.firstChild); cpBodyEl.insertBefore(fadGrip, fadEl.nextSibling);
   // Left column ⇆ calendar line (2026-11-14, Julius: "half left, half right — let's resize it"): drag it; remembered
@@ -309,6 +309,10 @@
   fadEl.addEventListener('click', e => {
     // Today (12/8, Julius): right of ↻ in the All day header.
     if(e.target.closest('[data-fad-today]')){ e.stopPropagation(); if(cal) cal.today(); return; }
+    /* ↻ here = refresh the whole app (12/8 17:25, Julius: "a refresh for the whole app, not just events"): saves go out
+       first, a waiting app update is taken, then the page reloads (PWA shim fwAppRefresh). /dev: events re-read. */
+    if(e.target.closest('[data-app-refresh]')){ e.stopPropagation(); window.__fwAppRefreshTaps = (window.__fwAppRefreshTaps || 0) + 1;
+      if(typeof window.fwAppRefresh === 'function'){ flash('↻ Saving, then refreshing…'); window.fwAppRefresh(); } else retry(); return; }
     { const sg = e.target.closest('[data-fa-sch]:not([data-fa])'); if(sg){ e.stopPropagation(); fadCalsMenu(e.clientX, e.clientY); return; } }
     const dh = e.target.closest('[data-fad-done]');
     if(dh){ e.stopPropagation(); fadDoneMenu(dh.dataset.fadDone, e.clientX, e.clientY); return; }

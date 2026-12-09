@@ -224,6 +224,15 @@ if (only('pwa-d2')) {
   calls.length = 0;
   await run('calPanelDeleteEvent', { eventId: 'e1@google.com', startMs: 5 });
   if (!calls.includes('calPanelDeleteEvent')) errs.push('fn down: delete did not go to Apps Script');
+  // C2 drill (12/8): every function op, refused (fallback) and with the function down → Apps Script gets it (create
+  // while down is the one exception: it retries the function, tested above).
+  { const shimTxt = fs.readFileSync('tools/pwa/shim.js.txt', 'utf8');
+    const fm = shimTxt.match(/FN_NAMES\s*=\s*\{([^}]*)\}/), ops = fm ? [...fm[1].matchAll(/(\w+)\s*:\s*1/g)].map(x => x[1]) : [];
+    if (ops.length < 15) errs.push('drill: function op list not found (' + ops.length + ')');
+    for (const mode of ['fallback', 'down']) { fnMode = mode;
+      for (const op of ops) { if (mode === 'down' && op === 'calPanelCreateEvent') continue; calls.length = 0;
+        await run(op, { eventId: 'e1@google.com', startMs: 5, id: 'u1|' + today, date: today, title: 'x', allDay: true, start: today, end: today, ref: 'tid:t1' }).catch(() => {});
+        if (!calls.includes(op)) errs.push('drill ' + mode + ': ' + op + ' did not reach Apps Script'); } } }
   fnMode = 'ok';
   // ---- Batched reads: the database answers what it can; only the rest goes to the server.
   batches.length = 0; calls.length = 0;

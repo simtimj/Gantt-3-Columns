@@ -70,3 +70,14 @@ if (!process.env.CHECK_NO_INDEX) {
   if (missing.length) { console.error('✗ smoke suite(s) not in the CI matrix (reference-checks.yaml): ' + missing.join(', ')); process.exit(1); }
   console.log('✓ CI matrix covers all ' + suites.length + ' smoke suites');
 }
+// C2 (2026-12-08, SPARE_USAGE_BACKLOG): every calendar op the PWA sends to the Cloud Function must also exist in Apps
+// Script (Code.gs), so a function outage / refusal always has a working fallback.
+{
+  const fs3 = await import('fs');
+  const m = fs3.readFileSync('tools/pwa/shim.js.txt', 'utf8').match(/FN_NAMES = \{([\s\S]*?)\};/);
+  const names = m ? [...m[1].matchAll(/(\w+): 1/g)].map(x => x[1]) : [];
+  const gs = fs3.readdirSync('.').filter(f => f.endsWith('.gs')).map(f => fs3.readFileSync(f, 'utf8')).join('\n');
+  const miss = names.filter(n => !new RegExp('function ' + n + '\\s*\\(').test(gs));
+  if (!names.length || miss.length) { console.error('✗ function ops with no Apps Script fallback: ' + (miss.join(', ') || 'FN_NAMES not found')); process.exit(1); }
+  console.log('✓ all ' + names.length + ' function calendar ops have an Apps Script fallback');
+}

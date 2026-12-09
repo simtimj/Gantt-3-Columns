@@ -60,3 +60,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-09 05:00 · Speed Log 20:00–20:28: desktop syncs all via Apps Script, no `why` → likely not signed in; rows now log fb.user + why.nouser · — · SPARE_USAGE_BACKLOG A4
 2026-12-09 05:10 · B2 database starts after first frames (not load + 200 ms); B9 return imports ≤ every 5 min · 🧪 · EFFICIENCY_HANDOFF "B2 + B9"
 2026-12-09 05:30 · C8 ⬇ Export my data (device copy backup file, no key) in ⚙ Options · 🧪 · SPARE_USAGE_BACKLOG C8
+- 2026-12-08 · backlog: P group (dev pipeline first, P1–P13), E far-end group, Tracks spacing queued · docs only · SPARE_USAGE_BACKLOG

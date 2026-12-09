@@ -6,7 +6,8 @@
 //   node tools/where.mjs --fn fadRender    → just that function's range
 // Live scan of the sources (same file list as gen-index), so it never goes stale.
 import fs from 'fs';
-import { WORDS, FEATURES, codeFiles, smokeFiles, noteFiles, FN, KW } from './gen-index.mjs';
+import { WORDS, FEATURES, smokeFiles, noteFiles } from './gen-index.mjs';
+import { files, L, FNS } from './code-fns.mjs';
 
 const args = process.argv.slice(2);
 const flag = f => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v || ''; };
@@ -16,29 +17,7 @@ if (!q && callers == null && fnOnly == null) {
   console.log('usage: node tools/where.mjs <word> | --callers <fn> | --fn <name>'); process.exit(1);
 }
 const rd = f => fs.readFileSync(f, 'utf8');
-const files = codeFiles();
-const L = Object.fromEntries(files.map(f => [f, rd(f).split('\n')]));
-const fnName = l => { const m = l.match(FN); if (!m) return null; const n = m[1] || m[2] || m[3] || m[4]; return n && !KW.has(n) ? n : null; };
 
-// End of a function: brace depth from its first line back to 0 (strings / comments skipped roughly); one-liners end
-// on their own line; capped at 400 lines.
-function endOf(ls, s) {
-  let d = 0, open = false;
-  for (let k = s - 1; k < Math.min(ls.length, s + 399); k++) {
-    const l = ls[k].replace(/\/\/.*$/, '').replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, '');
-    for (const c of l) { if (c === '{') { d++; open = true; } else if (c === '}') d--; }
-    if (open && d <= 0) return k + 1;
-    if (!open && k > s - 1 && /;\s*$/.test(ls[k - 1] || '') ) return k;
-  }
-  return Math.min(ls.length, s + 399);
-}
-// Function table with ranges: start → (next function start − 1), capped at 250 lines.
-const FNS = [];
-for (const f of files) {
-  const starts = [];
-  L[f].forEach((l, k) => { const n = fnName(l); if (n) starts.push([n, k + 1]); });
-  starts.forEach(([n, s]) => FNS.push({ n, f, s, e: endOf(L[f], s) }));
-}
 const enclosing = (f, line) => { let best = null; for (const x of FNS) if (x.f === f && x.s <= line && (!best || x.s > best.s)) best = x; return best; };
 const out = [];
 const cap = (arr, n) => arr.length > n ? [...arr.slice(0, n), `  … +${arr.length - n} more`] : arr;

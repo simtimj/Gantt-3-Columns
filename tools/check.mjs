@@ -59,6 +59,8 @@ if (!process.env.CHECK_NO_INDEX) {
   { const { stale } = await import('./parts.mjs'); const st = stale(); // P13: parts generated from src/ must match
     if (st.length) { console.error('✗ generated part(s) out of date: ' + st.map(([p, d]) => p + ' ← ' + d + '/').join(', ') + ' — edit src/, run node tools/parts.mjs (never edit the part)'); process.exit(1); }
     console.log('✓ generated parts match src/'); }
+  { const { execSync } = await import('child_process'); // P12: fast logic tests (< 1 s)
+    try { process.stdout.write(execSync('node tools/unit.mjs', { encoding: 'utf8' })); } catch (e) { process.stdout.write((e.stdout || '') + (e.stderr || '')); process.exit(1); } }
   const { indexStale } = await import('./gen-index.mjs');
   if (indexStale()) { console.error('✗ docs/INDEX.md is stale: run node tools/gen-index.mjs and commit it'); process.exit(1); }
   console.log('✓ docs/INDEX.md current');

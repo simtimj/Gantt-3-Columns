@@ -24,7 +24,7 @@ const PWA = ['pwa', 'pwa-fb', 'pwa-days', 'pwa-hist', 'pwa-ref', 'pwa-cal', 'pwa
 const MAP = [
   [/^(docs\/|README\.md$|CLAUDE\.md$|\.gitignore$)/, []],
   [/^src\//, []], // P13: src/ feature files → their generated Index part changes too, and that part's row picks the suites
-  [/^tools\/(parts|where|start|clock)\.mjs$/, []],
+  [/^tools\/(parts|where|start|clock|unit|code-fns)\.mjs$|^tools\/unit\//, []], // unit tests run inside check.mjs
   [/^tools\/pwa\/ai\.js\.txt$/, [...PWA, 'calendar']], // AI panel also docks in the full calendar's ✦ tab
   [/^tools\/(pwa\/|pwa-api\/|build-pwa\.mjs$)/, PWA],
   [/^Store\.gs$/, ['main', ...PWA]],

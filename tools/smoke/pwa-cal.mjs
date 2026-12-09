@@ -93,6 +93,26 @@ if (only('pwa-cal')) {
   calls.length = 0;
   await run('getMainCalendarEvents', today);
   if (calls.includes('getMainCalendarEvents')) errs.push('copy not used again after it caught up');
+  // C1 (12/8): offline, a tick and a new all-day task queue (no server call), answer at once and show in the copy; back
+  // online they go out in order and the queue empties.
+  { await ctx.setOffline(true); await pg.waitForTimeout(200); calls.length = 0;
+    const d1 = await run('setCalendarEventDone', 'main', 'a@g', 1, true).catch(e => 'ERR ' + e);
+    const c1 = await run('calPanelCreateEvent', { opId: 'oq1', allDay: true, start: today, end: addD(today, 1), title: 'Walk Q', ord: 5 }).catch(e => 'ERR ' + e);
+    if (!d1 || !d1.queued || d1.done !== true || !c1 || !c1.queued) errs.push('offline queue answers: ' + JSON.stringify([d1, c1]));
+    if (calls.length) errs.push('offline queue: server called: ' + calls.join());
+    const q = await pg.evaluate(() => window.fwCalQueue.list().map(x => x.n).join());
+    if (q !== 'setCalendarEventDone,calPanelCreateEvent') errs.push('offline queue order: ' + q);
+    const og = await run('getCalendarRange', today, addD(today, 7));
+    const den = og && og.events.find(e => e.title === 'Dentist'), wq = og && og.events.find(e => e.title === 'Walk Q');
+    if (!den || !den.done || den.colorId !== '8') errs.push('offline queue: tick not shown on the copy: ' + JSON.stringify(den));
+    if (!wq || !wq.allDay || wq.start !== today || wq.editable !== false) errs.push('offline queue: new task not shown on the copy: ' + JSON.stringify(wq));
+    await run('calPanelMoveEvent', { eventId: 'a@g', startMs: 1 }).catch(() => {});
+    if (await pg.evaluate(() => window.fwCalQueue.list().length) !== 2) errs.push('offline: a move was queued (only ticks + new tasks queue)');
+    await ctx.setOffline(false); await pg.waitForTimeout(2500);
+    const sent = calls.filter(c => c === 'setCalendarEventDone' || c === 'calPanelCreateEvent').join();
+    if (sent !== 'setCalendarEventDone,calPanelCreateEvent') errs.push('back online: queue sent ' + sent + ' (calls ' + calls.join() + ')');
+    if (await pg.evaluate(() => window.fwCalQueue.list().length)) errs.push('back online: queue not empty');
+    await pg.evaluate(at => __fs.push('meta', { at: at + 120000 }), syncAt); }
   // Old copy (trigger stopped) → server; refused (rules not published) → server.
   for (const [k, v, why] of [['fake.age', String(30 * 60000), 'stale copy'], ['fake.refuse', '1', 'refused']]) {
     await pg.evaluate(([k, v]) => { localStorage.setItem(k, v); }, [k, v]);

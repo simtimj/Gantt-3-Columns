@@ -205,7 +205,7 @@
     const cx = evById.get(ev.id), cache = v => { if(!cx) return; if(v){ if(cx._c0 === undefined) cx._c0 = cx.color; cx.color = '#808080'; } else if(cx._c0 !== undefined){ cx.color = cx._c0; delete cx._c0; } cx.done = v; cacheReplace(ev.id, cx); };
     cache(on);
     const t0 = saveStart(x.eventId);
-    google.script.run.withSuccessHandler(() => saveEnd(x.eventId, t0)).withFailureHandler(err => {
+    google.script.run.withSuccessHandler(r => saveEnd(x.eventId, r && r.queued ? 0 : t0)).withFailureHandler(err => { // queued offline (C1): no save time logged
       saveEnd(x.eventId, 0); mark(!on); cache(!on);
       setState('error', 'Couldn’t mark it ' + (on ? 'done' : 'not done') + ': ' + errText(err));
     }).setCalendarEventDone(x.calId, x.eventId, x.startMs, on);

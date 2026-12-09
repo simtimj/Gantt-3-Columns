@@ -42,20 +42,20 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
 |  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:1002 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +10 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
-|  | `refArea` | tools/pwa/shim.js.txt:1170 ×2 |
+|  | `refArea` | tools/pwa/shim.js.txt:1173 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
-|  | `pullSoon` | tools/pwa/shim.js.txt:192 ×3 |
+|  | `pullSoon` | tools/pwa/shim.js.txt:193 ×3 |
 | Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:273 ×2 |
-|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · tools/pwa/shim.js.txt:1547 |
+|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · tools/pwa/shim.js.txt:1613 |
 | open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:862 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1252 · Store.gs:227 |
 |  | `storeMirror` | Store.gs:14 ×5 |
 |  | `archiveTick_` | Code.gs:3199 · Store.gs:1321 |
 | storage layer (Store.*) | `Store.sheetFirst` | Code.gs:284 ×12 · Store.gs:217 ×2 · StudyLog.gs:256 ×2 |
 |  | `STORE_DB_AREAS_` | Code.gs:2730 · Store.gs:14 ×3 |
-| PWA shim / build | `refArea` | tools/pwa/shim.js.txt:1170 ×2 |
+| PWA shim / build | `refArea` | tools/pwa/shim.js.txt:1173 ×2 |
 |  | `INDEX_PARTS` | Code.gs:497 ×2 |
 
 ## Files
@@ -106,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 26 | 356 |
-| tools/pwa/shim.js.txt | 123 | 1915 |
+| tools/pwa/shim.js.txt | 128 | 1982 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -117,7 +117,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calendar.mjs | 316 | 2916 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 131 | 1409 |
-| tools/smoke/pwa-cal.mjs | 11 | 123 |
+| tools/smoke/pwa-cal.mjs | 13 | 143 |
 | tools/smoke/pwa-d2.mjs | 25 | 272 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
 | tools/smoke/pwa-fb.mjs | 9 | 106 |
@@ -410,6 +410,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 508 Evening speed batch (2026-12-08 ~20:00, Julius: "any more optimizations… database and speeds")
 - 512 Spare-usage batch 1 (2026-12-08 evening, Julius: "build up something… backlog time… whatever will make it more
 - 515 Whole-app ↻ + function fallback drill (2026-12-08 17:25, Julius: "the refresh button… upper left… should be a 
+- 519 C1: offline calendar ticks + new tasks (2026-12-08 ~19:00, "keep going… usage")
 
 ## Functions (one per line: name file:line)
 
@@ -2736,199 +2737,207 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - flash tools/pwa/shim.js.txt:83
 - needKey tools/pwa/shim.js.txt:90
 - show tools/pwa/shim.js.txt:92
-- load tools/pwa/shim.js.txt:165
-- withTimeout tools/pwa/shim.js.txt:199
-- doc tools/pwa/shim.js.txt:202
-- shape tools/pwa/shim.js.txt:203
-- refused tools/pwa/shim.js.txt:209
-- read tools/pwa/shim.js.txt:210
-- cacheOnly tools/pwa/shim.js.txt:211
-- backup tools/pwa/shim.js.txt:214
-- unconf tools/pwa/shim.js.txt:218
-- save tools/pwa/shim.js.txt:219
-- watch tools/pwa/shim.js.txt:243
-- signButton tools/pwa/shim.js.txt:253
-- signIn tools/pwa/shim.js.txt:263
-- hash tools/pwa/shim.js.txt:272
-- daysArea tools/pwa/shim.js.txt:303
-- dayDoc tools/pwa/shim.js.txt:306
-- ymd tools/pwa/shim.js.txt:307
-- win tools/pwa/shim.js.txt:308
-- inWin tools/pwa/shim.js.txt:309
-- un tools/pwa/shim.js.txt:310
-- unSet tools/pwa/shim.js.txt:311
-- unPut tools/pwa/shim.js.txt:312
-- unDrop tools/pwa/shim.js.txt:313
-- localCopy tools/pwa/shim.js.txt:315
-- readDoc tools/pwa/shim.js.txt:323
-- cache tools/pwa/shim.js.txt:324
-- current tools/pwa/shim.js.txt:331
-- backup tools/pwa/shim.js.txt:345
-- openTasks tools/pwa/shim.js.txt:349
-- write tools/pwa/shim.js.txt:351
-- col tools/pwa/shim.js.txt:372
-- saveDay tools/pwa/shim.js.txt:378
-- savePad tools/pwa/shim.js.txt:392
-- scratch tools/pwa/shim.js.txt:403
-- metaAttrs tools/pwa/shim.js.txt:414
-- appendTasks tools/pwa/shim.js.txt:423
-- coll tools/pwa/shim.js.txt:444
-- seededMeta tools/pwa/shim.js.txt:445
-- ms tools/pwa/shim.js.txt:455
-- keep tools/pwa/shim.js.txt:456
-- docsOf tools/pwa/shim.js.txt:462
-- history tools/pwa/shim.js.txt:464
-- full tools/pwa/shim.js.txt:468
-- forSync tools/pwa/shim.js.txt:478
-- nextDay tools/pwa/shim.js.txt:482
-- entry tools/pwa/shim.js.txt:483
-- build tools/pwa/shim.js.txt:489
-- range tools/pwa/shim.js.txt:495
-- overlay tools/pwa/shim.js.txt:504
-- watchDays tools/pwa/shim.js.txt:523
-- editable tools/pwa/shim.js.txt:547
-- kvArea tools/pwa/shim.js.txt:575
-- kdoc tools/pwa/shim.js.txt:577
-- ready tools/pwa/shim.js.txt:578
-- get tools/pwa/shim.js.txt:584
-- put tools/pwa/shim.js.txt:585
-- json tools/pwa/shim.js.txt:589
-- mergeList tools/pwa/shim.js.txt:590
-- merged tools/pwa/shim.js.txt:596
-- hide tools/pwa/shim.js.txt:605
-- pinsOf tools/pwa/shim.js.txt:606
-- calArea tools/pwa/shim.js.txt:663
-- list tools/pwa/shim.js.txt:666
-- watch tools/pwa/shim.js.txt:667
-- dirty tools/pwa/shim.js.txt:686
-- caught tools/pwa/shim.js.txt:692
-- addDay tools/pwa/shim.js.txt:693
-- pick tools/pwa/shim.js.txt:695
-- clean tools/pwa/shim.js.txt:711
-- midnight tools/pwa/shim.js.txt:713
-- hm tools/pwa/shim.js.txt:722
-- okAt tools/pwa/shim.js.txt:724
-- fwCalCopyLinked tools/pwa/shim.js.txt:794
-- mergeFocus tools/pwa/shim.js.txt:806
-- same tools/pwa/shim.js.txt:808
-- object tools/pwa/shim.js.txt:809
-- stamp tools/pwa/shim.js.txt:810
-- merge tools/pwa/shim.js.txt:811
-- records tools/pwa/shim.js.txt:825
-- uniq tools/pwa/shim.js.txt:826
-- order tools/pwa/shim.js.txt:835
-- getDoc tools/pwa/shim.js.txt:855
-- cache tools/pwa/shim.js.txt:856
-- getColl tools/pwa/shim.js.txt:860
-- cache tools/pwa/shim.js.txt:861
-- localDay tools/pwa/shim.js.txt:866
-- addBackup tools/pwa/shim.js.txt:867
-- focusArea tools/pwa/shim.js.txt:872
-- fdoc tools/pwa/shim.js.txt:873
-- parse tools/pwa/shim.js.txt:874
-- same tools/pwa/shim.js.txt:875
-- reload tools/pwa/shim.js.txt:876
-- write tools/pwa/shim.js.txt:878
-- lost tools/pwa/shim.js.txt:887
-- inboxArea tools/pwa/shim.js.txt:914
-- coll tools/pwa/shim.js.txt:916
-- ready tools/pwa/shim.js.txt:918
-- build tools/pwa/shim.js.txt:926
-- listen tools/pwa/shim.js.txt:937
-- items tools/pwa/shim.js.txt:949
-- put tools/pwa/shim.js.txt:950
-- one tools/pwa/shim.js.txt:960
-- planArea tools/pwa/shim.js.txt:988
-- coll tools/pwa/shim.js.txt:991
-- meta tools/pwa/shim.js.txt:993
-- listen tools/pwa/shim.js.txt:1000
-- rows tools/pwa/shim.js.txt:1010
-- parts tools/pwa/shim.js.txt:1017
-- hm tools/pwa/shim.js.txt:1018
-- evInfo tools/pwa/shim.js.txt:1020
-- out tools/pwa/shim.js.txt:1029
-- stamp tools/pwa/shim.js.txt:1038
-- save tools/pwa/shim.js.txt:1039
-- drop tools/pwa/shim.js.txt:1046
-- inGroup tools/pwa/shim.js.txt:1060
-- maxRank tools/pwa/shim.js.txt:1061
-- full tools/pwa/shim.js.txt:1062
-- find tools/pwa/shim.js.txt:1063
-- timerArea tools/pwa/shim.js.txt:1126
-- key tools/pwa/shim.js.txt:1128
-- meta tools/pwa/shim.js.txt:1129
-- refArea tools/pwa/shim.js.txt:1170
-- coll tools/pwa/shim.js.txt:1172
-- rdoc tools/pwa/shim.js.txt:1173
-- ready tools/pwa/shim.js.txt:1174
-- one tools/pwa/shim.js.txt:1184
-- all tools/pwa/shim.js.txt:1185
-- upOf tools/pwa/shim.js.txt:1190
-- docsOf tools/pwa/shim.js.txt:1191
-- keepAll tools/pwa/shim.js.txt:1192
-- since tools/pwa/shim.js.txt:1195
-- memList tools/pwa/shim.js.txt:1196
-- full tools/pwa/shim.js.txt:1197
-- step tools/pwa/shim.js.txt:1200
-- liveCards tools/pwa/shim.js.txt:1212
-- stamp tools/pwa/shim.js.txt:1217
-- backup tools/pwa/shim.js.txt:1218
-- lost tools/pwa/shim.js.txt:1222
-- openTasks tools/pwa/shim.js.txt:1226
-- card tools/pwa/shim.js.txt:1227
-- many tools/pwa/shim.js.txt:1233
-- tree tools/pwa/shim.js.txt:1243
-- save tools/pwa/shim.js.txt:1248
-- norm tools/pwa/shim.js.txt:1268
-- add tools/pwa/shim.js.txt:1286
-- archive tools/pwa/shim.js.txt:1293
-- restore tools/pwa/shim.js.txt:1303
-- watchRef tools/pwa/shim.js.txt:1319
-- un tools/pwa/shim.js.txt:1336
-- unSet tools/pwa/shim.js.txt:1337
-- canQueue tools/pwa/shim.js.txt:1338
-- queue tools/pwa/shim.js.txt:1339
-- flushOne tools/pwa/shim.js.txt:1348
-- flush tools/pwa/shim.js.txt:1364
-- overCards tools/pwa/shim.js.txt:1379
-- addDays tools/pwa/shim.js.txt:1430
-- refShape tools/pwa/shim.js.txt:1432
-- refCards tools/pwa/shim.js.txt:1446
-- srvCheck tools/pwa/shim.js.txt:1452
-- syncDb tools/pwa/shim.js.txt:1457
-- __PWA_SYNCDB tools/pwa/shim.js.txt:1489
-- opening tools/pwa/shim.js.txt:1493
-- pullSoon tools/pwa/shim.js.txt:1526
-- fnRun tools/pwa/shim.js.txt:1537
-- fwAiRun tools/pwa/shim.js.txt:1566
-- dbRun tools/pwa/shim.js.txt:1585
-- kimKeep tools/pwa/shim.js.txt:1606
-- kimReal tools/pwa/shim.js.txt:1607
-- kimRun tools/pwa/shim.js.txt:1616
-- batch tools/pwa/shim.js.txt:1632
-- call tools/pwa/shim.js.txt:1697
-- runner tools/pwa/shim.js.txt:1717
-- google tools/pwa/shim.js.txt:1739
-- today tools/pwa/shim.js.txt:1747
-- copyFollow tools/pwa/shim.js.txt:1756
-- put tools/pwa/shim.js.txt:1758
-- copyApply tools/pwa/shim.js.txt:1774
-- copyWrite tools/pwa/shim.js.txt:1780
-- __fwCopyWrites tools/pwa/shim.js.txt:1786
-- saveData tools/pwa/shim.js.txt:1789
-- __PWA_INITIAL__ tools/pwa/shim.js.txt:1798
-- __PWA_INITIAL__ tools/pwa/shim.js.txt:1807
-- redate tools/pwa/shim.js.txt:1820
-- ms tools/pwa/shim.js.txt:1823
-- refreshCopy tools/pwa/shim.js.txt:1834
-- fwAppRefresh tools/pwa/shim.js.txt:1853
-- go tools/pwa/shim.js.txt:1856
-- wait tools/pwa/shim.js.txt:1861
-- offer tools/pwa/shim.js.txt:1872
-- go tools/pwa/shim.js.txt:1885
-- done tools/pwa/shim.js.txt:1888
-- wait tools/pwa/shim.js.txt:1893
-- check tools/pwa/shim.js.txt:1908
+- load tools/pwa/shim.js.txt:166
+- withTimeout tools/pwa/shim.js.txt:200
+- doc tools/pwa/shim.js.txt:203
+- shape tools/pwa/shim.js.txt:204
+- refused tools/pwa/shim.js.txt:210
+- read tools/pwa/shim.js.txt:211
+- cacheOnly tools/pwa/shim.js.txt:212
+- backup tools/pwa/shim.js.txt:215
+- unconf tools/pwa/shim.js.txt:219
+- save tools/pwa/shim.js.txt:220
+- watch tools/pwa/shim.js.txt:244
+- signButton tools/pwa/shim.js.txt:254
+- signIn tools/pwa/shim.js.txt:264
+- hash tools/pwa/shim.js.txt:273
+- daysArea tools/pwa/shim.js.txt:304
+- dayDoc tools/pwa/shim.js.txt:307
+- ymd tools/pwa/shim.js.txt:308
+- win tools/pwa/shim.js.txt:309
+- inWin tools/pwa/shim.js.txt:310
+- un tools/pwa/shim.js.txt:311
+- unSet tools/pwa/shim.js.txt:312
+- unPut tools/pwa/shim.js.txt:313
+- unDrop tools/pwa/shim.js.txt:314
+- localCopy tools/pwa/shim.js.txt:316
+- readDoc tools/pwa/shim.js.txt:324
+- cache tools/pwa/shim.js.txt:325
+- current tools/pwa/shim.js.txt:332
+- backup tools/pwa/shim.js.txt:346
+- openTasks tools/pwa/shim.js.txt:350
+- write tools/pwa/shim.js.txt:352
+- col tools/pwa/shim.js.txt:373
+- saveDay tools/pwa/shim.js.txt:379
+- savePad tools/pwa/shim.js.txt:393
+- scratch tools/pwa/shim.js.txt:404
+- metaAttrs tools/pwa/shim.js.txt:415
+- appendTasks tools/pwa/shim.js.txt:424
+- coll tools/pwa/shim.js.txt:445
+- seededMeta tools/pwa/shim.js.txt:446
+- ms tools/pwa/shim.js.txt:456
+- keep tools/pwa/shim.js.txt:457
+- docsOf tools/pwa/shim.js.txt:463
+- history tools/pwa/shim.js.txt:465
+- full tools/pwa/shim.js.txt:469
+- forSync tools/pwa/shim.js.txt:479
+- nextDay tools/pwa/shim.js.txt:483
+- entry tools/pwa/shim.js.txt:484
+- build tools/pwa/shim.js.txt:490
+- range tools/pwa/shim.js.txt:496
+- overlay tools/pwa/shim.js.txt:505
+- watchDays tools/pwa/shim.js.txt:524
+- editable tools/pwa/shim.js.txt:548
+- kvArea tools/pwa/shim.js.txt:576
+- kdoc tools/pwa/shim.js.txt:578
+- ready tools/pwa/shim.js.txt:579
+- get tools/pwa/shim.js.txt:585
+- put tools/pwa/shim.js.txt:586
+- json tools/pwa/shim.js.txt:590
+- mergeList tools/pwa/shim.js.txt:591
+- merged tools/pwa/shim.js.txt:597
+- hide tools/pwa/shim.js.txt:606
+- pinsOf tools/pwa/shim.js.txt:607
+- calArea tools/pwa/shim.js.txt:664
+- list tools/pwa/shim.js.txt:667
+- watch tools/pwa/shim.js.txt:668
+- dirty tools/pwa/shim.js.txt:687
+- caught tools/pwa/shim.js.txt:693
+- addDay tools/pwa/shim.js.txt:694
+- pick tools/pwa/shim.js.txt:696
+- clean tools/pwa/shim.js.txt:712
+- midnight tools/pwa/shim.js.txt:714
+- hm tools/pwa/shim.js.txt:723
+- okAt tools/pwa/shim.js.txt:725
+- fwCalCopyLinked tools/pwa/shim.js.txt:797
+- mergeFocus tools/pwa/shim.js.txt:809
+- same tools/pwa/shim.js.txt:811
+- object tools/pwa/shim.js.txt:812
+- stamp tools/pwa/shim.js.txt:813
+- merge tools/pwa/shim.js.txt:814
+- records tools/pwa/shim.js.txt:828
+- uniq tools/pwa/shim.js.txt:829
+- order tools/pwa/shim.js.txt:838
+- getDoc tools/pwa/shim.js.txt:858
+- cache tools/pwa/shim.js.txt:859
+- getColl tools/pwa/shim.js.txt:863
+- cache tools/pwa/shim.js.txt:864
+- localDay tools/pwa/shim.js.txt:869
+- addBackup tools/pwa/shim.js.txt:870
+- focusArea tools/pwa/shim.js.txt:875
+- fdoc tools/pwa/shim.js.txt:876
+- parse tools/pwa/shim.js.txt:877
+- same tools/pwa/shim.js.txt:878
+- reload tools/pwa/shim.js.txt:879
+- write tools/pwa/shim.js.txt:881
+- lost tools/pwa/shim.js.txt:890
+- inboxArea tools/pwa/shim.js.txt:917
+- coll tools/pwa/shim.js.txt:919
+- ready tools/pwa/shim.js.txt:921
+- build tools/pwa/shim.js.txt:929
+- listen tools/pwa/shim.js.txt:940
+- items tools/pwa/shim.js.txt:952
+- put tools/pwa/shim.js.txt:953
+- one tools/pwa/shim.js.txt:963
+- planArea tools/pwa/shim.js.txt:991
+- coll tools/pwa/shim.js.txt:994
+- meta tools/pwa/shim.js.txt:996
+- listen tools/pwa/shim.js.txt:1003
+- rows tools/pwa/shim.js.txt:1013
+- parts tools/pwa/shim.js.txt:1020
+- hm tools/pwa/shim.js.txt:1021
+- evInfo tools/pwa/shim.js.txt:1023
+- out tools/pwa/shim.js.txt:1032
+- stamp tools/pwa/shim.js.txt:1041
+- save tools/pwa/shim.js.txt:1042
+- drop tools/pwa/shim.js.txt:1049
+- inGroup tools/pwa/shim.js.txt:1063
+- maxRank tools/pwa/shim.js.txt:1064
+- full tools/pwa/shim.js.txt:1065
+- find tools/pwa/shim.js.txt:1066
+- timerArea tools/pwa/shim.js.txt:1129
+- key tools/pwa/shim.js.txt:1131
+- meta tools/pwa/shim.js.txt:1132
+- refArea tools/pwa/shim.js.txt:1173
+- coll tools/pwa/shim.js.txt:1175
+- rdoc tools/pwa/shim.js.txt:1176
+- ready tools/pwa/shim.js.txt:1177
+- one tools/pwa/shim.js.txt:1187
+- all tools/pwa/shim.js.txt:1188
+- upOf tools/pwa/shim.js.txt:1193
+- docsOf tools/pwa/shim.js.txt:1194
+- keepAll tools/pwa/shim.js.txt:1195
+- since tools/pwa/shim.js.txt:1198
+- memList tools/pwa/shim.js.txt:1199
+- full tools/pwa/shim.js.txt:1200
+- step tools/pwa/shim.js.txt:1203
+- liveCards tools/pwa/shim.js.txt:1215
+- stamp tools/pwa/shim.js.txt:1220
+- backup tools/pwa/shim.js.txt:1221
+- lost tools/pwa/shim.js.txt:1225
+- openTasks tools/pwa/shim.js.txt:1229
+- card tools/pwa/shim.js.txt:1230
+- many tools/pwa/shim.js.txt:1236
+- tree tools/pwa/shim.js.txt:1246
+- save tools/pwa/shim.js.txt:1251
+- norm tools/pwa/shim.js.txt:1271
+- add tools/pwa/shim.js.txt:1289
+- archive tools/pwa/shim.js.txt:1296
+- restore tools/pwa/shim.js.txt:1306
+- watchRef tools/pwa/shim.js.txt:1322
+- un tools/pwa/shim.js.txt:1339
+- unSet tools/pwa/shim.js.txt:1340
+- canQueue tools/pwa/shim.js.txt:1341
+- queue tools/pwa/shim.js.txt:1342
+- flushOne tools/pwa/shim.js.txt:1351
+- flush tools/pwa/shim.js.txt:1367
+- overCards tools/pwa/shim.js.txt:1382
+- addDays tools/pwa/shim.js.txt:1433
+- refShape tools/pwa/shim.js.txt:1435
+- refCards tools/pwa/shim.js.txt:1449
+- srvCheck tools/pwa/shim.js.txt:1455
+- syncDb tools/pwa/shim.js.txt:1460
+- __PWA_SYNCDB tools/pwa/shim.js.txt:1492
+- opening tools/pwa/shim.js.txt:1496
+- pullSoon tools/pwa/shim.js.txt:1529
+- calQ tools/pwa/shim.js.txt:1545
+- calQSet tools/pwa/shim.js.txt:1546
+- calQCan tools/pwa/shim.js.txt:1547
+- calQPut tools/pwa/shim.js.txt:1552
+- calQOverlay tools/pwa/shim.js.txt:1558
+- calQOverlay tools/pwa/shim.js.txt:1559
+- calQFlush tools/pwa/shim.js.txt:1578
+- fwCalQueue tools/pwa/shim.js.txt:1600
+- fnRun tools/pwa/shim.js.txt:1603
+- fwAiRun tools/pwa/shim.js.txt:1632
+- dbRun tools/pwa/shim.js.txt:1651
+- kimKeep tools/pwa/shim.js.txt:1672
+- kimReal tools/pwa/shim.js.txt:1673
+- kimRun tools/pwa/shim.js.txt:1682
+- batch tools/pwa/shim.js.txt:1698
+- call tools/pwa/shim.js.txt:1764
+- runner tools/pwa/shim.js.txt:1784
+- google tools/pwa/shim.js.txt:1806
+- today tools/pwa/shim.js.txt:1814
+- copyFollow tools/pwa/shim.js.txt:1823
+- put tools/pwa/shim.js.txt:1825
+- copyApply tools/pwa/shim.js.txt:1841
+- copyWrite tools/pwa/shim.js.txt:1847
+- __fwCopyWrites tools/pwa/shim.js.txt:1853
+- saveData tools/pwa/shim.js.txt:1856
+- __PWA_INITIAL__ tools/pwa/shim.js.txt:1865
+- __PWA_INITIAL__ tools/pwa/shim.js.txt:1874
+- redate tools/pwa/shim.js.txt:1887
+- ms tools/pwa/shim.js.txt:1890
+- refreshCopy tools/pwa/shim.js.txt:1901
+- fwAppRefresh tools/pwa/shim.js.txt:1920
+- go tools/pwa/shim.js.txt:1923
+- wait tools/pwa/shim.js.txt:1928
+- offer tools/pwa/shim.js.txt:1939
+- go tools/pwa/shim.js.txt:1952
+- done tools/pwa/shim.js.txt:1955
+- wait tools/pwa/shim.js.txt:1960
+- check tools/pwa/shim.js.txt:1975
 
 ### tools/pwa/sw.js.txt
 

@@ -93,6 +93,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/EFFICI
 
 ## 🧪 To be confirmed (2026-12-05)
 - **Focus tab tidy**: "What do I want to do today" becomes an underlined Title Case title line; tighter task spacing (like Tracks); hold a task's checkbox = + Subtask / ← Outdent / Indent → on top of the menu. Every ↑ (Focus, Prev, new on BL rows) is 18 × 18 with its right edge 3 px from the box.
+- 🧪 **⬇ Export my data** (2026-12-08): ⚙ Options (by the calendar search line) → **⬇ Export my data** saves a backup file of what this device holds (days, Reference, Tracks, Focus, timer, queued edits, settings) — never the app key. A safety copy; changes nothing.
 - 🧪 **Calendar works offline** (2026-12-08): with no signal, ticking done / not done, adding an all-day task (quick add, 🎤), dragging an event to a new time / day, renaming and deleting (one occurrence) save on the phone at once and show on the calendar; they're sent in order when you're back online (or next time the app opens). Whole repeating series and full edits in the event card still need a connection.
 - 🧪 **↻ = refresh the whole app** (2026-12-08): the ↻ by the date in the full calendar's All day header now refreshes everything — saves go out first, a waiting app update is taken, then the app reloads (was: events only).
 - 🧪 **Delete all finished → Undo** (2026-12-08): in the All day box's Done menu, 🗑 Delete all now removes them at once with a 10 s **Undo** (no "can't be undone" dialog); the delete is only sent after.

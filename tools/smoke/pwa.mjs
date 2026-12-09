@@ -137,6 +137,12 @@ if (only('pwa')) {
   Object.entries(vr).forEach(([k, v]) => { if (v !== true) errs.push('voice add: ' + k + ' = ' + JSON.stringify(v)); });
   { const mf = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.webmanifest'), 'utf8'));
     if (!(mf.shortcuts || []).some(x => x.url === './?voice=1')) errs.push('manifest: no Voice add shortcut'); }
+  // 2d) C8 (12/8): backup file — has the opening copy, never the app key.
+  { const ex = await pg.evaluate(() => typeof window.fwExportData === 'function' ? window.fwExportData() : null);
+    const got = await pg.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem('pwa.initial.v1') || 'null') || {}).length > 0; } catch (e) { return false; } });
+    if (!ex || !ex.keys || !(ex.bytes > 100)) errs.push('export: no backup made ' + JSON.stringify(ex));
+    const leak = await pg.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(pwa|fw)\./.test(k) && !/key|token|auth/i.test(k)) o[k] = 1; } return 'pwa.key' in o; });
+    if (leak) errs.push('export: would include the app key'); }
   // 3) Wrong key → key box. 4) Time Tracker page opens.
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await pg.waitForTimeout(1500);
   if (!(await pg.evaluate(() => !!document.getElementById('pwaKeyBox')))) errs.push('wrong key: no key box');

@@ -1937,6 +1937,25 @@
       if (!wantReload || reloading) return;
       setTimeout(function () { if (reloading) return; reloading = true; location.reload(); }, 1500);
     });
+    /* C8 (12/8, SPARE_USAGE_BACKLOG): one-tap backup file of what this device holds (opening copy: days + Reference,
+       Tracks, Focus, timer events, queued edits, settings). Never the app key or sign-in. A safety net if the cloud
+       side ever loses something; it doesn't change anything. */
+    window.fwExportData = function () {
+      var out = { app: 'Gaunt', made: new Date().toISOString(), build: (window.__PWA__ && window.__PWA__.build) || '', items: {} };
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!/^(pwa|fw)\./.test(k) || /key|token|auth/i.test(k)) continue;
+          var v = localStorage.getItem(k); try { out.items[k] = JSON.parse(v); } catch (e) { out.items[k] = v; }
+        }
+      } catch (e) {}
+      var day = new Date(), name = 'gaunt-backup-' + day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0') + '.json';
+      var blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      window.__fwExported = { name: name, keys: Object.keys(out.items).length, bytes: blob.size };
+      return window.__fwExported;
+    };
     /* Whole-app refresh (12/8, the ↻ in the full calendar's All day header): flush saves (≤ 10 s), ask the service
        worker for a newer build (taken if one is waiting), then reload. Same safety as the update tap. */
     var swReg = null;

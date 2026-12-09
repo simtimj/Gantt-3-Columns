@@ -57,6 +57,7 @@
     // 2026-11-13 (Julius): ⚙ sits by the search box; the 🕒 day-calendar switch lives in here now.
     return '<div class="ce-opt" data-ce-optbox><div class="ce-opt-h"><b>Options</b><button type="button" class="btn" data-ce-opt-done>Done</button></div>' +
       '<label class="ce-opt-c"><input type="checkbox" data-ce-day' + (ceDayOn() ? ' checked' : '') + '> 🕒 Day calendar (off = events list)</label>' +
+      (typeof window.fwExportData === 'function' ? '<button type="button" class="btn" data-ce-export title="Save a backup file of what this device holds">⬇ Export my data</button>' : '') + // C8 (12/8)
       // 2026-11-13 (Julius): one ⚙ — the calendar's own ⚙ (which calendars show) and the Cats / Time order live here too.
       // 2026-11-13 evening (Julius): the colored calendar checkboxes live only here (moved out of the calendar).
       (window.fwCalendar && window.fwCalendar.mountCals ? '<button type="button" class="ce-opt-s ce-opt-sf" data-ce-calsfold aria-expanded="' + (ceOpt.cals ? 'true' : 'false') + '">' + (ceOpt.cals ? '▾' : '▸') + ' Calendars</button><div class="ce-opt-cals" data-ce-calslot' + (ceOpt.cals ? '' : ' hidden') + '></div>' : '') +
@@ -354,6 +355,7 @@
     const sp = e.target.closest('[data-ce-sortpick]');
     if(sp){ try{ localStorage.setItem('fw.ceSort', sp.dataset.ceSortpick); }catch(err){} if(ceDraw) ceDraw(); }
     if(e.target.closest('[data-ce-opt-done]')){ ceOpt.open = false; if(ceDraw) ceDraw(); }
+    if(e.target.closest('[data-ce-export]') && typeof window.fwExportData === 'function'){ window.fwExportData(); }
     const hx = e.target.closest('[data-ce-hword-x]');
     if(hx){ ceHide.words = ceHide.words.filter(w => w !== hx.dataset.ceHwordX); ceHideSave(); }
     const ha = e.target.closest('[data-ce-hword-add]');

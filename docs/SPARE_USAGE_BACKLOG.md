@@ -44,6 +44,7 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | C4 | Backup tab watch: Monday review line counts new Backup rows (lost "newest wins" edits) | catch silent conflicts | none | open |
 | C5 | Watch app offline queue for several items (now: one pending text) | no lost voice adds | low | done 2026-12-08: queue of waiting adds (oldest first), sent one by one on open; kept through a re-pair |
 | C6 | Daily Firestore → Sheet mirror check: compare doc counts / hashes, log mismatches | the Sheet stays a true backup | low | open |
+| C8 | One-tap backup file of the device copy (⚙ Options → ⬇ Export my data) | a copy in hand if the cloud loses something | low | done 2026-12-08 (no app key / sign-in in it) |
 | C7 | Undo for "Delete all finished" in the All day box (archive is restorable; delete isn't) | no permanent mistakes from one tap | low | done 2026-12-08: Delete all = hidden at once + 10 s Undo, sent after (no dialog) |
 
 ## D. Dev speed (faster, cheaper sessions)

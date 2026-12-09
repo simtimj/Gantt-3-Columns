@@ -40,7 +40,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_CalView.html:197 · Index_Calendar.html:228 ×2 · +1 |
 | calendar zoom | `zoomFit` | Index_CalFull.html:36 ×3 · Index_CalView.html:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Code.gs:497 · Index.html:387 |
-|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:176 · Index_CalFull.html:1002 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +10 |
+|  | `data-urg` | Code.gs:317 ×8 · Index_CalEvents.html:177 · Index_CalFull.html:1002 · Index_CalPlan.html:376 ×3 · Index_Cards.html:488 · +10 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · Index_Reference.html:392 ×2 · Index_Sync.html:1034 ×2 |
 |  | `refArea` | tools/pwa/shim.js.txt:1178 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
@@ -67,7 +67,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index.html | 31 | 401 |
 | Index_CalBacklog.html | 21 | 256 |
 | Index_CalCard.html | 46 | 542 |
-| Index_CalEvents.html | 41 | 560 |
+| Index_CalEvents.html | 42 | 562 |
 | Index_CalFull.html | 92 | 1104 |
 | Index_CalPlan.html | 35 | 432 |
 | Index_CalTaskLog.html | 52 | 609 |
@@ -106,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 26 | 356 |
-| tools/pwa/shim.js.txt | 131 | 2005 |
+| tools/pwa/shim.js.txt | 132 | 2024 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -123,7 +123,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 9 | 106 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 14 | 152 |
+| tools/smoke/pwa.mjs | 15 | 158 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -832,47 +832,47 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - ceHideSave Index_CalEvents.html:37
 - ceHideLoad Index_CalEvents.html:43
 - ceOptHtml Index_CalEvents.html:53
-- ceDayScroll Index_CalEvents.html:70
-- ceDayHtml Index_CalEvents.html:76
-- band Index_CalEvents.html:82
-- col Index_CalEvents.html:92
-- ink Index_CalEvents.html:93
-- flush Index_CalEvents.html:96
-- ceStep Index_CalEvents.html:121
-- ceHourMin Index_CalEvents.html:124
-- ceDayRescale Index_CalEvents.html:125
-- ceListFolded Index_CalEvents.html:138
-- ceSortMode Index_CalEvents.html:139
-- ceAddForm Index_CalEvents.html:142
-- ceDevRead Index_CalEvents.html:149
-- ceDevWrite Index_CalEvents.html:150
-- ceDevGet Index_CalEvents.html:159
-- ceDevSet Index_CalEvents.html:160
-- ceDevDrop Index_CalEvents.html:161
-- calRowCat Index_CalEvents.html:168
-- calRowAttrs Index_CalEvents.html:173
-- saveCalMeta Index_CalEvents.html:179
-- ceSearchWords Index_CalEvents.html:198
-- fwCeRedraw Index_CalEvents.html:206
-- loadCenterCalendar Index_CalEvents.html:207
-- draw Index_CalEvents.html:213
-- checkbox Index_CalEvents.html:224
-- row Index_CalEvents.html:226
-- bySubject Index_CalEvents.html:228
-- allDayRow Index_CalEvents.html:240
-- byUrgency Index_CalEvents.html:243
-- timedRow Index_CalEvents.html:247
-- addHead Index_CalEvents.html:248
-- dist Index_CalEvents.html:399
-- end Index_CalEvents.html:416
-- done Index_CalEvents.html:444
-- clearPick Index_CalEvents.html:474
-- put Index_CalEvents.html:500
-- lock Index_CalEvents.html:517
-- loadCalendar Index_CalEvents.html:531
-- migrateInboxToBacklog Index_CalEvents.html:540
-- setInbox Index_CalEvents.html:555
-- renderInbox Index_CalEvents.html:557
+- ceDayScroll Index_CalEvents.html:71
+- ceDayHtml Index_CalEvents.html:77
+- band Index_CalEvents.html:83
+- col Index_CalEvents.html:93
+- ink Index_CalEvents.html:94
+- flush Index_CalEvents.html:97
+- ceStep Index_CalEvents.html:122
+- ceHourMin Index_CalEvents.html:125
+- ceDayRescale Index_CalEvents.html:126
+- ceListFolded Index_CalEvents.html:139
+- ceSortMode Index_CalEvents.html:140
+- ceAddForm Index_CalEvents.html:143
+- ceDevRead Index_CalEvents.html:150
+- ceDevWrite Index_CalEvents.html:151
+- ceDevGet Index_CalEvents.html:160
+- ceDevSet Index_CalEvents.html:161
+- ceDevDrop Index_CalEvents.html:162
+- calRowCat Index_CalEvents.html:169
+- calRowAttrs Index_CalEvents.html:174
+- saveCalMeta Index_CalEvents.html:180
+- ceSearchWords Index_CalEvents.html:199
+- fwCeRedraw Index_CalEvents.html:207
+- loadCenterCalendar Index_CalEvents.html:208
+- draw Index_CalEvents.html:214
+- checkbox Index_CalEvents.html:225
+- row Index_CalEvents.html:227
+- bySubject Index_CalEvents.html:229
+- allDayRow Index_CalEvents.html:241
+- byUrgency Index_CalEvents.html:244
+- timedRow Index_CalEvents.html:248
+- addHead Index_CalEvents.html:249
+- dist Index_CalEvents.html:401
+- end Index_CalEvents.html:418
+- done Index_CalEvents.html:446
+- clearPick Index_CalEvents.html:476
+- put Index_CalEvents.html:502
+- lock Index_CalEvents.html:519
+- loadCalendar Index_CalEvents.html:533
+- migrateInboxToBacklog Index_CalEvents.html:542
+- setInbox Index_CalEvents.html:557
+- renderInbox Index_CalEvents.html:559
 
 ### Index_CalFull.html
 
@@ -2933,14 +2933,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - redate tools/pwa/shim.js.txt:1910
 - ms tools/pwa/shim.js.txt:1913
 - refreshCopy tools/pwa/shim.js.txt:1924
-- fwAppRefresh tools/pwa/shim.js.txt:1943
-- go tools/pwa/shim.js.txt:1946
-- wait tools/pwa/shim.js.txt:1951
-- offer tools/pwa/shim.js.txt:1962
-- go tools/pwa/shim.js.txt:1975
-- done tools/pwa/shim.js.txt:1978
-- wait tools/pwa/shim.js.txt:1983
-- check tools/pwa/shim.js.txt:1998
+- fwExportData tools/pwa/shim.js.txt:1943
+- __fwExported tools/pwa/shim.js.txt:1956
+- fwAppRefresh tools/pwa/shim.js.txt:1962
+- go tools/pwa/shim.js.txt:1965
+- wait tools/pwa/shim.js.txt:1970
+- offer tools/pwa/shim.js.txt:1981
+- go tools/pwa/shim.js.txt:1994
+- done tools/pwa/shim.js.txt:1997
+- wait tools/pwa/shim.js.txt:2002
+- check tools/pwa/shim.js.txt:2017
 
 ### tools/pwa/sw.js.txt
 

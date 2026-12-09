@@ -13,13 +13,13 @@
           if(!kcIsList(g)) return;
           const key = g[0].getAttribute('data-tcr') || '';
           // Open lists keep their cell too, lit with their number (12/8, Julius: "if they're clicked or activated, they still stay there in the cells… lit up… a number too").
-          const tasks0 = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd'));
+          const tasks0 = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-kopen'));
           const done0 = tasks0.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
           if(!KC_CHIPS || st.has(key) || (an && g.some(n => n === an || n.contains(an)))){ const c = {key, head: g[0], title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done0, tasks0.length), ok: tasks0.length > 0 && done0 === tasks0.length, col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : '', on: true, num: 0}; chips.push(c); openHeads.push(c); return; }
           g.forEach(n => hidden.add(n));
           const nx = g[g.length - 1].nextElementSibling; if(nx && isBlankK(nx) && nx.nextElementSibling) hidden.add(nx); // its gap line too
           // Count like Prev / the title pill (12/6, Julius: "include the count of tasks… complete out of total"): done/total of its task lines.
-          const tasks = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd'));
+          const tasks = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-kopen'));
           const done = tasks.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
           chips.push({key, title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done, tasks.length), ok: tasks.length > 0 && done === tasks.length,
             col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : ''});

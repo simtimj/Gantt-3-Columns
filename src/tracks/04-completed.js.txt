@@ -31,6 +31,24 @@
             units.push(u);
           } else open.push(n);
         }
+        // Always an open line (2026-12-09, Julius: "always be at least one space in there so I can easily create a task"):
+        // a list with no unticked task (e.g. only completed work) gets an empty task line under the title, above Completed.
+        // Render-only while empty (data-kopen: cardCleanHtml drops it, counts skip it); typing in it makes it a normal task.
+        // Not for 🎯 Focus pins (↻ / archived lists returned above).
+        const isOpenTask = n => n.classList.contains('check-line') && !n.classList.contains('done') && !(n.querySelector(':scope > input[type=checkbox]') || {}).checked;
+        const caretIn = n => { const s = getSelection(); return !!(s && s.rangeCount && n.contains(s.anchorNode)); };
+        open.forEach(n => { if(n.hasAttribute('data-kopen') && n.textContent.trim()) n.removeAttribute('data-kopen'); });
+        if(!g[0].hasAttribute('data-kpin')){
+          const real = open.slice(1).filter(n => isOpenTask(n) && !n.hasAttribute('data-kopen')), ph = open.filter(n => n.hasAttribute('data-kopen'));
+          if(real.length) ph.forEach(n => { if(!caretIn(n)){ n.remove(); open.splice(open.indexOf(n), 1); changed = true; } });
+          else if(!ph.length){
+            const lvl = tasks.length ? base : Math.min(6, lv(g[0]) + 1);
+            const p = document.createElement('div'); p.className = 'check-line'; p.dataset.level = String(lvl); if(lvl) p.style.marginLeft = (lvl * 24) + 'px';
+            p.setAttribute('data-kopen', ''); p.innerHTML = '<input type="checkbox"><span class="check-text"><br></span>';
+            open[open.length - 1].after(p); open.push(p); changed = true;
+            if(typeof wireCheckbox === 'function') wireCheckbox(p.querySelector('input'));
+          }
+        }
         const done = units.flat(), key = kdKey(g, gi), folded = !!fold[key];
         if(!done.length){ if(head){ head.remove(); changed = true; } return; }
         // Order wanted: open lines, header, done units. Move only what's out of place.

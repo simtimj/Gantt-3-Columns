@@ -100,7 +100,7 @@
       if(n.hasAttribute('data-cgrp')) setAttr(n,'data-tccat',cardCatFromName(n.dataset.cgrp || tcText(n)) || '');
       if(!cov.length && n.dataset.tl !== '1') continue;
       const fold = (histForced(n,ed) ? !histIsOpen(ed,histKey(n)) : n.dataset.fold === '1') && cov.length > 0;
-      const tasks = cov.filter(x => x.classList.contains('check-line'));
+      const tasks = cov.filter(x => x.classList.contains('check-line') && !x.hasAttribute('data-kopen')); // Tracks' empty always-open line (12/9) isn't a task
       const done = tasks.filter(x => x.classList.contains('done') || (x.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
       on.set(n,{state:fold ? 'c' : 'o', cnt:!sub && ed.matches('.thought-editor,.kim-editor') ? (!tasks.length ? '0/0 ✓' : done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : '', /* 0/0 once every task under it is deleted (2026-11-15, Julius) */ info:tasks.length ? (done === tasks.length ? done + ' ✓' : done + '/' + tasks.length + ' ✓') : cov.length + ' hidden',
         // History list modes, Done Log project groups (3-row box) and IT study entries keep their summary; every other title uses its own look (Hidden by default).

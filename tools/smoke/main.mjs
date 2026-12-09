@@ -404,6 +404,25 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           if (!prev || !prev.matches('.check-line') || (prev.textContent || '').trim()) out.push('＋: new empty task not right above Completed (' + order() + ')');
           else { captureBeforeEdit(ed); prev.remove(); finishEditorEdit(ed); } }
       }
+      // 12/9 always-open line: a list with only completed work gets an empty task line between the title and Completed;
+      // not saved while empty, not counted; typed in = a normal task (and no second empty line).
+      {
+        ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">KD weekend</div>' + L('KD w1', 1, false, true) + L('KD w2', 1, false, true));
+        refreshCards(ed); window.fwKimDoneLayout(); await wait(80);
+        const wt = [...ed.children].find(n => /^KD weekend$/.test(n.textContent.trim()));
+        const ph = wt && wt.nextElementSibling;
+        if (!ph || !ph.matches('.check-line[data-kopen]') || ph.textContent.trim() || ph.classList.contains('done') || !ph.nextElementSibling || !ph.nextElementSibling.matches('[data-render-kd]')) out.push('always-open: no empty line between title and Completed (' + (ph && ph.outerHTML.slice(0, 80)) + ')');
+        else if (ph.getBoundingClientRect().height < 10) out.push('always-open: empty line not visible');
+        refreshCards(ed);
+        if (/3/.test(wt.getAttribute('data-tlv') || '')) out.push('always-open: counted as a task (' + wt.getAttribute('data-tlv') + ')');
+        if (/data-kopen/.test(cardCleanHtml(ed)) || /KD weekend<\/div><div class="check-line" data-level="1"[^>]*><input type="checkbox"><span class="check-text"><br>/.test(cardCleanHtml(ed))) out.push('always-open: empty line saved');
+        if (ph) { ph.querySelector('.check-text').textContent = 'KD w3'; window.fwKimDoneLayout(); await wait(80);
+          if (ph.hasAttribute('data-kopen') || !/KD w3/.test(cardCleanHtml(ed))) out.push('always-open: typed line not a normal task');
+          if (ed.querySelectorAll('[data-kopen]').length) out.push('always-open: extra empty line while an open task exists'); }
+        if (window.fwUndo && window.fwUndo.flush) window.fwUndo.flush();
+        captureBeforeEdit(ed); { const kill = [wt.previousElementSibling]; for (let n = wt; n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) kill.push(n); kill.forEach(x => x && x.remove()); } finishEditorEdit(ed);
+        window.fwKimDoneLayout(); await wait(50);
+      }
       // ↻ recurring category: ticks stay in place (no Completed); a tap on the ↻ unticks all.
       ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">↻ KD daily</div>' + L('KD r1', 1, false, true) + L('KD r2', 1));
       refreshCards(ed); window.fwKimDoneLayout(); await wait(80);

@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Tracks always-open line** (2026-12-09): every list keeps at least one empty task line under its title (above Completed), so a list with only completed work still has a spot to type; not saved or counted until you type in it.
 - **Tracks caret fixes** (2026-12-08 07:37, 🧪): tapping in Tracks puts the cursor where you tap (no "pick first" tap there); the cursor no longer jumps to the start of a …
 - 🧪 **Instant ticks** (2026-12-08 23:15, PWA): ticking an event done / renaming it shows at once and saves in the background (it was a 2.5–3.7 s wait); the database also starts in parallel with the page on open.
 - 🧪 **Tracks number on the right** (2026-12-08 22:11): the list number sits right of the count and ＋ (titles line up with their tasks); more space between count and ＋.

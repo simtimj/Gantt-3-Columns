@@ -284,7 +284,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/01-load-save.js.txt | 6 | 112 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
 | src/tracks/03-paint-groups.js.txt | 9 | 96 |
-| src/tracks/04-completed.js.txt | 8 | 92 |
+| src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 2 | 19 |
 | src/tracks/06-item-menu.js.txt | 10 | 133 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
@@ -365,7 +365,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/sync/01-script.html.txt | 12 | 417 |
 | src/sync/02-align-the-top-border.js.txt | 9 | 115 |
 | src/sync/03-auto-restore.js.txt | 8 | 132 |
-| src/sync/04-belt-and-braces.js.txt | 8 | 126 |
+| src/sync/04-belt-and-braces.js.txt | 8 | 127 |
 | src/sync/05-runtime-wiring-markers-must.js.txt | 8 | 166 |
 | src/sync/06-structural-lines.js.txt | 9 | 180 |
 | src/sync/07-newer-app-version-pushed.js.txt | 11 | 185 |
@@ -471,7 +471,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 13 | 134 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 14 | 146 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 16 | 129 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 15 | 157 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 160 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 14 | 161 |
@@ -774,6 +774,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 565 P12 fast logic tests + P6 test files from src/ (2026-12-08 ~23:00)
 - 570 Backlog run after the dev pipeline (2026-12-08 23:00, Julius: "do the ones that are not done")
 - 578 D14 design tokens (2026-12-09 morning, implemented + tested in smoke; no visual change by design)
+- 585 Tracks always-open line (2026-12-09 09:47, Julius; implemented, 🧪)
 
 ## Functions (one per line: name file:line)
 
@@ -1933,12 +1934,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kdLayout src/tracks/04-completed.js.txt:9
 - isHead src/tracks/04-completed.js.txt:11
 - blank src/tracks/04-completed.js.txt:12
-- fwKimDoneLayout src/tracks/04-completed.js.txt:61
-- kdFoldFlip src/tracks/04-completed.js.txt:62
-- kdMenu src/tracks/04-completed.js.txt:67
-- item src/tracks/04-completed.js.txt:70
-- kdDeleteAll src/tracks/04-completed.js.txt:80
-- put src/tracks/04-completed.js.txt:88
+- isOpenTask src/tracks/04-completed.js.txt:38
+- caretIn src/tracks/04-completed.js.txt:39
+- fwKimDoneLayout src/tracks/04-completed.js.txt:79
+- kdFoldFlip src/tracks/04-completed.js.txt:80
+- kdMenu src/tracks/04-completed.js.txt:85
+- item src/tracks/04-completed.js.txt:88
+- kdDeleteAll src/tracks/04-completed.js.txt:98
+- put src/tracks/04-completed.js.txt:106
 
 ### src/tracks/05-recurring.js.txt
 
@@ -2778,7 +2781,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - unlock src/sync/04-belt-and-braces.js.txt:9
 - go src/sync/04-belt-and-braces.js.txt:11
 - cardCleanHtml src/sync/04-belt-and-braces.js.txt:90
-- saveDay src/sync/04-belt-and-braces.js.txt:107
+- saveDay src/sync/04-belt-and-braces.js.txt:108
 
 ### src/sync/05-runtime-wiring-markers-must.js.txt
 

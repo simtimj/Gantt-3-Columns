@@ -62,3 +62,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-09 05:30 · C8 ⬇ Export my data (device copy backup file, no key) in ⚙ Options · 🧪 · SPARE_USAGE_BACKLOG C8
 - 2026-12-08 · backlog: P group (dev pipeline first, P1–P13), E far-end group, Tracks spacing queued · docs only · SPARE_USAGE_BACKLOG
 - 2026-12-08 · Tracks: cells below back, categories as tinted cells (border only on the active one), title band, ▾/▸ count · 🧪 · notes 2026-12 "Tracks categories as cells"
+- 2026-12-08 · dev pipeline: where / start / clock tools, commit hook, docs archive, README slim, feature table + cards, parallel views in quick-check (P1–P11; P6 part, P12 parked) · ✅ tools run · SPARE_USAGE_BACKLOG P

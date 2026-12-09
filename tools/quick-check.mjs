@@ -47,6 +47,7 @@ for (const f of files) {
 }
 const gs = files.some(f => /\.gs$/.test(f));
 
+execSync('node tools/gen-index.mjs', { stdio: 'ignore' }); // keep INDEX fresh before check (stale INDEX used to stop the run)
 run('node tools/check.mjs');
 if (gs || unknown) run('node tools/store-test.mjs');
 // draft-test pulls saveDay / sync helpers out of Index_Sync + Drafts (2026-11-30: a new helper broke it, only CI caught it).

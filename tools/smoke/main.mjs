@@ -166,7 +166,8 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('chips: tap did not open the list');
         { const tx = ha.querySelector('.check-text'), cs = getComputedStyle(tx);
           if (parseInt(cs.fontWeight) < 700 || /underline/.test(cs.textDecorationLine)) out.push('Tracks titles: want bold, no underline (12/8 19:19) (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
-          const nb = getComputedStyle(tx, '::before').content; if (!/counter/.test(nb)) out.push('plain Tracks: title number gone (' + nb + ')'); }
+          { const nr = [...document.querySelectorAll('#kimScroll .kg-num-r')].find(n => n.textContent), ad = [...document.querySelectorAll('#kimScroll .kg-add')]; if (!nr) out.push('Tracks number: not drawn right of the buttons (12/8 22:11)'); else if (!ad.some(x => Math.abs(x.getBoundingClientRect().top - nr.getBoundingClientRect().top) < 12 && nr.getBoundingClientRect().left >= x.getBoundingClientRect().right + 6)) out.push('Tracks number: not ≥ 6 px right of its ＋'); }
+          if (getComputedStyle(tx, '::before').display !== 'none') out.push('Tracks number: still before the title text'); }
         // Tracks cells (12/8 12:44): one container, no per-list boxes; caret in a task → one box over it + its subtasks.
         { const sc = document.getElementById('kimScroll');
           if (!sc.querySelector('.kg-box') || ![...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)')) out.push('Tracks categories: no tinted cell per list (12/8 21:31)');
@@ -186,7 +187,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         { const on = row.querySelector('[data-kc-key="7"][data-on]'); if (!on || !on.querySelector('.kim-chip-n')) out.push('chips: open list has no lit cell with a number'); }
         // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).
         if (row.previousElementSibling !== ed) out.push('chips: row not below the lists');
-        { const nb = getComputedStyle(ha.querySelector('.check-text'), '::before').content; if (!/counter/.test(nb)) out.push('chips: open list has no number (' + nb + ')'); }
+        // 12/8 22:11: the open list's number is drawn right of its ＋ (checked above), not before the title.
         refreshCards(ed); await wait(150);
         if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old') || row.querySelector('[data-kc-key="7"][data-on]')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
         // Tracks friction batch (12/7): ＋ Track is the last cell and makes an open title; Enter at a title's end = its first

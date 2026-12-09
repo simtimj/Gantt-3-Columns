@@ -192,7 +192,8 @@
         const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
         // A wrapped plain title fills the row up to the count (its text box is wider than its glyphs): the count ends at the padding (12/5).
         // 12/7 (Julius: "space the buttons out, too easy to mis-tap"): 8 px title → count, 8 px count → ＋.
-        add.style.left = (wrapped && pillW ? r.right - padR + 1 : Math.min(tr.right + (pillW ? 8 + pillW + 8 : 8), r.right - padR + 1)) - sr.left + scroller.scrollLeft + 'px';
+        // 12/8 22:11 (Julius: count and ＋ too close): 14 px count → ＋.
+        add.style.left = (wrapped && pillW ? r.right - padR + 1 : Math.min(tr.right + (pillW ? 8 + pillW + 14 : 8), r.right - padR + 1)) - sr.left + scroller.scrollLeft + 'px';
         add.style.top = (tr.top + (Math.min(tr.height, 22) - 18) / 2) - sr.top + scroller.scrollTop + 'px'; // centred on the row like the stacked count (12/5)
         add.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
         add.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(window.fwKimAddTo) window.fwKimAddTo(a); });
@@ -209,10 +210,14 @@
             c.style.left = (cx - sr.left + scroller.scrollLeft) + 'px'; c.style.top = midY + 'px';
             scroller.appendChild(c);
           }
-          const num = kcNumOf(a);
-          if(num){ const nb = document.createElement('span'); nb.className = 'kg-num'; nb.textContent = String(num);
-            nb.style.left = (tr.left - 6 - sr.left + scroller.scrollLeft) + 'px'; nb.style.top = midY + 'px'; scroller.appendChild(nb); }
         }
+        /* Number right of the buttons (12/8 22:11, Julius: "that number should be on the right side of all those buttons…
+           a little space… it's screwing up the indent"): every top title, 10 px after the ＋; the CSS number before the
+           title text is gone (end of LateCssBatch), so titles line up with their tasks. */
+        { const num = kcNumOf(a);
+          if(num){ const nb = document.createElement('span'); nb.className = 'kg-num kg-num-r'; nb.textContent = String(num);
+            nb.style.left = (parseFloat(add.style.left) + 20 + 10) + 'px';
+            nb.style.top = (tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop) + 'px'; scroller.appendChild(nb); } }
       });
       kgMeas.remove();
       groups.forEach(([a,b]) => {

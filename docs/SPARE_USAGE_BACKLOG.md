@@ -8,7 +8,7 @@ Each item: **Goal** (measurable) · **Risk** · **Done when**. Numbers come from
 "Speed Log"; read with the Sheets connector) and CI run times. Plan + history: `docs/OPTIMIZATION_PLAN.md`,
 `docs/EFFICIENCY_HANDOFF.md`.
 
-**Order**: P (dev pipeline) → A → B → C → D → E. **Up next after this list (UI, queued 2026-12-08)**: Tracks number to the right of the line buttons + wider count–＋ gap on title rows (notes 2026-12 "Queued after optimizations").
+**Order**: P (dev pipeline) → A → B → C → D → E. (Tracks number / count gap: done 2026-12-08 22:11.)
 
 Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Julius** (what he does).
 

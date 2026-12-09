@@ -1028,4 +1028,10 @@
   #kimScroll#kimScroll#kimScroll .kg-box.kg-on[data-col]{border-color:var(--kgc)!important;}
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-render-kd]){background:rgba(138,180,248,.10)!important;border-radius:4px!important;}
   html[data-theme=light] #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-render-kd]){background:rgba(26,115,232,.07)!important;}
+  /* Title number moved right of the ＋ (12/8 22:11): the counter number before the title text takes no space now;
+     .kg-num-r (paintGroups) draws it after the buttons. */
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]).check-line:not([data-kpin]):not([data-kchiphid]):not([data-render-kd]) > .check-text::before,
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line):not([data-tlon]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::before,
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlsub]):not(.check-line)[data-tlon]:not([data-tlsum]):not([data-kpin]):not([data-kchiphid]):not([data-render-kd])::after{display:none!important;}
+  #kimScroll .kg-num.kg-num-r{transform:translateY(-50%)!important;}
 </style>

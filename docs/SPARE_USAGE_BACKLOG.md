@@ -62,6 +62,11 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | D16 | Background redraw closing a just-opened event card (3D focus smoke still flaky after D15; test now retries once and prints "needed a second tap") — find what redraws under an open card | no lost taps | med | open |
 | D17 | Flake: calendar desktop "resize: width not restored after reload (679 → 880, saved 679, style -)" (seen 11/28, 12/8): saved value is there, but after reload the panel has no inline width — find what resets / rebuilds #calPanel after the restore | no reruns | low | open — failure text now adds the stored value + #calPanel count after reload (12/8) |
 | D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | open |
+| D18 | `node tools/where.mjs <word>` — one command answers "where is X": Julius's word / function / CSS / feature → file:line ranges + its smoke tests + notes sections (reads INDEX data, prints ~20 lines) | finding code: 150 KB INDEX greps + guesses → one call | none | open |
+| D19 | Feature tags: `// @feature tracks` (and `/* @feature */` in CSS) at each block; gen-index groups everything by feature, so one feature = one list of exact ranges across all files | no missed pieces (e.g. Tracks CSS spread over 4 files) | low (comments only; check.mjs warns on untagged new blocks) | open |
+| D20 | Feature cards: docs/map/<feature>.md, 1–2 KB each (what it does, entry points, data keys, tests, gotchas, last notes), generated skeleton + hand notes; Words table links to them | new session gets a feature in one small read, not notes history | low | open |
+| D21 | Call graph in the index: "called by / calls" per function (static, by name) via where.mjs | safe edits without reading callers by hand | low | open |
+| D22 | Notes by feature, not only by month: gen-index tags each notes section with its feature, where.mjs lists them | history for one feature in one call | none | open |
 
 ## E. Far end (latency + file size; queued 2026-12-08, Julius: "willing to optimize this very far… can wait")
 

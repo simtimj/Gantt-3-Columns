@@ -763,6 +763,7 @@
     document.body.classList.add('cal-open');
     panel.setAttribute('aria-hidden', 'false');
     document.querySelectorAll('[data-cal-open]').forEach(b => b.setAttribute('aria-expanded', 'true'));
+    if(window.fwCalWidthApply) window.fwCalWidthApply(); // D17
     start();
     setTimeout(() => { const c = panel.querySelector('[data-cal-close]'); if(c && isOpen()) c.focus({preventScroll: true}); }, 60);
   }

@@ -84,6 +84,9 @@
     let saved = 0; try { saved = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
     if(saved) apply(saved);
     window.addEventListener('resize', () => { if(saved) apply(saved); });
+    // D17 (12/8): flake 'width not restored after reload' (saved value there, no inline width on the reopened panel):
+    // open() re-applies the stored width whenever the panel has none.
+    window.fwCalWidthApply = () => { if(panel.style.width) return; let w = 0; try { w = Number(localStorage.getItem(KEY)) || 0; } catch (e) {} if(w){ saved = w; apply(w); fit(); } };
     if(!grip) return;
     grip.addEventListener('pointerdown', e => {
       e.preventDefault(); grip.setPointerCapture(e.pointerId); panel.classList.add('cp-resizing');

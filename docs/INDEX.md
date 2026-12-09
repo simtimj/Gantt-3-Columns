@@ -31,13 +31,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `listPaint` | Index_ExtrasTimer.html:310 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:69 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
-| All day box / reorder | `adPlace` | Index_CalPlan.html:278 ×3 · Index_Calendar.html:247 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:68 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-part.js.txt:56 |
+| All day box / reorder | `adPlace` | Index_CalPlan.html:278 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:68 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-part.js.txt:56 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:86 · src/cal-full/06-part.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:155 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:171 ×4 |
 | Done group clear / archive | `calClearDone` | functions/cal-core.mjs:780 ×3 · src/cal-full/04-today.js.txt:55 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:780 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
-| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_Calendar.html:228 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
+| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-part.gs.txt:111 |
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:376 ×3 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · Index_Extras.html:100 · +17 |
@@ -48,7 +48,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
 | Speed Log | `logSpeed` | src/main/02-narrow-panes-use-sat.js.txt:110 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
-|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
+|  | `calSave` | Index_Calendar.html:159 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-part.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
@@ -254,7 +254,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 35 | 432 |
 | Index_CalTaskLog.html | 52 | 609 |
-| Index_Calendar.html | 33 | 429 |
+| Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 445 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 20 | 518 |
@@ -342,7 +342,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/04-ignore-the-made-up.html.txt | 9 | 116 |
 | src/cal-view/05-urgency-group-labels-in.html.txt | 9 | 110 |
 | src/cal-view/06-title-fills-the-card.html.txt | 18 | 155 |
-| src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 105 |
+| src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 106 |
 | src/cal-view/08-double-tap-gate-for.html.txt | 9 | 128 |
 | src/editors/01-script.html.txt | 11 | 269 |
 | src/editors/02-fresh-editor-may-contain.js.txt | 8 | 182 |
@@ -1091,62 +1091,63 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - clamp Index_Calendar.html:81
 - apply Index_Calendar.html:82
 - fit Index_Calendar.html:83
-- move Index_Calendar.html:90
-- up Index_Calendar.html:93
-- refreshState Index_Calendar.html:108
-- lsGet Index_Calendar.html:116
-- lsSet Index_Calendar.html:117
-- esc Index_Calendar.html:118
-- isOpen Index_Calendar.html:119
-- setState Index_Calendar.html:121
-- loadScript Index_Calendar.html:126
-- loadLibs Index_Calendar.html:133
-- evHoldMs Index_Calendar.html:143
-- saveStart Index_Calendar.html:158
-- saveEnd Index_Calendar.html:159
-- settleSoon Index_Calendar.html:160
-- sendSaveMs Index_Calendar.html:169
-- addDays Index_Calendar.html:182
-- weekOf Index_Calendar.html:183
-- daysIn Index_Calendar.html:184
-- todayLA Index_Calendar.html:185
-- windowFor Index_Calendar.html:187
-- evSpan Index_Calendar.html:189
-- overlaps Index_Calendar.html:195
-- covered Index_Calendar.html:196
-- fresh Index_Calendar.html:197
-- cacheApply Index_Calendar.html:198
-- cacheGet Index_Calendar.html:210
-- sig Index_Calendar.html:211
-- cacheSave Index_Calendar.html:212
-- softColor Index_Calendar.html:228
-- mix Index_Calendar.html:237
-- urgRank Index_Calendar.html:243
-- ordKeyOf Index_Calendar.html:248
-- isLife Index_Calendar.html:252
-- isOrd Index_Calendar.html:253
-- ordNum Index_Calendar.html:255
-- toFc Index_Calendar.html:256
-- dropWhenReal Index_Calendar.html:269
-- tick Index_Calendar.html:271
-- withPlaced Index_Calendar.html:281
-- placeReal Index_Calendar.html:289
-- __fwPlaceReal Index_Calendar.html:291
-- adCmp Index_Calendar.html:300
-- adDayList Index_Calendar.html:302
-- adPlace Index_Calendar.html:306
-- set Index_Calendar.html:310
-- __fwAdOrder Index_Calendar.html:323
-- addSch Index_Calendar.html:328
-- schOrig Index_Calendar.html:336
-- canRun Index_Calendar.html:337
-- bgRefresh Index_Calendar.html:340
-- redrawWhenSafe Index_Calendar.html:352
-- refetchFresh Index_Calendar.html:363
-- cacheReplace Index_Calendar.html:371
-- fetchRange Index_Calendar.html:378
-- warmUp Index_Calendar.html:411
-- fmtWhen Index_Calendar.html:418
+- fwCalWidthApply Index_Calendar.html:89
+- move Index_Calendar.html:93
+- up Index_Calendar.html:96
+- refreshState Index_Calendar.html:111
+- lsGet Index_Calendar.html:119
+- lsSet Index_Calendar.html:120
+- esc Index_Calendar.html:121
+- isOpen Index_Calendar.html:122
+- setState Index_Calendar.html:124
+- loadScript Index_Calendar.html:129
+- loadLibs Index_Calendar.html:136
+- evHoldMs Index_Calendar.html:146
+- saveStart Index_Calendar.html:161
+- saveEnd Index_Calendar.html:162
+- settleSoon Index_Calendar.html:163
+- sendSaveMs Index_Calendar.html:172
+- addDays Index_Calendar.html:185
+- weekOf Index_Calendar.html:186
+- daysIn Index_Calendar.html:187
+- todayLA Index_Calendar.html:188
+- windowFor Index_Calendar.html:190
+- evSpan Index_Calendar.html:192
+- overlaps Index_Calendar.html:198
+- covered Index_Calendar.html:199
+- fresh Index_Calendar.html:200
+- cacheApply Index_Calendar.html:201
+- cacheGet Index_Calendar.html:213
+- sig Index_Calendar.html:214
+- cacheSave Index_Calendar.html:215
+- softColor Index_Calendar.html:231
+- mix Index_Calendar.html:240
+- urgRank Index_Calendar.html:246
+- ordKeyOf Index_Calendar.html:251
+- isLife Index_Calendar.html:255
+- isOrd Index_Calendar.html:256
+- ordNum Index_Calendar.html:258
+- toFc Index_Calendar.html:259
+- dropWhenReal Index_Calendar.html:272
+- tick Index_Calendar.html:274
+- withPlaced Index_Calendar.html:284
+- placeReal Index_Calendar.html:292
+- __fwPlaceReal Index_Calendar.html:294
+- adCmp Index_Calendar.html:303
+- adDayList Index_Calendar.html:305
+- adPlace Index_Calendar.html:309
+- set Index_Calendar.html:313
+- __fwAdOrder Index_Calendar.html:326
+- addSch Index_Calendar.html:331
+- schOrig Index_Calendar.html:339
+- canRun Index_Calendar.html:340
+- bgRefresh Index_Calendar.html:343
+- redrawWhenSafe Index_Calendar.html:355
+- refetchFresh Index_Calendar.html:366
+- cacheReplace Index_Calendar.html:374
+- fetchRange Index_Calendar.html:381
+- warmUp Index_Calendar.html:414
+- fmtWhen Index_Calendar.html:421
 
 ### Index_CardsDrag.html
 
@@ -2601,7 +2602,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - tb src/cal-view/07-scroll-vs-pick-up.html.txt:33
 - start src/cal-view/07-scroll-vs-pick-up.html.txt:62
 - open src/cal-view/07-scroll-vs-pick-up.html.txt:69
-- close src/cal-view/07-scroll-vs-pick-up.html.txt:79
+- close src/cal-view/07-scroll-vs-pick-up.html.txt:80
 
 ### src/cal-view/08-double-tap-gate-for.html.txt
 

@@ -116,7 +116,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/calendar.mjs | 317 | 2916 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/main.mjs | 131 | 1409 |
+| tools/smoke/main.mjs | 134 | 1429 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
 | tools/smoke/pwa-d2.mjs | 25 | 272 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
@@ -413,6 +413,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 519 C1: offline calendar ticks + new tasks (2026-12-08 ~19:00, "keep going… usage")
 - 526 Tracks: no container, wider indents, bold titles (2026-12-08 19:19, Julius: "unless it is clicked and activate
 - 530 Queued after optimizations: Tracks number + count spacing (2026-12-08 21:13, Julius: "hold those for now until
+- 535 Tracks: cells at the bottom back (2026-12-08 21:23, Julius: "I didn't want to get rid of those cells at the bo
 
 ## Functions (one per line: name file:line)
 

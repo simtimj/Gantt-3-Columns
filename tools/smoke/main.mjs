@@ -137,10 +137,33 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           '<div data-kc-q><br></div><div class="check-line" data-level="0" data-tl="1" data-tcr="9" data-kc-q="b"><input type="checkbox"><span class="check-text">Chip new</span></div>' + L('Chip new task', 1) + '<div data-kc-q><br></div>');
         window.fwKimChipLayout(); await wait(60);
         const ha = ed.querySelector('[data-kc-q="a"]'), hb = ed.querySelector('[data-kc-q="b"]'), row = document.querySelector('#kimScroll .kim-chips');
-        // 12/8 10:13 (Julius: "too stylized… start from simplicity"): chips off — every list shows in place, the row holds only
-        // ＋ Track, titles are plain text (number + count kept), − folds the list in place.
-        if (ha.hasAttribute('data-kchiphid') || hb.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('plain Tracks: a list is still hidden as a chip');
-        if (row.querySelector('.kim-chip:not(.kim-chip-add)')) out.push('plain Tracks: chip cells still drawn');
+        // 12/8 21:23 (Julius): cells at the bottom are back — a closed list hides and shows as a cell; titles stay bold.
+        const chipTxt = () => [...row.querySelectorAll('.kim-chip-t')].map(c => c.textContent);
+        if (!ha.hasAttribute('data-kchiphid') || !ha.nextElementSibling.hasAttribute('data-kchiphid')) out.push('chips: closed list not hidden');
+        const ct = chipTxt(), ia = ct.indexOf('Chip old'), ib = ct.indexOf('Chip new');
+        if (ia < 0 || ib < 0 || ib > ia) out.push('chips: not shown newest first ' + JSON.stringify(ct));
+        if (typeof cardCleanHtml === 'function' && /data-kchiphid/.test(cardCleanHtml(ed))) out.push('chips: hidden mark saved');
+        // 12/6: each chip shows done/total; the row is a 3-column grid that grows down.
+        { const c7 = row.querySelector('[data-kc-key="7"] .kim-chip-c'); if (!c7 || c7.textContent !== '0/1') out.push('chips: no done/total count (' + (c7 && c7.textContent) + ')'); }
+        // 12/6: hold a chip = color (data-tbc on the title, saved); the chip shows it.
+        if (typeof window.fwKimChipColor !== 'function' || !window.fwKimChipColor('7')) out.push('chips: no color picker');
+        else { const sw = document.querySelector('.kc-pop [data-c]'); if (!sw) out.push('chips: picker has no swatches'); else { sw.click(); await wait(300);
+          if (!ha.getAttribute('data-tbc') || !row.querySelector('[data-kc-key="7"][data-col]')) out.push('chips: color not on the title / chip'); } }
+        document.querySelectorAll('.kc-pop').forEach(p => p.remove());
+        // 12/6 09:37: chip titles wrap, never cut with …
+        { const t = row.querySelector('.kim-chip-t'), cs = t && getComputedStyle(t); if (!cs || cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis') out.push('chips: title still cut off'); }
+        // 12/6 13:08: the count follows the title text on its last line, not its own column.
+        { const c = row.querySelector('.kim-chip-c'), t = c && c.previousElementSibling;
+          if (!c || getComputedStyle(c).display !== 'inline') out.push('chips: count not inline after the title');
+          else if (t) { const rs = t.getClientRects(), last = rs[rs.length - 1], cr = c.getBoundingClientRect();
+            if (last && Math.abs(cr.top + cr.height / 2 - (last.top + last.height / 2)) > 6) out.push('chips: count not on the title’s last line'); } }
+        // Edge bounce: a wheel past the top of a scroller nudges it, then it springs back.
+        { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
+          else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));
+            if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await wait(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
+        { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols < 1 || cols > 3) out.push('chips: not a ≤ 3-column grid (' + cols + ')'); }
+        row.querySelector('[data-kc-key="7"]').click(); await wait(60);
+        if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('chips: tap did not open the list');
         { const tx = ha.querySelector('.check-text'), cs = getComputedStyle(tx);
           if (parseInt(cs.fontWeight) < 700 || /underline/.test(cs.textDecorationLine)) out.push('Tracks titles: want bold, no underline (12/8 19:19) (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
           const nb = getComputedStyle(tx, '::before').content; if (!/counter/.test(nb)) out.push('plain Tracks: title number gone (' + nb + ')'); }
@@ -156,16 +179,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }
           ed.blur(); window.fwKimCellPaint(); if (sc.querySelector('.kim-tcell')) out.push('Tracks cells: box stays after leaving Tracks'); }
-        // Edge bounce: a wheel past the top of a scroller nudges it, then it springs back.
-        { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
-          else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));
-            if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await wait(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
+        // 12/8: an open list keeps its cell, lit, with its number.
+        { const on = row.querySelector('[data-kc-key="7"][data-on]'); if (!on || !on.querySelector('.kim-chip-n')) out.push('chips: open list has no lit cell with a number'); }
+        // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).
         if (row.previousElementSibling !== ed) out.push('chips: row not below the lists');
+        { const nb = getComputedStyle(ha.querySelector('.check-text'), '::before').content; if (!/counter/.test(nb)) out.push('chips: open list has no number (' + nb + ')'); }
         refreshCards(ed); await wait(150);
-        if (window.fwKimMinimize(ha)) out.push('plain Tracks: − still minimizes to a chip');
-        else if (typeof toggleTitleFold === 'function') { toggleTitleFold(ha, ed); await wait(60);
-          const sub = ha.nextElementSibling; if (ha.dataset.tlon !== 'c' || !sub || sub.offsetHeight !== 0) out.push('plain Tracks: − did not fold the list in place (' + ha.dataset.tlon + ')');
-          toggleTitleFold(ha, ed); await wait(60); if (ha.dataset.tlon !== 'o' || ha.nextElementSibling.offsetHeight === 0) out.push('plain Tracks: + did not open the list again'); }
+        if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old') || row.querySelector('[data-kc-key="7"][data-on]')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
         // Tracks friction batch (12/7): ＋ Track is the last cell and makes an open title; Enter at a title's end = its first
         // task (no copied title attributes, the old "Weekend shows again" bug); right-click on the line being typed in keeps
         // the browser's menu; chip row has a divider and even edges.

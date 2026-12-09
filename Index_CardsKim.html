@@ -523,7 +523,7 @@
        the caret never hides. */
     /* Chips off (2026-12-08 10:13, Julius: "too stylized, causing issues… start from simplicity… keep expand / collapse"):
        every list shows in place and folds with its title's − / + (toggleTitleFold); the row below keeps only ＋ Track. */
-    const KC_CHIPS = false;
+    const KC_CHIPS = true; // back on 2026-12-08 21:23 (Julius: keep the cells at the bottom for closed lists; only the top lists lose their borders)
     const KC_LS = 'fw.kimChipOpen';
     const kcOpen = () => { try { return new Set(JSON.parse(localStorage.getItem(KC_LS) || '[]')); } catch (e) { return new Set(); } };
     const kcSave = st => { try { localStorage.setItem(KC_LS, JSON.stringify([...st].slice(-80))); } catch (e) {} };

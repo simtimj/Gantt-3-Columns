@@ -173,9 +173,14 @@
     // B2 measure (12/8, SPARE_USAGE_BACKLOG): when the database side gets going after open — SDK start / loaded /
     // signed in, ms since navigation — rides along on every Speed Log row (fwSpeedContext → fb).
     var FBT = window.__fwFb = {};
+    /* B2 (12/8, SPARE_USAGE_BACKLOG): start the database right after the page's scripts ran and the first frame drew
+       (DOMContentLoaded + 2 frames) instead of `load` + 200 ms. Speed Log 12/8: load came ~1.9 s after open, the SDK
+       itself took ~55 ms (cached) and sign-in ~75 ms, so the database side was idle for most of the first 2 s. */
     var boot = new Promise(function (ok) {
-      if (document.readyState === 'complete') setTimeout(ok, 200);
-      else window.addEventListener('load', function () { setTimeout(ok, 200); });
+      var go = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(ok, 0); }); }); };
+      if (document.readyState !== 'loading') go();
+      else document.addEventListener('DOMContentLoaded', go);
+      setTimeout(ok, 3000); // never later than before
     }).then(function () {
       FBT.start = Math.round(performance.now());
       return Promise.all(['fb/firebase-app-compat.js', 'fb/firebase-auth-compat.js', 'fb/firebase-firestore-compat.js'].map(load));

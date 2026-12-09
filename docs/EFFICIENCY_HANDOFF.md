@@ -315,3 +315,7 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 - Reference sync with a manifest: cards already in the wanted order are not re-appended (every card used to be moved on each such sync); parent lookup by Map (was a find per step).
 - Measurement added: `ap` {d, r, i ms, nd, nr, man} on sync / imports rows (which part of the apply is slow); calSave rows get `tok` / `fn` / `net` (sign-in token, function work, network). Re-check: next rows.
 - calSave rows also get the function's own split for ticks / moves: `find` (event lookup call), `gup` (Google save + copy lookup), `copy` (copy write), averaged (cal-core `_t`, stripped by the shim).
+
+## B2 + B9 (2026-12-08 21:05, implemented + tested in smoke, not yet tested live)
+- B2: Firebase start moved from `load` + 200 ms (fb.start ~1.9 s in the 12/8 rows) to DOMContentLoaded + 2 frames (3 s cap). SDK load ~55 ms and sign-in ~75 ms were measured, so the paint cost is small. Re-check: `fb.start` / `fb.auth` and `screen` in load rows.
+- B9: returning to the app syncs, but the Inbox / imports part only every 5 min (was after 1 min away; on desktop every window switch made a full imports call).

@@ -25,12 +25,13 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | ID | Item | Goal | Risk | Status |
 |---|---|---|---|---|
 | B1 | Fix whatever A1 shows in the post-open apply (likely Reference manifest / day reconcile): chunk it over idle frames | no main-thread block > 200 ms after open | med (sync order) | open (after A1) |
-| B2 | Start the Firebase SDK load right after first paint (idle callback) instead of `load` + 200 ms | database answers (Tracks, sync, calendar copy) ~0.5 s sooner after open | low–med (paint competition) | open — measuring since 12/8: `fb` {start, sdk, auth} ms on every Speed Log row; decide from those |
+| B2 | Start the Firebase SDK load right after first paint (idle callback) instead of `load` + 200 ms | database answers (Tracks, sync, calendar copy) ~0.5 s sooner after open | low–med (paint competition) | done 2026-12-08: rows showed start 1.9 s, SDK +55 ms, sign-in +75 ms → boot now at DOMContentLoaded + 2 frames (≤ 3 s cap); compare `fb.start` / `screen` in new rows |
 | B3 | Lazy Reference: build only expanded / visible cards; collapsed ones on first open | open `dom` / `ready` (1.2–2.8 s) down; Reference sync cheaper | med (search, drag, pins touch all cards) | open — measuring since 12/8: load rows carry `init` {days, ref, rest ms, refN} |
 | B4 | Defer hidden panes' init (Search, Fun, New things, weather, Day Review) to first use | `ready` −20 % | med | open |
 | B5 | calSave: skip the event lookup call (`find`) — keep Google's event id in the copy, use events.get / patch by id | −1 call (~150–300 ms) per tick / move | low | open (after A1 shows `find` cost) |
 | B6 | Function cold start: compare `fn` ms at 6–7 am vs midday; if cold starts show, `minInstances: 1` on `cal` (~$2–4 / month) or widen calWarm hours | no 1–3 s first save of the day | low (cost) | needs Julius (cost OK?) |
 | B7 | Calendar copy month docs → smaller (strip unused fields: link, desc beyond 200 chars) | fewer KB per listener update | low | open |
+| B9 | Returns: imports part of the sync at most every 5 min (was after 1 min away) | fewer server calls on window switches | low | done 2026-12-08 |
 | B8 | Speed Log: fewer Apps Script calls (batch rows in localStorage, send every 10 min / on hide) | less background server time | low | open |
 
 ## C. Resilience (never lose anything, keep working when parts fail)

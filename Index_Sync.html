@@ -1322,7 +1322,9 @@
   ['pointerdown','keydown','wheel','touchstart'].forEach(t => window.addEventListener(t,() => { fwLastInput = Date.now(); },{passive:true,capture:true}));
   const fwSyncEvery = () => Date.now() - fwLastInput > 600000 ? 295000 : 55000;
   // Back in view: first in the calm-return queue (fwResume skips it if synced < 60 s ago; the 55 s timer covers the rest).
-  fwResume.add('sync', () => fwSync(fwImportsDue() || Date.now() - fwLastSync > 60000), () => fwLastSync);
+  // B9 (12/8, SPARE_USAGE_BACKLOG): a return syncs; the Inbox / imports part only every 5 min (was: on every return after
+  // 1 min — on desktop, each window switch meant a full imports call). The server's 5-min trigger runs the imports anyway.
+  fwResume.add('sync', () => fwSync(fwImportsDue()), () => fwLastSync);
   window.addEventListener('focus',() => { if(Date.now() - fwLastSync > 15000) fwSync(fwImportsDue()); });
   setInterval(() => { if(document.visibilityState === 'visible' && Date.now() - fwLastSync > fwSyncEvery()) fwSync(fwImportsDue()); },15000);
   window.addEventListener('pagehide',() => { try{ fwFlushAll(); }catch(e){} });

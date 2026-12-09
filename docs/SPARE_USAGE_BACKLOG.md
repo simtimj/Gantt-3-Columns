@@ -62,4 +62,5 @@ Status words: **open** · **done YYYY-MM-DD** · **parked** (why) · **needs Jul
 | D14 | Design tokens (OPTIMIZATION_PLAN D5): sizes / colors as CSS vars per component, no new override blocks | fewer `!important` stacks | med (visual) | open |
 
 ## Done log (newest first)
+- 2026-12-08 night: C1 + C1b offline calendar, C2 fallback drill, C5 watch queue, C7 delete Undo, C8 export, B2 earlier database start, B9 fewer return imports, D9 parallel CI, D10 SMOKE_VIEW, D11 smoke cache, A2 speed reader, D15 / D16 flake fixes; measuring: ap / why / fb / init / calSave splits. Open next: A1 + A4 (read rows), D17, B1 / B3 / B5 after A1.
 - 2026-12-08: S2 / S3 / D2 Cards+Extras+Css split / live-window sync / Reference keep-order / timing splits (see EFFICIENCY_HANDOFF "Evening speed batch").

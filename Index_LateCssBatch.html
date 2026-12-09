@@ -990,4 +990,22 @@
   #calPanel .cp-tm-gap .cp-tm-nm{font-style:italic;}
   #calPanel .cp-tm-gapf{display:flex;gap:6px;align-items:center;padding:3px 0 5px 24px;}
   #calPanel .cp-tm-gapf .cp-tm-gin{flex:1;min-width:0;}
+  /* Tracks, 12/8 19:19 (Julius): no box at all until a task is tapped (the tapped task + subtasks box stays); indents a bit
+     wider (9 → 12 px a level, thread lines follow); titles bigger and bold so they read as headers. */
+  #kimScroll#kimScroll#kimScroll .kim-editor{border:0!important;}
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:12px!important;--thw:12px;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:24px!important;--thw:24px;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:36px!important;--thw:36px;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:48px!important;--thw:48px;}
+  #kimScroll .kim-editor > :is([data-level="5"],[data-level="6"]){margin-left:60px!important;--thw:60px;}
+  #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"])::before{
+    background:linear-gradient(to right,transparent calc(100% - 4px),var(--thn) calc(100% - 4px),var(--thn) calc(100% - 3px),transparent calc(100% - 3px)),
+      repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px,transparent 9px 12px);}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line),
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{font-size:1.06em!important;font-weight:700!important;}
+  #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{
+    background:linear-gradient(to right,transparent calc(100% - 4px),var(--thn) calc(100% - 4px),var(--thn) calc(100% - 3px),transparent calc(100% - 3px)),
+      repeating-linear-gradient(to right,transparent 0 8px,var(--thl) 8px 9px,transparent 9px 12px);}
+  /* Bold titles are wider: keep the count on the title row; a long title ends in … instead of wrapping under it. */
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 </style>

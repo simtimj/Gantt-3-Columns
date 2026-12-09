@@ -142,13 +142,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         if (ha.hasAttribute('data-kchiphid') || hb.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('plain Tracks: a list is still hidden as a chip');
         if (row.querySelector('.kim-chip:not(.kim-chip-add)')) out.push('plain Tracks: chip cells still drawn');
         { const tx = ha.querySelector('.check-text'), cs = getComputedStyle(tx);
-          if (parseInt(cs.fontWeight) > 400 || /underline/.test(cs.textDecorationLine)) out.push('plain Tracks: title still styled (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
+          if (parseInt(cs.fontWeight) < 700 || /underline/.test(cs.textDecorationLine)) out.push('Tracks titles: want bold, no underline (12/8 19:19) (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
           const nb = getComputedStyle(tx, '::before').content; if (!/counter/.test(nb)) out.push('plain Tracks: title number gone (' + nb + ')'); }
         // Tracks cells (12/8 12:44): one container, no per-list boxes; caret in a task → one box over it + its subtasks.
         { const sc = document.getElementById('kimScroll');
           if ([...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent)) out.push('Tracks cells: a per-list box still shows');
           if (getComputedStyle(ed).backgroundImage !== 'none') out.push('Tracks cells: title boxes still drawn');
-          if (!(parseFloat(getComputedStyle(ed).borderTopWidth) > 0)) out.push('Tracks cells: no container border');
+          if (parseFloat(getComputedStyle(ed).borderTopWidth) > 0) out.push('Tracks cells: container border shows while nothing is tapped (12/8 19:19: none)');
           const tk = ha.nextElementSibling; ed.focus(); const r = document.createRange(); r.selectNodeContents(ha.querySelector('.check-text')); r.collapse(false);
           getSelection().removeAllRanges(); getSelection().addRange(r); window.fwKimCellPaint();
           const c = sc.querySelector('.kim-tcell'), k = window.__fwKimCell;

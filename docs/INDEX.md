@@ -87,7 +87,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_ExtrasMisc.html | 20 | 294 |
 | Index_ExtrasTimer.html | 49 | 603 |
 | Index_LateCss.html | 36 | 317 |
-| Index_LateCssBatch.html | 106 | 994 |
+| Index_LateCssBatch.html | 108 | 1012 |
 | Index_LateCssCal.html | 48 | 456 |
 | Index_LateCssGcal.html | 52 | 534 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -411,6 +411,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 512 Spare-usage batch 1 (2026-12-08 evening, Julius: "build up something… backlog time… whatever will make it more
 - 515 Whole-app ↻ + function fallback drill (2026-12-08 17:25, Julius: "the refresh button… upper left… should be a 
 - 519 C1: offline calendar ticks + new tasks (2026-12-08 ~19:00, "keep going… usage")
+- 526 Tracks: no container, wider indents, bold titles (2026-12-08 19:19, Julius: "unless it is clicked and activate
 
 ## Functions (one per line: name file:line)
 
@@ -3305,6 +3306,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 976 Quick add mic (12/8): 🎤 between the box and ➤; red pulse while listening
 - 980 Timer groups (12/8): same name, same day = one row with a count; tap = open the entries
 - 987 Timer untracked gaps (12/8): dim dashed row + name box
+- 993 Tracks, 12/8 19:19 (Julius): no box at all until a task is tapped (the tapped task + subtasks box st
+- 1009 Bold titles are wider: keep the count on the title row; a long title ends in … instead of wrapping u
 
 ### Index_LateCssCal.html
 

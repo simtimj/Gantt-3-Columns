@@ -57,7 +57,7 @@ notes 2026-11 273 KB / 2026-12 115 KB, README 43 KB (edited every feature commit
 | B6 | Function cold start: compare `fn` ms at 6–7 am vs midday; if cold starts show, `minInstances: 1` on `cal` (~$2–4 / month) or widen calWarm hours | no 1–3 s first save of the day | low (cost) | needs Julius (cost OK?) |
 | B7 | Calendar copy month docs → smaller (strip unused fields: link, desc beyond 200 chars) | fewer KB per listener update | low | open |
 | B9 | Returns: imports part of the sync at most every 5 min (was after 1 min away) | fewer server calls on window switches | low | done 2026-12-08 |
-| B8 | Speed Log: fewer Apps Script calls (batch rows in localStorage, send every 10 min / on hide) | less background server time | low | open |
+| B8 | Speed Log: fewer Apps Script calls (batch rows in localStorage, send every 10 min / on hide) | less background server time | low | done 2026-12-08: sync / imports rows queue on the device (fw.speedQ) → one logSpeedMany call every 10 min / on hide / at 10 rows (desktop sent one every ~70 s); load / resume / save rows still go at once |
 
 ## C. Resilience (never lose anything, keep working when parts fail)
 

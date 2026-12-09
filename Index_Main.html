@@ -286,10 +286,25 @@
       serverRelease:String(reply?.release || ''),serverBuild:String(reply?.build || ''),...(extra||{})});
     if(fwSaveSamples.length>50)fwSaveSamples.splice(0,fwSaveSamples.length-50);
   }
+  /* B8 (2026-12-08): frequent rows (sync / imports, every ~1–5 min) wait in a small queue and go as one logSpeedMany call
+     every 10 min, on hide, or at 10 rows; open / return / save rows still go at once (tests and S5 read them). */
+  const FW_SPEED_BATCH={sync:1,imports:1}; let fwSpeedQ=[],fwSpeedQAt=Date.now();
+  try{fwSpeedQ=JSON.parse(localStorage.getItem('fw.speedQ')||'[]')||[];}catch(e){fwSpeedQ=[];}
+  function fwSpeedQKeep(){try{if(fwSpeedQ.length)localStorage.setItem('fw.speedQ',JSON.stringify(fwSpeedQ.slice(-40)));else localStorage.removeItem('fw.speedQ');}catch(e){}}
+  function fwSpeedFlush(force){
+    if(!fwSpeedQ.length||(!force&&fwSpeedQ.length<10&&Date.now()-fwSpeedQAt<600000))return;
+    const rows=fwSpeedQ.slice(); fwSpeedQAt=Date.now();
+    google.script.run.withSuccessHandler(()=>{fwSpeedQ=fwSpeedQ.filter(r=>!rows.includes(r));fwSpeedQKeep();}).withFailureHandler(()=>{}).logSpeedMany(rows);
+  }
+  setInterval(()=>fwSpeedFlush(false),60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')fwSpeedFlush(true);});
+  window.fwSpeedFlush=fwSpeedFlush;
   function fwSendSpeed(kind,timing,client){
     const batch=fwSaveSamples.slice(),sent=new Set(batch.map(s=>s.sampleId));
     // Created once per submitted measurement; transport retries carry the same ID.
     const reportId=fwSaveSampleSession+'-report-'+(++fwSpeedReportSeq);
+    if(FW_SPEED_BATCH[kind]){ fwSpeedQ.push({at:Date.now(),kind,timing,client:{...client,reportId,saveTimings:batch}});
+      fwSaveSamples=fwSaveSamples.filter(s=>!sent.has(s.sampleId)); fwSpeedQKeep(); fwSpeedFlush(false); return; }
     google.script.run.withSuccessHandler(()=>{fwSaveSamples=fwSaveSamples.filter(s=>!sent.has(s.sampleId));})
       .withFailureHandler(()=>{}).logSpeed(kind,timing,{...client,reportId,saveTimings:batch});
   }

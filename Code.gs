@@ -289,6 +289,19 @@ function logSpeed(kind, timing, client) {
   const last = sheet.getLastRow();
   if (last > 320) sheet.deleteRows(2, last - 301);
 }
+// B8 (2026-12-08): several rows in one call (client batches sync / imports rows; `at` = when they happened).
+function logSpeedMany(rows) {
+  const list = (Array.isArray(rows) ? rows : []).slice(-60);
+  if (!list.length) return { n: 0 };
+  const sheet = Store.sheetFirst('Speed Log');
+  const vals = list.map(r => { const t = (r && r.timing) || {};
+    const context = Object.assign({}, (r && r.client) || {}, { schema:2, batched:1, serverRelease:String(t.release || ''), serverBuild:String(t.build || '') });
+    return [new Date(Number(r && r.at) || Date.now()), String(r && r.kind || ''), Number(t.total) || 0, JSON.stringify(t.steps || {}), JSON.stringify(context), JSON.stringify(t.kb || {})]; });
+  sheet.getRange(sheet.getLastRow() + 1, 1, vals.length, 6).setValues(vals);
+  const last = sheet.getLastRow();
+  if (last > 320) sheet.deleteRows(2, last - 301);
+  return { n: vals.length };
+}
 
 // Dailies belong to every day (Julius, 2026-11-03). Carry the latest saved
 // section forward, even after a gap longer than the visible date window.

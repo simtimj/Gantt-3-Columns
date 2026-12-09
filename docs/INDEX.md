@@ -47,13 +47,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
-| Speed Log | `logSpeed` | src/main/02-narrow-panes-use-sat.js.txt:110 ×2 · src/server/02-speed-plan.gs.txt:101 |
+| Speed Log | `logSpeed` | src/main/02-narrow-panes-use-sat.js.txt:110 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
 |  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-part.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
 |  | `archiveTick_` | Store.gs:1321 · src/server/17-move-to-date-for.gs.txt:100 |
-| storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 · src/server/03-part.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×2 · +3 |
+| storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 ×2 · src/server/03-part.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×2 · +3 |
 |  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:104 |
 | PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 |  | `INDEX_PARTS` | src/server/03-part.gs.txt:111 ×2 |
@@ -237,11 +237,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **speed-log** (logSpeed, __fwFnMs, fwSpeedContext)
   - Index_Calendar.html ×2: sendSaveMs
   - src/sync/07-newer-app-version-pushed.js.txt ×1: fwSync
-  - src/main/02-narrow-panes-use-sat.js.txt ×3: __fwInit fwSendSpeed fwSpeedContext
+  - src/main/02-narrow-panes-use-sat.js.txt ×5: __fwInit fwObserveSave fwSpeedFlush fwSendSpeed fwSpeedContext
   - src/main/03-one-calm-return.js.txt ×2: __FW_RESUME_LAST fwUpdTapInfo
   - src/pwa-shim/02-calendar-copy.js.txt ×1: load
   - src/pwa-shim/08-offline-calendar-edits.js.txt ×1: fnRun
-  - src/server/02-speed-plan.gs.txt ×1: logSpeed
+  - src/server/02-speed-plan.gs.txt ×2: logSpeed logSpeedMany
 
 ## Files
 
@@ -385,7 +385,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/reference/06-part.js.txt | 8 | 134 |
 | src/reference/07-part.js.txt | 3 | 59 |
 | src/main/01-script.html.txt | 8 | 171 |
-| src/main/02-narrow-panes-use-sat.js.txt | 8 | 143 |
+| src/main/02-narrow-panes-use-sat.js.txt | 9 | 158 |
 | src/main/03-one-calm-return.js.txt | 8 | 113 |
 | src/main/04-the-early-script.js.txt | 12 | 220 |
 | src/main/05-prefer-live-loaded-data.js.txt | 18 | 357 |
@@ -414,7 +414,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
 | src/pwa-shim/11-c8.js.txt | 5 | 85 |
 | src/server/01-part.gs.txt | 10 | 183 |
-| src/server/02-speed-plan.gs.txt | 10 | 205 |
+| src/server/02-speed-plan.gs.txt | 11 | 218 |
 | src/server/03-part.gs.txt | 11 | 203 |
 | src/server/04-referencemanifest.gs.txt | 10 | 232 |
 | src/server/05-archiverows.gs.txt | 10 | 256 |
@@ -3047,9 +3047,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - applyWorkspaceData src/main/02-narrow-panes-use-sat.js.txt:76
 - __fwInit src/main/02-narrow-panes-use-sat.js.txt:94
 - fwObserveSave src/main/02-narrow-panes-use-sat.js.txt:113
-- fwSendSpeed src/main/02-narrow-panes-use-sat.js.txt:119
-- fwSpeedContext src/main/02-narrow-panes-use-sat.js.txt:126
-- fwStartInfo src/main/02-narrow-panes-use-sat.js.txt:133
+- fwSpeedQKeep src/main/02-narrow-panes-use-sat.js.txt:123
+- fwSpeedFlush src/main/02-narrow-panes-use-sat.js.txt:124
+- fwSpeedFlush src/main/02-narrow-panes-use-sat.js.txt:131
+- fwSendSpeed src/main/02-narrow-panes-use-sat.js.txt:132
+- fwSpeedContext src/main/02-narrow-panes-use-sat.js.txt:141
+- fwStartInfo src/main/02-narrow-panes-use-sat.js.txt:148
 
 ### src/main/03-one-calm-return.js.txt
 
@@ -3481,13 +3484,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - speedTimer_ src/server/02-speed-plan.gs.txt:84
 - speedPart_ src/server/02-speed-plan.gs.txt:98
 - logSpeed src/server/02-speed-plan.gs.txt:101
-- readAllDays_ src/server/02-speed-plan.gs.txt:115
-- getNotesSeeds_ src/server/02-speed-plan.gs.txt:117
-- getUrgentDays_ src/server/02-speed-plan.gs.txt:137
-- has src/server/02-speed-plan.gs.txt:144
-- getDaysRange src/server/02-speed-plan.gs.txt:155
-- getDaysRange_ src/server/02-speed-plan.gs.txt:161
-- hashesFor src/server/02-speed-plan.gs.txt:164
+- logSpeedMany src/server/02-speed-plan.gs.txt:111
+- readAllDays_ src/server/02-speed-plan.gs.txt:128
+- getNotesSeeds_ src/server/02-speed-plan.gs.txt:130
+- getUrgentDays_ src/server/02-speed-plan.gs.txt:150
+- has src/server/02-speed-plan.gs.txt:157
+- getDaysRange src/server/02-speed-plan.gs.txt:168
+- getDaysRange_ src/server/02-speed-plan.gs.txt:174
+- hashesFor src/server/02-speed-plan.gs.txt:177
 
 ### src/server/03-part.gs.txt
 

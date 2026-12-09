@@ -10,6 +10,8 @@ Google Apps Script web app (Today / Notes / Reference columns over a Google Shee
 - Write decisions to docs/notes / README as they're made (the next session only knows what's written).
 - Non-code jobs (Sheets rows, calendar, Done Log, Reference cards, Central Data Hub, userscripts, IT study log): rules in `docs/RULES.md`, open the section you need.
 
+- **CSS tokens (Julius 2026-12-09, D14)**: new CSS uses the `--g-*` tokens at the top of `Index_Css.html` (radius, gap, font size, urgency, Google palette, dim grey, Tracks tints); check.mjs fails on a covered literal. A real new look = a new token or a different value, not another override block. CSS refactors: prove "no visual change" with `node tools/quick-check.mjs --visual`; dead rules: `node tools/css-coverage.mjs`.
+
 - **Storage rule (2026-11-21)**:
 
 - new features read/write data only via `Store.*` (`Store.gs`), never the Sheet or Properties directly; `check.mjs` fails on any direct call outside Store.gs. New data = a new `Store.<area>`; `Store.sheetFirst(tab)` only for tabs people/other AIs write directly (list in Store.gs). NOTES "H2".

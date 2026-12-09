@@ -48,7 +48,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
 | Speed Log | `logSpeed` | src/main/02-narrow-panes-use-sat.js.txt:110 ×2 · src/server/02-speed-plan.gs.txt:101 |
-|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:94 |
+|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-part.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
@@ -222,7 +222,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/pwa-shim/02-calendar-copy.js.txt ×1
   - src/pwa-shim/04-reference-archive.js.txt ×1: okAt
   - src/pwa-shim/08-offline-calendar-edits.js.txt ×23: calQ calQSet calQCan calQPut calQOverlay calQFlush fwCalQueue fnRun
-  - src/pwa-shim/09-gaunt-ai.js.txt ×1: batch
+  - src/pwa-shim/09-gaunt-ai.js.txt ×2: batch
 - **ai-voice** (fwAiRun, aiCommand, micStart, fwVoice, vsend)
   - functions/ai-core.mjs ×2: push
   - functions/index.mjs ×3: calendar
@@ -409,8 +409,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/pwa-shim/05-focus-inbox-plan-cal.js.txt | 22 | 328 |
 | src/pwa-shim/06-block-timer.js.txt | 20 | 302 |
 | src/pwa-shim/07-opening-from-the-database.js.txt | 8 | 112 |
-| src/pwa-shim/08-offline-calendar-edits.js.txt | 9 | 112 |
-| src/pwa-shim/09-gaunt-ai.js.txt | 8 | 133 |
+| src/pwa-shim/08-offline-calendar-edits.js.txt | 9 | 113 |
+| src/pwa-shim/09-gaunt-ai.js.txt | 9 | 137 |
 | src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
 | src/pwa-shim/11-c8.js.txt | 5 | 85 |
 | src/server/01-part.gs.txt | 10 | 183 |
@@ -439,7 +439,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
-| tools/smoke/pwa-d2.mjs | 25 | 272 |
+| tools/smoke/pwa-d2.mjs | 25 | 277 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
 | tools/smoke/pwa-fb.mjs | 9 | 108 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
@@ -3407,15 +3407,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/pwa-shim/08-offline-calendar-edits.js.txt
 
-- calQ src/pwa-shim/08-offline-calendar-edits.js.txt:8
-- calQSet src/pwa-shim/08-offline-calendar-edits.js.txt:9
-- calQCan src/pwa-shim/08-offline-calendar-edits.js.txt:10
-- calQPut src/pwa-shim/08-offline-calendar-edits.js.txt:18
-- calQOverlay src/pwa-shim/08-offline-calendar-edits.js.txt:27
+- calQ src/pwa-shim/08-offline-calendar-edits.js.txt:9
+- calQSet src/pwa-shim/08-offline-calendar-edits.js.txt:10
+- calQCan src/pwa-shim/08-offline-calendar-edits.js.txt:11
+- calQPut src/pwa-shim/08-offline-calendar-edits.js.txt:19
 - calQOverlay src/pwa-shim/08-offline-calendar-edits.js.txt:28
-- calQFlush src/pwa-shim/08-offline-calendar-edits.js.txt:59
-- fwCalQueue src/pwa-shim/08-offline-calendar-edits.js.txt:81
-- fnRun src/pwa-shim/08-offline-calendar-edits.js.txt:84
+- calQOverlay src/pwa-shim/08-offline-calendar-edits.js.txt:29
+- calQFlush src/pwa-shim/08-offline-calendar-edits.js.txt:60
+- fwCalQueue src/pwa-shim/08-offline-calendar-edits.js.txt:82
+- fnRun src/pwa-shim/08-offline-calendar-edits.js.txt:85
 
 ### src/pwa-shim/09-gaunt-ai.js.txt
 

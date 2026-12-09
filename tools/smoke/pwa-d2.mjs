@@ -213,8 +213,12 @@ if (only('pwa-d2')) {
   await run('calBacklogComplete', { id: 'u1|' + today, mode: 'archive', day: today }).catch(() => {});
   if (!calls.includes('calBacklogComplete')) errs.push('P fallback did not go to Apps Script');
   calls.length = 0;
-  await run('setCalendarEventDone', 'main', 'e1@google.com', 5, true);
-  if (!calls.includes('setCalendarEventDone')) errs.push('fn fallback did not go to Apps Script');
+  // E1 (12/8 23:15): a tick online answers at once from the queue, then goes out behind it (function → refused → Apps Script).
+  { const tk = await run('setCalendarEventDone', 'main', 'e1@google.com', 5, true);
+    if (!tk || !tk.queued || tk.color !== '8') errs.push('local-first tick: no instant queued answer (' + JSON.stringify(tk) + ')');
+    await pg.waitForTimeout(600);
+    if (!calls.includes('setCalendarEventDone')) errs.push('fn fallback (queued tick) did not go to Apps Script');
+    const left = await pg.evaluate(() => (window.fwCalQueue && window.fwCalQueue.list().length) || 0); if (left) errs.push('local-first tick: still queued after the send (' + left + ')'); }
   fnMode = 'error'; calls.length = 0;
   const fe = await run('calPanelMoveEvent', { eventId: 'e1@google.com', startMs: 5 }).catch(e => 'ERR ' + e);
   if (!/Done events stay/.test(String(fe)) || calls.includes('calPanelMoveEvent')) errs.push('fn error not shown as is: ' + fe + ' ' + calls.join());
@@ -229,11 +233,12 @@ if (only('pwa-d2')) {
   { const shimTxt = fs.readFileSync('tools/pwa/shim.js.txt', 'utf8');
     const fm = shimTxt.match(/FN_NAMES\s*=\s*\{([^}]*)\}/), ops = fm ? [...fm[1].matchAll(/(\w+)\s*:\s*1/g)].map(x => x[1]) : [];
     if (ops.length < 15) errs.push('drill: function op list not found (' + ops.length + ')');
+    await pg.evaluate(() => { window.__fwNoLocalFirst = true; }); // the drill checks the direct path
     for (const mode of ['fallback', 'down']) { fnMode = mode;
       for (const op of ops) { if (mode === 'down' && op === 'calPanelCreateEvent') continue; calls.length = 0;
         await run(op, { eventId: 'e1@google.com', startMs: 5, id: 'u1|' + today, date: today, title: 'x', allDay: true, start: today, end: today, ref: 'tid:t1' }).catch(() => {});
         if (!calls.includes(op)) errs.push('drill ' + mode + ': ' + op + ' did not reach Apps Script'); } } }
-  fnMode = 'ok';
+  fnMode = 'ok'; await pg.evaluate(() => { delete window.__fwNoLocalFirst; });
   // ---- Batched reads: the database answers what it can; only the rest goes to the server.
   batches.length = 0; calls.length = 0;
   const bo = await run('batchCalls', [['getFocus', []], ['getInbox', []], ['getSyncState', [{}]], ['getPlan', [today]]]);

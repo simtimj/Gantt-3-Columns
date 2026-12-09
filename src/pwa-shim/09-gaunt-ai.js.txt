@@ -118,6 +118,10 @@
         if (name === 'batchCalls') return batch(args[0]);
         if (name === 'getKim' || name === 'saveKim') return kimRun(name, args);
         if (CAL && !navigator.onLine && calQCan(name, args)) return calQPut(name, args);
+        /* E1 (12/8 23:15, SPARE_USAGE_BACKLOG): ticks and renames are local-first online too — answered at once from the
+           queue (the copy shows them), sent right behind in order (function, else Apps Script); a refusal says so in the
+           status line. Moves / new events / deletes still wait for the server's answer (callers use what it returns). */
+        if (CAL && LOCAL_FIRST[name] && user && !window.__fwNoLocalFirst && calQCan(name, args)) { var lp = calQPut(name, args); setTimeout(calQFlush, 0); return lp; }
         if (FN_URL && FN_NAMES[name]) return withTimeout(boot, 4000).catch(function () {}).then(function () { return fnRun(name, args); }).then(function (r) {
           if (r) { fromDb[name] = 1; return r; }
           return call(name, args);

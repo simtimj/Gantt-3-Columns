@@ -92,7 +92,7 @@ Estimates, not measured. Before each: read the Speed Log for the current number;
 
 | ID | Item | Now | Possible | Risk | Status |
 |---|---|---|---|---|---|
-| E1 | Calendar edits always local-first: every tick / move / add / title goes through the C1 queue (shown at once, sent in the background, retried), not only offline | save felt 2.5–3.7 s | ~0 ms felt; send still ~1–2 s behind | med (conflicts, error display) | open |
+| E1 | Calendar edits always local-first: every tick / move / add / title goes through the C1 queue (shown at once, sent in the background, retried), not only offline | save felt 2.5–3.7 s | ~0 ms felt; send still ~1–2 s behind | med (conflicts, error display) | part done 2026-12-08 23:15: ticks + renames local-first online (queue answers at once, sent right behind; refusal → status line). Moves / creates / deletes still wait (callers use the answer). Note: queued ticks log no calSave time, so S5 reads moves |
 | E2 | Code split the PWA page: Full calendar, editors, Search, Ref options, Fun load on first use (esbuild chunks, cached by the service worker) | 1.14 MB page | ~400–500 KB first load | med (load order, globals) | open |
 | E3 | Firestore persistent local cache (persistentLocalCache) + a startup read of today/meta only | database answers ~0.5–2 s after open | ~100 ms from local cache | low–med | already on: compat Firestore enablePersistence({synchronizeTabs}) since H3; B2b (12/8) starts the SDK + sign-in in parallel with the page |
 | E4 | Google Calendar push (events.watch → Cloud Function → Firestore copy) instead of the 1-min pull | outside edits ~1 min | ~5–10 s | med (channel renewal every ~7 days) | open |

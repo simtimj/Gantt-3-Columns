@@ -1,6 +1,8 @@
 // Quick pre-push check (2026-11-25, NOTES "Dev speed"): runs only what the changed files can break.
 //   node tools/quick-check.mjs            → changes vs origin/main (committed + uncommitted)
 //   node tools/quick-check.mjs --full     → everything (same as CI)
+//   node tools/quick-check.mjs --visual   → also prove a CSS refactor changes nothing on screen: every element's computed
+//     style vs origin/main (VISUAL_BASE=<ref> for another base) in dark + light, desktop + phone (tools/css-snap.mjs, ~8 min)
 // The full suite runs in CI on every push to main (reference-checks.yaml), so a miss here still gets caught.
 import { execSync, spawn } from 'child_process';
 import fs from 'fs';
@@ -24,7 +26,7 @@ const PWA = ['pwa', 'pwa-fb', 'pwa-days', 'pwa-hist', 'pwa-ref', 'pwa-cal', 'pwa
 const MAP = [
   [/^(docs\/|README\.md$|CLAUDE\.md$|\.gitignore$)/, []],
   [/^src\//, []], // P13: src/ feature files → their generated Index part changes too, and that part's row picks the suites
-  [/^tools\/(parts|where|start|clock|unit|code-fns)\.mjs$|^tools\/unit\//, []], // unit tests run inside check.mjs
+  [/^tools\/(parts|where|start|clock|unit|code-fns|css-snap|css-literals)\.mjs$|^tools\/unit\//, []], // unit tests run inside check.mjs
   [/^tools\/pwa\/ai\.js\.txt$/, [...PWA, 'calendar']], // AI panel also docks in the full calendar's ✦ tab
   [/^tools\/(pwa\/|pwa-api\/|build-pwa\.mjs$)/, PWA],
   [/^Store\.gs$/, ['main', ...PWA]],
@@ -85,5 +87,19 @@ if (todo.length) {
 }
 else if (want.length) console.log('All needed suites already passed on this code.');
 else console.log('Docs only: no smoke needed.');
+// --visual (2026-12-09, dev speed E): base snapshot ×2 (2nd = timing-noise mask) in a worktree of the base, then this code.
+if (process.argv.includes('--visual')) {
+  const os = await import('os'), path = await import('path');
+  const base = process.env.VISUAL_BASE || 'origin/main', tmp = os.tmpdir(), wt = path.join(tmp, 'gaunt-visual-base'), snap = path.resolve('tools/css-snap.mjs');
+  try { execSync('git worktree remove --force ' + JSON.stringify(wt), { stdio: 'ignore' }); } catch (e) {}
+  execSync('git worktree add --detach ' + JSON.stringify(wt) + ' ' + base, { stdio: 'ignore' });
+  try {
+    console.log('▶ visual: base ' + base + ' (2 runs)');
+    for (const d of ['vis-base', 'vis-noise']) execSync('node ' + JSON.stringify(snap) + ' ' + JSON.stringify(path.join(tmp, d)), { cwd: wt, stdio: 'ignore', env: process.env });
+    console.log('▶ visual: this code vs base');
+    execSync('node tools/css-snap.mjs ' + [path.join(tmp, 'vis-now'), '--cmp', path.join(tmp, 'vis-base'), '--noise', path.join(tmp, 'vis-noise')].map(x => JSON.stringify(x)).join(' '), { stdio: 'inherit' });
+  } catch (e) { console.error('✗ visual: computed styles differ from ' + base + ' (screenshots in ' + tmp + '/vis-now and vis-base)'); process.exit(1); }
+  finally { try { execSync('git worktree remove --force ' + JSON.stringify(wt), { stdio: 'ignore' }); } catch (e) {} }
+}
 console.log('✓ quick-check passed (' + files.length + ' files)');
 try { const e = (await import('./clock.mjs')).elapsed(); if (e) console.log('⏱ ' + e.what + ': ' + e.min + ' min so far'); } catch (e) {}

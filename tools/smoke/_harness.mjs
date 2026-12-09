@@ -57,7 +57,21 @@ const out = path.join(os.tmpdir(), 'gantt-smoke.html');
 fs.writeFileSync(out, html);
 // SMOKE_ONLY=main,calendar,… runs just those suites (2026-11-08; names = files in tools/smoke/); unset = everything.
 const only = part => !process.env.SMOKE_ONLY || process.env.SMOKE_ONLY.split(',').includes(part);
-const b = await chromium.launch(process.env.SMOKE_CHROME ? { executablePath: process.env.SMOKE_CHROME } : {});
+// Browser (2026-12-09, dev speed B): SMOKE_CHROME, else Playwright's own, else any Chromium already on the machine
+// (cloud sessions ship a different build than the committed Playwright expects — that used to need SMOKE_CHROME by hand).
+function findChrome() {
+  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, '/opt/pw-browsers', path.join(os.homedir(), '.cache', 'ms-playwright')].filter(Boolean);
+  const found = [];
+  for (const r of roots) { let ds = []; try { ds = fs.readdirSync(r); } catch (e) { continue; }
+    for (const d of ds.filter(x => /^chromium-\d+$/.test(x))) for (const sub of ['chrome-linux64/chrome', 'chrome-linux/chrome', 'chrome-mac/Chromium.app/Contents/MacOS/Chromium', 'chrome-win/chrome.exe']) {
+      const f = path.join(r, d, sub); if (fs.existsSync(f)) found.push([Number(d.split('-')[1]), f]); } }
+  return found.sort((a, z) => z[0] - a[0]).map(x => x[1])[0] || '';
+}
+async function launch() {
+  if (process.env.SMOKE_CHROME) return chromium.launch({ executablePath: process.env.SMOKE_CHROME });
+  try { return await chromium.launch(); } catch (e) { const f = findChrome(); if (!f) throw e; return chromium.launch({ executablePath: f }); }
+}
+const b = await launch();
 export { fs, os, path, require, chromium, readIndexHtml, laDate, today, yday, line, focus, data, imported, stub, html, out, only, b };
 // D10 (2026-12-08): SMOKE_VIEW=desktop|phone runs one viewport (iterating / CI split); unset = both.
 export const view = l => process.env.SMOKE_VIEW ? l.filter(([n]) => n === process.env.SMOKE_VIEW) : l;

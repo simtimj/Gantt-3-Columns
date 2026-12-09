@@ -2785,16 +2785,20 @@ let fails = 0;
             // that redraw hit a replaced node (CI + local flake). Wait until the re-read has run.
             { const s0 = await pg.evaluate(() => window.__fwSettle || 0); for (let i = 0; i < 30 && (await pg.evaluate(() => window.__fwSettle || 0)) === s0; i++) await pg.waitForTimeout(200); await pg.waitForTimeout(300); }
             {
-              const ep = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => { const r = n.getBoundingClientRect(); return r.height > 14 && r.top > 0 && r.bottom < innerHeight; });
-                if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(8, r.height / 2) }; });
+              // D16 cause (2026-12-09): the tap point could sit under the sticky day header (an event scrolled partly under it —
+              // depends on the time of day, i.e. the scroll position), so the click hit the header link and left 3D. Pick a
+              // point that elementFromPoint says is on the event itself.
+              const pickEv = () => pg.evaluate(() => { for (const n of document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')) { const r = n.getBoundingClientRect(); if (r.height <= 14 || r.bottom <= 0 || r.top >= innerHeight) continue;
+                  for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85]) { const x = r.left + r.width / 2, y = r.top + r.height * fy, h = document.elementFromPoint(x, y); if (h && h.closest('.fc-event') === n.closest('.fc-event')) return { x, y }; } } return null; });
+              const ep = await pickEv();
               if (ep) {
                 const fstate = () => pg.evaluate(() => { const p = document.getElementById('calPanel'), d = p.querySelector('.cp-detail'), b = p.querySelector('.cp-body').getBoundingClientRect();
                   return { on: p.classList.contains('cp-focusing'), n: p.querySelectorAll('.fc-event.cp-focused').length, shown: d && !d.hidden, left: d ? d.getBoundingClientRect().left - b.left : -1 }; });
                 await pg.mouse.click(ep.x, ep.y); await pg.waitForTimeout(400);
                 let f = await fstate();
-                // D16 (12/8): a background redraw can still land on the tap; one retry, counted so a real regression shows.
+                // D16 (12/8): one retry kept as a safety net, counted so a real regression shows (cause fixed 12/9 via pickEv).
                 if (!f.on || f.n < 1 || f.shown === false) { await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); const d = document.querySelector('#calPanel [data-cal-detail]'); if (d) d.hidden = true; }); await pg.waitForTimeout(1200);
-                  const ep2 = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel #calMount .fc-timegrid-event')].find(n => { const r = n.getBoundingClientRect(); return r.height > 14 && r.top > 0 && r.bottom < innerHeight; }); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(8, r.height / 2) }; });
+                  const ep2 = await pickEv();
                   if (ep2) { await pg.mouse.click(ep2.x, ep2.y); await pg.waitForTimeout(400); f = await fstate(); console.log('… 3D focus: needed a second tap (D16)'); } }
                 if (!f.on || f.n < 1) errs.push('full 3D: tapping an event did not focus it (' + f.on + ', ' + f.n + ', view ' + await pg.evaluate(() => window.fwCalendar.api().view.type + (document.getElementById('calPanel').classList.contains('cp-full3') ? ' 3D' : '')) + ') hit ' + await pg.evaluate(a => { const e = document.elementFromPoint(a.x, a.y); return e ? e.tagName + '.' + String(e.className).slice(0, 60) + ' in ' + String((e.closest('[class]') || {}).className || '').slice(0, 40) : 'none'; }, ep));
                 if (f.shown === false) errs.push('full 3D: focused event card not shown'); // 12/1 22:21: no left boxes in 3D; the card sits by its event

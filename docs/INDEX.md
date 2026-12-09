@@ -436,7 +436,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/20-part.gs.txt | 11 | 192 |
 | src/server/21-send-to-backlog.gs.txt | 4 | 57 |
 | tools/smoke.mjs | 2 | 23 |
-| tools/smoke/_harness.mjs | 7 | 64 |
+| tools/smoke/_harness.mjs | 8 | 78 |
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
@@ -468,7 +468,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 128 |
 | src/smoke-calendar/19-part.js.txt | 17 | 146 |
-| src/smoke-calendar/20-focus.js.txt | 13 | 134 |
+| src/smoke-calendar/20-focus.js.txt | 14 | 138 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 14 | 146 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 16 | 129 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
@@ -775,6 +775,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 570 Backlog run after the dev pipeline (2026-12-08 23:00, Julius: "do the ones that are not done")
 - 578 D14 design tokens (2026-12-09 morning, implemented + tested in smoke; no visual change by design)
 - 585 Tracks always-open line (2026-12-09 09:47, Julius; implemented, 🧪)
+- 590 Dev speed B / A / E (2026-12-09 10:12, Julius picked B + A + E, then C + D as own sessions)
 
 ## Functions (one per line: name file:line)
 

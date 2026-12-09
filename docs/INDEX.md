@@ -48,7 +48,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | tools/pwa/shim.js.txt:193 ×3 |
 | Speed Log | `logSpeed` | Code.gs:283 · Index_Main.html:273 ×2 |
-|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · tools/pwa/shim.js.txt:1613 |
+|  | `calSave` | Index_Calendar.html:156 ×3 · functions/cal-core.mjs:118 · tools/pwa/shim.js.txt:1631 |
 | open save hold / catch-up sync | `fwCatchUpStart` | Index_Sync.html:862 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Code.gs:50 ×7 · Index_Sync.html:1252 · Store.gs:227 |
 |  | `storeMirror` | Store.gs:14 ×5 |
@@ -106,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 26 | 356 |
-| tools/pwa/shim.js.txt | 128 | 1982 |
+| tools/pwa/shim.js.txt | 130 | 2000 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -117,7 +117,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/calendar.mjs | 316 | 2916 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/main.mjs | 131 | 1409 |
-| tools/smoke/pwa-cal.mjs | 13 | 143 |
+| tools/smoke/pwa-cal.mjs | 14 | 152 |
 | tools/smoke/pwa-d2.mjs | 25 | 272 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
 | tools/smoke/pwa-fb.mjs | 9 | 106 |
@@ -2903,41 +2903,41 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - calQ tools/pwa/shim.js.txt:1545
 - calQSet tools/pwa/shim.js.txt:1546
 - calQCan tools/pwa/shim.js.txt:1547
-- calQPut tools/pwa/shim.js.txt:1552
-- calQOverlay tools/pwa/shim.js.txt:1558
-- calQOverlay tools/pwa/shim.js.txt:1559
-- calQFlush tools/pwa/shim.js.txt:1578
-- fwCalQueue tools/pwa/shim.js.txt:1600
-- fnRun tools/pwa/shim.js.txt:1603
-- fwAiRun tools/pwa/shim.js.txt:1632
-- dbRun tools/pwa/shim.js.txt:1651
-- kimKeep tools/pwa/shim.js.txt:1672
-- kimReal tools/pwa/shim.js.txt:1673
-- kimRun tools/pwa/shim.js.txt:1682
-- batch tools/pwa/shim.js.txt:1698
-- call tools/pwa/shim.js.txt:1764
-- runner tools/pwa/shim.js.txt:1784
-- google tools/pwa/shim.js.txt:1806
-- today tools/pwa/shim.js.txt:1814
-- copyFollow tools/pwa/shim.js.txt:1823
-- put tools/pwa/shim.js.txt:1825
-- copyApply tools/pwa/shim.js.txt:1841
-- copyWrite tools/pwa/shim.js.txt:1847
-- __fwCopyWrites tools/pwa/shim.js.txt:1853
-- saveData tools/pwa/shim.js.txt:1856
-- __PWA_INITIAL__ tools/pwa/shim.js.txt:1865
-- __PWA_INITIAL__ tools/pwa/shim.js.txt:1874
-- redate tools/pwa/shim.js.txt:1887
-- ms tools/pwa/shim.js.txt:1890
-- refreshCopy tools/pwa/shim.js.txt:1901
-- fwAppRefresh tools/pwa/shim.js.txt:1920
-- go tools/pwa/shim.js.txt:1923
-- wait tools/pwa/shim.js.txt:1928
-- offer tools/pwa/shim.js.txt:1939
-- go tools/pwa/shim.js.txt:1952
-- done tools/pwa/shim.js.txt:1955
-- wait tools/pwa/shim.js.txt:1960
-- check tools/pwa/shim.js.txt:1975
+- calQPut tools/pwa/shim.js.txt:1555
+- calQOverlay tools/pwa/shim.js.txt:1564
+- calQOverlay tools/pwa/shim.js.txt:1565
+- calQFlush tools/pwa/shim.js.txt:1596
+- fwCalQueue tools/pwa/shim.js.txt:1618
+- fnRun tools/pwa/shim.js.txt:1621
+- fwAiRun tools/pwa/shim.js.txt:1650
+- dbRun tools/pwa/shim.js.txt:1669
+- kimKeep tools/pwa/shim.js.txt:1690
+- kimReal tools/pwa/shim.js.txt:1691
+- kimRun tools/pwa/shim.js.txt:1700
+- batch tools/pwa/shim.js.txt:1716
+- call tools/pwa/shim.js.txt:1782
+- runner tools/pwa/shim.js.txt:1802
+- google tools/pwa/shim.js.txt:1824
+- today tools/pwa/shim.js.txt:1832
+- copyFollow tools/pwa/shim.js.txt:1841
+- put tools/pwa/shim.js.txt:1843
+- copyApply tools/pwa/shim.js.txt:1859
+- copyWrite tools/pwa/shim.js.txt:1865
+- __fwCopyWrites tools/pwa/shim.js.txt:1871
+- saveData tools/pwa/shim.js.txt:1874
+- __PWA_INITIAL__ tools/pwa/shim.js.txt:1883
+- __PWA_INITIAL__ tools/pwa/shim.js.txt:1892
+- redate tools/pwa/shim.js.txt:1905
+- ms tools/pwa/shim.js.txt:1908
+- refreshCopy tools/pwa/shim.js.txt:1919
+- fwAppRefresh tools/pwa/shim.js.txt:1938
+- go tools/pwa/shim.js.txt:1941
+- wait tools/pwa/shim.js.txt:1946
+- offer tools/pwa/shim.js.txt:1957
+- go tools/pwa/shim.js.txt:1970
+- done tools/pwa/shim.js.txt:1973
+- wait tools/pwa/shim.js.txt:1978
+- check tools/pwa/shim.js.txt:1993
 
 ### tools/pwa/sw.js.txt
 

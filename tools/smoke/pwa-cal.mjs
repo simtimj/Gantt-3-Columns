@@ -106,11 +106,20 @@ if (only('pwa-cal')) {
     const den = og && og.events.find(e => e.title === 'Dentist'), wq = og && og.events.find(e => e.title === 'Walk Q');
     if (!den || !den.done || den.colorId !== '8') errs.push('offline queue: tick not shown on the copy: ' + JSON.stringify(den));
     if (!wq || !wq.allDay || wq.start !== today || wq.editable !== false) errs.push('offline queue: new task not shown on the copy: ' + JSON.stringify(wq));
-    await run('calPanelMoveEvent', { eventId: 'a@g', startMs: 1 }).catch(() => {});
-    if (await pg.evaluate(() => window.fwCalQueue.list().length) !== 2) errs.push('offline: a move was queued (only ticks + new tasks queue)');
-    await ctx.setOffline(false); await pg.waitForTimeout(2500);
-    const sent = calls.filter(c => c === 'setCalendarEventDone' || c === 'calPanelCreateEvent').join();
-    if (sent !== 'setCalendarEventDone,calPanelCreateEvent') errs.push('back online: queue sent ' + sent + ' (calls ' + calls.join() + ')');
+    // C1b: a move (one occurrence), a rename and a delete queue too and show on the copy; a whole-series move doesn't queue.
+    const mvr = await run('calPanelMoveEvent', { eventId: 'c@g', startMs: 3, calId: 'main', scope: 'one', allDay: false, start: addD(today, 3) + 'T15:00', end: addD(today, 3) + 'T16:00' }).catch(e => 'ERR ' + e);
+    await run('setCalendarEventTitle', 'main', 'c@g', 3, 'Later renamed').catch(() => {});
+    await run('calPanelDeleteEvent', { eventId: 'b@g', startMs: Date.parse(today + 'T08:00:00Z'), calId: 'other', scope: 'one' }).catch(() => {});
+    if (!mvr || !mvr.queued || !mvr.refetch) errs.push('offline move answer: ' + JSON.stringify(mvr));
+    if (await pg.evaluate(() => window.fwCalQueue.list().length) !== 5) errs.push('offline queue length after move / rename / delete: ' + await pg.evaluate(() => window.fwCalQueue.list().map(x => x.n).join()));
+    const og2 = await run('getCalendarRange', today, addD(today, 7));
+    const lt = og2 && og2.events.find(e => e.eventId === 'c@g');
+    if (!lt || lt.start !== addD(today, 3) + 'T15:00:00' || lt.title !== 'Later renamed') errs.push('offline move / rename not on the copy: ' + JSON.stringify(lt));
+    if (og2 && og2.events.some(e => e.eventId === 'b@g')) errs.push('offline delete still on the copy');
+    if (!(await pg.evaluate(() => { try { return !window.fwCalQueue.list().some(x => x.a && x.a[0] && x.a[0].scope === 'all'); } catch (e) { return false; } }))) errs.push('a whole-series move was queued');
+    await ctx.setOffline(false); await pg.waitForTimeout(3500);
+    const sent = calls.filter(c => /^(setCalendarEventDone|calPanelCreateEvent|calPanelMoveEvent|setCalendarEventTitle|calPanelDeleteEvent)$/.test(c)).join();
+    if (sent !== 'setCalendarEventDone,calPanelCreateEvent,calPanelMoveEvent,setCalendarEventTitle,calPanelDeleteEvent') errs.push('back online: queue sent ' + sent + ' (calls ' + calls.join() + ')');
     if (await pg.evaluate(() => window.fwCalQueue.list().length)) errs.push('back online: queue not empty');
     await pg.evaluate(at => __fs.push('meta', { at: at + 120000 }), syncAt); }
   // Old copy (trigger stopped) → server; refused (rules not published) → server.

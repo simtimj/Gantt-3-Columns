@@ -53,3 +53,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 2026-12-08 22:55 · All day ↻ = whole-app refresh (save, update, reload); C2 fallback drill (20 ops) + static check · 🧪 · notes/2026-12 "Whole-app ↻ + function fallback drill"
 2026-12-08 23:40 · D15/D16: 3D focus smoke waits for the edge test's re-read, one retry, prints what a failed tap hit · ✅ tooling · SPARE_USAGE_BACKLOG D15/D16
 2026-12-09 00:10 · C1 offline calendar: ticks + new all-day tasks queue on the phone, show at once, sent in order online · 🧪 · notes/2026-12 "C1: offline calendar ticks + new tasks"
+2026-12-09 00:40 · C1b offline calendar: moves / renames / deletes (one occurrence) queue too · 🧪 · notes/2026-12 "C1: offline calendar ticks + new tasks"

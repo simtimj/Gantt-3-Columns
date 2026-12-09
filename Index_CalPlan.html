@@ -310,7 +310,7 @@
     // An all-day event dropped on a time slot gets 15 min (Julius 2026-11-08).
     const req = Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: scope || 'one'}, slotReq(ev.allDay, ev.startStr, ev.endStr, 15));
     google.script.run.withSuccessHandler(res => {
-      saveEnd(x.eventId, t0); flash('Moved ✓'); loadPlan(true);
+      saveEnd(x.eventId, res && res.queued ? 0 : t0); flash(res && res.queued ? 'Moved ✓ (sends when back online)' : 'Moved ✓'); loadPlan(true);
       // Google's answer updates this event in place (no full refetch), so a touch-selected event keeps its resize
       // handle for the next step. Views / ↻ / reopening refetch as usual.
       if(res && res.refetch) refetchFresh();

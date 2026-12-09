@@ -10,7 +10,9 @@ Google Apps Script web app (Today / Notes / Reference columns over a Google Shee
 - Write decisions to docs/notes / README as they're made (the next session only knows what's written).
 - Non-code jobs (Sheets rows, calendar, Done Log, Reference cards, Central Data Hub, userscripts, IT study log): rules in `docs/RULES.md`, open the section you need.
 
-- **Storage rule (2026-11-21)**: new features read/write data only via `Store.*` (`Store.gs`), never the Sheet or Properties directly; `check.mjs` fails on any direct call outside Store.gs. New data = a new `Store.<area>`; `Store.sheetFirst(tab)` only for tabs people/other AIs write directly (list in Store.gs). NOTES "H2".
+- **Storage rule (2026-11-21)**:
+
+- new features read/write data only via `Store.*` (`Store.gs`), never the Sheet or Properties directly; `check.mjs` fails on any direct call outside Store.gs. New data = a new `Store.<area>`; `Store.sheetFirst(tab)` only for tabs people/other AIs write directly (list in Store.gs). NOTES "H2".
 
 - **Unattended runs (Julius 2026-11-23)**: when he says "keep it rolling", don't check in or ask mid-run (he works on other things at the same time): take the best reading, ship, he corrects after. One wrap-up at the end. Tests still run (quiet, one suite while iterating, full run before each push).
 

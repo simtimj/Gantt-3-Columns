@@ -4,3 +4,4 @@
 |---|---|---|---|---|
 | 2026-12-08 22:15 | Tracks number right + count gap (B) | 3.9 | 1 | 8 |
 | 2026-12-08 22:26 | P13 step 1: src/ parts + Tracks | 9.6 | 1 | 23 |
+| 2026-12-08 22:27 | P13: split remaining big parts | 0.8 | 1 | 117 |

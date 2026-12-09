@@ -20,9 +20,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-part.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
 |  | `cp-kimv` | Index_CalTaskLog.html:50 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:89 · src/css-late-batch/03-recurring-title.css.txt:19 · +6 |
 |  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:75 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:364 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +12 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:376 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +13 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
-| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:454 ×11 |
+| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:466 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:744 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
@@ -41,7 +41,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-part.gs.txt:111 |
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:376 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +18 |
-| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:380 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
+| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:392 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:59 ×3 · tools/pwa/ai.js.txt:190 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:58 ×2 |
@@ -93,7 +93,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/08-tracks-lists-as-chips.css.txt ×52
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
-  - src/css-late-batch/13-tracks-plain-titles.css.txt ×39
+  - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
   - src/editors/04-part.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
   - src/sync/03-auto-restore.js.txt ×3: pickMode hitAt
@@ -254,7 +254,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 35 | 432 |
-| Index_CalTaskLog.html | 52 | 609 |
+| Index_CalTaskLog.html | 53 | 621 |
 | Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 445 |
 | Index_CardsPanes.html | 36 | 614 |
@@ -318,7 +318,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/10-start-now-in-the.css.txt | 8 | 69 |
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
-| src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 84 |
+| src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 88 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 106 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -461,7 +461,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 14 | 133 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 41 | 331 |
+| src/smoke-calendar/13-half-calendar.js.txt | 41 | 334 |
 | src/smoke-calendar/14-cells.js.txt | 14 | 123 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 14 | 122 |
 | src/smoke-calendar/16-restore.js.txt | 16 | 138 |
@@ -778,6 +778,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 590 Dev speed B / A / E (2026-12-09 10:12, Julius picked B + A + E, then C + D as own sessions)
 - 596 D20 dead CSS (2026-12-09 ~11:15, "keep it rolling"; implemented, ✅ no visual change)
 - 602 D21 Tracks CSS (2026-12-09 ~11:30; implemented, ✅ no visual change)
+- 607 Focus tab day header + earlier-day ticks (2026-12-09, Julius)
 
 ## Functions (one per line: name file:line)
 
@@ -1034,56 +1035,56 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimHourMenu Index_CalTaskLog.html:151
 - item Index_CalTaskLog.html:156
 - kimSend Index_CalTaskLog.html:162
-- focDow Index_CalTaskLog.html:194
-- focPadOf Index_CalTaskLog.html:195
-- focPrevRender Index_CalTaskLog.html:200
-- focPrevTick Index_CalTaskLog.html:229
-- focTabOn Index_CalTaskLog.html:242
-- focBs Index_CalTaskLog.html:243
-- focFind Index_CalTaskLog.html:244
-- focSendHome Index_CalTaskLog.html:251
-- focGoalTitle Index_CalTaskLog.html:257
-- focGoalsTop Index_CalTaskLog.html:276
-- focRender Index_CalTaskLog.html:290
-- focDetach Index_CalTaskLog.html:310
-- focWatch Index_CalTaskLog.html:328
-- focLaySoon Index_CalTaskLog.html:335
-- focOpen Index_CalTaskLog.html:336
-- focLay Index_CalTaskLog.html:343
-- focSend Index_CalTaskLog.html:354
-- focBtnLine Index_CalTaskLog.html:368
-- buyTabOn Index_CalTaskLog.html:388
-- buyItem Index_CalTaskLog.html:389
-- key Index_CalTaskLog.html:391
-- buyMsg Index_CalTaskLog.html:394
-- buyRender Index_CalTaskLog.html:395
-- buyDetach Index_CalTaskLog.html:406
-- prevAhead Index_CalTaskLog.html:434
-- prevDay Index_CalTaskLog.html:435
-- prevFrom Index_CalTaskLog.html:436
-- prevTo Index_CalTaskLog.html:437
-- prevItems Index_CalTaskLog.html:441
-- prevTitle Index_CalTaskLog.html:449
-- prevLoad Index_CalTaskLog.html:452
-- prevSoon Index_CalTaskLog.html:460
-- prevRender Index_CalTaskLog.html:461
-- dowOf Index_CalTaskLog.html:472
-- row Index_CalTaskLog.html:473
-- dayHtml Index_CalTaskLog.html:479
-- sec Index_CalTaskLog.html:491
-- set Index_CalTaskLog.html:518
-- prevSend Index_CalTaskLog.html:526
-- prevDayAt Index_CalTaskLog.html:538
-- prevDropDay Index_CalTaskLog.html:540
-- peSpeed Index_CalTaskLog.html:549
-- peTick Index_CalTaskLog.html:553
-- peStart Index_CalTaskLog.html:555
-- peMove Index_CalTaskLog.html:556
-- peEnd Index_CalTaskLog.html:559
-- fwPrevDrop Index_CalTaskLog.html:567
-- blWidth Index_CalTaskLog.html:569
-- blMode Index_CalTaskLog.html:570
-- blPlace Index_CalTaskLog.html:582
+- focDow Index_CalTaskLog.html:197
+- focPadOf Index_CalTaskLog.html:198
+- focPrevRender Index_CalTaskLog.html:203
+- focPrevTick Index_CalTaskLog.html:233
+- focTabOn Index_CalTaskLog.html:251
+- focBs Index_CalTaskLog.html:252
+- focFind Index_CalTaskLog.html:253
+- focSendHome Index_CalTaskLog.html:260
+- focGoalTitle Index_CalTaskLog.html:266
+- focGoalsTop Index_CalTaskLog.html:287
+- focRender Index_CalTaskLog.html:301
+- focDetach Index_CalTaskLog.html:322
+- focWatch Index_CalTaskLog.html:340
+- focLaySoon Index_CalTaskLog.html:347
+- focOpen Index_CalTaskLog.html:348
+- focLay Index_CalTaskLog.html:355
+- focSend Index_CalTaskLog.html:366
+- focBtnLine Index_CalTaskLog.html:380
+- buyTabOn Index_CalTaskLog.html:400
+- buyItem Index_CalTaskLog.html:401
+- key Index_CalTaskLog.html:403
+- buyMsg Index_CalTaskLog.html:406
+- buyRender Index_CalTaskLog.html:407
+- buyDetach Index_CalTaskLog.html:418
+- prevAhead Index_CalTaskLog.html:446
+- prevDay Index_CalTaskLog.html:447
+- prevFrom Index_CalTaskLog.html:448
+- prevTo Index_CalTaskLog.html:449
+- prevItems Index_CalTaskLog.html:453
+- prevTitle Index_CalTaskLog.html:461
+- prevLoad Index_CalTaskLog.html:464
+- prevSoon Index_CalTaskLog.html:472
+- prevRender Index_CalTaskLog.html:473
+- dowOf Index_CalTaskLog.html:484
+- row Index_CalTaskLog.html:485
+- dayHtml Index_CalTaskLog.html:491
+- sec Index_CalTaskLog.html:503
+- set Index_CalTaskLog.html:530
+- prevSend Index_CalTaskLog.html:538
+- prevDayAt Index_CalTaskLog.html:550
+- prevDropDay Index_CalTaskLog.html:552
+- peSpeed Index_CalTaskLog.html:561
+- peTick Index_CalTaskLog.html:565
+- peStart Index_CalTaskLog.html:567
+- peMove Index_CalTaskLog.html:568
+- peEnd Index_CalTaskLog.html:571
+- fwPrevDrop Index_CalTaskLog.html:579
+- blWidth Index_CalTaskLog.html:581
+- blMode Index_CalTaskLog.html:582
+- blPlace Index_CalTaskLog.html:594
 
 ### Index_Calendar.html
 

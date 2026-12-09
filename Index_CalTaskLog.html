@@ -190,6 +190,9 @@
      days before it follow, newest first, read-only copies of each day's saved Focus / Thinking (from the day rows that
      the hidden History host keeps loaded). Tap a day header = fold (fw.focFold). Render-only, never saved. */
   const FOC_DAYS = 7;
+  /* Day header on top (12/9, Julius: "make today's date the same as the title line of all the other ones"): the editable
+     pad gets the same day header as the earlier days below it (weekday color, bold). Render-only, never saved. */
+  const focHead = document.createElement('div'); focHead.className = 'cp-prevh cp-focnow'; focHead.setAttribute('contenteditable', 'false');
   const focPrev = document.createElement('div'); focPrev.className = 'cp-focprev'; focPrev.setAttribute('contenteditable', 'false');
   const focDow = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
   function focPadOf(day){
@@ -200,6 +203,7 @@
   function focPrevRender(){
     const p = focPadEl; if(!p) { focPrev.replaceChildren(); return; }
     const base = p.dataset.date || todayLA(), ff = foldGet('fw.focFold'), out = document.createDocumentFragment();
+    focHead.dataset.dow = focDow(base); focHead.textContent = fmtDay(base);
     for(let i = 1; i <= FOC_DAYS; i++){
       const day = addDays(base, -i), src = focPadOf(day), k = 'd:' + day, f = ff.has(k);
       const has = !!(src && ((src.textContent || '').trim() || src.querySelector('img,hr')));
@@ -235,7 +239,12 @@
     setTimeout(() => { try { focPrevRender(); focLaySoon(0); } catch (e) {} }, 150);
   }
   focPrev.addEventListener('click', e => {
-    const cb = e.target.closest && e.target.closest('.cp-focold input[type=checkbox][data-foc-ix]'); if(!cb) return;
+    let cb = e.target.closest && e.target.closest('.cp-focold input[type=checkbox][data-foc-ix]');
+    if(!cb){ // 12/9: a finger on the 13 px box often lands on its line → the box within ~12 px of the tap counts
+      const ln = e.target.closest && e.target.closest('.cp-focold .check-line'), b = ln && ln.querySelector(':scope > input[type=checkbox][data-foc-ix]');
+      if(b){ const r = b.getBoundingClientRect(); if(e.clientX <= r.right + 12 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) cb = b; }
+    }
+    if(!cb) return;
     e.preventDefault(); e.stopPropagation(); focPrevTick(cb);
   }, true);
   let focHome = null, focPadEl = null, focLines = [], focLayT = 0, focObs = null;
@@ -258,6 +267,8 @@
     let ch = false;
     [...p.children].forEach(n => {
       const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+      // 12/9 (Julius: "if it says goals for today, make it a subtitle underneath with an underline"): marked, styled in LateCss.
+      if(/^goals for today$/i.test(t)){ if(n.dataset.focGoals !== '1'){ n.dataset.focGoals = '1'; ch = true; } return; }
       if(!/^what do i want to do today\s*\??$/i.test(t)) return;
       const want = 'What Do I Want to Do Today' + (/\?$/.test(t) ? '?' : '');
       if(n.dataset.tl !== '1'){ n.dataset.tl = '1'; ch = true; }
@@ -298,9 +309,10 @@
       }
       if(focHome && focHome.isConnected) focHome.remove();
       focHome = document.createComment('focus-home'); p.before(focHome);
-      focView.replaceChildren(p, focPrev, focCol); focPadEl = p;
+      focView.replaceChildren(focHead, p, focPrev, focCol); focPadEl = p;
       focWatch(p);
     }
+    if(focHead.parentNode !== focView || focHead.nextElementSibling !== p) p.before(focHead);
     if(focPrev.parentNode !== focView || focPrev.previousElementSibling !== p) p.after(focPrev);
     if(focCol.parentNode !== focView) focView.appendChild(focCol);
     try { focPrevRender(); } catch (e) { console.error(e); }
@@ -309,7 +321,7 @@
   }
   function focDetach(){
     if(focObs){ focObs.disconnect(); focObs = null; }
-    const p = focPadEl; focPadEl = null; focLines = []; focCol.replaceChildren(); focPrev.remove(); focPrev.replaceChildren();
+    const p = focPadEl; focPadEl = null; focLines = []; focCol.replaceChildren(); focPrev.remove(); focPrev.replaceChildren(); focHead.remove();
     if(p && p.parentNode === focView){
       const a = document.activeElement; if(a && p.contains(a)) a.blur();
       const bs = focBs(), other = bs && bs.querySelector(':scope > .thought-pad');

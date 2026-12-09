@@ -776,7 +776,7 @@
   #calPanel .cp-focnone > .cp-prevh{opacity:.6;padding:1px 0;}
   #calPanel .cp-focold{font-size:calc(var(--paragraph-size) * .8);font-family:var(--paragraph-font);line-height:1.3;opacity:.85;word-break:break-word;}
   #calPanel .cp-focold .check-line{display:flex;align-items:flex-start;gap:5px;min-height:17px;}
-  #calPanel .cp-focold .check-line > input[type=checkbox]{width:13px;height:13px;min-width:13px;margin:2px 0 0;pointer-events:none;}
+  #calPanel .cp-focold .check-line > input[type=checkbox]{width:13px;height:13px;min-width:13px;margin:2px 0 0;cursor:pointer;} /* 12/9: was pointer-events:none, so real taps never ticked */
   #calPanel .cp-focold [data-tl="1"]{font-weight:600;text-decoration:underline;text-underline-offset:3px;}
   /* Timer hold → 🗑 Delete (12/6 22:00, Julius): one button, big enough to hit on the phone; above the big calendar too. */
   .urg-picker.cp-tm-holdm{z-index:4700;padding:4px;max-width:none;}
@@ -1001,4 +1001,8 @@
   #kimScroll#kimScroll#kimScroll .kg-box.kg-on{border-color:var(--g-trk-on)!important;}
   html[data-theme=light] #kimScroll#kimScroll#kimScroll .kg-box.kg-on{border-color:var(--g-trk-on-lt)!important;}
   #kimScroll#kimScroll#kimScroll .kg-box.kg-on[data-col]{border-color:var(--kgc)!important;}
+  #kimScroll .kg-num.kg-num-r{transform:translateY(-50%)!important;}
+  /* Focus tab (12/9, Julius): day header on top like the earlier days; "Goals for Today" = a small underlined subtitle under it. */
+  #calPanel .cp-focv > .cp-focnow{padding:2px 0 1px 2px;}
+  #calPanel .cp-focv > .thought-editor > [data-foc-goals="1"]:not(.check-line),#calPanel .cp-focold [data-foc-goals="1"]{font-weight:400!important;font-size:var(--g-fs-sm);color:var(--cp-muted,var(--muted));text-decoration:underline!important;text-underline-offset:3px;}
 </style>

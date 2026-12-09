@@ -103,6 +103,9 @@
                     if (src) { const keep = src.innerHTML; src.innerHTML = '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Old focus task</span></div>';
                       p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
                       const cb = fp.querySelector('.cp-focold input[type=checkbox]'), n0 = window.__calls.length;
+                      if (cb) { const r = cb.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); // 12/9: a real tap must land on the box
+                        if (getComputedStyle(cb).pointerEvents === 'none' || (hit && hit !== cb && hit.closest('.cp-focold'))) out.push('Focus tab: earlier day box not tappable (' + (hit ? hit.tagName + '.' + hit.className : 'none') + ')'); }
+                      { const hd = p.querySelector('.cp-focv > .cp-focnow'); if (!hd || hd.nextElementSibling !== pad || !hd.textContent.trim()) out.push('Focus tab: no day header above the pad'); }
                       if (!cb) out.push('Focus tab: earlier day box missing'); else { cb.click(); await w(2600);
                         if (!src.querySelector('input').checked || !window.__calls.slice(n0).some(c => c[0] === 'saveThoughtPad')) out.push('Focus tab: ticking an earlier day did not tick / save that day');
                         const cb2 = p.querySelector('.cp-focold input[type=checkbox]'); if (!cb2 || !cb2.checked) out.push('Focus tab: earlier day copy not shown ticked'); }

@@ -3,18 +3,18 @@
             {
               const day = '2026-11-20';
               const at = await pg.evaluate(async d => { const w = ms => new Promise(r => setTimeout(r, ms)); const cal = window.fwCalendar.api();
-                if (cal.view.type !== 'timeGridDay' || cal.view.currentStart.toISOString().slice(0, 10) !== d) { cal.changeView('timeGridDay', d); await w(600); }
+                if (cal.view.type !== 'timeGridDay' || cal.view.currentStart.toISOString().slice(0, 10) !== d) { cal.changeView('timeGridDay', d); await window.__settle(600); }
                 window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone');
                 const row = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai:not(.cp-fasch):not(.cp-done)')].find(x => /All-day A/.test(x.textContent));
-                const b = row && row.querySelector('.cp-chk'); if (!b) return null; b.scrollIntoView({block: 'center'}); await w(150);
+                const b = row && row.querySelector('.cp-chk'); if (!b) return null; b.scrollIntoView({block: 'center'}); await window.__settle(150);
                 const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, day);
               if (!at) errs.push('fad checkbox: open All-day A row not found');
               else {
                 if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg);
-                  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await pg.waitForTimeout(120);
+                  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await settle(120);
                   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
                 else await pg.mouse.click(at.x, at.y);
-                let ok = false; for (let k = 0; k < 10 && !ok; k++) { ok = await pg.evaluate(() => window.__calls.some(c => c[0] === 'setCalendarEventDone' && c[1][3] === true)); if (!ok) await pg.waitForTimeout(200); }
+                let ok = false; for (let k = 0; k < 10 && !ok; k++) { ok = await pg.evaluate(() => window.__calls.some(c => c[0] === 'setCalendarEventDone' && c[1][3] === true)); if (!ok) await settle(200); }
                 if (!ok) errs.push('fad checkbox: tap did not mark the task done');
                 else await pg.evaluate(async () => { const c = window.__calls.find(c => c[0] === 'setCalendarEventDone' && c[1][3] === true); const e = window.__cal.ev[c[1][1]]; if (e) { e.colorId = e.prev || ''; e.done = false; }
                   window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone'); });
@@ -28,11 +28,11 @@
               const st = () => pg.evaluate(() => { const r = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai:not(.cp-fasch):not(.cp-done)')];
                 const t = x => x.querySelector('.cp-ev-t').textContent;
                 return { ord: r.filter(x => x.hasAttribute('data-fao')).map(x => x.querySelector('.cp-ordn').textContent + ' ' + t(x)).join('|'), un: r.filter(x => !x.hasAttribute('data-fao')).map(t).join('|') }; });
-              await pg.evaluate(async d => { const w = ms => new Promise(r => setTimeout(r, ms)), cal = window.fwCalendar.api(); cal.changeView('timeGridDay', d); await w(400);
-                const b = document.querySelector('#calPanel [data-fad-add]'); b.click(); await w(100);
+              await pg.evaluate(async d => { const w = ms => new Promise(r => setTimeout(r, ms)), cal = window.fwCalendar.api(); cal.changeView('timeGridDay', d); await window.__settle(400);
+                const b = document.querySelector('#calPanel [data-fad-add]'); b.click(); await window.__settle(100);
                 const i = document.querySelector('#calPanel [data-fad-in]');
-                for (const t of ['Order one', 'Order two']) { i.value = t; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await w(700); }
-                document.querySelector('#calPanel [data-fad-x]').click(); await w(200); }, D);
+                for (const t of ['Order one', 'Order two']) { i.value = t; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await window.__settle(700); }
+                document.querySelector('#calPanel [data-fad-x]').click(); await window.__settle(200); }, D);
               let n = await st();
               if (n.ord || !/Order one\|Order two$/.test(n.un)) errs.push('order: new tasks not at the bottom of Unordered: ' + JSON.stringify(n));
               const pos = (title, top) => pg.evaluate(([tt, tp]) => { const el = tt === 'OG' ? document.querySelector('#calPanel [data-fa-og]') : tt === 'UG' ? document.querySelector('#calPanel [data-fa-ug]')
@@ -43,16 +43,16 @@
                 if (name === 'phone') {
                   const cdp = await pg.context().newCDPSession(pg);
                   const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                  await T('touchStart', from.x, from.y); await pg.waitForTimeout(900);
+                  await T('touchStart', from.x, from.y); await settle(900);
                   for (let i = 1; i <= 8; i++) { await T('touchMove', from.x + (to.x - from.x) * i / 8, from.y + (to.y - from.y) * i / 8); await pg.waitForTimeout(30); }
                   await T('touchEnd');
                 } else { await pg.mouse.move(from.x, from.y); await pg.mouse.down(); await pg.mouse.move(to.x, to.y, { steps: 10 }); await pg.mouse.up(); }
-                await pg.waitForTimeout(600);
+                await settle(600);
               };
               const upTap = t => pg.evaluate(tt => { const r = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].find(x => x.querySelector('.cp-ev-t').textContent === tt);
                 const b = r && r.querySelector('[data-fa-up]'); if (b) b.click(); return !!b; }, t);
               // 12/7 ↑ promote: empty Ordered → first; then back out by drag (the rest of this test starts from Unordered)
-              if (!await upTap('Order two')) errs.push('order: no ↑ on an Unordered row'); await pg.waitForTimeout(400);
+              if (!await upTap('Order two')) errs.push('order: no ↑ on an Unordered row'); await settle(400);
               n = await st(); if (n.ord !== '1 Order two') errs.push('order: ↑ into an empty Ordered gave ' + JSON.stringify(n));
               if (await pg.evaluate(() => !!document.querySelector('#calPanel .cp-fai[data-fao] [data-fa-up]'))) errs.push('order: ↑ shown on an Ordered row');
               await drag(await pos('Order two'), await pos('UG', 'low'));
@@ -65,7 +65,7 @@
               n = await st(); if (n.ord !== '1 Order one|2 Order two') errs.push('order: not kept after a re-read: ' + JSON.stringify(n));
               await drag(await pos('Order one'), await pos('UG', 'low'));
               n = await st(); if (n.ord !== '1 Order two' || !/Order one$/.test(n.un)) errs.push('order: back to Unordered gave ' + JSON.stringify(n));
-              await upTap('Order one'); await pg.waitForTimeout(400); // ↑ with an Ordered task already there → appended, existing order kept
+              await upTap('Order one'); await settle(400); // ↑ with an Ordered task already there → appended, existing order kept
               n = await st(); if (n.ord !== '1 Order two|2 Order one' || /Order one/.test(n.un)) errs.push('order: ↑ append gave ' + JSON.stringify(n));
               await pg.evaluate(() => window.fwCalendar.api().today());
             }
@@ -79,14 +79,14 @@
               const add = await pg.evaluate(() => { const b = document.querySelector('#calPanel [data-fad-in]'); if (!b || !b.getClientRects().length) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
               if (!add) errs.push('quick add: input row not shown');
               else {
-                await pg.mouse.click(add.x, add.y); await pg.waitForTimeout(150);
-                await pg.keyboard.type('Quick task Q'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(900);
+                await pg.mouse.click(add.x, add.y); await settle(150);
+                await pg.keyboard.type('Quick task Q'); await pg.keyboard.press('Enter'); await settle(900);
                 const r = await pg.evaluate(() => ({ e: Object.values(window.__cal.ev).find(e => e.title === 'Quick task Q'), open: !document.querySelector('#calPanel [data-fad-new]').hidden, val: document.querySelector('#calPanel [data-fad-in]').value,
                   row: [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].some(x => /Quick task Q/.test(x.textContent)) }));
                 if (!r.e || !r.e.allDay || r.e.start !== '2026-11-21') errs.push('quick add: saved ' + JSON.stringify(r.e));
                 if (!r.open || r.val) errs.push('quick add: blank row not ready for the next one');
                 if (!r.row) errs.push('quick add: new task not listed in the All day box');
-                await pg.keyboard.type('half typed'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+                await pg.keyboard.type('half typed'); await pg.keyboard.press('Escape'); await settle(100);
                 const esc = await pg.evaluate(() => ({ shown: !document.querySelector('#calPanel [data-fad-new]').hidden, val: document.querySelector('#calPanel [data-fad-in]').value, full: window.fwCalendar.isFull() }));
                 if (!esc.shown) errs.push('quick add: Esc hid the row (should stay shown)');
                 if (esc.val) errs.push('quick add: Esc did not clear the row');
@@ -100,12 +100,12 @@
                   if (!b.classList.contains('cp-micon')) return 'no listening look';
                   R.onresult({ results: [[{ transcript: 'Mic task' }], [{ transcript: ' M' }]] }); await w(10);
                   const typed = document.querySelector('#calPanel [data-fad-in]').value; if (typed !== 'Mic task M') return 'box shows "' + typed + '"';
-                  b.click(); await w(900);
+                  b.click(); await window.__settle(900);
                   const e = Object.values(window.__cal.ev).find(x => x.title === 'Mic task M');
                   if (!e) return 'not saved'; if (b.classList.contains('cp-micon')) return 'still listening';
                   // A ramble ("a and b") goes to Gaunt AI with the day shown; one task stays the plain quick add.
                   const sent = []; const old = window.fwAiRun; window.fwAiRun = (fn, a) => { sent.push([fn, a[0]]); return Promise.resolve({ created: [{}, {}], reply: '' }); };
-                  b.click(); await w(30); window.__fakeRec.onresult({ results: [[{ transcript: 'call Bo and wash the car' }]] }); b.click(); await w(200);
+                  b.click(); await w(30); window.__fakeRec.onresult({ results: [[{ transcript: 'call Bo and wash the car' }]] }); b.click(); await window.__settle(200);
                   window.fwAiRun = old;
                   if (sent.length !== 1 || sent[0][0] !== 'aiCommand' || sent[0][1].text !== 'call Bo and wash the car' || !/^\d{4}-\d{2}-\d{2}$/.test(sent[0][1].day)) return 'ramble not sent to the AI: ' + JSON.stringify(sent);
                   if (Object.values(window.__cal.ev).some(x => x.title === 'call Bo and wash the car')) return 'ramble also saved as one task';

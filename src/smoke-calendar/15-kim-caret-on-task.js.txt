@@ -1,11 +1,11 @@
                 // KIM ➜: caret on a task line → ➜ shows; tap → toast + stand-in; flush → linked drop for the day.
-                p.querySelector('[data-bl-tab="kim"]').click(); await w(150);
+                p.querySelector('[data-bl-tab="kim"]').click(); await window.__settle(150);
                 const ln = [...document.querySelectorAll('#kimScroll .check-line')].find(l => (l.textContent || '').trim() && l.offsetParent);
                 if (!ln) { if (innerWidth > 700) out.push('KIM ➜: no task line in the test list'); } // phone: Keep In Mind isn't loaded by this point
                 else { const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
-                  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); document.dispatchEvent(new Event('selectionchange')); await w(120);
+                  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); document.dispatchEvent(new Event('selectionchange')); await window.__settle(120);
                   // Tracks ↑ column (12/5 night): one ↑ per open task line, right edge 3 px in, never on title lines.
-                  await w(250);
+                  await window.__settle(250);
                   const kgos = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].filter(b => !b.hidden);
                   const onLn = b => { const r = b.getBoundingClientRect(), lr = ln.getBoundingClientRect(); return r.bottom > lr.top && r.top < lr.bottom; };
                   const go = kgos.find(onLn);
@@ -17,38 +17,38 @@
                   else { const gr = go.getBoundingClientRect(), lr = ln.getBoundingClientRect();
                     if (gr.top > lr.bottom || gr.bottom < lr.top) out.push('KIM ➜: button not on its line');
                     const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = { l, tg }; return true; };
-                    go.click(); await w(150);
+                    go.click(); await window.__settle(150);
                     if (!/Sent to/.test(toast()) || !waits()) out.push('KIM ➜: ' + JSON.stringify({ t: toast(), w: waits() }));
-                    window.fwUndo.flush(); await w(100);
+                    window.fwUndo.flush(); await window.__settle(100);
                     if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent for ' + day + ': ' + JSON.stringify(got && got.tg));
                     if (waits()) out.push('KIM ➜: stand-in stays after the save');
                     // Hold ➜ = hour picker (12/1 night): All day + whole hours; an hour → a timed linked drop.
                     { kimGoPlaceAgain: { document.dispatchEvent(new Event('selectionchange')); await w(80); }
                       got = null; const g2 = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].find(onLn) || go, b2 = g2.getBoundingClientRect(), o = { bubbles: true, clientX: b2.left + 5, clientY: b2.top + 5, pointerId: 7 };
-                      g2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(900); g2.dispatchEvent(new PointerEvent('pointerup', o)); g2.click(); await w(100);
+                      g2.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(900); g2.dispatchEvent(new PointerEvent('pointerup', o)); g2.click(); await window.__settle(100);
                       const menu = document.querySelector('[data-kim-hours]'), hb = menu && [...menu.querySelectorAll('button[data-time]')].pop();
                       if (!menu) out.push('KIM ➜ hold: no hour menu');
                       else if (!/^All day/.test(menu.querySelector('button').textContent)) out.push('KIM ➜ hold: first option is ' + menu.querySelector('button').textContent);
                       else if (got) out.push('KIM ➜ hold: the release also sent it');
-                      else if (hb) { hb.click(); await w(120); window.fwUndo.flush(); await w(100);
+                      else if (hb) { hb.click(); await window.__settle(120); window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.tg.allDay || got.tg.time !== hb.dataset.time || got.tg.date !== day) out.push('KIM ➜ hour: ' + JSON.stringify(got && got.tg) + ' want ' + hb.dataset.time); }
-                      else { menu.querySelector('button').click(); window.fwUndo.flush(); await w(100); } }
+                      else { menu.querySelector('button').click(); window.fwUndo.flush(); await window.__settle(100); } }
                     // Hold the Tracks checkbox (12/5) = menu with 📌 Today first → all-day today, no tick.
                     { const cb = ln.querySelector('input[type=checkbox]');
                       if (!cb) out.push('KIM box hold: no checkbox');
                       else { got = null; const was = cb.checked, today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
                         if (was) { cb.checked = false; }
                         const r = cb.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + 3, clientY: r.top + 3, pointerId: 8, isPrimary: true };
-                        cb.dispatchEvent(new PointerEvent('pointerdown', o)); await w(700); cb.dispatchEvent(new PointerEvent('pointerup', o)); cb.click(); await w(120);
+                        cb.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(700); cb.dispatchEvent(new PointerEvent('pointerup', o)); cb.click(); await window.__settle(120);
                         if (cb.checked) out.push('KIM box hold: the release ticked it');
                         { const td = document.querySelector('.urg-picker [data-kim-today]');
                           if (!td) out.push('KIM box hold: no 📌 Today in the menu');
                           else if (td.parentElement.firstElementChild !== td) out.push('KIM box hold: 📌 Today not first');
                           else if (/Big Three|Waiting/.test(td.parentElement.textContent)) out.push('KIM box hold: Big Three / Waiting still in the Tracks menu');
                           if (got) out.push('KIM box hold: sent before picking Today');
-                          if (td) { td.click(); await w(120); } }
+                          if (td) { td.click(); await window.__settle(120); } }
                         if (!/Sent to/.test(toast())) out.push('KIM box hold: toast ' + JSON.stringify(toast()));
-                        window.fwUndo.flush(); await w(100);
+                        window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));
                         if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
                     window.fwCalTaskDrop = real; }
@@ -69,13 +69,13 @@
           }
           { const hd = p.querySelector('.cp-blh'), r = hd.getBoundingClientRect(), x = r.right - 30, y = r.top + r.height / 2, t = document.elementFromPoint(x, y);
             if (!t || !hd.contains(t) || t.closest('button')) { if (!hd.contains(t)) out.push('minimized bar: nothing to tap at its right side'); p.querySelector('[data-bl-min]').click(); }
-            else t.click(); await w(200); if (p.classList.contains('cp-blmin')) out.push('tapping the minimized bar did not open the backlog'); }
+            else t.click(); await window.__settle(200); if (p.classList.contains('cp-blmin')) out.push('tapping the minimized bar did not open the backlog'); }
           { const pf = p.querySelector('.cp-plan:not(.folded) .cp-pfold'); if (pf && pf.offsetParent && pf.getBoundingClientRect().height > 36) out.push('Plan title wraps (' + Math.round(pf.getBoundingClientRect().height) + 'px)');
             const cb = p.querySelector('.cp-fbtns').getBoundingClientRect(); if (pf && pf.offsetParent && pf.getBoundingClientRect().right > cb.left + 1 && pf.getBoundingClientRect().bottom > cb.top && pf.getBoundingClientRect().top < cb.bottom) out.push('Plan title runs under ↻ ✕'); }
           const h1 = f.getBoundingClientRect().height;
           if (h1 > h0 - 40) out.push('opening the backlog did not make room (' + Math.round(h0) + ' → ' + Math.round(h1) + ')');
           if (localStorage.getItem('fw.calFullBlMin') !== '0') out.push('open backlog not remembered');
-          p.querySelector('[data-bl-min]').click(); await w(200);
+          p.querySelector('[data-bl-min]').click(); await window.__settle(200);
           window.__shotMin = 1; return out; });
           errs.push(...fb.map(x => 'full screen: ' + x));
           if (process.env.CAL_SHOT) await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'calfull-' + name + '.png') });
@@ -88,7 +88,7 @@
           if (a.wrap !== 'normal') errs.push('full screen: backlog names are cut off (' + a.wrap + ')');
           // All-day tasks in the left column (2026-11-14): no all-day strip on the grid; Day = a plain list, Week = by day.
           const fa = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), p = document.getElementById('calPanel'), out = [];
-            await w(300);
+            await window.__settle(300);
             if (p.querySelector('#calMount .fc-daygrid-body')) out.push('all-day strip still on top of the grid');
             { const t = p.querySelector('.fc-toolbar-title'), want = String(luxon.DateTime.fromJSDate(window.fwCalendar.api().view.currentStart, {zone: 'UTC'}).weekday % 7);
               if (!t || t.dataset.dow !== want) out.push('day title not tagged with its weekday color (' + (t && t.dataset.dow) + ' vs ' + want + ')'); }
@@ -96,26 +96,26 @@
             if (fr.width < 80) out.push('all-day list not shown');
             if (!/All-day A/.test(f.textContent)) out.push('all-day task missing from the left column');
             if (br.top < fr.bottom) out.push('backlog not below the all-day list');
-            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, tmp = api.addEvent({ title: 'Done all-day Z', allDay: true, start: d0, extendedProps: { done: true } }); await w(400);
+            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, tmp = api.addEvent({ title: 'Done all-day Z', allDay: true, start: d0, extendedProps: { done: true } }); await window.__settle(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], si = kids.findIndex(k => k.hasAttribute('data-fad-done')), zi = kids.findIndex(k => /Done all-day Z/.test(k.textContent)), ai = kids.findIndex(k => /All-day A/.test(k.textContent));
               if (si < 0 || !(ai < si && si < zi)) out.push('all-day list: no Done divider between to-do and done (' + [ai, si, zi] + ')');
               // Tap Done = menu (2026-11-29): Hide / Show finished, 🗄 Archive all, 🗑 Delete all.
-              const pick = async re => { f.querySelector('[data-fad-done]').click(); await w(150); const m = document.querySelector('[data-fad-menu]');
-                const b = m && [...m.querySelectorAll('button')].find(x => re.test(x.textContent)); if (b) b.click(); else out.push('Done menu: no button ' + re); await w(250); return !!m; };
+              const pick = async re => { f.querySelector('[data-fad-done]').click(); await window.__settle(150); const m = document.querySelector('[data-fad-menu]');
+                const b = m && [...m.querySelectorAll('button')].find(x => re.test(x.textContent)); if (b) b.click(); else out.push('Done menu: no button ' + re); await window.__settle(250); return !!m; };
               if (!await pick(/Hide finished/)) out.push('all-day list: tapping Done opened no menu');
               if (/Done all-day Z/.test(f.textContent) || !/Done · 1/.test(f.textContent) || !/All-day A/.test(f.textContent)) out.push('all-day list: Hide finished did not fold them');
               await pick(/Show finished/);
               if (!/Done all-day Z/.test(f.textContent)) out.push('all-day list: Show finished did not show them');
-              tmp.remove(); await w(300); }
+              tmp.remove(); await window.__settle(300); }
             // Archive all: a real (stub) Graphite task on the day leaves the Done group; the day's 🗄 Archived row appears.
             { const api = window.fwCalendar.api(), d0 = api.view.currentStart, day = luxon.DateTime.fromJSDate(d0, {zone: 'UTC'}).toISODate(), S = window.__cal;
               S.ev['dz-' + day] = {eventId: 'dz-' + day, id: 'dz-' + day + '|1', title: 'Finished Y', allDay: true, start: day, end: luxon.DateTime.fromISO(day).plus({days: 1}).toISODate(), startMs: 1, color: '#616161', colorId: '8', done: true, cal: 'Main', calId: 'main', editable: true};
-              window.fwCalendar.refresh(); await w(1200);
+              window.fwCalendar.refresh(); await window.__settle(1200);
               if (!/Finished Y/.test(f.textContent)) out.push('archive: seeded finished task not shown');
               else {
-                f.querySelector('[data-fad-done]').click(); await w(150);
+                f.querySelector('[data-fad-done]').click(); await window.__settle(150);
                 const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Archive all/.test(x.textContent));
-                if (!b) out.push('Done menu: no Archive all'); else { b.click(); await w(1200);
+                if (!b) out.push('Done menu: no Archive all'); else { b.click(); await window.__settle(1200);
                   if (/Finished Y/.test(f.textContent)) out.push('archive: finished task still in the Done group');
                   if (!/🗄 Archived/.test(f.textContent)) out.push('archive: no Archived row for the day');
                   if (S.ev['dz-' + day]) out.push('archive: server did not get the task');

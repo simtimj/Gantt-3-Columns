@@ -4,26 +4,26 @@
               const sheet = await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').classList.contains('cp-bsheet'));
               if (sheet ? fm.th > 40 : (fm.w > 345 || fm.th > 34)) errs.push('new event form not compact: ' + JSON.stringify(fm));
               const hdr = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom - 60) }; }); // History gone (12/6): tap low in the middle column, under the sheet
-              await T('touchStart', hdr.x, hdr.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(300);
-              if (await formOpen()) { await pg.mouse.click(hdr.x, hdr.y); await pg.waitForTimeout(300); }
+              await T('touchStart', hdr.x, hdr.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(300);
+              if (await formOpen()) { await pg.mouse.click(hdr.x, hdr.y); await settle(300); }
               if (await formOpen()) errs.push('new event form: a tap outside did not close it');
             }
-            await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail] [data-cal-detail-close]'); if (c) c.click(); else document.querySelector('#calPanel [data-cal-detail]').hidden = true; }); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail] [data-cal-detail-close]'); if (c) c.click(); else document.querySelector('#calPanel [data-cal-detail]').hidden = true; }); await settle(400);
           }
           // Scroll ≠ pick up (2026-11-14, Julius): a finger that starts on an event and moves right away is a scroll
           // (nothing picked up, even if it then rests past the hold time); holding still first still picks it up.
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.__fwScrollNotDrag = 0; }); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.__fwScrollNotDrag = 0; }); await settle(400);
             const ev = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => /Dentist/.test(x.textContent)); if (!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(14, r.height / 2) }; });
             if (!ev) errs.push('scroll vs drag: Dentist event not found');
             else {
-              await pg.waitForTimeout(200);
+              await settle(200);
               let picked = false;
               await T('touchStart', ev.x, ev.y);
               for (let i = 1; i <= 6; i++) { await T('touchMove', ev.x, ev.y - 12 * i); await pg.waitForTimeout(20); }
-              await pg.waitForTimeout(900);
+              await settle(900);
               for (let i = 1; i <= 4; i++) { await T('touchMove', ev.x, ev.y - 72 - 10 * i); await pg.waitForTimeout(20); picked = picked || await pg.evaluate(() => !!document.querySelector('.fc-event-mirror,.fc-event-dragging')); }
-              await T('touchEnd'); await pg.waitForTimeout(600);
+              await T('touchEnd'); await settle(600);
               if (picked) errs.push('scroll vs drag: scrolling from an event picked it up');
               if (!(await pg.evaluate(() => window.__fwScrollNotDrag))) errs.push('scroll vs drag: the early move was not treated as a scroll');
             }
@@ -32,39 +32,39 @@
           {
             const ev = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => /Dentist/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(14, r.height / 2) }; });
             if (ev) {
-              await T('touchStart', ev.x, ev.y); await pg.waitForTimeout(800);
+              await T('touchStart', ev.x, ev.y); await settle(800);
               let picked = false;
               for (let i = 1; i <= 8; i++) { await T('touchMove', ev.x - 4 * i, ev.y - (ev.y - 8) * i / 8); await pg.waitForTimeout(30); picked = picked || await pg.evaluate(() => !!document.querySelector('.fc-event-dragging')); }
-              await T('touchEnd'); await pg.waitForTimeout(1400);
+              await T('touchEnd'); await settle(1400);
               const left = await pg.evaluate(() => [...document.querySelectorAll('.fc-event-dragging')].filter(el => el.style.position === 'fixed').length);
               if (!picked) errs.push('drag out: holding the event did not pick it up');
               if (left) errs.push('drag out: ' + left + ' floating copy stayed after letting go');
               // A stuck copy from any other path is swept too.
               await pg.evaluate(() => { const m = document.createElement('div'); m.className = 'fc-event fc-event-dragging'; m.style.cssText = 'position:fixed;pointer-events:none;top:10px;left:10px'; document.querySelector('#calPanel .fc').appendChild(m); });
-              await T('touchStart', 20, 300); await T('touchEnd'); await pg.waitForTimeout(1300);
+              await T('touchStart', 20, 300); await T('touchEnd'); await settle(1300);
               if (await pg.evaluate(() => !!document.querySelector('.fc-event-dragging'))) errs.push('drag out: stuck copy was not swept');
-              await pg.evaluate(() => window.fwCalendar.api().refetchEvents()); await pg.waitForTimeout(500);
+              await pg.evaluate(() => window.fwCalendar.api().refetchEvents()); await settle(500);
             }
           }
           // 2026-11-30: the search line point is measured (its middle). The fixed 300,60 sat 5 px above the calendar's
           // all-day row; when the layout moved a few px (CI fonts, compact All day header) the touch landed on an
           // all-day event, which (rightly) changed the day instead of sliding the app: CI 'did not go back (200)'.
-          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(150);
+          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(150);
           const sp = await pg.evaluate(() => { const h = document.querySelector('#centerDownScroll > .ce-head'), r = h && h.getBoundingClientRect(); return r && r.height ? [Math.round(r.x + r.width * .45), Math.round(r.y + r.height / 2)] : null; });
           if (!sp) errs.push('half view: no search line above the calendar to swipe back from');
           for (const [x, y] of [sp || [300, 50], [100, 450]]) {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(100);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(100);
             const sl = await swipe(x, y, 260);
             if (sl > 50) errs.push('half view: swipe right at ' + x + ',' + y + ' did not go back (' + sl + ') ' + JSON.stringify(await pg.evaluate(([x, y]) => { const ws = document.getElementById('workspace'), el = document.elementFromPoint(x, y); return { max: ws.scrollWidth - ws.clientWidth, at: el && (el.id || el.className || el.tagName), drag: !!document.querySelector('.fc-event-dragging,.fc-event-mirror'), body: document.body.className.slice(0, 80) }; }, [x, y])));
           }
           // (Moved after the swipe-back checks 2026-11-29: it ran before them and CI then failed 'did not go back (200)'.)
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(300);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(300);
             // 2026-11-29: a swipe that STARTS ON AN EVENT changes the day too ("Scroll ≠ pick up"'s made-up touchcancel
             // used to end it). Before: it depended on whether a test event happened to sit under (300, 450).
             {
               const ep = await pg.evaluate(() => { const m = document.getElementById('calMount').getBoundingClientRect(); const el = [...document.querySelectorAll('#calMount .fc-timegrid-event')].find(x => { const r = x.getBoundingClientRect(); return r.height > 20 && r.top > m.top + 40 && r.bottom < m.bottom - 10 && r.left > m.left + 10 && x.matches('.fc-event-draggable'); }); if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(40, r.width / 2)), y: Math.round(r.top + r.height / 2), d: window.fwCalendar.api().view.currentStart.toISOString() }; });
-              if (ep) { await swipe(ep.x, ep.y, 140); const d2 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString()); if (d2 === ep.d) errs.push('half view: a swipe starting on an event did not change the day'); await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200); }
+              if (ep) { await swipe(ep.x, ep.y, 140); const d2 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString()); if (d2 === ep.d) errs.push('half view: a swipe starting on an event did not change the day'); await pg.evaluate(() => window.fwCalendar.api().today()); await settle(200); }
               else errs.push('half view: no event on the docked calendar to swipe from');
             }
           }
@@ -74,7 +74,7 @@
       // Full-screen calendar (2026-11-14, Julius): at the half-screen calendar, one more slide left → big calendar
       // full screen; starts in Day, remembers Day / Week; backlog beside it with full task names; ✕ / Esc / slide back.
       {
-        const prep = async () => { await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await w(900); if (window.fwCeRedraw) window.fwCeRedraw(); await w(500); const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; await w(400); }); };
+        const prep = async () => { await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await window.__settle(900); if (window.fwCeRedraw) window.fwCeRedraw(); await window.__settle(500); const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; await window.__settle(400); }); };
         const st = () => pg.evaluate(() => { const p = document.getElementById('calPanel'), bl = p.querySelector('.cp-bl'), t = p.querySelector('.cp-bl .cp-blt');
           return { full: document.body.classList.contains('cal-full'), w: Math.round(p.getBoundingClientRect().width), vw: innerWidth, view: window.fwCalendar.api().view.type,
             bl: !!bl && !bl.hidden && !!bl.closest('#calPanel') && bl.getBoundingClientRect().width > 100, wrap: t ? getComputedStyle(t).whiteSpace : 'normal', docked: window.fwCalendar.isDocked() }; });
@@ -94,7 +94,7 @@
             const hit = document.elementFromPoint(cx, cy); if (hit !== g) return 'grip covered by ' + (hit ? hit.tagName + '.' + hit.className : 'nothing') + ' at ' + Math.round(cy);
             const sc = () => p.querySelector('.fc-daygrid-body').closest('.fc-scroller'); const line = sc().getBoundingClientRect().bottom; if (Math.abs(line - cy) > 6) return 'grip not on the line (' + Math.round(cy) + ' vs ' + Math.round(line) + ')';
             const h0 = sc().clientHeight, pe = (t, y) => g.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, clientX: cx, clientY: y, pointerId: 9, pointerType: 'touch'}));
-            pe('pointerdown', cy); pe('pointermove', cy + 40); pe('pointermove', cy + 80); pe('pointerup', cy + 80); await w(150);
+            pe('pointerdown', cy); pe('pointermove', cy + 40); pe('pointermove', cy + 80); pe('pointerup', cy + 80); await window.__settle(150);
             const h1 = sc().clientHeight; window.fwCalendar && localStorage.removeItem('fw.calAllDayMax'); p.classList.remove('cp-adset');
             return h1 >= h0 + 50 ? '' : 'drag did not grow the all-day area (' + h0 + ' → ' + h1 + ')'; });
           if (r) errs.push(name + ' docked divider: ' + r); }
@@ -111,5 +111,5 @@
           const ev = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => /Dentist/.test(x.textContent)); if (!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return { x: r.x + r.width * 0.7, y: r.y + r.height / 2 }; });
           if (!ev) errs.push('card close: Dentist not found');
           else {
-            await pg.waitForTimeout(200); await pg.mouse.click(ev.x, ev.y); await pg.waitForTimeout(400);
+            await settle(200); await pg.mouse.click(ev.x, ev.y); await settle(400);
             if (await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').hidden)) errs.push('card close: tapping the event did not open its card');

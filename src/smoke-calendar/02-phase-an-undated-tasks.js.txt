@@ -27,8 +27,10 @@
         const [, sg, hh] = off.match(/([+-])(\d+)/); await pg.clock.install({ time: new Date(la + 'T20:00:00' + sg + hh.padStart(2, '0') + ':00') }); }
       await pg.addInitScript(() => { try { if (!sessionStorage.getItem('smoke.tabSeeded')) { sessionStorage.setItem('smoke.tabSeeded', '1'); localStorage.setItem('fw.centerTab', 'notes'); } } catch (e) {} }); // last tab ≠ Keep In Mind
       await pg.addInitScript(src => { window.__aiSrc = src; }, fs.readFileSync('tools/pwa/ai.js.txt', 'utf8')); // run only by the ✦ tab check
+      await H.addSettle(pg); // after clock.install: wraps the clock's timers (_harness.mjs)
+      const settle = ms => H.settle(pg, ms); // fixed sleep → returns once the page is idle for that window
       await pg.goto('file://' + cOut);
-      await pg.waitForTimeout(5000); // let the app's own start-up (imports, live refresh) settle before snapshotting
+      await settle(5000); // let the app's own start-up (imports, live refresh) settle before snapshotting
       // Opening view (2026-11-26, Julius): Keep In Mind tab on the left half, docked calendar on the right half.
       { const ov = await pg.evaluate(() => { const out = [], ws = document.getElementById('workspace'), W = ws.getBoundingClientRect();
           const j = document.getElementById('journalPane'), c = document.getElementById('calPane');
@@ -41,33 +43,33 @@
           return out; });
         errs.push(...ov.map(x => 'opening: ' + x)); }
       // CAL_SHOT=dir (2026-11-13): screenshot the docked calendar (app slid to the calendar half) for a look.
-      if (process.env.CAL_SHOT) { await pg.evaluate(() => { const w = document.getElementById('workspace'); w.scrollLeft = w.scrollWidth; }); await pg.waitForTimeout(600);
+      if (process.env.CAL_SHOT) { await pg.evaluate(() => { const w = document.getElementById('workspace'); w.scrollLeft = w.scrollWidth; }); await settle(600);
         await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'cal-' + name + '.png') });
         const cp = await pg.$('#calPane'); if (cp) await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-' + name + '.png') });
         // Midnight shot (2026-11-21, job N): the Meditate → Sleep back-to-back pair.
-        if (cp) { await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00'); } catch (e) {} }); await pg.waitForTimeout(800); await pg.waitForTimeout(400);
+        if (cp) { await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00'); } catch (e) {} }); await settle(800); await settle(400);
           await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-night-' + name + '.png') });
-          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomIn-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
-          await pg.waitForTimeout(300); await pg.evaluate(() => { try { window.fwCalendar.api().scrollToTime('00:00'); } catch (e) {} }); await pg.waitForTimeout(400);
+          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomIn-button'); if (b) b.click(); }); await settle(150); }
+          await settle(300); await pg.evaluate(() => { try { window.fwCalendar.api().scrollToTime('00:00'); } catch (e) {} }); await settle(400);
           await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-nightzoom-' + name + '.png') });
-          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomOut-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
-          await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await pg.waitForTimeout(300);
+          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomOut-button'); if (b) b.click(); }); await settle(150); }
+          await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await settle(300);
           // Full calendar shot (12/5): left boxes + timeline cell.
-          await pg.evaluate(() => { try { window.fwCalendar.openFull(); } catch (e) {} }); await pg.waitForTimeout(900);
+          await pg.evaluate(() => { try { window.fwCalendar.openFull(); } catch (e) {} }); await settle(900);
           await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'full-' + name + '.png') });
-          { const bl = await pg.$('#calPanel .cp-bl'); await pg.evaluate(() => { const p = document.getElementById('calPanel'); if (p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } const k = p.querySelector('[data-bl-tab="kim"]'); if (k) k.click(); }); await pg.waitForTimeout(400);
+          { const bl = await pg.$('#calPanel .cp-bl'); await pg.evaluate(() => { const p = document.getElementById('calPanel'); if (p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } const k = p.querySelector('[data-bl-tab="kim"]'); if (k) k.click(); }); await settle(400);
             if (bl) await bl.screenshot({ path: path.join(process.env.CAL_SHOT, 'tasklog-' + name + '.png') });
-            await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-blh > b'); if (b) b.click(); if (!p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } }); await pg.waitForTimeout(200); }
-          await pg.evaluate(() => { try { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')][0]; if (e) e.click(); } catch (x) {} }); await pg.waitForTimeout(700);
+            await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-blh > b'); if (b) b.click(); if (!p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } }); await settle(200); }
+          await pg.evaluate(() => { try { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')][0]; if (e) e.click(); } catch (x) {} }); await settle(700);
           await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'fullcard-' + name + '.png') });
-          await pg.evaluate(() => { try { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); } catch (e) {} }); await pg.waitForTimeout(400); } }
+          await pg.evaluate(() => { try { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); } catch (e) {} }); await settle(400); } }
       // Back-to-back layout (2026-11-21, job N, Julius): touching events stack with a small gap (no inset / offset),
       // a real overlap is Google-style (inset, opaque), a 10-minute event is tall enough for its text and never covers the next.
       { const bb = await pg.evaluate(async () => { const out = [], a = window.fwCalendar.api(), wait = ms => new Promise(r => setTimeout(r, ms));
           a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00');
           let el = t => [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => x.textContent.includes(t));
           for (let i = 0; i < 60 && !(el('Meditate') && el('Sleep') && el('Walk') && el('Pills')); i++) await wait(50);
-          await wait(150);
+          await window.__settle(150);
           const M = el('Meditate'), S = el('Sleep'), W = el('Walk'), P = el('Pills'), B = el('Breakfast');
           if (!M || !S || !W || !P || !B) out.push('back-to-back events not drawn');
           else { const r = x => x.getBoundingClientRect(), gap = r(S).top - r(M).bottom, ins = x => x.parentElement.getAttribute('style'), off = x => r(x).left > r(S).left + 2;
@@ -88,7 +90,7 @@
             if (S.parentElement.classList.contains('cp-next') || W.parentElement.classList.contains('cp-next')) out.push('cp-next on a real overlap / long event');
             // Zoomed out, a short event covering the next one keeps a page-colored edge (2026-11-21 12:48, Julius: "they merge into one").
             if (!/rgb/.test(getComputedStyle(P).boxShadow || '')) out.push('short event has no edge ring: ' + getComputedStyle(P).boxShadow); }
-          a.today(); a.scrollToTime('08:00'); await wait(300); return out; });
+          a.today(); a.scrollToTime('08:00'); await window.__settle(300); return out; });
         if (bb.length) errs.push(...bb); }
       // Gap labels (2026-11-21, Julius): today's stub = Dentist 9–10, Old chore 1–1:30, Standup 3–3:15, Gig 7–9 pm →
       // "3 h", "1 h 30 m", "3 h 45 m" between them; nothing before the first / after the last; click-through; no loop.
@@ -106,7 +108,7 @@
           if (g && !g.classList.contains('cp-gap-x')) { const gr = g.getBoundingClientRect(), tr = g.firstChild.getBoundingClientRect();
             if (tr.top - gr.top > 6 || gr.right - tr.right > 8) out.push('gap label not top-right');
             if (tr.top < gr.top - 0.5 || tr.bottom > gr.bottom + 0.5 || tr.left < gr.left - 0.5 || tr.right > gr.right + 0.5) out.push('gap label cut off'); }
-          const n0 = document.querySelectorAll('#calPanel .cp-gap').length; await wait(400);
+          const n0 = document.querySelectorAll('#calPanel .cp-gap').length; await window.__settle(400);
           const fresh = [...document.querySelectorAll('#calPanel .cp-gap')]; if (fresh.length !== n0 || !fresh.includes(g)) out.push('gap labels keep redrawing');
           return out; });
         if (gl.length) errs.push(...gl); }

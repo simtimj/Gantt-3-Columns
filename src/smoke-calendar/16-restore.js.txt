@@ -1,41 +1,41 @@
                   // Restore (2026-12-01): tap 🗄 Archived → ↩ Finished Y → back on the day as a finished task, list gone.
                   const ar = f.querySelector('.cp-faarc');
-                  if (!ar) out.push('restore: no Archived row to tap'); else { ar.click(); await w(200);
+                  if (!ar) out.push('restore: no Archived row to tap'); else { ar.click(); await window.__settle(200);
                     const rb = [...document.querySelectorAll('[data-fad-arcmenu] [data-arc-restore]')].find(x => /Finished Y/.test(x.textContent));
-                    if (!rb) out.push('restore: Archived menu has no ↩ Finished Y'); else { rb.click(); await w(1500);
+                    if (!rb) out.push('restore: Archived menu has no ↩ Finished Y'); else { rb.click(); await window.__settle(1500);
                       if (!Object.values(S.ev).some(x => x.title === 'Finished Y' && x.colorId === '8')) out.push('restore: server did not get the restore');
                       if (S.ev['arc-' + day]) out.push('restore: empty archive list not removed');
                       if (!/Finished Y/.test(f.textContent)) out.push('restore: task not back in the All day box'); } } }
               }
-              delete S.ev['arc-' + day]; Object.keys(S.ev).forEach(k => { if (S.ev[k].title === 'Finished Y') delete S.ev[k]; }); window.fwCalendar.refresh(); await w(800); }
+              delete S.ev['arc-' + day]; Object.keys(S.ev).forEach(k => { if (S.ev[k].title === 'Finished Y') delete S.ev[k]; }); window.fwCalendar.refresh(); await window.__settle(800); }
             // C7 (12/8): Delete all finished = gone at once + Undo (nothing sent); after the Undo time the delete is sent.
             { const api = window.fwCalendar.api(), day = luxon.DateTime.fromJSDate(api.view.currentStart, {zone: 'UTC'}).toISODate(), S = window.__cal, k = 'dd-' + day;
               S.ev[k] = Object.assign({}, {eventId: k, id: k + '|1', title: 'Finished D', allDay: true, start: day, end: luxon.DateTime.fromISO(day).plus({days: 1}).toISODate(), startMs: 1, color: '#616161', colorId: '8', done: true, cal: 'Main', calId: 'main', editable: true});
-              window.fwCalendar.refresh(); await w(1200);
-              const del = async () => { f.querySelector('[data-fad-done]').click(); await w(150); const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Delete all/.test(x.textContent)); if (b) b.click(); await w(200); return !!b; };
+              window.fwCalendar.refresh(); await window.__settle(1200);
+              const del = async () => { f.querySelector('[data-fad-done]').click(); await window.__settle(150); const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Delete all/.test(x.textContent)); if (b) b.click(); await window.__settle(200); return !!b; };
               if (!/Finished D/.test(f.textContent)) out.push('delete undo: seeded task not shown');
               else if (!await del()) out.push('delete undo: no Delete all');
               else { const sent = () => window.__calls.filter(c => c[0] === 'calClearDone').length, s0 = sent();
                 if (/Finished D/.test(f.textContent)) out.push('delete undo: task still shown after Delete all');
-                window.fwUndo.undo(); await w(1200);
+                window.fwUndo.undo(); await window.__settle(1200);
                 if (!/Finished D/.test(f.textContent) || sent() !== s0) out.push('delete undo: Undo did not bring it back (or the delete was sent)');
-                await del(); window.fwUndo.flush(); await w(1200);
+                await del(); window.fwUndo.flush(); await window.__settle(1200);
                 if (sent() === s0 || S.ev[k]) out.push('delete undo: delete not sent after the Undo time'); }
-              delete S.ev[k]; window.fwCalendar.refresh(); await w(600); }
+              delete S.ev[k]; window.fwCalendar.refresh(); await window.__settle(600); }
             // Events group (2026-11-23): a birthday on the Events calendar sits on top, alone, with no checkbox.
-            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, bd = api.addEvent({ title: 'Bday Q', allDay: true, start: d0, extendedProps: { allDay: true, life: true, cal: 'Events' } }); await w(400);
+            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, bd = api.addEvent({ title: 'Bday Q', allDay: true, start: d0, extendedProps: { allDay: true, life: true, cal: 'Events' } }); await window.__settle(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], li = kids.findIndex(k => k.hasAttribute('data-fa-life')), bi = kids.findIndex(k => /Bday Q/.test(k.textContent)), oi = kids.findIndex(k => k.hasAttribute('data-fa-og'));
               if (!(li >= 0 && li < bi && (oi < 0 || bi < oi))) out.push('Events group not on top (' + [li, bi, oi] + ')');
               if (bi >= 0 && kids[bi].querySelector('.cp-chk')) out.push('Events row has a checkbox');
               if (/Bday Q/.test((f.querySelector('[data-fa-og]') || {}).textContent || '') ) out.push('birthday counted in Ordered');
-              bd.remove(); await w(300); }
-            window.fwCalendar.api().changeView('timeGridWeek'); await w(400);
+              bd.remove(); await window.__settle(300); }
+            window.fwCalendar.api().changeView('timeGridWeek'); await window.__settle(400);
             // Week (2026-11-15, Julius: "too narrow"): full width, left column hidden, all-day strip back on top.
             { const g = p.querySelector('#calMount').getBoundingClientRect(), b = p.querySelector('.cp-body').getBoundingClientRect();
               if (g.width < b.width * 0.9) out.push('week: calendar not full width (' + Math.round(g.width) + ' of ' + Math.round(b.width) + ')');
               if (p.querySelector('.cp-fad').getClientRects().length) out.push('week: left column still shown');
               if (!p.querySelector('#calMount .fc-daygrid-body')) out.push('week: all-day strip not on top'); }
-            window.fwCalendar.api().changeView('timeGridDay'); await w(400);
+            window.fwCalendar.api().changeView('timeGridDay'); await window.__settle(400);
             if (p.querySelector('#calMount .fc-daygrid-body')) out.push('day after week: all-day strip came back on the grid');
             if (!p.querySelector('.cp-fad').getClientRects().length) out.push('day after week: left column not back');
             return out; });
@@ -52,23 +52,23 @@
                     // 2026-12-02: the PWA answer carries the new events; bl-3 has one (fast swap), bl-2 not (old re-read path).
                     events: Object.fromEntries(a[0].filter(x => x.id === 'bl-3').map(x => [x.id, { id: 'blreal-3@google.com|' + Date.parse(x.start + 'T00:00:00-08:00'), eventId: 'blreal-3@google.com', startMs: Date.parse(x.start + 'T00:00:00-08:00'), calId: 'main', cal: 'main',
                       title: 'Backlog bulk D', allDay: true, start: x.start, end: x.end, color: '#f6bf26', colorId: '5', done: false, editable: true, recurring: false, ord: x.ord || 0 }])) }) : srv(m, a);
-              window.fwCalendar.blReload(); await w(300); });
+              window.fwCalendar.blReload(); await window.__settle(300); });
             const r = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .cp-bli')].find(x => /Backlog hold B/.test(x.textContent)); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + 30, y: b.y + b.height / 2 }; });
             if (!r) errs.push('backlog menu: test row not shown');
             else {
               if (name === 'phone') {
                 const cdp = await pg.context().newCDPSession(pg);
                 const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                await T('touchStart', r.x, r.y); await pg.waitForTimeout(900); await T('touchEnd');
-              } else { await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up(); }
-              await pg.waitForTimeout(300);
+                await T('touchStart', r.x, r.y); await settle(900); await T('touchEnd');
+              } else { await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await settle(900); await pg.mouse.up(); }
+              await settle(300);
               const btn = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-bl-menu] button')].find(x => /Send to Today/.test(x.textContent)); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
               { const dh = await pg.evaluate(async () => { localStorage.setItem('fw.blSort', 'date'); window.fwCalendar.blReload(); await new Promise(r => setTimeout(r, 300));
                   const g = document.querySelector('#calPanel .cp-blg .cp-blgd'); const t = g ? g.textContent + '|' + g.dataset.dow : 'none'; localStorage.removeItem('fw.blSort'); window.fwCalendar.blReload(); await new Promise(r => setTimeout(r, 300)); return t; });
                 if (dh !== 'NOV 10 Tue|2') errs.push('backlog date header: ' + dh); }
               if (!btn) errs.push('backlog menu: holding a row did not open the menu');
               else {
-                await pg.mouse.click(btn.x, btn.y); await pg.waitForTimeout(500);
+                await pg.mouse.click(btn.x, btn.y); await settle(500);
                 const res = await pg.evaluate(() => ({ p: window.__blPlaced, left: [...document.querySelectorAll('#calPanel .cp-bli')].some(x => /Backlog hold B/.test(x.textContent)), today: luxon.DateTime.now().setZone('America/Los_Angeles').toISODate() }));
                 if (!res.p || !res.p.allDay || res.p.start !== res.today || res.p.id !== 'bl-1') errs.push('backlog menu: Send to Today sent ' + JSON.stringify(res.p));
                 if (res.left) errs.push('backlog menu: row still in the backlog after Send to Today');
@@ -81,10 +81,10 @@
                 const st = api.view.currentStart, ev = api.addEvent({ title: 'Send BL Z', allDay: true, start: st, extendedProps: { eventId: 'evSendZ', startMs: st.getTime(), calId: 'main', editable: true, urg: '2' } });
                 const line = document.createElement('div'); line.className = 'cp-ev'; line.dataset.ceId = 'evSendZ'; line.dataset.ceStart = String(st.getTime());
                 line.innerHTML = '<span class="cp-chk"></span>'; document.body.appendChild(line);
-                showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await w(100);
+                showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await window.__settle(100);
                 const b = [...document.querySelectorAll('.urg-picker button')].find(x => /Send to Backlog/.test(x.textContent));
                 if (!b) out.push('menu has no Send to Backlog');
-                else { b.click(); await w(500);
+                else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));
                   if (api.getEvents().some(e => e.title === 'Send BL Z')) out.push('task still on the calendar');
                   if (!window.fwCalendar.canBacklog || window.fwCalendar.canBacklog(line)) out.push('canBacklog true after send'); }
@@ -102,16 +102,16 @@
               const lv = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = [], api = window.fwCalendar.api();
                 const st = api.view.currentStart, at = h => new Date(st.getTime() + h * 3600e3), mk = (h, k) => api.addEvent({ title: 'Dishes, laundry,  vacuum', start: at(h), end: at(h + 1), extendedProps: { eventId: 'evListZ', startMs: at(h).getTime(), calId: 'main', editable: true, recurring: true, k } });
                 const e1 = mk(10, 1), e2 = mk(16, 2), plain = api.addEvent({ title: 'No commas here', start: at(12), end: at(13), extendedProps: { eventId: 'evListP', startMs: at(12).getTime(), calId: 'main', editable: true } });
-                await w(150);
+                await window.__settle(150);
                 const cardOf = id => [...document.querySelectorAll('#calPanel .cp-ev')].filter(v => v.dataset.ceId === id && !v.closest('.cp-fadb')); // calendar cards, not the All day box's Scheduled rows (12/8)
                 const line = cardOf('evListZ')[0];
                 if (!line) { out.push('test event not drawn'); }
                 else {
                   if (window.fwCalendar.canList(cardOf('evListP')[0] || document.createElement('div'))) out.push('List offered on a title without commas');
-                  showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await w(100);
+                  showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await window.__settle(100);
                   let b = document.querySelector('.urg-picker [data-cal-list]');
                   if (!b || !/List/.test(b.textContent)) out.push('menu has no ☰ List');
-                  else { b.click(); await w(250);
+                  else { b.click(); await window.__settle(250);
                     const cards = cardOf('evListZ');
                     if (cards.length !== 2 || !cards.every(c => c.classList.contains('cp-evlist') && c.querySelectorAll('.cp-li').length === 3)) out.push('not listed on both repeats: ' + cards.map(c => c.querySelectorAll('.cp-li').length));
                     if (cards[0] && [...cards[0].querySelectorAll('.cp-li')].map(x => x.textContent).join('|') !== 'Dishes|laundry|vacuum') out.push('items wrong: ' + cards[0].textContent);
@@ -119,14 +119,14 @@
                     if (!sv || sv[1][0] !== 'evListZ' || sv[1][1] !== true) out.push('setEvList not saved: ' + JSON.stringify(sv));
                     if (!(JSON.parse(localStorage.getItem('fw.evList') || '[]')).includes('evListZ')) out.push('not kept on the device');
                     if (cardOf('evListP')[0] && cardOf('evListP')[0].classList.contains('cp-evlist')) out.push('plain event listed');
-                    const m = cardOf('evListZ')[0].closest('.fc-event'); m.click(); await w(400);
+                    const m = cardOf('evListZ')[0].closest('.fc-event'); m.click(); await window.__settle(400);
                     const li = [...document.querySelectorAll('#calPanel [data-cal-detail] .cp-elist .cp-eli')].map(x => x.textContent);
                     if (li.join('|') !== 'Dishes|laundry|vacuum') out.push('event card list: ' + JSON.stringify(li));
-                    document.querySelector('#calPanel [data-cal-detail-close]')?.click(); await w(250);
-                    showUrgencyPicker(cardOf('evListZ')[0].querySelector('.cp-chk'), 40, 40); await w(100);
+                    document.querySelector('#calPanel [data-cal-detail-close]')?.click(); await window.__settle(250);
+                    showUrgencyPicker(cardOf('evListZ')[0].querySelector('.cp-chk'), 40, 40); await window.__settle(100);
                     b = document.querySelector('.urg-picker [data-cal-list]');
                     if (!b || !/One line/.test(b.textContent)) out.push('menu has no ☰ One line on a listed event');
-                    else { b.click(); await w(250);
+                    else { b.click(); await window.__settle(250);
                       if (cardOf('evListZ').some(c => c.classList.contains('cp-evlist'))) out.push('still listed after One line');
                       const s2 = window.__calls.filter(c => c[0] === 'setEvList').pop(); if (!s2 || s2[1][1] !== false) out.push('un-list not saved'); }
                   }

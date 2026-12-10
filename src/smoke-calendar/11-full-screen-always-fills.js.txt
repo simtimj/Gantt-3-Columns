@@ -5,19 +5,19 @@
         const gapJs = () => { const t = document.querySelector('#calPanel .fc-timegrid-slots table'), sc = t && t.closest('.fc-scroller'); return sc ? Math.round(sc.clientHeight - t.getBoundingClientRect().height) : null; };
         const saved = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), z = localStorage.getItem('fw.calZoom');
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return { err: 'no 📅 button' };
-          btn.click(); await wait(1200); if (!window.fwCalendar.isFull()) return { err: 'full did not open' };
-          window.fwCalendar.api().changeView('timeGridDay'); await wait(300);
+          btn.click(); await window.__settle(1200); if (!window.fwCalendar.isFull()) return { err: 'full did not open' };
+          window.fwCalendar.api().changeView('timeGridDay'); await window.__settle(300);
           const tb = document.querySelector('#calPanel .fc-timegrid-body'); // ctrl + wheel down = zoom out to the fill level
           for (let i = 0; i < 25; i++) { tb.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true, clientY: 200 })); await wait(30); }
-          await wait(500); return { z, z1: localStorage.getItem('fw.calZoom') }; });
+          await window.__settle(500); return { z, z1: localStorage.getItem('fw.calZoom') }; });
         if (saved.err) errs.push('zoom fill: ' + saved.err);
         else {
           const vs = pg.viewportSize();
-          await pg.setViewportSize({ width: vs.width, height: vs.height + 300 }); await pg.waitForTimeout(900);
+          await pg.setViewportSize({ width: vs.width, height: vs.height + 300 }); await settle(900);
           const g = await pg.evaluate(gapJs), z2 = await pg.evaluate(() => localStorage.getItem('fw.calZoom'));
           if (g > 2) errs.push('zoom fill: taller full screen left ' + g + ' px empty under the timeline');
           if (z2 !== saved.z1) errs.push('zoom fill: the fill-up changed the saved zoom (' + saved.z1 + ' → ' + z2 + ')');
-          await pg.setViewportSize(vs); await pg.waitForTimeout(400);
+          await pg.setViewportSize(vs); await settle(400);
         }
         await pg.evaluate(async z => { window.fwCalendar.close(); await new Promise(r => setTimeout(r, 900)); if (z != null) localStorage.setItem('fw.calZoom', z); }, saved.z == null ? null : saved.z);
       }
@@ -26,49 +26,49 @@
       {
         const f = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], was = localStorage.getItem('fw.calFollow');
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return ['no 📅 button'];
-          btn.click(); await wait(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await wait(500);
+          btn.click(); await window.__settle(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await window.__settle(500);
           if (document.querySelector('#calPanel .cp-fnav')) out.push('bottom-right button row still there');
           const sc = () => document.querySelector('#calPanel .fc-timegrid .fc-scroller-liquid-absolute') || document.querySelector('#calPanel .fc-timegrid-body').closest('.fc-scroller');
           const inView = () => { const l = document.querySelector('#calPanel .fc-timegrid-now-indicator-line'), s = sc(); if (!l || !s) return null; const y = l.getBoundingClientRect().top - s.getBoundingClientRect().top; return y >= 0 && y <= s.clientHeight; };
-          document.dispatchEvent(new Event('visibilitychange')); await wait(900);
+          document.dispatchEvent(new Event('visibilitychange')); await window.__settle(900);
           if (inView() === false) out.push('now line not in view on open');
           const s = sc(), far = s.scrollTop > s.scrollHeight / 2 ? 0 : s.scrollHeight;
-          s.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true })); s.scrollTop = far; await wait(300);
+          s.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true })); s.scrollTop = far; await window.__settle(300);
           if (inView() === false) { // only when the day is taller than the view (zoom); otherwise nothing can go off screen
-            await wait(1500); if (inView() !== false) out.push('hand scroll did not pause it');
-            document.dispatchEvent(new Event('visibilitychange')); await wait(1200);
+            await window.__settle(1500); if (inView() !== false) out.push('hand scroll did not pause it');
+            document.dispatchEvent(new Event('visibilitychange')); await window.__settle(1200);
             if (inView() === false) out.push('return to the app did not bring the now line back'); }
-          window.fwCalendar.close(); await wait(700);
+          window.fwCalendar.close(); await window.__settle(700);
           if (was == null) localStorage.removeItem('fw.calFollow'); else localStorage.setItem('fw.calFollow', was);
           return out; });
         errs.push(...f.map(x => 'follow now: ' + x));
       }
       // 📅 button = the newer full-screen calendar, phone too (2026-11-24, Julius: "do the most recent one").
       {
-        const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700);
+        const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await window.__settle(700);
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return 'no 📅 button';
-          btn.click(); await wait(900); const ok = window.fwCalendar.isFull() && document.body.classList.contains('cal-full');
+          btn.click(); await window.__settle(900); const ok = window.fwCalendar.isFull() && document.body.classList.contains('cal-full');
           if (name === 'phone') return ok ? 'shot' : 'not full';
-          window.fwCalendar.close(); await wait(700); return ok ? '' : 'not full'; }, name);
+          window.fwCalendar.close(); await window.__settle(700); return ok ? '' : 'not full'; }, name);
         if (b === 'shot') { await pg.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/cal-full-phone.png' }); await pg.evaluate(async () => { window.fwCalendar.close(); await new Promise(r => setTimeout(r, 700)); }); }
         else if (b) errs.push('📅 button: ' + b);
       }
       // 3-day swipe like Google (2026-11-24, Julius): the days follow the finger; release = as many days as dragged,
       // a short quick flick = one day; a vertical scroll never pans.
       if (name === 'phone') {
-        const w = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700); document.getElementById('workspace').scrollLeft = 0; await wait(300);
-          window.fwCalendar.open(); await wait(700); const api = window.fwCalendar.api(); api.changeView('timeGrid3', '2026-11-20'); await wait(500);
+        const w = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await window.__settle(700); document.getElementById('workspace').scrollLeft = 0; await window.__settle(300);
+          window.fwCalendar.open(); await window.__settle(700); const api = window.fwCalendar.api(); api.changeView('timeGrid3', '2026-11-20'); await window.__settle(500);
           const c = document.querySelector('#calPanel td.fc-timegrid-col[data-date]'), r = c && c.getBoundingClientRect(), b = document.querySelector('#calPanel .fc-timegrid-body').getBoundingClientRect();
           return r ? { w: r.width, x: r.left + r.width * 2.5, y: b.top + 120 } : null; });
         if (!w) errs.push('3D swipe: no column');
         else {
           const cdp = await pg.context().newCDPSession(pg), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
           const st = () => pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString().slice(0, 10));
-          const drag = async (dx, dy, steps, gap) => { await T('touchStart', w.x, w.y); for (let i = 1; i <= steps; i++) { await T('touchMove', w.x + dx * i / steps, w.y + dy * i / steps); await pg.waitForTimeout(gap); } await T('touchEnd'); await pg.waitForTimeout(500); };
+          const drag = async (dx, dy, steps, gap) => { await T('touchStart', w.x, w.y); for (let i = 1; i <= steps; i++) { await T('touchMove', w.x + dx * i / steps, w.y + dy * i / steps); await pg.waitForTimeout(gap); } await T('touchEnd'); await settle(500); };
           let s0 = await st();
           await T('touchStart', w.x, w.y); for (let i = 1; i <= 8; i++) { await T('touchMove', w.x - w.w * 0.9 * i / 8, w.y); await pg.waitForTimeout(30); }
           const mid = await pg.evaluate(() => (document.querySelector('#calPanel td.fc-timegrid-col[data-date]').style.transform || ''));
-          await T('touchEnd'); await pg.waitForTimeout(500);
+          await T('touchEnd'); await settle(500);
           if (!/translateX\(-/.test(mid)) errs.push('3D swipe: days did not follow the finger (' + mid + ')');
           let d = (Date.parse(await st()) - Date.parse(s0)) / 864e5; if (d !== 1) errs.push('3D swipe: ~1 column moved ' + d + ' days');
           s0 = await st(); await drag(w.w * 1.7, 0, 10, 30);
@@ -89,7 +89,7 @@
           const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
           const ws = document.getElementById('workspace');
           if (!ws.classList.contains('ws-halves')) return ['half view not on'];
-          ws.scrollLeft = 0; await wait(200);
+          ws.scrollLeft = 0; await window.__settle(200);
           const r = id => document.getElementById(id).getBoundingClientRect(), W = ws.getBoundingClientRect();
           // 2026-12-06: History column removed → the middle column + the calendar fill the screen, one half each, no slide.
           if (r('todayPane').width) out.push('History column still showing');
@@ -97,12 +97,12 @@
           const j2 = r('journalPane'), c2 = r('calPane');
           if (Math.abs(j2.left - W.left) > 3 || Math.abs(j2.width - W.width / 2) > 3) out.push('middle not the left half: ' + j2.left + '-' + j2.right);
           if (Math.abs(c2.right - W.right) > 3 || Math.abs(c2.width - W.width / 2) > 3) out.push('calendar not the right half: ' + c2.left + '-' + c2.right);
-          ws.scrollLeft = 0; await wait(200);
+          ws.scrollLeft = 0; await window.__settle(200);
           // Options → Columns (this device): 3 columns turns it off, Half view back on.
           const sel = document.getElementById('halvesMode');
-          sel.value = '0'; sel.dispatchEvent(new Event('change')); await wait(150);
+          sel.value = '0'; sel.dispatchEvent(new Event('change')); await window.__settle(150);
           if (ws.classList.contains('ws-halves')) out.push('Options "3 columns" did not turn it off');
-          sel.value = '1'; sel.dispatchEvent(new Event('change')); await wait(150);
+          sel.value = '1'; sel.dispatchEvent(new Event('change')); await window.__settle(150);
           if (!ws.classList.contains('ws-halves')) out.push('Options "Half view" did not turn it back on');
           return out;
         });
@@ -111,15 +111,15 @@
         // starting on History, the middle column and (going back) the calendar.
         if (name === 'phone') {
           const cdp = await pg.context().newCDPSession(pg);
-          await pg.evaluate(() => window.fwCalendar.close()); await pg.waitForTimeout(900);
+          await pg.evaluate(() => window.fwCalendar.close()); await settle(900);
           const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-          const swipe = async (x, y, dx) => { await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(700); // 2026-11-29: then wait for the slide to settle (slow CI: 'did not go back (200)' mid-slide)
-            let a = -1, b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); for (let i = 0; i < 12 && a !== b; i++) { await pg.waitForTimeout(120); a = b; b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); } return b; };
+          const swipe = async (x, y, dx) => { await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await pg.waitForTimeout(16); } await T('touchEnd'); await settle(700); // 2026-11-29: then wait for the slide to settle (slow CI: 'did not go back (200)' mid-slide)
+            let a = -1, b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); for (let i = 0; i < 12 && a !== b; i++) { await settle(120); a = b; b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); } return b; };
           // (2026-12-06) The swipe-left-to-the-calendar checks went with the History column: the calendar is always in view.
           // 2026-11-13: a sideways swipe ON the docked calendar changes its day (the app stays); sliding back starts
           // from the search line above it (or anywhere left of the calendar).
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(150);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(150);
             const d0 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString());
             const sl0 = await pg.evaluate(() => document.getElementById('workspace').scrollLeft);
             const cx = await pg.evaluate(() => { const r = document.getElementById('calMount').getBoundingClientRect(); return Math.round(r.left + r.width * .3); });
@@ -127,18 +127,18 @@
             const d1 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString());
             if (d1 === d0) errs.push('half view: swipe on the calendar did not change the day');
             if (Math.abs(sl - sl0) > 2) errs.push('half view: swipe on the calendar slid the app (' + sl0 + ' → ' + sl + ')');
-            await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200);
+            await pg.evaluate(() => window.fwCalendar.api().today()); await settle(200);
           }
           // Empty grid (2026-11-15, Julius): a quick tap opens New event, a hold doesn't (no fight with scrolling).
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.fwCalendar.api().scrollToTime('05:00:00'); const d = document.querySelector('#calPanel [data-cal-detail]'); d.hidden = true; }); await pg.waitForTimeout(500);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.fwCalendar.api().scrollToTime('05:00:00'); const d = document.querySelector('#calPanel [data-cal-detail]'); d.hidden = true; }); await settle(500);
             const pt = await pg.evaluate(() => { const c = document.querySelector('#calPanel .fc-timegrid-col[data-date] .fc-timegrid-col-frame'), r = c.getBoundingClientRect(), sl = [...document.querySelectorAll('#calPanel .fc-timegrid-slot-lane[data-time="05:30:00"],#calPanel .fc-timegrid-slot-lane[data-time="05:00:00"]')][0].getBoundingClientRect(); return { x: r.x + r.width * 0.85, y: sl.y + sl.height / 2 }; });
             const formOpen = () => pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); return !d.hidden && !!d.querySelector('[data-cal-form]'); });
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(900); await T('touchEnd'); await pg.waitForTimeout(500);
+            await T('touchStart', pt.x, pt.y); await settle(900); await T('touchEnd'); await settle(500);
             if (await formOpen()) errs.push('empty grid: holding opened New event');
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(500);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(500);
             if (await formOpen()) errs.push('empty grid: a single tap opened New event (needs a double-tap, 2026-11-30 night)');
-            await pg.waitForTimeout(300);
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(120);
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(500);
+            await settle(300);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(120);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(500);
             if (!(await formOpen())) errs.push('empty grid: a double-tap did not open New event');

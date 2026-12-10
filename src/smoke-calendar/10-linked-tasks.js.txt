@@ -3,8 +3,8 @@
       if (name === 'desktop') {
         const lk = await pg.evaluate(async () => { window.__lkSrc = null;
           const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-          const cal = window.fwCalendar.api(); cal.changeView('timeGridDay', '2026-11-20'); await wait(600);
-          document.querySelector('[data-ctab="focus"]')?.click(); await wait(600);
+          const cal = window.fwCalendar.api(); cal.changeView('timeGridDay', '2026-11-20'); await window.__settle(600);
+          document.querySelector('[data-ctab="focus"]')?.click(); await window.__settle(600);
           const kimEd = document.querySelector('#kimScroll .kim-editor');
           if (!kimEd) return ['no Keep In Mind editor'];
           { // Tracks indent (12/9: 15 px a level, no thread lines, 13 px checkbox)
@@ -35,51 +35,51 @@
           const ed = src.closest('.kim-editor'), name0 = src.textContent.trim();
           const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="11:00:00"]'), col = document.querySelector('#calPanel .fc-timegrid-col[data-date="2026-11-20"]');
           if (!lane || !col) return ['no lane / column'];
-          const sc = lane.closest('.fc-scroller'); sc.scrollTop += lane.getBoundingClientRect().top - sc.getBoundingClientRect().top - 60; await wait(150);
+          const sc = lane.closest('.fc-scroller'); sc.scrollTop += lane.getBoundingClientRect().top - sc.getBoundingClientRect().top - 60; await window.__settle(150);
           const lr = lane.getBoundingClientRect(), cr = col.getBoundingClientRect();
           const t = window.fwCalTaskTarget(cr.left + cr.width / 2, lr.top + 2);
           if (!t || t.allDay || t.time !== '11:00' || t.date !== '2026-11-20') out.push('timed target ' + JSON.stringify(t));
-          window.fwCalTaskDrop(src, ed, t); await wait(900);
+          window.fwCalTaskDrop(src, ed, t); await window.__settle(900);
           const tid = src.dataset.tid, mine = () => Object.values(window.__cal.ev).filter(e => e.tid && e.tid === tid);
           if (!tid || mine().length !== 1 || mine()[0].allDay || mine()[0].title !== name0) out.push('timed drop made ' + JSON.stringify(mine()));
           else { const e = mine()[0], mins = (Date.parse(e.end) - Date.parse(e.start)) / 60000; if (mins !== 30) out.push('timed length ' + mins); }
           const ad = document.querySelector('#calPanel .fc-timegrid .fc-daygrid-day[data-date="2026-11-20"]'), ar = ad.getBoundingClientRect();
           const t2 = window.fwCalTaskTarget(ar.right - 20, ar.bottom - 4);
           if (!t2 || !t2.allDay || t2.date !== '2026-11-20') out.push('all-day target ' + JSON.stringify(t2));
-          window.fwCalTaskDrop(src, ed, t2); await wait(900);
+          window.fwCalTaskDrop(src, ed, t2); await window.__settle(900);
           if (mine().length !== 2 || !mine().some(e => e.allDay)) out.push('second drop: ' + mine().length);
           if (src.dataset.tid !== tid || !src.isConnected || src.textContent.trim() !== name0) out.push('source line changed by the drop');
-          window.fwLinkRefresh(); await wait(300);
+          window.fwLinkRefresh(); await window.__settle(300);
           const css = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!css.includes('"' + tid + '"') || !/0\/2/.test(css)) out.push('badge: ' + css.slice(0, 160));
           // Renamed on the calendar → the line follows, and the other occurrence too.
           const e0 = mine().find(e => !e.allDay); e0.title = name0 + ' warm';
-          window.fwCalendar.refresh(); await wait(1500);
+          window.fwCalendar.refresh(); await window.__settle(1500);
           if (src.textContent.trim() !== name0 + ' warm') out.push('calendar rename did not reach the line: ' + src.textContent.trim());
           if (!mine().every(e => e.title === name0 + ' warm')) out.push('other occurrence not renamed: ' + mine().map(e => e.title).join(' | '));
           // Renamed on the line → open events follow.
           src.querySelector('.check-text').textContent = name0 + ' (pair)';
-          window.fwLinkRefresh(); await wait(600);
+          window.fwLinkRefresh(); await window.__settle(600);
           if (!mine().every(e => e.title === name0 + ' (pair)' && e.tt === name0 + ' (pair)')) out.push('line rename did not reach events: ' + mine().map(e => e.title).join(' | '));
           // Badge also counts the database copy (days not loaded here); never the same event twice.
           window.fwCalCopyLinked = () => [{id: 'lk-copy-1', tid, title: 'x', allDay: true, start: '2027-01-05', end: '2027-01-06', startMs: Date.parse('2027-01-05T08:00:00Z'), done: true},
             Object.assign({}, mine()[0])];
-          window.fwLinkRefresh(); await wait(300);
+          window.fwLinkRefresh(); await window.__settle(300);
           let css2 = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!/1\/3 ✓/.test(css2)) out.push('copy badge: ' + css2.slice(0, 200));
-          delete window.fwCalCopyLinked; window.fwLinkRefresh(); await wait(300);
+          delete window.fwCalCopyLinked; window.fwLinkRefresh(); await window.__settle(300);
           // Tap the badge (just after the text) → the calendar goes to the occurrence's day.
-          cal.gotoDate('2026-11-05'); await wait(400); window.__fwLinkJumped = null;
+          cal.gotoDate('2026-11-05'); await window.__settle(400); window.__fwLinkJumped = null;
           const tx = src.querySelector('.check-text'), rg = document.createRange(); rg.selectNodeContents(tx);
           const lr2 = [...rg.getClientRects()].pop(), bx = lr2.right + 12, by = lr2.top + lr2.height / 2;
           tx.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: bx, clientY: by}));
-          await wait(700);
+          await window.__settle(700);
           const at = cal.view.currentStart, atDay = at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0');
           if (!window.__fwLinkJumped || window.__fwLinkJumped.tid !== tid || atDay !== '2026-11-20' || !window.fwCalendar.isFull()) out.push('badge tap (full ' + window.fwCalendar.isFull() + '): ' + JSON.stringify(window.__fwLinkJumped) + ' view ' + atDay);
           // A tap in the middle of the text is a normal tap (no jump).
           window.__fwLinkJumped = null;
           tx.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: lr2.left + 4, clientY: by}));
-          await wait(200);
+          await window.__settle(200);
           if (window.__fwLinkJumped) out.push('text tap jumped');
           window.__lkSrc = {tid, name: name0 + ' (pair)'};
           return out;
@@ -88,8 +88,8 @@
         // Real gesture: hold the line, drag it onto 2 pm.
         const pts = await pg.evaluate(async () => {
           const w = ms => new Promise(r => setTimeout(r, ms)), ws = document.getElementById('workspace');
-          window.fwCalendar.close(); await w(900); if (window.fwCeRedraw) window.fwCeRedraw(); await w(500); ws.scrollLeft = ws.scrollWidth; await w(500); // docked: middle + calendar
-          window.fwCalendar.api().changeView('timeGridDay', '2026-11-20'); await w(500);
+          window.fwCalendar.close(); await window.__settle(900); if (window.fwCeRedraw) window.fwCeRedraw(); await window.__settle(500); ws.scrollLeft = ws.scrollWidth; await window.__settle(500); // docked: middle + calendar
+          window.fwCalendar.api().changeView('timeGridDay', '2026-11-20'); await window.__settle(500);
           window.__probe = {docked: window.fwCalendar.isDocked()};
           const src = [...document.querySelectorAll('#kimScroll .check-line')].find(l => l.dataset.tid === (window.__lkSrc || {}).tid);
           const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="14:00:00"]'), col = document.querySelector('#calPanel .fc-timegrid-col[data-date="2026-11-20"]');
@@ -101,12 +101,12 @@
         if (!pts || !pts.vis) errs.push('linked drag: source line not on screen (' + JSON.stringify(pts) + ') ' + JSON.stringify(await pg.evaluate(() => window.__probe)));
         else {
           const before = await pg.evaluate(() => Object.values(window.__cal.ev).filter(e => e.tid === (window.__lkSrc || {}).tid).length);
-          await pg.mouse.move(pts.sx, pts.sy); await pg.mouse.down(); await pg.waitForTimeout(800);
+          await pg.mouse.move(pts.sx, pts.sy); await pg.mouse.down(); await settle(800);
           const hd = await pg.evaluate(({sx, sy}) => { const el = document.elementFromPoint(sx, sy); return 'ready ' + !!document.querySelector('.tc-holdready') + ' at ' + (el && [el, el.parentElement, el.parentElement && el.parentElement.parentElement].map(x => x && (x.tagName + '#' + x.id + '.' + x.className)).join(' < ')) + ' txt ' + (el && el.textContent.slice(0, 40)) + ' holdMs ' + window.fwHoldMs(); }, pts);
           for (let i = 1; i <= 12; i++) { await pg.mouse.move(pts.sx + (pts.tx - pts.sx) * i / 12, pts.sy + (pts.ty - pts.sy) * i / 12); await pg.waitForTimeout(30); }
           const lbl = await pg.evaluate(({tx, ty}) => { const d = document.querySelector('.tc-drop.tc-drop-cal'); const el = document.elementFromPoint(tx, ty);
             return d ? d.dataset.lbl : 'none · dragging ' + document.body.classList.contains('tc-dragging') + ' · ghost ' + !!document.querySelector('.tc-ghost') + ' · at ' + (el && (el.className || el.tagName)); }, pts);
-          await pg.mouse.up(); await pg.waitForTimeout(1000);
+          await pg.mouse.up(); await settle(1000);
           const r = await pg.evaluate(() => { const l = Object.values(window.__cal.ev).filter(e => e.tid === (window.__lkSrc || {}).tid);
             return { n: l.length, two: l.some(e => !e.allDay && /T14:00/.test(e.start)), kept: [...document.querySelectorAll('.check-line')].some(x => x.dataset.tid === (window.__lkSrc || {}).tid && x.closest('.kim-editor,.ref-cell')) }; });
           if (!/2:00/.test(lbl)) errs.push('linked drag: label while over 2 pm was ' + JSON.stringify(lbl) + ' · ' + hd);
@@ -119,7 +119,7 @@
             const w = ms => new Promise(r => setTimeout(r, ms));
             const a = [...document.querySelectorAll('#kimScroll .kim-editor > .check-line')].find(l => l.offsetParent && (l.textContent || '').trim() && !l.matches('[data-tl]') && (Number(l.dataset.level) || 0) < 6);
             if (!a) return null;
-            const ln = a.cloneNode(true); ln.removeAttribute('data-tid'); ln.removeAttribute('data-kopen'); (ln.querySelector('.check-text') || ln).textContent = 'side test'; a.after(ln); await w(300);
+            const ln = a.cloneNode(true); ln.removeAttribute('data-tid'); ln.removeAttribute('data-kopen'); (ln.querySelector('.check-text') || ln).textContent = 'side test'; a.after(ln); await window.__settle(300);
             ln.setAttribute('data-sidetest', '');
             const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
             try { ln.parentElement.focus({preventScroll: true}); } catch (e) {} const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); await w(80);
@@ -128,9 +128,9 @@
           });
           if (!sp) errs.push('Tracks sideways drag: no Tracks task line on screen');
           else {
-            await pg.mouse.move(sp.x, sp.y); await pg.mouse.down(); await pg.waitForTimeout(800);
+            await pg.mouse.move(sp.x, sp.y); await pg.mouse.down(); await settle(800);
             for (let i = 1; i <= 8; i++) { await pg.mouse.move(sp.x + 5 * i, sp.y + (i % 2 ? 3 : -3)); await pg.waitForTimeout(30); }
-            await pg.mouse.up(); await pg.waitForTimeout(500);
+            await pg.mouse.up(); await settle(500);
             const r = await pg.evaluate(() => { const l = document.querySelector('[data-sidetest]'); if (!l) return null; l.removeAttribute('data-sidetest');
               const out = { lv: Number(l.dataset.level) || 0, prevTxt: ((l.previousElementSibling || {}).textContent || '').trim() }; l.remove(); return out; });
             if (!r || r.lv !== sp.lv + 1) errs.push('Tracks sideways drag: level ' + sp.lv + ' → ' + JSON.stringify(r && r.lv) + ' (want +1)');
@@ -143,7 +143,7 @@
       // running under the checkbox); full screen hour / :15 / :30 labels all end at the same right edge.
       {
         const tl = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-          window.fwCalendar.close(); await wait(800); const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.today(); a.scrollToTime('08:00'); await wait(500);
+          window.fwCalendar.close(); await window.__settle(800); const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.today(); a.scrollToTime('08:00'); await window.__settle(500);
           const evs = [...document.querySelectorAll('#calPanel.cp-docked .fc-timegrid-event:not(.fc-event-mirror)')].filter(e => e.getBoundingClientRect().height >= 40);
           if (!evs.length) out.push('no tall docked event to check');
           evs.forEach(e => { const m = e.querySelector('.cp-ev-m'), c = e.querySelector('.cp-chk'), n = (e.querySelector('.cp-ev-t') || {}).textContent;
@@ -151,22 +151,22 @@
             if (m.scrollWidth > m.clientWidth + 1 || mr.right > er.right + 1 || mr.bottom > er.bottom + 1) out.push('docked time cut on ' + n + ': ' + m.textContent);
             if (c && mr.left > c.getBoundingClientRect().left + 1) out.push('docked time not under the checkbox on ' + n); });
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return out.concat('no 📅 button');
-          btn.click(); await wait(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
-          const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await wait(400);
+          btn.click(); await window.__settle(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
+          const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await window.__settle(400);
           // Full screen top-left list (2026-11-30): the checkbox stays inside its card and about the text's size.
           [...document.querySelectorAll('#calPanel.cp-full .cp-fai')].forEach(f => { const c = f.querySelector('.cp-chk'), t = f.querySelector('.cp-ev-t'); if (!c || !t) return;
             const cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(), px = parseFloat(getComputedStyle(t).fontSize);
             if (cr.bottom > fr.bottom + .5 || cr.top < fr.top - .5) out.push('top-left checkbox cut off in ' + t.textContent);
             if (cr.height > px * 1.25) out.push('top-left checkbox ' + cr.height + 'px for ' + px + 'px text'); });
           const halfOn = () => !!document.querySelector('#calPanel.cp-full .fc-timegrid-slot-label.cp-half'); let zin = 0; // zoom in only until :30 labels show, then undo exactly that (zoom is saved per device)
-          while (!halfOn() && zin < 6) { const z = document.querySelector('#calPanel .fc-cpZoomIn-button'); if (!z) break; z.click(); zin++; await wait(150); }
-          await wait(300);
+          while (!halfOn() && zin < 6) { const z = document.querySelector('#calPanel .fc-cpZoomIn-button'); if (!z) break; z.click(); zin++; await window.__settle(150); }
+          await window.__settle(300);
           const sl = [...document.querySelectorAll('#calPanel.cp-full .fc-timegrid-slot-label .cp-sl')].filter(x => { const r = x.getBoundingClientRect(); return r.height && r.top > 0 && r.bottom < innerHeight; });
           const rights = sl.map(x => Math.round(x.getBoundingClientRect().right));
           if (sl.length < 3) out.push('full: too few labels to compare (' + sl.length + ')');
           else if (Math.max(...rights) - Math.min(...rights) > 1) out.push('full: labels not lined up on the right: ' + [...new Set(rights)].join(','));
           if (!sl.some(x => x.closest('.cp-half'))) out.push('full: no :15 / :30 labels after zooming in');
-          for (let i = 0; i < zin; i++) { const z = document.querySelector('#calPanel .fc-cpZoomOut-button'); if (z) z.click(); await wait(150); }
-          await wait(400); window.fwCalendar.close(); await wait(700); return out; });
+          for (let i = 0; i < zin; i++) { const z = document.querySelector('#calPanel .fc-cpZoomOut-button'); if (z) z.click(); await window.__settle(150); }
+          await window.__settle(400); window.fwCalendar.close(); await window.__settle(700); return out; });
         errs.push(...tl.map(x => 'times / labels: ' + x));
       }

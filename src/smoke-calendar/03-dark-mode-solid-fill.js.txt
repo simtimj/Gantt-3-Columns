@@ -38,13 +38,13 @@
             panel.querySelector('.fc-today-button').click();
             if (!phone) panel.querySelector('.fc-timeGridWeek-button').click();
             await wait(50);
-            panel.querySelector('.fc-next-button').click(); await wait(150);
+            panel.querySelector('.fc-next-button').click(); await window.__settle(150);
             if (viewDay() === title) out.push('next did not move');
-            panel.querySelector('.fc-today-button').click(); await wait(150);
+            panel.querySelector('.fc-today-button').click(); await window.__settle(150);
             if (viewDay() !== title) out.push('Today did not come back');
-            panel.querySelector('.fc-timeGridWeek-button').click(); await wait(200);
+            panel.querySelector('.fc-timeGridWeek-button').click(); await window.__settle(200);
             if (panel.querySelectorAll('.fc-col-header-cell').length !== 7) out.push('week view is not 7 days');
-            panel.querySelector('.fc-timeGridDay-button').click(); await wait(200);
+            panel.querySelector('.fc-timeGridDay-button').click(); await window.__settle(200);
             if (panel.querySelectorAll('.fc-col-header-cell').length !== 1) out.push('day view is not 1 day');
             // 3 / 4-day views (2026-11-21, Julius): one button cycles Day → 3D → 4D → Wk → Day; 3D starts on the day shown;
             // ‹ › moves one day; holding the button opens a picker; the view is remembered.
@@ -53,12 +53,12 @@
               const cols = () => panel.querySelectorAll('.fc-col-header-cell').length;
               if (!vb || !vb.getClientRects().length) out.push('3/4-day: no view button shown');
               else {
-                api.next(); await wait(150); const shown = st();
-                const seq = []; for (let i = 0; i < 3; i++) { vb.click(); await wait(200); seq.push(api.view.type + ':' + cols()); }
+                api.next(); await window.__settle(150); const shown = st();
+                const seq = []; for (let i = 0; i < 3; i++) { vb.click(); await window.__settle(200); seq.push(api.view.type + ':' + cols()); }
                 if (seq.join(',') !== 'timeGrid3:3,timeGridWeek:7,timeGridDay:1') out.push('3/4-day: cycle went ' + seq.join(',')); // 4D removed 2026-11-24
-                vb.click(); await wait(200);
+                vb.click(); await window.__settle(200);
                 if (st() !== shown) out.push('3/4-day: 3D did not start on the day shown (' + st() + ' vs ' + shown + ')');
-                const s0 = st(); panel.querySelector('.fc-next-button').click(); await wait(150);
+                const s0 = st(); panel.querySelector('.fc-next-button').click(); await window.__settle(150);
                 const dd = (Date.parse(st()) - Date.parse(s0)) / 864e5; if (dd !== 1) out.push('3/4-day: › moved ' + dd + ' days');
                 if (localStorage.getItem('fw.calView') !== 'timeGrid3') out.push('3/4-day: view not remembered');
                 vb.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await wait(50);
@@ -68,8 +68,8 @@
                 if (panel.querySelector('.cp-vpick [data-cpv="timeGrid4"]')) out.push('4D still in the picker');
                 const pk = panel.querySelector('.cp-vpick [data-cpv="timeGridWeek"]');
                 if (!pk) out.push('3/4-day: no picker on hold');
-                else { pk.click(); await wait(200); if (api.view.type !== 'timeGridWeek') out.push('3/4-day: picker did not switch'); }
-                api.changeView('timeGridDay'); panel.querySelector('.fc-today-button').click(); await wait(200);
+                else { pk.click(); await window.__settle(200); if (api.view.type !== 'timeGridWeek') out.push('3/4-day: picker did not switch'); }
+                api.changeView('timeGridDay'); panel.querySelector('.fc-today-button').click(); await window.__settle(200);
               }
             }
             await until(() => panel.querySelector('.fc-timegrid-event'));
@@ -131,7 +131,7 @@
           if (i === 1) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
           else if (i === 2) document.getElementById('calPanelBackdrop').click();
           else panel.querySelector('[data-cal-close]').click();
-          await wait(320);
+          await window.__settle(320);
           // 2026-11-13: closed = back in the right column (docked Day view), not floating over the app.
           if (document.body.classList.contains('cal-open') || !(getComputedStyle(panel).visibility === 'hidden' || panel.closest('#calPane'))) out.push('close #' + (i + 1) + ' did not close the panel');
         }

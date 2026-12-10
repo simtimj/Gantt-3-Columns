@@ -132,8 +132,10 @@ let fails = 0;
         const [, sg, hh] = off.match(/([+-])(\d+)/); await pg.clock.install({ time: new Date(la + 'T20:00:00' + sg + hh.padStart(2, '0') + ':00') }); }
       await pg.addInitScript(() => { try { if (!sessionStorage.getItem('smoke.tabSeeded')) { sessionStorage.setItem('smoke.tabSeeded', '1'); localStorage.setItem('fw.centerTab', 'notes'); } } catch (e) {} }); // last tab ≠ Keep In Mind
       await pg.addInitScript(src => { window.__aiSrc = src; }, fs.readFileSync('tools/pwa/ai.js.txt', 'utf8')); // run only by the ✦ tab check
+      await H.addSettle(pg); // after clock.install: wraps the clock's timers (_harness.mjs)
+      const settle = ms => H.settle(pg, ms); // fixed sleep → returns once the page is idle for that window
       await pg.goto('file://' + cOut);
-      await pg.waitForTimeout(5000); // let the app's own start-up (imports, live refresh) settle before snapshotting
+      await settle(5000); // let the app's own start-up (imports, live refresh) settle before snapshotting
       // Opening view (2026-11-26, Julius): Keep In Mind tab on the left half, docked calendar on the right half.
       { const ov = await pg.evaluate(() => { const out = [], ws = document.getElementById('workspace'), W = ws.getBoundingClientRect();
           const j = document.getElementById('journalPane'), c = document.getElementById('calPane');
@@ -146,33 +148,33 @@ let fails = 0;
           return out; });
         errs.push(...ov.map(x => 'opening: ' + x)); }
       // CAL_SHOT=dir (2026-11-13): screenshot the docked calendar (app slid to the calendar half) for a look.
-      if (process.env.CAL_SHOT) { await pg.evaluate(() => { const w = document.getElementById('workspace'); w.scrollLeft = w.scrollWidth; }); await pg.waitForTimeout(600);
+      if (process.env.CAL_SHOT) { await pg.evaluate(() => { const w = document.getElementById('workspace'); w.scrollLeft = w.scrollWidth; }); await settle(600);
         await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'cal-' + name + '.png') });
         const cp = await pg.$('#calPane'); if (cp) await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-' + name + '.png') });
         // Midnight shot (2026-11-21, job N): the Meditate → Sleep back-to-back pair.
-        if (cp) { await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00'); } catch (e) {} }); await pg.waitForTimeout(800); await pg.waitForTimeout(400);
+        if (cp) { await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00'); } catch (e) {} }); await settle(800); await settle(400);
           await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-night-' + name + '.png') });
-          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomIn-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
-          await pg.waitForTimeout(300); await pg.evaluate(() => { try { window.fwCalendar.api().scrollToTime('00:00'); } catch (e) {} }); await pg.waitForTimeout(400);
+          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomIn-button'); if (b) b.click(); }); await settle(150); }
+          await settle(300); await pg.evaluate(() => { try { window.fwCalendar.api().scrollToTime('00:00'); } catch (e) {} }); await settle(400);
           await cp.screenshot({ path: path.join(process.env.CAL_SHOT, 'calpane-nightzoom-' + name + '.png') });
-          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomOut-button'); if (b) b.click(); }); await pg.waitForTimeout(150); }
-          await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await pg.waitForTimeout(300);
+          for (let z = 0; z < 4; z++) { await pg.evaluate(() => { const b = document.querySelector('#calPane .fc-cpZoomOut-button'); if (b) b.click(); }); await settle(150); }
+          await pg.evaluate(() => { try { const a = window.fwCalendar.api(); a.today(); a.scrollToTime('08:00'); } catch (e) {} }); await settle(300);
           // Full calendar shot (12/5): left boxes + timeline cell.
-          await pg.evaluate(() => { try { window.fwCalendar.openFull(); } catch (e) {} }); await pg.waitForTimeout(900);
+          await pg.evaluate(() => { try { window.fwCalendar.openFull(); } catch (e) {} }); await settle(900);
           await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'full-' + name + '.png') });
-          { const bl = await pg.$('#calPanel .cp-bl'); await pg.evaluate(() => { const p = document.getElementById('calPanel'); if (p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } const k = p.querySelector('[data-bl-tab="kim"]'); if (k) k.click(); }); await pg.waitForTimeout(400);
+          { const bl = await pg.$('#calPanel .cp-bl'); await pg.evaluate(() => { const p = document.getElementById('calPanel'); if (p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } const k = p.querySelector('[data-bl-tab="kim"]'); if (k) k.click(); }); await settle(400);
             if (bl) await bl.screenshot({ path: path.join(process.env.CAL_SHOT, 'tasklog-' + name + '.png') });
-            await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-blh > b'); if (b) b.click(); if (!p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } }); await pg.waitForTimeout(200); }
-          await pg.evaluate(() => { try { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')][0]; if (e) e.click(); } catch (x) {} }); await pg.waitForTimeout(700);
+            await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-blh > b'); if (b) b.click(); if (!p.classList.contains('cp-blmin')) { const m = p.querySelector('[data-bl-min]'); if (m) m.click(); } }); await settle(200); }
+          await pg.evaluate(() => { try { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')][0]; if (e) e.click(); } catch (x) {} }); await settle(700);
           await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'fullcard-' + name + '.png') });
-          await pg.evaluate(() => { try { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); } catch (e) {} }); await pg.waitForTimeout(400); } }
+          await pg.evaluate(() => { try { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); } catch (e) {} }); await settle(400); } }
       // Back-to-back layout (2026-11-21, job N, Julius): touching events stack with a small gap (no inset / offset),
       // a real overlap is Google-style (inset, opaque), a 10-minute event is tall enough for its text and never covers the next.
       { const bb = await pg.evaluate(async () => { const out = [], a = window.fwCalendar.api(), wait = ms => new Promise(r => setTimeout(r, ms));
           a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00');
           let el = t => [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => x.textContent.includes(t));
           for (let i = 0; i < 60 && !(el('Meditate') && el('Sleep') && el('Walk') && el('Pills')); i++) await wait(50);
-          await wait(150);
+          await window.__settle(150);
           const M = el('Meditate'), S = el('Sleep'), W = el('Walk'), P = el('Pills'), B = el('Breakfast');
           if (!M || !S || !W || !P || !B) out.push('back-to-back events not drawn');
           else { const r = x => x.getBoundingClientRect(), gap = r(S).top - r(M).bottom, ins = x => x.parentElement.getAttribute('style'), off = x => r(x).left > r(S).left + 2;
@@ -193,7 +195,7 @@ let fails = 0;
             if (S.parentElement.classList.contains('cp-next') || W.parentElement.classList.contains('cp-next')) out.push('cp-next on a real overlap / long event');
             // Zoomed out, a short event covering the next one keeps a page-colored edge (2026-11-21 12:48, Julius: "they merge into one").
             if (!/rgb/.test(getComputedStyle(P).boxShadow || '')) out.push('short event has no edge ring: ' + getComputedStyle(P).boxShadow); }
-          a.today(); a.scrollToTime('08:00'); await wait(300); return out; });
+          a.today(); a.scrollToTime('08:00'); await window.__settle(300); return out; });
         if (bb.length) errs.push(...bb); }
       // Gap labels (2026-11-21, Julius): today's stub = Dentist 9–10, Old chore 1–1:30, Standup 3–3:15, Gig 7–9 pm →
       // "3 h", "1 h 30 m", "3 h 45 m" between them; nothing before the first / after the last; click-through; no loop.
@@ -211,7 +213,7 @@ let fails = 0;
           if (g && !g.classList.contains('cp-gap-x')) { const gr = g.getBoundingClientRect(), tr = g.firstChild.getBoundingClientRect();
             if (tr.top - gr.top > 6 || gr.right - tr.right > 8) out.push('gap label not top-right');
             if (tr.top < gr.top - 0.5 || tr.bottom > gr.bottom + 0.5 || tr.left < gr.left - 0.5 || tr.right > gr.right + 0.5) out.push('gap label cut off'); }
-          const n0 = document.querySelectorAll('#calPanel .cp-gap').length; await wait(400);
+          const n0 = document.querySelectorAll('#calPanel .cp-gap').length; await window.__settle(400);
           const fresh = [...document.querySelectorAll('#calPanel .cp-gap')]; if (fresh.length !== n0 || !fresh.includes(g)) out.push('gap labels keep redrawing');
           return out; });
         if (gl.length) errs.push(...gl); }
@@ -273,13 +275,13 @@ let fails = 0;
             panel.querySelector('.fc-today-button').click();
             if (!phone) panel.querySelector('.fc-timeGridWeek-button').click();
             await wait(50);
-            panel.querySelector('.fc-next-button').click(); await wait(150);
+            panel.querySelector('.fc-next-button').click(); await window.__settle(150);
             if (viewDay() === title) out.push('next did not move');
-            panel.querySelector('.fc-today-button').click(); await wait(150);
+            panel.querySelector('.fc-today-button').click(); await window.__settle(150);
             if (viewDay() !== title) out.push('Today did not come back');
-            panel.querySelector('.fc-timeGridWeek-button').click(); await wait(200);
+            panel.querySelector('.fc-timeGridWeek-button').click(); await window.__settle(200);
             if (panel.querySelectorAll('.fc-col-header-cell').length !== 7) out.push('week view is not 7 days');
-            panel.querySelector('.fc-timeGridDay-button').click(); await wait(200);
+            panel.querySelector('.fc-timeGridDay-button').click(); await window.__settle(200);
             if (panel.querySelectorAll('.fc-col-header-cell').length !== 1) out.push('day view is not 1 day');
             // 3 / 4-day views (2026-11-21, Julius): one button cycles Day → 3D → 4D → Wk → Day; 3D starts on the day shown;
             // ‹ › moves one day; holding the button opens a picker; the view is remembered.
@@ -288,12 +290,12 @@ let fails = 0;
               const cols = () => panel.querySelectorAll('.fc-col-header-cell').length;
               if (!vb || !vb.getClientRects().length) out.push('3/4-day: no view button shown');
               else {
-                api.next(); await wait(150); const shown = st();
-                const seq = []; for (let i = 0; i < 3; i++) { vb.click(); await wait(200); seq.push(api.view.type + ':' + cols()); }
+                api.next(); await window.__settle(150); const shown = st();
+                const seq = []; for (let i = 0; i < 3; i++) { vb.click(); await window.__settle(200); seq.push(api.view.type + ':' + cols()); }
                 if (seq.join(',') !== 'timeGrid3:3,timeGridWeek:7,timeGridDay:1') out.push('3/4-day: cycle went ' + seq.join(',')); // 4D removed 2026-11-24
-                vb.click(); await wait(200);
+                vb.click(); await window.__settle(200);
                 if (st() !== shown) out.push('3/4-day: 3D did not start on the day shown (' + st() + ' vs ' + shown + ')');
-                const s0 = st(); panel.querySelector('.fc-next-button').click(); await wait(150);
+                const s0 = st(); panel.querySelector('.fc-next-button').click(); await window.__settle(150);
                 const dd = (Date.parse(st()) - Date.parse(s0)) / 864e5; if (dd !== 1) out.push('3/4-day: › moved ' + dd + ' days');
                 if (localStorage.getItem('fw.calView') !== 'timeGrid3') out.push('3/4-day: view not remembered');
                 vb.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await wait(50);
@@ -303,8 +305,8 @@ let fails = 0;
                 if (panel.querySelector('.cp-vpick [data-cpv="timeGrid4"]')) out.push('4D still in the picker');
                 const pk = panel.querySelector('.cp-vpick [data-cpv="timeGridWeek"]');
                 if (!pk) out.push('3/4-day: no picker on hold');
-                else { pk.click(); await wait(200); if (api.view.type !== 'timeGridWeek') out.push('3/4-day: picker did not switch'); }
-                api.changeView('timeGridDay'); panel.querySelector('.fc-today-button').click(); await wait(200);
+                else { pk.click(); await window.__settle(200); if (api.view.type !== 'timeGridWeek') out.push('3/4-day: picker did not switch'); }
+                api.changeView('timeGridDay'); panel.querySelector('.fc-today-button').click(); await window.__settle(200);
               }
             }
             await until(() => panel.querySelector('.fc-timegrid-event'));
@@ -366,7 +368,7 @@ let fails = 0;
           if (i === 1) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
           else if (i === 2) document.getElementById('calPanelBackdrop').click();
           else panel.querySelector('[data-cal-close]').click();
-          await wait(320);
+          await window.__settle(320);
           // 2026-11-13: closed = back in the right column (docked Day view), not floating over the app.
           if (document.body.classList.contains('cal-open') || !(getComputedStyle(panel).visibility === 'hidden' || panel.closest('#calPane'))) out.push('close #' + (i + 1) + ' did not close the panel');
         }
@@ -390,11 +392,11 @@ let fails = 0;
         if (!await until(() => panel.querySelector('.fc-timegrid-event') && panel.querySelector('.cp-adgrip.on'))) out.push('divider: grip not shown');
         else { const g = panel.querySelector('.cp-adgrip'), sc = () => panel.querySelector('.fc-daygrid-body').closest('.fc-scroller'), h0 = sc().clientHeight;
           const pe = (t, y) => g.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, clientX: 10, clientY: y, pointerId: 7, pointerType: 'touch'}));
-          const y = g.getBoundingClientRect().top + 9; pe('pointerdown', y); pe('pointermove', y + 60); pe('pointermove', y + 120); pe('pointerup', y + 120); await wait(120);
+          const y = g.getBoundingClientRect().top + 9; pe('pointerdown', y); pe('pointermove', y + 60); pe('pointermove', y + 120); pe('pointerup', y + 120); await window.__settle(120);
           const h1 = sc().clientHeight; if (h1 < h0 + 80) out.push('divider: drag down did not grow the all-day area (' + h0 + ' → ' + h1 + ')');
-          const y2 = g.getBoundingClientRect().top + 9; pe('pointerdown', y2); pe('pointermove', y2 - 50); pe('pointermove', y2 - 100); pe('pointerup', y2 - 100); await wait(120);
+          const y2 = g.getBoundingClientRect().top + 9; pe('pointerdown', y2); pe('pointermove', y2 - 50); pe('pointermove', y2 - 100); pe('pointerup', y2 - 100); await window.__settle(120);
           if (sc().clientHeight > h1 - 70) out.push('divider: drag up did not shrink it (' + h1 + ' → ' + sc().clientHeight + ')');
-          const y3 = g.getBoundingClientRect().top + 9; pe('pointerdown', y3); pe('pointerup', y3); await wait(80); pe('pointerdown', y3); pe('pointerup', y3); await wait(120);
+          const y3 = g.getBoundingClientRect().top + 9; pe('pointerdown', y3); pe('pointerup', y3); await wait(80); pe('pointerdown', y3); pe('pointerup', y3); await window.__settle(120);
           if (panel.classList.contains('cp-adset') || localStorage.getItem('fw.calAllDayMax')) out.push('divider: double-tap did not reset to auto'); }
         // All-day cap (2026-11-10): a long all-day list stops at half the calendar height, scrolls, shows the grip.
         window.__calManyAllDay = 1; panel.querySelector('[data-cal-refresh]').click();
@@ -421,10 +423,10 @@ let fails = 0;
             ev0().querySelector('.cp-chk').click();
             if (!ev0() || !ev0().classList.contains('cp-done')) out.push('checkbox: tap did not mark it done at once');
             if (!await until(() => window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0)) out.push('checkbox: tap did not save done');
-            await wait(300); await until(() => ev0());
+            await window.__settle(300); await until(() => ev0());
             if (!ev0()) { out.push('checkbox: Many 0 gone after the tap: ' + [...panel.querySelectorAll('.fc-daygrid-event')].map(x => x.textContent.trim()).slice(0, 4).join('|') + ' state=' + panel.querySelector('[data-cal-state]').textContent); } else {
             const chk = ev0().querySelector('.cp-chk'), r = chk.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5, pointerId: 1, pointerType: 'mouse', button: 0};
-            chk.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(600);
+            chk.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(600);
             const pk = document.querySelector('.urg-picker');
             if (!pk) out.push('checkbox: hold did not open the menu');
             else { const pr = pk.getBoundingClientRect(), top = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2);
@@ -471,7 +473,7 @@ let fails = 0;
                 const bar = panel.querySelector('.cp-swl-bar.done[data-id]');
                 if (!bar) out.push('stopwatch: lane line has no id for hold');
                 else { const id = bar.dataset.id, r = bar.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 1, clientY: r.top + 2, pointerId: 1, isPrimary: true};
-                  bar.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(600); bar.dispatchEvent(new PointerEvent('pointerup', o)); await wait(100);
+                  bar.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(600); bar.dispatchEvent(new PointerEvent('pointerup', o)); await window.__settle(100);
                   const db = document.querySelector('.cp-tm-holdm [data-tm-del="' + id + '"]');
                   if (!panel.querySelector('.cp-swl-bar[data-id="' + id + '"]')) out.push('stopwatch: hold deleted the lane line with no button');
                   if (!db) out.push('stopwatch: hold did not show the 🗑 Delete button');
@@ -498,7 +500,7 @@ let fails = 0;
               { // 12/6 13:59: overlapping entries sit side by side in the lane
                 const T = window.fwTimer, bar = panel.querySelector('.cp-swl-bar.done[data-id]');
                 if (bar && T.swEdit) { const id1 = bar.dataset.id;
-                  T.swStart('Overlap check'); await wait(300); T.swStop(); await wait(100);
+                  T.swStart('Overlap check'); await window.__settle(300); T.swStop(); await window.__settle(100);
                   const id2 = T.events().filter(e => e.blk.startsWith('sw-') && e.blk !== id1 && e.act === 'start').map(e => e.blk).pop();
                   const s1 = T.events().filter(e => e.blk === id1 && e.act === 'start').map(e => e.at)[0];
                   if (id2 && s1) { T.swEdit(id2, {a: s1 - 6e4, b: s1 + 30 * 6e4}); window.fwSwPaint();
@@ -506,7 +508,7 @@ let fails = 0;
                     if (!await until(() => L(id1) !== L(id2) && !isNaN(L(id1)) && !isNaN(L(id2)))) out.push('stopwatch: overlapping entries not side by side');
                     T.swDel(id2);
                     // 12/6 22:05: a 30 s entry = a tappable box (≥ 14 px), no label; beside the entry it touches, not on top
-                    T.swStart('Tiny check'); await wait(300); T.swStop(); await wait(100);
+                    T.swStart('Tiny check'); await window.__settle(300); T.swStop(); await window.__settle(100);
                     const id3 = T.events().filter(e => e.blk.startsWith('sw-') && e.blk !== id1 && e.blk !== id2 && e.act === 'start').map(e => e.blk).pop();
                     if (id3) { T.swEdit(id3, {a: s1 - 4e4, b: s1 - 1e4}); window.fwSwPaint();
                       const b3 = () => panel.querySelector('.cp-swl-bar[data-id="' + id3 + '"]');
@@ -521,24 +523,24 @@ let fails = 0;
           // Focus follows the calendar day (2026-12-06): next day on the calendar → that day's Focus pad docked.
           if (document.body.classList.contains('one-day') && window.focusDock) {
             const bs = document.getElementById('blocksScroll');
-            api.next(); await wait(200);
+            api.next(); await window.__settle(200);
             const day = panel.querySelector('td.fc-timegrid-col[data-date]')?.dataset.date, p = bs && bs.querySelector(':scope > .thought-pad');
             if (day && document.querySelector('#todayScroll .day-row[data-date="' + day + '"]') && (!p || p.dataset.date !== day)) out.push('focus: calendar next day did not dock its Focus pad (' + (p && p.dataset.date) + ' vs ' + day + ')');
-            api.prev(); await wait(200);
+            api.prev(); await window.__settle(200);
           }
-          api.changeView(v0); await wait(200);
+          api.changeView(v0); await window.__settle(200);
         }
         window.__calManyAllDay = 0; panel.querySelector('[data-cal-refresh]').click();
         if (!await until(() => panel.querySelectorAll('.fc-daygrid-event').length < 10)) out.push('all-day cap: short list did not come back'); // grip always shown since 2026-11-14 (Julius)
-        panel.querySelector('[data-cal-close]').click(); await wait(320);
+        panel.querySelector('[data-cal-close]').click(); await window.__settle(320);
         // Workspace + header unchanged; Options still opens; only reads went to the server.
         if ([...document.querySelectorAll('#todayScroll .day-editor, #todayScroll .plan-editor')].map(x => x.innerHTML).join('') !== ws) out.push('Gantt workspace changed while the calendar was open');
         if ([...tb.querySelectorAll('button,a')].map(x => x.textContent.trim()).join('|') !== before) out.push('header buttons changed');
-        tb.querySelector('[data-layout="scale"]').click(); await wait(100);
+        tb.querySelector('[data-layout="scale"]').click(); await window.__settle(100);
         if (document.getElementById('typeSettings').classList.contains('hidden')) out.push('Options button stopped working');
         // Card subjects words box shows all its text (2026-11-27): full-width textarea, tall enough for the long default list.
         { const grp = document.querySelector('#typeSettings .ts-cats'); const wasOpen = grp && grp.classList.contains('open');
-          if (grp && !wasOpen) document.getElementById('cardCatToggle').click(); await wait(150);
+          if (grp && !wasOpen) document.getElementById('cardCatToggle').click(); await window.__settle(150);
           const ta = [...document.querySelectorAll('#cardCatList textarea.ts-cat-words')].sort((a, b) => b.value.length - a.value.length)[0];
           if (!ta) out.push('subject words box is not a textarea');
           else { const row = ta.closest('.ts-cat').getBoundingClientRect(), r = ta.getBoundingClientRect();
@@ -575,7 +577,7 @@ let fails = 0;
         else {
           if (!r0.evc || /154, 160, 166/.test(r0.bc)) errs.push('card border not the event color (' + r0.evc + ' / ' + r0.bc + ')');
           if (view.hasTouch) await pg.touchscreen.tap(r0.x, r0.y); else await pg.mouse.click(r0.x, r0.y);
-          await pg.waitForTimeout(300);
+          await settle(300);
           const r1 = await pg.evaluate(() => { const ta = document.getElementById('__tapTa'), f = document.activeElement === ta; ta.remove(); return { hidden: document.querySelector('#calPanel [data-cal-detail]').hidden, focused: f }; });
           if (!r1.hidden) errs.push('card tap-outside: card stayed open');
           if (view.hasTouch && r1.focused) errs.push('card tap-outside: touch tap also focused the field (keyboard would open)');
@@ -593,14 +595,14 @@ let fails = 0;
         else {
           const n0 = await pg.evaluate(() => window.__calls.filter(c => c[0] === 'setCalendarEventDone').length);
           if (view.hasTouch) await pg.touchscreen.tap(box.x, box.y); else await pg.mouse.click(box.x, box.y);
-          await pg.waitForTimeout(700);
+          await settle(700);
           const r = await pg.evaluate(n0 => ({ n: window.__calls.filter(c => c[0] === 'setCalendarEventDone').length - n0, det: !document.querySelector('#calPanel [data-cal-detail]').hidden }), n0);
           if (r.n !== 1) errs.push('real ' + (view.hasTouch ? 'tap' : 'click') + ' on a checkbox did not mark the event done (' + r.n + ' saves' + (r.det ? ', opened the details instead' : '') + '; hit ' + box.hit + ')');
           // Tap again = undo (and leaves the fixture as it was for the next phases).
-          await pg.waitForTimeout(500);
+          await settle(500);
           const b2 = await pg.evaluate(() => { const ev = document.querySelector('#calPanel .fc-timegrid-event[data-realtap].cp-done .cp-chk') || [...document.querySelectorAll('#calPanel .fc-timegrid-event.cp-done')].find(e => e.querySelector('.cp-ev')?.dataset.ceId === window.__rtId)?.querySelector('.cp-chk'); if (!ev) return null; ev.scrollIntoView({block: 'center'}); const r = ev.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
           if (!b2) errs.push('real tap: done event not drawn as done');
-          else { if (view.hasTouch) await pg.touchscreen.tap(b2.x, b2.y); else await pg.mouse.click(b2.x, b2.y); await pg.waitForTimeout(900);
+          else { if (view.hasTouch) await pg.touchscreen.tap(b2.x, b2.y); else await pg.mouse.click(b2.x, b2.y); await settle(900);
             const u = await pg.evaluate(() => ({ n: window.__calls.filter(c => c[0] === 'setCalendarEventDone' && c[1][3] === false).length, left: [...document.querySelectorAll('#calPanel .fc-timegrid-event.cp-done')].filter(e => e.querySelector('.cp-ev')?.dataset.ceId === window.__rtId).length }));
             if (u.n !== 1 || u.left) errs.push('real tap: second tap did not undo done (' + JSON.stringify(u) + ')'); }
           await pg.evaluate(async () => { window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone'); document.querySelector('#calPanel [data-cal-close]')?.click(); await new Promise(r => setTimeout(r, 400)); });
@@ -615,13 +617,13 @@ let fails = 0;
         else {
           const formOpen = () => pg.evaluate(() => { const f = document.querySelector('#calPanel [data-cal-form]'); return !!(f && !f.hidden && f.getBoundingClientRect().height); });
           if (view.hasTouch) await pg.touchscreen.tap(pt.x, pt.y); else await pg.mouse.click(pt.x, pt.y);
-          await pg.waitForTimeout(600);
+          await settle(600);
           if (await formOpen()) errs.push('double-tap: a single ' + (view.hasTouch ? 'tap' : 'click') + ' on empty space opened New event');
-          await pg.waitForTimeout(200);
-          if (view.hasTouch) { await pg.touchscreen.tap(pt.x, pt.y); await pg.waitForTimeout(120); await pg.touchscreen.tap(pt.x, pt.y); } else await pg.mouse.dblclick(pt.x, pt.y);
-          await pg.waitForTimeout(600);
+          await settle(200);
+          if (view.hasTouch) { await pg.touchscreen.tap(pt.x, pt.y); await settle(120); await pg.touchscreen.tap(pt.x, pt.y); } else await pg.mouse.dblclick(pt.x, pt.y);
+          await settle(600);
           if (!(await formOpen())) errs.push('double-tap: two quick ' + (view.hasTouch ? 'taps' : 'clicks') + ' on empty space did not open New event');
-          await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+          await pg.keyboard.press('Escape'); await settle(300);
         }
       }
       // Phase 2 (2026-11-08): create / edit / delete on the main calendar, duplicates, failures, read-only repeats.
@@ -637,7 +639,7 @@ let fails = 0;
         window.fwCalendar.open();
         await until(() => panel.querySelector('.fc-timegrid-event'));
         const api = window.fwCalendar.api();
-        api.changeView('timeGridDay'); await wait(200);
+        api.changeView('timeGridDay'); await window.__settle(200);
         const day = api.formatIso(api.getDate()).slice(0, 10);
         // Validation: empty title → message, no server call.
         window.fwCalendar.newEvent(); await wait(60);
@@ -740,7 +742,7 @@ let fails = 0;
           const dup = det.querySelector('[data-cal-act="dup"]');
           if (!dup) out.push('popup: no Duplicate in ⋮');
           else { dup.click(); await until(() => byTitle('Dentist').length > nD, 3000); if (byTitle('Dentist').length !== nD + 1) out.push('popup: Duplicate made ' + (byTitle('Dentist').length - nD)); }
-          await wait(200);
+          await window.__settle(200);
           if (!det.hidden) det.querySelector('[data-cal-detail-close]').click();
           await wait(40);
         }
@@ -770,7 +772,7 @@ let fails = 0;
               const e = S.ev.mv1;
               if (!String(e.start).startsWith(tm + 'T14:00') || !String(e.end).startsWith(tm + 'T14:45') || e.allDay) out.push('move: tomorrow did not keep 2:00–2:45 ' + e.start + ' ' + e.end);
             }
-            await wait(200); if (!det.hidden) det.querySelector('[data-cal-detail-close]').click(); await wait(40);
+            await window.__settle(200); if (!det.hidden) det.querySelector('[data-cal-detail-close]').click(); await wait(40);
             evEl('Move day').click(); await wait(60);
             if (!btn('mvtomorrow')) out.push('move: no Move to tomorrow on an all-day event');
             else {
@@ -778,7 +780,7 @@ let fails = 0;
               await until(() => S.ev.mv2.start === tm, 3000);
               if (S.ev.mv2.start !== tm || S.ev.mv2.end !== Lx.fromISO(tm).plus({days: 1}).toISODate() || !S.ev.mv2.allDay) out.push('move: all-day tomorrow wrong ' + JSON.stringify([S.ev.mv2.start, S.ev.mv2.end, S.ev.mv2.allDay]));
             }
-            await wait(200); if (!det.hidden) det.querySelector('[data-cal-detail-close]').click(); await wait(40);
+            await window.__settle(200); if (!det.hidden) det.querySelector('[data-cal-detail-close]').click(); await wait(40);
             // Back: on tomorrow's view, the moved event offers Move to today (and not tomorrow).
             api.next(); await until(() => evEl('Move me'), 3000);
             if (!evEl('Move me')) out.push('move: moved event not on tomorrow');
@@ -791,10 +793,10 @@ let fails = 0;
                 await until(() => String(S.ev.mv1.start).startsWith(td), 3000);
                 if (!String(S.ev.mv1.start).startsWith(td + 'T14:00') || !String(S.ev.mv1.end).startsWith(td + 'T14:45')) out.push('move: today did not keep 2:00–2:45 ' + S.ev.mv1.start);
               }
-              await wait(200); if (!det.hidden) det.querySelector('[data-cal-detail-close]').click(); await wait(40);
+              await window.__settle(200); if (!det.hidden) det.querySelector('[data-cal-detail-close]').click(); await wait(40);
             }
             delete S.ev.mv1; delete S.ev.mv2;
-            api.today(); api.refetchEvents(); await wait(300);
+            api.today(); api.refetchEvents(); await window.__settle(300);
           }
         }
         // Read-only: a repeating event and an Events-calendar event have no Edit / Delete.
@@ -818,7 +820,7 @@ let fails = 0;
         if (leaked) out.push('typing in the form reached the workspace key handlers');
         det.querySelector('[data-cal-detail-close]').click();
         if (Object.values(S.ev).some(e => e.reminders)) out.push('new event has reminders on');
-        panel.querySelector('[data-cal-close]').click(); await wait(320);
+        panel.querySelector('[data-cal-close]').click(); await window.__settle(320);
         return out;
       });
       errs.push(...res2.map(x => 'phase 2: ' + x));
@@ -844,7 +846,7 @@ let fails = 0;
         if (!panel.querySelector('.cp-plan.folded')) out.push('plan not hidden by default');
         panel.querySelector('.fc-cpPlan-button').click(); await wait(60);
         if (!await until(() => panel.querySelector('[data-plan-group=big]'))) return ['plan section never loaded: ' + panel.querySelector('[data-plan-body]').textContent];
-        const api = window.fwCalendar.api(); api.changeView('timeGridDay'); api.today(); await wait(300);
+        const api = window.fwCalendar.api(); api.changeView('timeGridDay'); api.today(); await window.__settle(300);
         const day = api.formatIso(api.getDate()).slice(0, 10);
         await until(() => calls('getPlan').some(c => c[1][0] === day));
         if (!/Pick up to 3/.test(panel.querySelector('[data-plan-group=big]').textContent)) out.push('empty Big Three has no hint');
@@ -881,14 +883,14 @@ let fails = 0;
         const nSave = calls('planSave').length;
         det.querySelector('[data-plan-act=addgroup][data-g=big]').click();
         const ev4 = [...det.querySelectorAll('[data-plan-act=pick]')].find(x => /Old chore|Standup|All-day A/.test(x.textContent));
-        if (ev4) { ev4.click(); await wait(100); }
+        if (ev4) { ev4.click(); await window.__settle(100); }
         det.querySelector('[data-cal-detail-close]').click(); await wait(60);
         if (calls('planSave').length !== nSave || rows().filter(x => x.group === 'big').length !== 3) out.push('Big Three took a 4th item');
         if (!/full/.test(panel.querySelector('[data-plan-body]').textContent)) out.push('no "full" message for a 4th Big Three item');
         // Rank: ▼ on #1 swaps it with #2.
         planRow('Pay rent').querySelector('[data-plan-act=down]').click();
         await until(() => calls('planSave').some(c => c[1][0].type === 'order'));
-        await wait(100);
+        await window.__settle(100);
         const order = [...panel.querySelectorAll('[data-plan-group=big] .cp-ptt')].map(x => x.textContent);
         if (!/Fix bike/.test(order[0]) || !/Pay rent/.test(order[1])) out.push('reorder did not swap: ' + order.join(' | '));
         // Target on a Big Three item.
@@ -899,14 +901,14 @@ let fails = 0;
         if (!/🎯 tires pumped/.test(planRow('Fix bike')?.textContent || '')) out.push('target not saved / shown');
         // Done from the plan ticks the real Gantt line (and back).
         const cb = planRow('Pay rent').querySelector('[data-plan-done]');
-        cb.click(); await wait(200);
+        cb.click(); await window.__settle(200);
         if (!todayLine() || !todayLine().querySelector('input').checked) out.push('plan tick did not tick the Today line');
-        todayLine().querySelector('input').click(); await wait(500);
+        todayLine().querySelector('input').click(); await window.__settle(500);
         if (planRow('Pay rent').querySelector('[data-plan-done]').checked) out.push('unticking in Today did not untick the plan row');
         // A Keep In Mind item ticks its item.
         panel.querySelector('[data-plan-act=bkfold]').click(); await wait(60);
         const kb = planRow('Gloves')?.querySelector('[data-plan-done]');
-        if (!kb) out.push('Backlog did not open'); else { kb.click(); await wait(150); if (!(window.focusFindItem('m-a') || {}).d) out.push('plan tick did not finish the Keep In Mind item'); }
+        if (!kb) out.push('Backlog did not open'); else { kb.click(); await window.__settle(150); if (!(window.focusFindItem('m-a') || {}).d) out.push('plan tick did not finish the Keep In Mind item'); }
         // Schedule… a Gantt task → one all-day event, again → moved (same event).
         planRow('Fix bike').querySelector('[data-plan-act=more]').click(); await wait(60);
         det.querySelector('[data-plan-date]').value = day; det.querySelector('[data-plan-act=sched]').click();
@@ -916,18 +918,18 @@ let fails = 0;
         const later = luxon.DateTime.fromISO(day).plus({ days: 2 }).toISODate();
         planRow('Fix bike').querySelector('[data-plan-act=more]').click(); await wait(60);
         det.querySelector('[data-plan-date]').value = later; det.querySelector('[data-plan-act=sched]').click();
-        await until(() => det.hidden); await wait(200);
+        await until(() => det.hidden); await window.__settle(200);
         const sch2 = Object.values(S.ev).filter(e => e.title === 'Fix bike');
         if (sch2.length !== 1 || sch2[0].eventId !== sch[0].eventId || sch2[0].start !== later) out.push('rescheduling made a second event or did not move it');
         // Tick an event in the plan → Graphite; Move to date keeps its id.
         const dRow = planRow('Dentist'), did = rows().find(x => /^cal:b-/.test(x.ref)).ref.slice(4);
         dRow.querySelector('[data-plan-done]').click();
         await until(() => calls('setCalendarEventDone').length);
-        await wait(150);
+        await window.__settle(150);
         if (S.ev[did].colorId !== '8') out.push('ticking an event in the plan did not make it Graphite');
         planRow('Dentist').querySelector('[data-plan-act=more]').click(); await wait(60);
         det.querySelector('[data-plan-date]').value = later; det.querySelector('[data-plan-act=move]').click();
-        await until(() => det.hidden); await wait(200);
+        await until(() => det.hidden); await window.__settle(200);
         if (!S.ev[did] || S.ev[did].start.slice(0, 10) !== later || !/09:00/.test(S.ev[did].start)) out.push('Move to date lost the event, its id or its time: ' + JSON.stringify(S.ev[did]));
         // Remove from plan → row gone, task untouched.
         planRow('Fix bike').querySelector('[data-plan-act=more]').click(); await wait(60);
@@ -939,7 +941,7 @@ let fails = 0;
         if (!panel.querySelector('.cp-plan.folded') || panel.querySelector('.cp-pi')) out.push('plan did not fold');
         panel.querySelector('[data-plan-act=fold]').click(); await wait(60);
         if (calls('calPanelCreateEvent').length > 5) out.push('planning created calendar events through the event form');
-        panel.querySelector('[data-cal-close]').click(); await wait(320);
+        panel.querySelector('[data-cal-close]').click(); await window.__settle(320);
         return out;
       });
       errs.push(...res3.map(x => 'phase 3a: ' + x));
@@ -960,7 +962,7 @@ let fails = 0;
             for (let i = 1; i <= steps; i++) { await pg.mouse.move(a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps); await pg.waitForTimeout(20); }
             await pg.waitForTimeout(60); await pg.mouse.up();
           }
-          await pg.waitForTimeout(400);
+          await settle(400);
         };
         const ev = (k) => pg.evaluate(k => { const e = window.__cal.ev[k]; return e ? Object.assign({}, e) : null; }, k);
         const calls = m => pg.evaluate(m => window.__calls.filter(c => c[0] === m).length, m);
@@ -979,16 +981,16 @@ let fails = 0;
           const r = el.getBoundingClientRect(); return { x: r.left + Math.min(30, r.width / 2), y: r.top + Math.min(8, r.height / 3), drag: el.classList.contains('fc-event-draggable') };
         }, [title, where]);
         // Scroll the timeline so time t sits in the middle (all positions are read after this, never mid-scroll).
-        const center = t => pg.evaluate(t => { const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="' + t + ':00"]'); if (!lane) return; const sc = lane.closest('.fc-scroller'), r = sc.getBoundingClientRect(); sc.scrollTop += lane.getBoundingClientRect().top - r.top - r.height / 2; }, t).then(() => pg.waitForTimeout(120));
+        const center = t => pg.evaluate(t => { const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="' + t + ':00"]'); if (!lane) return; const sc = lane.closest('.fc-scroller'), r = sc.getBoundingClientRect(); sc.scrollTop += lane.getBoundingClientRect().top - r.top - r.height / 2; }, t).then(() => settle(120));
         const setup = await pg.evaluate(async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms));
-          window.fwCalendar.open(); await wait(400);
+          window.fwCalendar.open(); await window.__settle(400);
           const api = window.fwCalendar.api(); api.changeView('timeGridDay'); api.today(); api.incrementDate({ days: 5 });
           for (let i = 0; i < 60 && !document.querySelector('#calPanel .fc-timegrid-event'); i++) await wait(50);
-          await wait(300);
+          await window.__settle(300);
           // Fold the plan so the timeline has room for the event tests (it's unfolded again for the plan-row drops).
           const plan = document.querySelector('#calPanel .cp-plan'); if (plan && !plan.classList.contains('folded')) document.querySelector('#calPanel [data-plan-act=fold]').click();
-          await wait(200); api.updateSize(); await wait(100);
+          await window.__settle(200); api.updateSize(); await window.__settle(100);
           return api.formatIso(api.getDate()).slice(0, 10);
         });
         const day = setup;
@@ -1001,29 +1003,29 @@ let fails = 0;
         await center('10:00');
         let a = await evPt('Dentist'), b = await slotPt(day, '10:30');
         if (a && b) {
-          await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await pg.waitForTimeout(200);
+          await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await settle(200);
           const e = await ev('b-' + day);
           if (!e || !/T10:30/.test(e.start) || !/T11:30/.test(e.end) || e.allDay) out.push('drag did not move Dentist to 10:30–11:30 in place: ' + JSON.stringify(e && [e.start, e.end]));
           if (await calls('calPanelCreateEvent') > 5 || await calls('calPanelDeleteEvent') > 1) out.push('a move created or deleted events');
         } else out.push('could not find Dentist or the 10:30 slot');
         // Resize: bottom edge 11:30 → 12:30 (touch: hold first to select the event, then drag the handle).
         await center('11:00');
-        if (phone) { const p = await evPt('Dentist', 'middle'); await touch('touchStart', [p]); await pg.waitForTimeout(600);
-          await touch('touchEnd', [p]); await pg.waitForTimeout(300); await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click();
+        if (phone) { const p = await evPt('Dentist', 'middle'); await touch('touchStart', [p]); await settle(600);
+          await touch('touchEnd', [p]); await settle(300); await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click();
             // 2026-11-13: a hold now also opens the hold menu (🗑 Delete); check it, then shut it the way a tap outside would.
             const m = document.querySelector('.urg-picker'), del = m && m.querySelector('.urg-del'); if (del) del.click();
             // 12/2 fast delete: no confirm; the event leaves with a 10 s Undo, which brings it back here.
-            const toast = document.querySelector('[data-bl-undo]'); window.__holdMenuDel = !!(del && toast && !toast.hidden && /Deleted/.test(toast.textContent)); if (window.fwUndo && window.fwUndo.current()) window.fwUndo.undo(); const m2 = document.querySelector('.urg-picker'); if (m2) m2.remove(); }); await pg.waitForTimeout(100);
-          await waitIdle(); await pg.waitForTimeout(300);
+            const toast = document.querySelector('[data-bl-undo]'); window.__holdMenuDel = !!(del && toast && !toast.hidden && /Deleted/.test(toast.textContent)); if (window.fwUndo && window.fwUndo.current()) window.fwUndo.undo(); const m2 = document.querySelector('.urg-picker'); if (m2) m2.remove(); }); await settle(100);
+          await waitIdle(); await settle(300);
           // Hold again to select it for the resize (the Undo redraw cleared the selection).
-          { const p2 = await evPt('Dentist', 'middle'); await touch('touchStart', [p2]); await pg.waitForTimeout(600); await touch('touchEnd', [p2]); await pg.waitForTimeout(300);
-            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); }); await pg.waitForTimeout(100); }
+          { const p2 = await evPt('Dentist', 'middle'); await touch('touchStart', [p2]); await settle(600); await touch('touchEnd', [p2]); await settle(300);
+            await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); }); await settle(100); }
           if (!(await pg.evaluate(() => window.__holdMenuDel))) out.push('hold on Dentist → 🗑 Delete did not delete it with Undo'); }
-        else { const p = await evPt('Dentist'); await pg.mouse.move(p.x, p.y + 10); await pg.waitForTimeout(150); }
+        else { const p = await evPt('Dentist'); await pg.mouse.move(p.x, p.y + 10); await settle(150); }
         const rz = await evPt('Dentist', 'resizer'), s1 = await slotPt(day, '11:30'), s2 = await slotPt(day, '12:00');
         if (!rz || !s1) out.push('no resize handle on Dentist');
         else {
-          await gesture(rz, { x: rz.x, y: rz.y + 2 * (s2.y - s1.y) }, phone ? 60 : 0); await waitIdle(); await pg.waitForTimeout(200);
+          await gesture(rz, { x: rz.x, y: rz.y + 2 * (s2.y - s1.y) }, phone ? 60 : 0); await waitIdle(); await settle(200);
           const e = await ev('b-' + day);
           if (!e || !/T10:30/.test(e.start) || !/T12:30/.test(e.end)) out.push('resize did not end Dentist at 12:30: ' + JSON.stringify(e && [e.start, e.end]));
         }
@@ -1031,14 +1033,14 @@ let fails = 0;
         // Old chore's 1:00 start; done / repeating / Events calendar untouched; no new-event form; Undo puts 10:00 back.
         {
           const day2 = await pg.evaluate(async () => { const api = window.fwCalendar.api(); api.incrementDate({ days: 1 }); await new Promise(r => setTimeout(r, 400)); window.__fwFillMain = 'main'; return api.formatIso(api.getDate()).slice(0, 10); });
-          await waitIdle(); await pg.waitForTimeout(200);
+          await waitIdle(); await settle(200);
           const nCreate = await calls('calPanelCreateEvent'), f0 = await pg.evaluate(() => window.__fwFill || 0);
           const btnOk = await pg.evaluate(() => { const b = document.querySelector('#calPanel .fc-cpFill-button'); if (!b) return false; b.click(); return b.classList.contains('cp-on'); });
           if (!btnOk) out.push('fill gaps: no ⇕ button in the header, or it did not turn on');
-          await center('09:00'); let p1 = await slotPt(day2, '08:30'); if (p1) await pg.mouse.click(p1.x, p1.y + 2); await pg.waitForTimeout(150);
+          await center('09:00'); let p1 = await slotPt(day2, '08:30'); if (p1) await pg.mouse.click(p1.x, p1.y + 2); await settle(150);
           await center('13:30'); let p2 = await slotPt(day2, '14:00'); if (p2) await pg.mouse.click(p2.x, p2.y + 2);
           await pg.waitForFunction(f0 => (window.__fwFill || 0) > f0, f0, { timeout: 4000 }).catch(() => out.push('fill gaps: taps did not run a fill'));
-          await waitIdle(); await pg.waitForTimeout(200);
+          await waitIdle(); await settle(200);
           const d = await ev('b-' + day2), c = await ev('c-' + day2), r2 = await ev('r-' + day2), g = await ev('g-' + day2);
           if (!d || !/T09:00/.test(d.start) || !/T13:00/.test(d.end)) out.push('fill gaps: Dentist not 9:00–1:00 ' + JSON.stringify(d && [d.start, d.end]));
           if (!c || !/T13:30/.test(c.end) || !r2 || !/T15:15/.test(r2.end) || !g || !/T21:00/.test(g.end)) out.push('fill gaps: touched a done / repeating / other-calendar event');
@@ -1049,7 +1051,7 @@ let fails = 0;
           if (!d2 || !/T10:00/.test(d2.end)) out.push('fill gaps: Undo did not put Dentist back to 10:00 ' + JSON.stringify(d2 && d2.end));
           if (await pg.evaluate(() => window.fwCalendar.fill.active())) out.push('fill gaps: still picking after the fill');
           await pg.evaluate(async () => { delete window.__fwFillMain; const b = document.querySelector('[data-fill-bar]'); if (b) b.hidden = true; window.fwCalendar.api().incrementDate({ days: -1 }); await new Promise(r => setTimeout(r, 400)); });
-          await waitIdle(); await pg.waitForTimeout(200);
+          await waitIdle(); await settle(200);
         }
         // Redraw under a held finger (2026-11-28): a background re-read landing during the hold (before any drag copy)
         // used to redraw the events and swap the held one out, so the pickup failed (the CI phone 'needed its retry').
@@ -1057,47 +1059,50 @@ let fails = 0;
           await center('11:00'); const p = await evPt('Dentist', 'middle');
           if (p) {
             await pg.evaluate(() => { const el = [...document.querySelectorAll('#calPanel .fc-event')].find(x => x.textContent.includes('Dentist')); if (el) el.dataset.smokeHeld = '1'; });
-            await touch('touchStart', [p]); await pg.waitForTimeout(150);
+            await touch('touchStart', [p]); await settle(150);
             const held = await pg.evaluate(() => { const n0 = window.__fwRedrawHeld || 0; window.__smokeRan = window.__fwRedrawRan || 0; window.fwCalendar.redraw(); return { blocked: (window.__fwRedrawHeld || 0) > n0, same: !!document.querySelector('#calPanel .fc-event[data-smoke-held]') }; });
-            await touch('touchEnd', []); await pg.waitForTimeout(150);
+            await touch('touchEnd', []); await settle(150);
             await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (d && !d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); });
             // The held-back redraw runs once the finger is up (retry every 1.5 s): let it finish before the next step.
             await pg.waitForFunction(() => (window.__fwRedrawRan || 0) > window.__smokeRan, null, { timeout: 5000 }).catch(() => out.push('the held-back redraw never ran after the finger lifted'));
-            await waitIdle(); await pg.waitForTimeout(400);
+            await waitIdle(); await settle(400);
             await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (d && !d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); });
             if (!held.blocked || !held.same) out.push('a redraw ran under a finger held on an event: ' + JSON.stringify(held));
           } else out.push('could not find Dentist for the held-redraw check');
         }
         // Timed → all-day row.
+        // The 2.6 s ✓ flash line above the calendar hides on its own timer; mid-drag that shifts the rows 32 px (settle,
+        // 2026-12-10: the old fixed sleeps happened to outlast it). Let it clear first.
+        await pg.waitForFunction(() => document.querySelector('#calPanel [data-cal-state]').hidden, null, { timeout: 8000 }).catch(() => {});
         await center('11:00');
         a = await evPt('Dentist'); b = await allDayPt(day);
-        if (a && b) { await gesture(a, b); await waitIdle(); await pg.waitForTimeout(200);
+        if (a && b) { await gesture(a, b); await waitIdle(); await settle(200);
           let e = await ev('b-' + day);
           // CI-only flake (2026-11-25, failed 2 of ~10 CI runs, never locally): the drag sometimes lands short of the
           // all-day row on the CI runner. One retry from fresh positions; a real break still fails twice.
           if (!e || !e.allDay || e.start !== day) {
             console.log('  ↻ calendar 3b: timed → all-day needed its retry (' + JSON.stringify(e && [e.allDay, e.start]) + ')'); // grep CI logs for "needed its retry"
-            await center('11:00'); await pg.waitForTimeout(300);
+            await center('11:00'); await settle(300);
             const a2 = await evPt('Dentist'), b2 = await allDayPt(day);
-            if (a2 && b2) { await gesture(a2, b2); await waitIdle(); await pg.waitForTimeout(300); e = await ev('b-' + day); }
+            if (a2 && b2) { await gesture(a2, b2); await waitIdle(); await settle(300); e = await ev('b-' + day); }
           }
           if (!e || !e.allDay || e.start !== day) out.push('timed → all-day failed: ' + JSON.stringify(e && [e.allDay, e.start, e.end])); }
         // All-day → 9:00 slot (gets 15 min).
         await center('09:00');
         a = await evPt('All-day A'); b = await slotPt(day, '09:00');
-        if (a && b) { await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await pg.waitForTimeout(200);
+        if (a && b) { await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await settle(200);
           const e = await ev('a-' + day); if (!e || e.allDay || !/T09:00/.test(e.start) || !/T09:15/.test(e.end)) out.push('all-day → 9:00–9:15 timed failed: ' + JSON.stringify(e && [e.allDay, e.start, e.end])); }
         // Done (Graphite) can't be dragged: nothing sent, nothing changed.
         const nMove = await calls('calPanelMoveEvent'), chore0 = await ev('c-' + day);
         await center('14:30');
         a = await evPt('Old chore'); b = await slotPt(day, '16:00');
-        if (a && b) { await gesture(a, b); await pg.waitForTimeout(200);
+        if (a && b) { await gesture(a, b); await settle(200);
           const e = await ev('c-' + day); if (await calls('calPanelMoveEvent') !== nMove || !e || e.start !== chore0.start) out.push('a done (Graphite) event moved'); }
         // Failed save: the event snaps back and a message shows.
         // A long touch on the locked event above can open its details instead of dragging it.
         // Close that overlay before targeting the next event, and prove a write was attempted.
         await pg.evaluate(() => { const detail=document.querySelector('#calPanel [data-cal-detail]');if(!detail.hidden)detail.querySelector('[data-cal-detail-close]').click(); });
-        await pg.waitForTimeout(100);
+        await settle(100);
         await pg.evaluate(() => { window.__calFailWrite = 1; });
         await center('10:00');
         a = await evPt('All-day A'); b = await slotPt(day, '11:00');
@@ -1108,17 +1113,17 @@ let fails = 0;
           const shown = await pg.evaluate(() => { const el = [...document.querySelectorAll('#calPanel .fc-timegrid-event:not(.fc-event-mirror)')].find(x => /All-day A/.test(x.textContent)); return el ? el.textContent : ''; });
           if (!/(^|[^\d:])9(:00)?(\s?am|\s?–\s?9:15)/i.test(shown)) out.push('failed move did not snap back on screen: ' + shown); } // 9am or the full 9 – 9:15am range (2026-12-03: no re-read after a save now, so the card can keep its 2-line form)
         await pg.evaluate(() => { window.__calFailWrite = 0; });
-        await pg.waitForTimeout(5300);
+        await settle(5300);
         // Plan rows → timeline: unfold, add a Gantt task to Big Three, drop it on 14:00 → one 30-min event; then onto
         // the all-day row → the same event, now all-day.
         const added = await pg.evaluate(async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms)), panel = document.getElementById('calPanel'), det = panel.querySelector('[data-cal-detail]');
           if (panel.querySelector('.cp-plan.folded')) panel.querySelector('[data-plan-act=fold]').click();
-          await wait(300); panel.querySelector('[data-plan-act=add]').click(); await wait(100);
+          await window.__settle(300); panel.querySelector('[data-plan-act=add]').click(); await window.__settle(100);
           det.querySelector('[data-plan-act=addgroup][data-g=big]').click();
           const b = [...det.querySelectorAll('[data-plan-act=pick]')].find(x => x.querySelector('span').textContent === 'Book trip'); if (!b) return 'no Book trip in + Add';
           b.click(); for (let i = 0; i < 60 && !document.querySelector('#calPanel .cp-pi[data-plan-drag]'); i++) await wait(50);
-          det.querySelector('[data-cal-detail-close]').click(); await wait(100); window.fwCalendar.api().updateSize(); await wait(150);
+          det.querySelector('[data-cal-detail-close]').click(); await window.__settle(100); window.fwCalendar.api().updateSize(); await window.__settle(150);
           return [...panel.querySelectorAll('.cp-pi[data-plan-drag]')].some(x => /Book trip/.test(x.textContent)) ? '' : 'Book trip row is not draggable';
         });
         if (added) out.push(added);
@@ -1128,13 +1133,13 @@ let fails = 0;
           a = await rowPt(); await center('14:00'); b = await slotPt(day, '14:00'); a = await rowPt();
           if (!a || !b) out.push('plan row or 14:00 slot not reachable');
           else {
-            await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await pg.waitForTimeout(300);
+            await gesture(a, { x: b.x, y: b.y + 2 }); await waitIdle(); await settle(300);
             const made = await pg.evaluate(() => Object.values(window.__cal.ev).filter(e => e.title === 'Book trip'));
             if (await calls('planSchedule') !== before + 1) out.push('dropping a plan row sent ' + (await calls('planSchedule') - before) + ' schedule calls');
             if (made.length !== 1 || made[0].allDay || !/T14:00/.test(made[0].start) || !/T14:30/.test(made[0].end) || made[0].reminders) out.push('plan drop did not make one 14:00–14:30 event (reminders off): ' + JSON.stringify(made.map(e => [e.start, e.end])));
             const id0 = made[0] && made[0].eventId;
             a = await rowPt(); b = await allDayPt(day);
-            if (a && b) { await gesture(a, b); await waitIdle(); await pg.waitForTimeout(300);
+            if (a && b) { await gesture(a, b); await waitIdle(); await settle(300);
               const m2 = await pg.evaluate(() => Object.values(window.__cal.ev).filter(e => e.title === 'Book trip'));
               if (m2.length !== 1 || m2[0].eventId !== id0 || !m2[0].allDay) out.push('second drop made a duplicate or did not move it to all-day: ' + JSON.stringify(m2.map(e => [e.eventId, e.allDay, e.start])));
               const link = await pg.evaluate(() => (window.__cal.plan.find(x => /Book trip/.test(x.title) && x.event) || {}).event || '');
@@ -1150,7 +1155,7 @@ let fails = 0;
           }
         }
         if (await pg.evaluate(() => document.querySelectorAll('#calPanel .fc-event-mirror').length)) out.push('a drag mirror was left behind');
-        await pg.evaluate(() => document.querySelector('#calPanel [data-cal-close]').click()); await pg.waitForTimeout(320);
+        await pg.evaluate(() => document.querySelector('#calPanel [data-cal-close]').click()); await settle(320);
         errs.push(...out.map(x => 'phase 3b: ' + x));
       }
       const shot = process.argv.indexOf('--shot');
@@ -1202,7 +1207,7 @@ let fails = 0;
       errs.push(...res4.map(x => 'Big Three strip: ' + x));
       // Resizable calendar (2026-11-08): drag the left edge → narrower, saved, restored after reload (desktop + phone).
       {
-        await pg.evaluate(() => window.fwCalendar.open()); await pg.waitForTimeout(400);
+        await pg.evaluate(() => window.fwCalendar.open()); await settle(400);
         const g = await pg.evaluate(() => { const r = document.querySelector('#calPanel [data-cal-resize]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: document.getElementById('calPanel').getBoundingClientRect().width }; });
         await pg.mouse.move(g.x, g.y); await pg.mouse.down(); await pg.mouse.move(g.x + 200, g.y, { steps: 6 }); await pg.mouse.up();
         const w1 = await pg.evaluate(() => document.getElementById('calPanel').getBoundingClientRect().width);
@@ -1212,7 +1217,7 @@ let fails = 0;
         const savedW = await pg.waitForFunction(() => Number(localStorage.getItem('fw.calWidth')) || 0, null, { timeout: 2000 }).then(h => h.jsonValue()).catch(() => 0);
         if (!savedW) errs.push('resize: width not saved after the drag (' + w1 + ')');
         else if (Math.abs(savedW - w1) > 3) errs.push('resize: saved width ' + savedW + ' ≠ shown ' + w1);
-        await pg.reload(); await pg.waitForTimeout(2500);
+        await pg.reload(); await settle(2500);
         await pg.evaluate(() => window.fwCalendar.open());
         const w2 = await pg.waitForFunction(w => { const x = document.getElementById('calPanel').getBoundingClientRect().width; return Math.abs(x - w) <= 3 ? x : 0; }, w1, { timeout: 3000 })
           .then(h => h.jsonValue()).catch(() => pg.evaluate(() => document.getElementById('calPanel').getBoundingClientRect().width));
@@ -1228,40 +1233,40 @@ let fails = 0;
         else {
           if (name === 'phone') {
             const cdp = await pg.context().newCDPSession(pg);
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y }] }); await pg.waitForTimeout(900);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y }] }); await settle(900);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-          } else { await pg.mouse.move(c.x, c.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up(); }
-          await pg.waitForTimeout(300);
+          } else { await pg.mouse.move(c.x, c.y); await pg.mouse.down(); await settle(900); await pg.mouse.up(); }
+          await settle(300);
           const st = await pg.evaluate(() => ({ row: !!document.querySelector('#calPanel .cp-adqa[data-adqa="2026-11-20"] input'), form: !!document.querySelector('#calPanel [data-cal-form]:not([hidden])') && !document.querySelector('#calPanel .cp-detail[hidden]') }));
           if (!st.row) errs.push('hold add: no blank row after a hold');
           else {
-            await pg.keyboard.type('Held task'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(900);
+            await pg.keyboard.type('Held task'); await pg.keyboard.press('Enter'); await settle(900);
             const ok = await pg.evaluate(() => Object.values(window.__cal.ev).some(e => e.title === 'Held task' && e.allDay && String(e.start).slice(0, 10) === '2026-11-20'));
             if (!ok) errs.push('hold add: Enter did not make the all-day task');
             const still = await pg.evaluate(() => { const i = document.querySelector('#calPanel .cp-adqa input'); return !!i && i.value === ''; });
             if (!still) errs.push('hold add: blank row not ready for the next one');
-            await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+            await pg.keyboard.press('Escape'); await settle(150);
             if (await pg.evaluate(() => !!document.querySelector('#calPanel .cp-adqa'))) errs.push('hold add: Esc did not close the row');
           }
           // Tap to quick add (2026-11-23, Julius): a plain tap / click on the empty all-day cell opens the same row (no form).
-          await pg.waitForTimeout(800);
+          await settle(800);
           const c2 = await pg.evaluate(() => { const d = document.querySelector('#calPanel .fc-timegrid .fc-daygrid-day[data-date="2026-11-20"]'); const b = d.getBoundingClientRect(); return { x: b.x + b.width - 30, y: b.bottom - 4 }; });
           if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c2.x, y: c2.y }] }); await pg.waitForTimeout(60);
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await pg.waitForTimeout(120); // double-tap (2026-11-30 night)
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settle(120); // double-tap (2026-11-30 night)
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c2.x, y: c2.y }] }); await pg.waitForTimeout(60);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
           } else { await pg.mouse.dblclick(c2.x, c2.y); }
-          await pg.waitForTimeout(400);
+          await settle(400);
           const tp = await pg.evaluate(() => ({ row: !!document.querySelector('#calPanel .cp-adqa[data-adqa="2026-11-20"] input'), focus: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.cp-adqa')), form: !!document.querySelector('#calPanel [data-cal-form]') && !document.querySelector('#calPanel .cp-detail[hidden]') }));
           if (!tp.row) errs.push('tap add: no blank row after a tap');
           else {
             if (tp.form) errs.push('tap add: New event form opened too');
             if (!tp.focus) errs.push('tap add: row not focused');
-            await pg.keyboard.type('Tapped task'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(900);
+            await pg.keyboard.type('Tapped task'); await pg.keyboard.press('Enter'); await settle(900);
             const ok = await pg.evaluate(() => Object.values(window.__cal.ev).some(e => e.title === 'Tapped task' && e.allDay && String(e.start).slice(0, 10) === '2026-11-20'));
             if (!ok) errs.push('tap add: Enter did not make the all-day task');
-            await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+            await pg.keyboard.press('Escape'); await settle(150);
           }
         }
         await pg.evaluate(() => window.fwCalendar.api().today());
@@ -1271,8 +1276,8 @@ let fails = 0;
       if (name === 'desktop') {
         const lk = await pg.evaluate(async () => { window.__lkSrc = null;
           const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-          const cal = window.fwCalendar.api(); cal.changeView('timeGridDay', '2026-11-20'); await wait(600);
-          document.querySelector('[data-ctab="focus"]')?.click(); await wait(600);
+          const cal = window.fwCalendar.api(); cal.changeView('timeGridDay', '2026-11-20'); await window.__settle(600);
+          document.querySelector('[data-ctab="focus"]')?.click(); await window.__settle(600);
           const kimEd = document.querySelector('#kimScroll .kim-editor');
           if (!kimEd) return ['no Keep In Mind editor'];
           { // Tracks indent (12/9: 15 px a level, no thread lines, 13 px checkbox)
@@ -1303,51 +1308,51 @@ let fails = 0;
           const ed = src.closest('.kim-editor'), name0 = src.textContent.trim();
           const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="11:00:00"]'), col = document.querySelector('#calPanel .fc-timegrid-col[data-date="2026-11-20"]');
           if (!lane || !col) return ['no lane / column'];
-          const sc = lane.closest('.fc-scroller'); sc.scrollTop += lane.getBoundingClientRect().top - sc.getBoundingClientRect().top - 60; await wait(150);
+          const sc = lane.closest('.fc-scroller'); sc.scrollTop += lane.getBoundingClientRect().top - sc.getBoundingClientRect().top - 60; await window.__settle(150);
           const lr = lane.getBoundingClientRect(), cr = col.getBoundingClientRect();
           const t = window.fwCalTaskTarget(cr.left + cr.width / 2, lr.top + 2);
           if (!t || t.allDay || t.time !== '11:00' || t.date !== '2026-11-20') out.push('timed target ' + JSON.stringify(t));
-          window.fwCalTaskDrop(src, ed, t); await wait(900);
+          window.fwCalTaskDrop(src, ed, t); await window.__settle(900);
           const tid = src.dataset.tid, mine = () => Object.values(window.__cal.ev).filter(e => e.tid && e.tid === tid);
           if (!tid || mine().length !== 1 || mine()[0].allDay || mine()[0].title !== name0) out.push('timed drop made ' + JSON.stringify(mine()));
           else { const e = mine()[0], mins = (Date.parse(e.end) - Date.parse(e.start)) / 60000; if (mins !== 30) out.push('timed length ' + mins); }
           const ad = document.querySelector('#calPanel .fc-timegrid .fc-daygrid-day[data-date="2026-11-20"]'), ar = ad.getBoundingClientRect();
           const t2 = window.fwCalTaskTarget(ar.right - 20, ar.bottom - 4);
           if (!t2 || !t2.allDay || t2.date !== '2026-11-20') out.push('all-day target ' + JSON.stringify(t2));
-          window.fwCalTaskDrop(src, ed, t2); await wait(900);
+          window.fwCalTaskDrop(src, ed, t2); await window.__settle(900);
           if (mine().length !== 2 || !mine().some(e => e.allDay)) out.push('second drop: ' + mine().length);
           if (src.dataset.tid !== tid || !src.isConnected || src.textContent.trim() !== name0) out.push('source line changed by the drop');
-          window.fwLinkRefresh(); await wait(300);
+          window.fwLinkRefresh(); await window.__settle(300);
           const css = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!css.includes('"' + tid + '"') || !/0\/2/.test(css)) out.push('badge: ' + css.slice(0, 160));
           // Renamed on the calendar → the line follows, and the other occurrence too.
           const e0 = mine().find(e => !e.allDay); e0.title = name0 + ' warm';
-          window.fwCalendar.refresh(); await wait(1500);
+          window.fwCalendar.refresh(); await window.__settle(1500);
           if (src.textContent.trim() !== name0 + ' warm') out.push('calendar rename did not reach the line: ' + src.textContent.trim());
           if (!mine().every(e => e.title === name0 + ' warm')) out.push('other occurrence not renamed: ' + mine().map(e => e.title).join(' | '));
           // Renamed on the line → open events follow.
           src.querySelector('.check-text').textContent = name0 + ' (pair)';
-          window.fwLinkRefresh(); await wait(600);
+          window.fwLinkRefresh(); await window.__settle(600);
           if (!mine().every(e => e.title === name0 + ' (pair)' && e.tt === name0 + ' (pair)')) out.push('line rename did not reach events: ' + mine().map(e => e.title).join(' | '));
           // Badge also counts the database copy (days not loaded here); never the same event twice.
           window.fwCalCopyLinked = () => [{id: 'lk-copy-1', tid, title: 'x', allDay: true, start: '2027-01-05', end: '2027-01-06', startMs: Date.parse('2027-01-05T08:00:00Z'), done: true},
             Object.assign({}, mine()[0])];
-          window.fwLinkRefresh(); await wait(300);
+          window.fwLinkRefresh(); await window.__settle(300);
           let css2 = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!/1\/3 ✓/.test(css2)) out.push('copy badge: ' + css2.slice(0, 200));
-          delete window.fwCalCopyLinked; window.fwLinkRefresh(); await wait(300);
+          delete window.fwCalCopyLinked; window.fwLinkRefresh(); await window.__settle(300);
           // Tap the badge (just after the text) → the calendar goes to the occurrence's day.
-          cal.gotoDate('2026-11-05'); await wait(400); window.__fwLinkJumped = null;
+          cal.gotoDate('2026-11-05'); await window.__settle(400); window.__fwLinkJumped = null;
           const tx = src.querySelector('.check-text'), rg = document.createRange(); rg.selectNodeContents(tx);
           const lr2 = [...rg.getClientRects()].pop(), bx = lr2.right + 12, by = lr2.top + lr2.height / 2;
           tx.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: bx, clientY: by}));
-          await wait(700);
+          await window.__settle(700);
           const at = cal.view.currentStart, atDay = at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0');
           if (!window.__fwLinkJumped || window.__fwLinkJumped.tid !== tid || atDay !== '2026-11-20' || !window.fwCalendar.isFull()) out.push('badge tap (full ' + window.fwCalendar.isFull() + '): ' + JSON.stringify(window.__fwLinkJumped) + ' view ' + atDay);
           // A tap in the middle of the text is a normal tap (no jump).
           window.__fwLinkJumped = null;
           tx.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: lr2.left + 4, clientY: by}));
-          await wait(200);
+          await window.__settle(200);
           if (window.__fwLinkJumped) out.push('text tap jumped');
           window.__lkSrc = {tid, name: name0 + ' (pair)'};
           return out;
@@ -1356,8 +1361,8 @@ let fails = 0;
         // Real gesture: hold the line, drag it onto 2 pm.
         const pts = await pg.evaluate(async () => {
           const w = ms => new Promise(r => setTimeout(r, ms)), ws = document.getElementById('workspace');
-          window.fwCalendar.close(); await w(900); if (window.fwCeRedraw) window.fwCeRedraw(); await w(500); ws.scrollLeft = ws.scrollWidth; await w(500); // docked: middle + calendar
-          window.fwCalendar.api().changeView('timeGridDay', '2026-11-20'); await w(500);
+          window.fwCalendar.close(); await window.__settle(900); if (window.fwCeRedraw) window.fwCeRedraw(); await window.__settle(500); ws.scrollLeft = ws.scrollWidth; await window.__settle(500); // docked: middle + calendar
+          window.fwCalendar.api().changeView('timeGridDay', '2026-11-20'); await window.__settle(500);
           window.__probe = {docked: window.fwCalendar.isDocked()};
           const src = [...document.querySelectorAll('#kimScroll .check-line')].find(l => l.dataset.tid === (window.__lkSrc || {}).tid);
           const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="14:00:00"]'), col = document.querySelector('#calPanel .fc-timegrid-col[data-date="2026-11-20"]');
@@ -1369,12 +1374,12 @@ let fails = 0;
         if (!pts || !pts.vis) errs.push('linked drag: source line not on screen (' + JSON.stringify(pts) + ') ' + JSON.stringify(await pg.evaluate(() => window.__probe)));
         else {
           const before = await pg.evaluate(() => Object.values(window.__cal.ev).filter(e => e.tid === (window.__lkSrc || {}).tid).length);
-          await pg.mouse.move(pts.sx, pts.sy); await pg.mouse.down(); await pg.waitForTimeout(800);
+          await pg.mouse.move(pts.sx, pts.sy); await pg.mouse.down(); await settle(800);
           const hd = await pg.evaluate(({sx, sy}) => { const el = document.elementFromPoint(sx, sy); return 'ready ' + !!document.querySelector('.tc-holdready') + ' at ' + (el && [el, el.parentElement, el.parentElement && el.parentElement.parentElement].map(x => x && (x.tagName + '#' + x.id + '.' + x.className)).join(' < ')) + ' txt ' + (el && el.textContent.slice(0, 40)) + ' holdMs ' + window.fwHoldMs(); }, pts);
           for (let i = 1; i <= 12; i++) { await pg.mouse.move(pts.sx + (pts.tx - pts.sx) * i / 12, pts.sy + (pts.ty - pts.sy) * i / 12); await pg.waitForTimeout(30); }
           const lbl = await pg.evaluate(({tx, ty}) => { const d = document.querySelector('.tc-drop.tc-drop-cal'); const el = document.elementFromPoint(tx, ty);
             return d ? d.dataset.lbl : 'none · dragging ' + document.body.classList.contains('tc-dragging') + ' · ghost ' + !!document.querySelector('.tc-ghost') + ' · at ' + (el && (el.className || el.tagName)); }, pts);
-          await pg.mouse.up(); await pg.waitForTimeout(1000);
+          await pg.mouse.up(); await settle(1000);
           const r = await pg.evaluate(() => { const l = Object.values(window.__cal.ev).filter(e => e.tid === (window.__lkSrc || {}).tid);
             return { n: l.length, two: l.some(e => !e.allDay && /T14:00/.test(e.start)), kept: [...document.querySelectorAll('.check-line')].some(x => x.dataset.tid === (window.__lkSrc || {}).tid && x.closest('.kim-editor,.ref-cell')) }; });
           if (!/2:00/.test(lbl)) errs.push('linked drag: label while over 2 pm was ' + JSON.stringify(lbl) + ' · ' + hd);
@@ -1387,7 +1392,7 @@ let fails = 0;
             const w = ms => new Promise(r => setTimeout(r, ms));
             const a = [...document.querySelectorAll('#kimScroll .kim-editor > .check-line')].find(l => l.offsetParent && (l.textContent || '').trim() && !l.matches('[data-tl]') && (Number(l.dataset.level) || 0) < 6);
             if (!a) return null;
-            const ln = a.cloneNode(true); ln.removeAttribute('data-tid'); ln.removeAttribute('data-kopen'); (ln.querySelector('.check-text') || ln).textContent = 'side test'; a.after(ln); await w(300);
+            const ln = a.cloneNode(true); ln.removeAttribute('data-tid'); ln.removeAttribute('data-kopen'); (ln.querySelector('.check-text') || ln).textContent = 'side test'; a.after(ln); await window.__settle(300);
             ln.setAttribute('data-sidetest', '');
             const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
             try { ln.parentElement.focus({preventScroll: true}); } catch (e) {} const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); await w(80);
@@ -1396,9 +1401,9 @@ let fails = 0;
           });
           if (!sp) errs.push('Tracks sideways drag: no Tracks task line on screen');
           else {
-            await pg.mouse.move(sp.x, sp.y); await pg.mouse.down(); await pg.waitForTimeout(800);
+            await pg.mouse.move(sp.x, sp.y); await pg.mouse.down(); await settle(800);
             for (let i = 1; i <= 8; i++) { await pg.mouse.move(sp.x + 5 * i, sp.y + (i % 2 ? 3 : -3)); await pg.waitForTimeout(30); }
-            await pg.mouse.up(); await pg.waitForTimeout(500);
+            await pg.mouse.up(); await settle(500);
             const r = await pg.evaluate(() => { const l = document.querySelector('[data-sidetest]'); if (!l) return null; l.removeAttribute('data-sidetest');
               const out = { lv: Number(l.dataset.level) || 0, prevTxt: ((l.previousElementSibling || {}).textContent || '').trim() }; l.remove(); return out; });
             if (!r || r.lv !== sp.lv + 1) errs.push('Tracks sideways drag: level ' + sp.lv + ' → ' + JSON.stringify(r && r.lv) + ' (want +1)');
@@ -1411,7 +1416,7 @@ let fails = 0;
       // running under the checkbox); full screen hour / :15 / :30 labels all end at the same right edge.
       {
         const tl = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-          window.fwCalendar.close(); await wait(800); const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.today(); a.scrollToTime('08:00'); await wait(500);
+          window.fwCalendar.close(); await window.__settle(800); const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.today(); a.scrollToTime('08:00'); await window.__settle(500);
           const evs = [...document.querySelectorAll('#calPanel.cp-docked .fc-timegrid-event:not(.fc-event-mirror)')].filter(e => e.getBoundingClientRect().height >= 40);
           if (!evs.length) out.push('no tall docked event to check');
           evs.forEach(e => { const m = e.querySelector('.cp-ev-m'), c = e.querySelector('.cp-chk'), n = (e.querySelector('.cp-ev-t') || {}).textContent;
@@ -1419,23 +1424,23 @@ let fails = 0;
             if (m.scrollWidth > m.clientWidth + 1 || mr.right > er.right + 1 || mr.bottom > er.bottom + 1) out.push('docked time cut on ' + n + ': ' + m.textContent);
             if (c && mr.left > c.getBoundingClientRect().left + 1) out.push('docked time not under the checkbox on ' + n); });
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return out.concat('no 📅 button');
-          btn.click(); await wait(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
-          const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await wait(400);
+          btn.click(); await window.__settle(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
+          const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await window.__settle(400);
           // Full screen top-left list (2026-11-30): the checkbox stays inside its card and about the text's size.
           [...document.querySelectorAll('#calPanel.cp-full .cp-fai')].forEach(f => { const c = f.querySelector('.cp-chk'), t = f.querySelector('.cp-ev-t'); if (!c || !t) return;
             const cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(), px = parseFloat(getComputedStyle(t).fontSize);
             if (cr.bottom > fr.bottom + .5 || cr.top < fr.top - .5) out.push('top-left checkbox cut off in ' + t.textContent);
             if (cr.height > px * 1.25) out.push('top-left checkbox ' + cr.height + 'px for ' + px + 'px text'); });
           const halfOn = () => !!document.querySelector('#calPanel.cp-full .fc-timegrid-slot-label.cp-half'); let zin = 0; // zoom in only until :30 labels show, then undo exactly that (zoom is saved per device)
-          while (!halfOn() && zin < 6) { const z = document.querySelector('#calPanel .fc-cpZoomIn-button'); if (!z) break; z.click(); zin++; await wait(150); }
-          await wait(300);
+          while (!halfOn() && zin < 6) { const z = document.querySelector('#calPanel .fc-cpZoomIn-button'); if (!z) break; z.click(); zin++; await window.__settle(150); }
+          await window.__settle(300);
           const sl = [...document.querySelectorAll('#calPanel.cp-full .fc-timegrid-slot-label .cp-sl')].filter(x => { const r = x.getBoundingClientRect(); return r.height && r.top > 0 && r.bottom < innerHeight; });
           const rights = sl.map(x => Math.round(x.getBoundingClientRect().right));
           if (sl.length < 3) out.push('full: too few labels to compare (' + sl.length + ')');
           else if (Math.max(...rights) - Math.min(...rights) > 1) out.push('full: labels not lined up on the right: ' + [...new Set(rights)].join(','));
           if (!sl.some(x => x.closest('.cp-half'))) out.push('full: no :15 / :30 labels after zooming in');
-          for (let i = 0; i < zin; i++) { const z = document.querySelector('#calPanel .fc-cpZoomOut-button'); if (z) z.click(); await wait(150); }
-          await wait(400); window.fwCalendar.close(); await wait(700); return out; });
+          for (let i = 0; i < zin; i++) { const z = document.querySelector('#calPanel .fc-cpZoomOut-button'); if (z) z.click(); await window.__settle(150); }
+          await window.__settle(400); window.fwCalendar.close(); await window.__settle(700); return out; });
         errs.push(...tl.map(x => 'times / labels: ' + x));
       }
       // Full screen always fills (2026-11-30, Julius: from a zoom that filled the smaller view, full screen left empty
@@ -1445,19 +1450,19 @@ let fails = 0;
         const gapJs = () => { const t = document.querySelector('#calPanel .fc-timegrid-slots table'), sc = t && t.closest('.fc-scroller'); return sc ? Math.round(sc.clientHeight - t.getBoundingClientRect().height) : null; };
         const saved = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), z = localStorage.getItem('fw.calZoom');
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return { err: 'no 📅 button' };
-          btn.click(); await wait(1200); if (!window.fwCalendar.isFull()) return { err: 'full did not open' };
-          window.fwCalendar.api().changeView('timeGridDay'); await wait(300);
+          btn.click(); await window.__settle(1200); if (!window.fwCalendar.isFull()) return { err: 'full did not open' };
+          window.fwCalendar.api().changeView('timeGridDay'); await window.__settle(300);
           const tb = document.querySelector('#calPanel .fc-timegrid-body'); // ctrl + wheel down = zoom out to the fill level
           for (let i = 0; i < 25; i++) { tb.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true, clientY: 200 })); await wait(30); }
-          await wait(500); return { z, z1: localStorage.getItem('fw.calZoom') }; });
+          await window.__settle(500); return { z, z1: localStorage.getItem('fw.calZoom') }; });
         if (saved.err) errs.push('zoom fill: ' + saved.err);
         else {
           const vs = pg.viewportSize();
-          await pg.setViewportSize({ width: vs.width, height: vs.height + 300 }); await pg.waitForTimeout(900);
+          await pg.setViewportSize({ width: vs.width, height: vs.height + 300 }); await settle(900);
           const g = await pg.evaluate(gapJs), z2 = await pg.evaluate(() => localStorage.getItem('fw.calZoom'));
           if (g > 2) errs.push('zoom fill: taller full screen left ' + g + ' px empty under the timeline');
           if (z2 !== saved.z1) errs.push('zoom fill: the fill-up changed the saved zoom (' + saved.z1 + ' → ' + z2 + ')');
-          await pg.setViewportSize(vs); await pg.waitForTimeout(400);
+          await pg.setViewportSize(vs); await settle(400);
         }
         await pg.evaluate(async z => { window.fwCalendar.close(); await new Promise(r => setTimeout(r, 900)); if (z != null) localStorage.setItem('fw.calZoom', z); }, saved.z == null ? null : saved.z);
       }
@@ -1466,49 +1471,49 @@ let fails = 0;
       {
         const f = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], was = localStorage.getItem('fw.calFollow');
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return ['no 📅 button'];
-          btn.click(); await wait(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await wait(500);
+          btn.click(); await window.__settle(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await window.__settle(500);
           if (document.querySelector('#calPanel .cp-fnav')) out.push('bottom-right button row still there');
           const sc = () => document.querySelector('#calPanel .fc-timegrid .fc-scroller-liquid-absolute') || document.querySelector('#calPanel .fc-timegrid-body').closest('.fc-scroller');
           const inView = () => { const l = document.querySelector('#calPanel .fc-timegrid-now-indicator-line'), s = sc(); if (!l || !s) return null; const y = l.getBoundingClientRect().top - s.getBoundingClientRect().top; return y >= 0 && y <= s.clientHeight; };
-          document.dispatchEvent(new Event('visibilitychange')); await wait(900);
+          document.dispatchEvent(new Event('visibilitychange')); await window.__settle(900);
           if (inView() === false) out.push('now line not in view on open');
           const s = sc(), far = s.scrollTop > s.scrollHeight / 2 ? 0 : s.scrollHeight;
-          s.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true })); s.scrollTop = far; await wait(300);
+          s.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true })); s.scrollTop = far; await window.__settle(300);
           if (inView() === false) { // only when the day is taller than the view (zoom); otherwise nothing can go off screen
-            await wait(1500); if (inView() !== false) out.push('hand scroll did not pause it');
-            document.dispatchEvent(new Event('visibilitychange')); await wait(1200);
+            await window.__settle(1500); if (inView() !== false) out.push('hand scroll did not pause it');
+            document.dispatchEvent(new Event('visibilitychange')); await window.__settle(1200);
             if (inView() === false) out.push('return to the app did not bring the now line back'); }
-          window.fwCalendar.close(); await wait(700);
+          window.fwCalendar.close(); await window.__settle(700);
           if (was == null) localStorage.removeItem('fw.calFollow'); else localStorage.setItem('fw.calFollow', was);
           return out; });
         errs.push(...f.map(x => 'follow now: ' + x));
       }
       // 📅 button = the newer full-screen calendar, phone too (2026-11-24, Julius: "do the most recent one").
       {
-        const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700);
+        const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await window.__settle(700);
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return 'no 📅 button';
-          btn.click(); await wait(900); const ok = window.fwCalendar.isFull() && document.body.classList.contains('cal-full');
+          btn.click(); await window.__settle(900); const ok = window.fwCalendar.isFull() && document.body.classList.contains('cal-full');
           if (name === 'phone') return ok ? 'shot' : 'not full';
-          window.fwCalendar.close(); await wait(700); return ok ? '' : 'not full'; }, name);
+          window.fwCalendar.close(); await window.__settle(700); return ok ? '' : 'not full'; }, name);
         if (b === 'shot') { await pg.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/cal-full-phone.png' }); await pg.evaluate(async () => { window.fwCalendar.close(); await new Promise(r => setTimeout(r, 700)); }); }
         else if (b) errs.push('📅 button: ' + b);
       }
       // 3-day swipe like Google (2026-11-24, Julius): the days follow the finger; release = as many days as dragged,
       // a short quick flick = one day; a vertical scroll never pans.
       if (name === 'phone') {
-        const w = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700); document.getElementById('workspace').scrollLeft = 0; await wait(300);
-          window.fwCalendar.open(); await wait(700); const api = window.fwCalendar.api(); api.changeView('timeGrid3', '2026-11-20'); await wait(500);
+        const w = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await window.__settle(700); document.getElementById('workspace').scrollLeft = 0; await window.__settle(300);
+          window.fwCalendar.open(); await window.__settle(700); const api = window.fwCalendar.api(); api.changeView('timeGrid3', '2026-11-20'); await window.__settle(500);
           const c = document.querySelector('#calPanel td.fc-timegrid-col[data-date]'), r = c && c.getBoundingClientRect(), b = document.querySelector('#calPanel .fc-timegrid-body').getBoundingClientRect();
           return r ? { w: r.width, x: r.left + r.width * 2.5, y: b.top + 120 } : null; });
         if (!w) errs.push('3D swipe: no column');
         else {
           const cdp = await pg.context().newCDPSession(pg), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
           const st = () => pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString().slice(0, 10));
-          const drag = async (dx, dy, steps, gap) => { await T('touchStart', w.x, w.y); for (let i = 1; i <= steps; i++) { await T('touchMove', w.x + dx * i / steps, w.y + dy * i / steps); await pg.waitForTimeout(gap); } await T('touchEnd'); await pg.waitForTimeout(500); };
+          const drag = async (dx, dy, steps, gap) => { await T('touchStart', w.x, w.y); for (let i = 1; i <= steps; i++) { await T('touchMove', w.x + dx * i / steps, w.y + dy * i / steps); await pg.waitForTimeout(gap); } await T('touchEnd'); await settle(500); };
           let s0 = await st();
           await T('touchStart', w.x, w.y); for (let i = 1; i <= 8; i++) { await T('touchMove', w.x - w.w * 0.9 * i / 8, w.y); await pg.waitForTimeout(30); }
           const mid = await pg.evaluate(() => (document.querySelector('#calPanel td.fc-timegrid-col[data-date]').style.transform || ''));
-          await T('touchEnd'); await pg.waitForTimeout(500);
+          await T('touchEnd'); await settle(500);
           if (!/translateX\(-/.test(mid)) errs.push('3D swipe: days did not follow the finger (' + mid + ')');
           let d = (Date.parse(await st()) - Date.parse(s0)) / 864e5; if (d !== 1) errs.push('3D swipe: ~1 column moved ' + d + ' days');
           s0 = await st(); await drag(w.w * 1.7, 0, 10, 30);
@@ -1529,7 +1534,7 @@ let fails = 0;
           const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
           const ws = document.getElementById('workspace');
           if (!ws.classList.contains('ws-halves')) return ['half view not on'];
-          ws.scrollLeft = 0; await wait(200);
+          ws.scrollLeft = 0; await window.__settle(200);
           const r = id => document.getElementById(id).getBoundingClientRect(), W = ws.getBoundingClientRect();
           // 2026-12-06: History column removed → the middle column + the calendar fill the screen, one half each, no slide.
           if (r('todayPane').width) out.push('History column still showing');
@@ -1537,12 +1542,12 @@ let fails = 0;
           const j2 = r('journalPane'), c2 = r('calPane');
           if (Math.abs(j2.left - W.left) > 3 || Math.abs(j2.width - W.width / 2) > 3) out.push('middle not the left half: ' + j2.left + '-' + j2.right);
           if (Math.abs(c2.right - W.right) > 3 || Math.abs(c2.width - W.width / 2) > 3) out.push('calendar not the right half: ' + c2.left + '-' + c2.right);
-          ws.scrollLeft = 0; await wait(200);
+          ws.scrollLeft = 0; await window.__settle(200);
           // Options → Columns (this device): 3 columns turns it off, Half view back on.
           const sel = document.getElementById('halvesMode');
-          sel.value = '0'; sel.dispatchEvent(new Event('change')); await wait(150);
+          sel.value = '0'; sel.dispatchEvent(new Event('change')); await window.__settle(150);
           if (ws.classList.contains('ws-halves')) out.push('Options "3 columns" did not turn it off');
-          sel.value = '1'; sel.dispatchEvent(new Event('change')); await wait(150);
+          sel.value = '1'; sel.dispatchEvent(new Event('change')); await window.__settle(150);
           if (!ws.classList.contains('ws-halves')) out.push('Options "Half view" did not turn it back on');
           return out;
         });
@@ -1551,15 +1556,15 @@ let fails = 0;
         // starting on History, the middle column and (going back) the calendar.
         if (name === 'phone') {
           const cdp = await pg.context().newCDPSession(pg);
-          await pg.evaluate(() => window.fwCalendar.close()); await pg.waitForTimeout(900);
+          await pg.evaluate(() => window.fwCalendar.close()); await settle(900);
           const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-          const swipe = async (x, y, dx) => { await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(700); // 2026-11-29: then wait for the slide to settle (slow CI: 'did not go back (200)' mid-slide)
-            let a = -1, b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); for (let i = 0; i < 12 && a !== b; i++) { await pg.waitForTimeout(120); a = b; b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); } return b; };
+          const swipe = async (x, y, dx) => { await T('touchStart', x, y); for (let i = 1; i <= 12; i++) { await T('touchMove', x + dx * i / 12, y); await pg.waitForTimeout(16); } await T('touchEnd'); await settle(700); // 2026-11-29: then wait for the slide to settle (slow CI: 'did not go back (200)' mid-slide)
+            let a = -1, b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); for (let i = 0; i < 12 && a !== b; i++) { await settle(120); a = b; b = await pg.evaluate(() => document.getElementById('workspace').scrollLeft); } return b; };
           // (2026-12-06) The swipe-left-to-the-calendar checks went with the History column: the calendar is always in view.
           // 2026-11-13: a sideways swipe ON the docked calendar changes its day (the app stays); sliding back starts
           // from the search line above it (or anywhere left of the calendar).
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(150);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(150);
             const d0 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString());
             const sl0 = await pg.evaluate(() => document.getElementById('workspace').scrollLeft);
             const cx = await pg.evaluate(() => { const r = document.getElementById('calMount').getBoundingClientRect(); return Math.round(r.left + r.width * .3); });
@@ -1567,20 +1572,20 @@ let fails = 0;
             const d1 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString());
             if (d1 === d0) errs.push('half view: swipe on the calendar did not change the day');
             if (Math.abs(sl - sl0) > 2) errs.push('half view: swipe on the calendar slid the app (' + sl0 + ' → ' + sl + ')');
-            await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200);
+            await pg.evaluate(() => window.fwCalendar.api().today()); await settle(200);
           }
           // Empty grid (2026-11-15, Julius): a quick tap opens New event, a hold doesn't (no fight with scrolling).
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.fwCalendar.api().scrollToTime('05:00:00'); const d = document.querySelector('#calPanel [data-cal-detail]'); d.hidden = true; }); await pg.waitForTimeout(500);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.fwCalendar.api().scrollToTime('05:00:00'); const d = document.querySelector('#calPanel [data-cal-detail]'); d.hidden = true; }); await settle(500);
             const pt = await pg.evaluate(() => { const c = document.querySelector('#calPanel .fc-timegrid-col[data-date] .fc-timegrid-col-frame'), r = c.getBoundingClientRect(), sl = [...document.querySelectorAll('#calPanel .fc-timegrid-slot-lane[data-time="05:30:00"],#calPanel .fc-timegrid-slot-lane[data-time="05:00:00"]')][0].getBoundingClientRect(); return { x: r.x + r.width * 0.85, y: sl.y + sl.height / 2 }; });
             const formOpen = () => pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); return !d.hidden && !!d.querySelector('[data-cal-form]'); });
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(900); await T('touchEnd'); await pg.waitForTimeout(500);
+            await T('touchStart', pt.x, pt.y); await settle(900); await T('touchEnd'); await settle(500);
             if (await formOpen()) errs.push('empty grid: holding opened New event');
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(500);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(500);
             if (await formOpen()) errs.push('empty grid: a single tap opened New event (needs a double-tap, 2026-11-30 night)');
-            await pg.waitForTimeout(300);
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(120);
-            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(500);
+            await settle(300);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(120);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(500);
             if (!(await formOpen())) errs.push('empty grid: a double-tap did not open New event');
             // Compact form + tap outside closes it (2026-11-28, Julius).
             if (await formOpen()) {
@@ -1588,26 +1593,26 @@ let fails = 0;
               const sheet = await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').classList.contains('cp-bsheet'));
               if (sheet ? fm.th > 40 : (fm.w > 345 || fm.th > 34)) errs.push('new event form not compact: ' + JSON.stringify(fm));
               const hdr = await pg.evaluate(() => { const r = document.getElementById('journalPane').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom - 60) }; }); // History gone (12/6): tap low in the middle column, under the sheet
-              await T('touchStart', hdr.x, hdr.y); await pg.waitForTimeout(60); await T('touchEnd'); await pg.waitForTimeout(300);
-              if (await formOpen()) { await pg.mouse.click(hdr.x, hdr.y); await pg.waitForTimeout(300); }
+              await T('touchStart', hdr.x, hdr.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(300);
+              if (await formOpen()) { await pg.mouse.click(hdr.x, hdr.y); await settle(300); }
               if (await formOpen()) errs.push('new event form: a tap outside did not close it');
             }
-            await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail] [data-cal-detail-close]'); if (c) c.click(); else document.querySelector('#calPanel [data-cal-detail]').hidden = true; }); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail] [data-cal-detail-close]'); if (c) c.click(); else document.querySelector('#calPanel [data-cal-detail]').hidden = true; }); await settle(400);
           }
           // Scroll ≠ pick up (2026-11-14, Julius): a finger that starts on an event and moves right away is a scroll
           // (nothing picked up, even if it then rests past the hold time); holding still first still picks it up.
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.__fwScrollNotDrag = 0; }); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.__fwScrollNotDrag = 0; }); await settle(400);
             const ev = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => /Dentist/.test(x.textContent)); if (!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(14, r.height / 2) }; });
             if (!ev) errs.push('scroll vs drag: Dentist event not found');
             else {
-              await pg.waitForTimeout(200);
+              await settle(200);
               let picked = false;
               await T('touchStart', ev.x, ev.y);
               for (let i = 1; i <= 6; i++) { await T('touchMove', ev.x, ev.y - 12 * i); await pg.waitForTimeout(20); }
-              await pg.waitForTimeout(900);
+              await settle(900);
               for (let i = 1; i <= 4; i++) { await T('touchMove', ev.x, ev.y - 72 - 10 * i); await pg.waitForTimeout(20); picked = picked || await pg.evaluate(() => !!document.querySelector('.fc-event-mirror,.fc-event-dragging')); }
-              await T('touchEnd'); await pg.waitForTimeout(600);
+              await T('touchEnd'); await settle(600);
               if (picked) errs.push('scroll vs drag: scrolling from an event picked it up');
               if (!(await pg.evaluate(() => window.__fwScrollNotDrag))) errs.push('scroll vs drag: the early move was not treated as a scroll');
             }
@@ -1616,39 +1621,39 @@ let fails = 0;
           {
             const ev = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => /Dentist/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(14, r.height / 2) }; });
             if (ev) {
-              await T('touchStart', ev.x, ev.y); await pg.waitForTimeout(800);
+              await T('touchStart', ev.x, ev.y); await settle(800);
               let picked = false;
               for (let i = 1; i <= 8; i++) { await T('touchMove', ev.x - 4 * i, ev.y - (ev.y - 8) * i / 8); await pg.waitForTimeout(30); picked = picked || await pg.evaluate(() => !!document.querySelector('.fc-event-dragging')); }
-              await T('touchEnd'); await pg.waitForTimeout(1400);
+              await T('touchEnd'); await settle(1400);
               const left = await pg.evaluate(() => [...document.querySelectorAll('.fc-event-dragging')].filter(el => el.style.position === 'fixed').length);
               if (!picked) errs.push('drag out: holding the event did not pick it up');
               if (left) errs.push('drag out: ' + left + ' floating copy stayed after letting go');
               // A stuck copy from any other path is swept too.
               await pg.evaluate(() => { const m = document.createElement('div'); m.className = 'fc-event fc-event-dragging'; m.style.cssText = 'position:fixed;pointer-events:none;top:10px;left:10px'; document.querySelector('#calPanel .fc').appendChild(m); });
-              await T('touchStart', 20, 300); await T('touchEnd'); await pg.waitForTimeout(1300);
+              await T('touchStart', 20, 300); await T('touchEnd'); await settle(1300);
               if (await pg.evaluate(() => !!document.querySelector('.fc-event-dragging'))) errs.push('drag out: stuck copy was not swept');
-              await pg.evaluate(() => window.fwCalendar.api().refetchEvents()); await pg.waitForTimeout(500);
+              await pg.evaluate(() => window.fwCalendar.api().refetchEvents()); await settle(500);
             }
           }
           // 2026-11-30: the search line point is measured (its middle). The fixed 300,60 sat 5 px above the calendar's
           // all-day row; when the layout moved a few px (CI fonts, compact All day header) the touch landed on an
           // all-day event, which (rightly) changed the day instead of sliding the app: CI 'did not go back (200)'.
-          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(150);
+          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(150);
           const sp = await pg.evaluate(() => { const h = document.querySelector('#centerDownScroll > .ce-head'), r = h && h.getBoundingClientRect(); return r && r.height ? [Math.round(r.x + r.width * .45), Math.round(r.y + r.height / 2)] : null; });
           if (!sp) errs.push('half view: no search line above the calendar to swipe back from');
           for (const [x, y] of [sp || [300, 50], [100, 450]]) {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(100);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(100);
             const sl = await swipe(x, y, 260);
             if (sl > 50) errs.push('half view: swipe right at ' + x + ',' + y + ' did not go back (' + sl + ') ' + JSON.stringify(await pg.evaluate(([x, y]) => { const ws = document.getElementById('workspace'), el = document.elementFromPoint(x, y); return { max: ws.scrollWidth - ws.clientWidth, at: el && (el.id || el.className || el.tagName), drag: !!document.querySelector('.fc-event-dragging,.fc-event-mirror'), body: document.body.className.slice(0, 80) }; }, [x, y])));
           }
           // (Moved after the swipe-back checks 2026-11-29: it ran before them and CI then failed 'did not go back (200)'.)
           {
-            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(300);
+            await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(300);
             // 2026-11-29: a swipe that STARTS ON AN EVENT changes the day too ("Scroll ≠ pick up"'s made-up touchcancel
             // used to end it). Before: it depended on whether a test event happened to sit under (300, 450).
             {
               const ep = await pg.evaluate(() => { const m = document.getElementById('calMount').getBoundingClientRect(); const el = [...document.querySelectorAll('#calMount .fc-timegrid-event')].find(x => { const r = x.getBoundingClientRect(); return r.height > 20 && r.top > m.top + 40 && r.bottom < m.bottom - 10 && r.left > m.left + 10 && x.matches('.fc-event-draggable'); }); if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.left + Math.min(40, r.width / 2)), y: Math.round(r.top + r.height / 2), d: window.fwCalendar.api().view.currentStart.toISOString() }; });
-              if (ep) { await swipe(ep.x, ep.y, 140); const d2 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString()); if (d2 === ep.d) errs.push('half view: a swipe starting on an event did not change the day'); await pg.evaluate(() => window.fwCalendar.api().today()); await pg.waitForTimeout(200); }
+              if (ep) { await swipe(ep.x, ep.y, 140); const d2 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.toISOString()); if (d2 === ep.d) errs.push('half view: a swipe starting on an event did not change the day'); await pg.evaluate(() => window.fwCalendar.api().today()); await settle(200); }
               else errs.push('half view: no event on the docked calendar to swipe from');
             }
           }
@@ -1658,7 +1663,7 @@ let fails = 0;
       // Full-screen calendar (2026-11-14, Julius): at the half-screen calendar, one more slide left → big calendar
       // full screen; starts in Day, remembers Day / Week; backlog beside it with full task names; ✕ / Esc / slide back.
       {
-        const prep = async () => { await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await w(900); if (window.fwCeRedraw) window.fwCeRedraw(); await w(500); const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; await w(400); }); };
+        const prep = async () => { await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await window.__settle(900); if (window.fwCeRedraw) window.fwCeRedraw(); await window.__settle(500); const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; await window.__settle(400); }); };
         const st = () => pg.evaluate(() => { const p = document.getElementById('calPanel'), bl = p.querySelector('.cp-bl'), t = p.querySelector('.cp-bl .cp-blt');
           return { full: document.body.classList.contains('cal-full'), w: Math.round(p.getBoundingClientRect().width), vw: innerWidth, view: window.fwCalendar.api().view.type,
             bl: !!bl && !bl.hidden && !!bl.closest('#calPanel') && bl.getBoundingClientRect().width > 100, wrap: t ? getComputedStyle(t).whiteSpace : 'normal', docked: window.fwCalendar.isDocked() }; });
@@ -1678,7 +1683,7 @@ let fails = 0;
             const hit = document.elementFromPoint(cx, cy); if (hit !== g) return 'grip covered by ' + (hit ? hit.tagName + '.' + hit.className : 'nothing') + ' at ' + Math.round(cy);
             const sc = () => p.querySelector('.fc-daygrid-body').closest('.fc-scroller'); const line = sc().getBoundingClientRect().bottom; if (Math.abs(line - cy) > 6) return 'grip not on the line (' + Math.round(cy) + ' vs ' + Math.round(line) + ')';
             const h0 = sc().clientHeight, pe = (t, y) => g.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, clientX: cx, clientY: y, pointerId: 9, pointerType: 'touch'}));
-            pe('pointerdown', cy); pe('pointermove', cy + 40); pe('pointermove', cy + 80); pe('pointerup', cy + 80); await w(150);
+            pe('pointerdown', cy); pe('pointermove', cy + 40); pe('pointermove', cy + 80); pe('pointerup', cy + 80); await window.__settle(150);
             const h1 = sc().clientHeight; window.fwCalendar && localStorage.removeItem('fw.calAllDayMax'); p.classList.remove('cp-adset');
             return h1 >= h0 + 50 ? '' : 'drag did not grow the all-day area (' + h0 + ' → ' + h1 + ')'; });
           if (r) errs.push(name + ' docked divider: ' + r); }
@@ -1695,7 +1700,7 @@ let fails = 0;
           const ev = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => /Dentist/.test(x.textContent)); if (!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return { x: r.x + r.width * 0.7, y: r.y + r.height / 2 }; });
           if (!ev) errs.push('card close: Dentist not found');
           else {
-            await pg.waitForTimeout(200); await pg.mouse.click(ev.x, ev.y); await pg.waitForTimeout(400);
+            await settle(200); await pg.mouse.click(ev.x, ev.y); await settle(400);
             if (await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').hidden)) errs.push('card close: tapping the event did not open its card');
             // Half calendar (2026-11-15 13:25, Julius): the card may be wider than its column, stays on screen and on top.
             { const r = await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'), b = d.getBoundingClientRect(), col = document.getElementById('calPanel').getBoundingClientRect();
@@ -1738,10 +1743,10 @@ let fails = 0;
               const x = Math.max(r.left + 20, 20); // workspace shell: aim beside the card, not on it
               if (x < c.left - 2 || x > c.right + 2) return { x, y: r.top + r.height / 2 };
               return { x, y: c.bottom + 12 < r.bottom - 4 ? c.bottom + 12 : Math.max(r.top + 4, c.top - 12) }; });
-            await pg.mouse.click(jp.x, jp.y); await pg.waitForTimeout(300);
+            await pg.mouse.click(jp.x, jp.y); await settle(300);
             if (!(await pg.evaluate(() => document.querySelector('#calPanel [data-cal-detail]').hidden))) errs.push('card close: tapping outside (middle column) did not close the card');
           }
-          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await pg.waitForTimeout(400);
+          await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; }); await settle(400);
         }
         const slideIn = async () => {
           if (name === 'phone') {
@@ -1749,7 +1754,7 @@ let fails = 0;
             const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
             await T('touchStart', 100, 120); for (let i = 1; i <= 10; i++) { await T('touchMove', 100 - 15 * i, 120); await pg.waitForTimeout(16); } await T('touchEnd');
           } else { await pg.mouse.move(view.width * 0.25, view.height / 2); for (let i = 0; i < 5; i++) { await pg.mouse.wheel(60, 0); await pg.waitForTimeout(16); } }
-          await pg.waitForTimeout(700);
+          await settle(700);
         };
         await slideIn();
         let a = await st();
@@ -1759,21 +1764,21 @@ let fails = 0;
           if (br.width < 40 || br.top - pr.top > 8 || pr.right - br.right > 8) out.push('↻ ✕ not at the top right');
           const tb = p.querySelector('#calMount .fc-header-toolbar'), rowsOf = () => { const ys = [...tb.querySelectorAll('.fc-button,.fc-toolbar-title')].filter(x => x.offsetParent).map(x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }).sort((m, n) => m - n); let n = 0, last = -99; ys.forEach(y => { if (y - last > 14) n++; last = y; }); return { size: n }; }, tops = rowsOf();
           if (tops.size > 2) out.push('toolbar still has ' + tops.size + ' rows');
-          { const pl = p.querySelector('.cp-plan'), was = pl.classList.contains('folded'); pl.classList.add('folded'); await w(150);
+          { const pl = p.querySelector('.cp-plan'), was = pl.classList.contains('folded'); pl.classList.add('folded'); await window.__settle(150);
             const t2 = rowsOf();
             if (t2.size > 2) out.push('Plan folded: toolbar has ' + t2.size + ' rows');
             const cb = p.querySelector('.cp-fbtns').getBoundingClientRect(), hit = [...tb.querySelectorAll('.fc-button')].filter(x => x.offsetParent).some(x => { const r = x.getBoundingClientRect(); return r.right > cb.left && r.left < cb.right && r.bottom > cb.top && r.top < cb.bottom; });
             if (hit) out.push('Plan folded: a toolbar button sits under ↻ ✕ ' + JSON.stringify([...tb.children].map(c => { const r = c.getBoundingClientRect(); return [c.className, Math.round(r.left), Math.round(r.top), Math.round(r.width), getComputedStyle(c).marginRight]; })) + ' btns ' + JSON.stringify([Math.round(cb.left), Math.round(cb.top), Math.round(cb.bottom)]));
-            if (!was) pl.classList.remove('folded'); await w(100); }
+            if (!was) pl.classList.remove('folded'); await window.__settle(100); }
           const tb3 = p.querySelector('.fc-cpBacklog-button'); if (tb3 && tb3.offsetParent) out.push('BL button still shown');
           // ▾ removed 12/5 (Julius: "don't need it"): the task log opens by default, no ▾ shown; the minimized state stays reachable for the checks below.
           if (p.classList.contains('cp-blmin')) out.push('task log minimized by default');
           { const mb = p.querySelector('[data-bl-min]'); if (mb && mb.offsetParent) out.push('▾ minimize button still shown'); }
-          p.classList.add('cp-blmin'); await w(150);
+          p.classList.add('cp-blmin'); await window.__settle(150);
           const f = p.querySelector('.cp-fad'), h0 = f.getBoundingClientRect().height, bl = p.querySelector('.cp-bl').getBoundingClientRect();
           if (bl.top < f.getBoundingClientRect().bottom || bl.height > 60) out.push('minimized backlog is not a bar under all-day');
           { // Prev tab (2026-11-26): switches, opens the box, shaded; tapping it again minimizes; Backlog tab goes back.
-            { const kt = p.querySelector('[data-bl-tab="kim"]'); kt.click(); await w(120); // the real Keep In Mind moves in, editable
+            { const kt = p.querySelector('[data-bl-tab="kim"]'); kt.click(); await window.__settle(120); // the real Keep In Mind moves in, editable
               const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
               if (!sc || !sc.closest('.cp-kimv') || !ed || ed.getAttribute('contenteditable') !== 'true' || !sc.offsetParent) out.push('KIM tab: the real Keep In Mind is not in the task log');
               if (p.classList.contains('cp-blmin')) out.push('KIM tab tap minimized');
@@ -1787,7 +1792,7 @@ let fails = 0;
               const ft = p.querySelector('[data-bl-tab="focus"]');
               if (!ft || !ft.offsetParent) out.push('no Focus tab');
               else { const pad0 = document.querySelector('#blocksScroll > .thought-pad') || document.querySelector('.thought-pad');
-                ft.click(); await w(150);
+                ft.click(); await window.__settle(150);
                 if (!p.classList.contains('cp-focustab') || p.classList.contains('cp-blmin')) out.push('Focus tab did not open');
                 const pad = p.querySelector('.cp-focv > .thought-pad');
                 if (pad0 && (!pad || pad !== pad0 || !pad.offsetParent || pad.getAttribute('contenteditable') !== 'true')) out.push('Focus tab: the real Focus / Thinking pad is not in the task log');
@@ -1800,22 +1805,22 @@ let fails = 0;
                   if (pad && pad.dataset.date) { const y = luxon.DateTime.fromISO(pad.dataset.date).minus({days: 1}).toISODate();
                     const src = document.querySelector('#todayScroll .day-row[data-date="' + y + '"] > .thought-pad');
                     if (src) { const keep = src.innerHTML; src.innerHTML = '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Old focus task</span></div>';
-                      p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await window.__settle(200);
                       const cb = fp.querySelector('.cp-focold input[type=checkbox]'), n0 = window.__calls.length;
                       if (cb) { const r = cb.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); // 12/9: a real tap must land on the box
                         if (getComputedStyle(cb).pointerEvents === 'none' || (hit && hit !== cb && hit.closest('.cp-focold'))) out.push('Focus tab: earlier day box not tappable (' + (hit ? hit.tagName + '.' + hit.className : 'none') + ')'); }
                       { const hd = p.querySelector('.cp-focv > .cp-focnow'); if (!hd || hd.nextElementSibling !== pad || !hd.textContent.trim()) out.push('Focus tab: no day header above the pad'); }
-                      if (!cb) out.push('Focus tab: earlier day box missing'); else { cb.click(); await w(2600);
+                      if (!cb) out.push('Focus tab: earlier day box missing'); else { cb.click(); await window.__settle(2600);
                         if (!src.querySelector('input').checked || !window.__calls.slice(n0).some(c => c[0] === 'saveThoughtPad')) out.push('Focus tab: ticking an earlier day did not tick / save that day');
                         const cb2 = p.querySelector('.cp-focold input[type=checkbox]'); if (!cb2 || !cb2.checked) out.push('Focus tab: earlier day copy not shown ticked'); }
-                      src.innerHTML = keep; p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200); } }
+                      src.innerHTML = keep; p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await window.__settle(200); } }
                   const fh = fp && fp.querySelector('[data-foc-fold]');
                   if (fh) { const k = fh.dataset.focFold; fh.click(); await w(60); const nh = fp.querySelector('[data-foc-fold="' + k + '"]');
                     if (!nh || !nh.closest('.cp-focday').classList.contains('cp-fold')) out.push('Focus tab: day header did not fold');
                     else { nh.click(); await w(60); } } }
                 if (pad) { const was = pad.innerHTML;
                   pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc><input type="checkbox"><span class="check-text">Smoke focus task</span></div><div class="check-line" data-level="0" data-smoke-foc><input type="checkbox" checked><span class="check-text">Done one</span></div>');
-                  await w(400);
+                  await window.__settle(400);
                   const ln = pad.querySelector('[data-smoke-foc]'), gos = [...p.querySelectorAll('.cp-focv .cp-focgo')];
                   if (gos.length < 1) out.push('Focus tab: no ↑ for an open task');
                   else { const g = gos[gos.length - 1].getBoundingClientRect(), lr = ln.getBoundingClientRect(), v = p.querySelector('.cp-focv').getBoundingClientRect();
@@ -1841,17 +1846,17 @@ let fails = 0;
                         if (sb) { sb.click(); await w(80); const nx = ln.nextElementSibling; if (pad.querySelectorAll('.check-line').length !== n0 + 1 || !nx || nx.dataset.level !== '2') out.push('Focus + Subtask did not add a level-2 line under it'); else nx.setAttribute('data-smoke-foc', ''); }
                         if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } } }
                   { // the goal line becomes an underlined Title Case title
-                    pad.insertAdjacentHTML('afterbegin', '<div data-smoke-foc>what do i want to do today?</div>'); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                    pad.insertAdjacentHTML('afterbegin', '<div data-smoke-foc>what do i want to do today?</div>'); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await window.__settle(200);
                     const gl = pad.querySelector('[data-smoke-foc]'); if (!gl || gl.dataset.tl !== '1' || gl.textContent.trim() !== 'What Do I Want to Do Today?') out.push('Focus goal line not a Title Case title: ' + (gl && gl.outerHTML));
                     else if (!/underline/.test(getComputedStyle(gl).textDecorationLine)) out.push('Focus goal title not underlined'); }
                   { // "Goals for Today" (12/2 friction): an empty today pad gets the underlined title + an empty task once; 19 px line pitch
                     const keep = pad.innerHTML, d = pad.dataset.date, k = 'fw.focGoals.' + d, k0 = localStorage.getItem(k);
                     if (d && d >= luxon.DateTime.now().setZone('America/Los_Angeles').toISODate()) {
-                      pad.innerHTML = ''; localStorage.removeItem(k); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      pad.innerHTML = ''; localStorage.removeItem(k); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await window.__settle(200);
                       const t = pad.firstElementChild;
                       if (!t || t.dataset.tl !== '1' || t.textContent.trim() !== 'Goals for Today' || !/underline/.test(getComputedStyle(t).textDecorationLine)) out.push('Focus: no underlined Goals for Today title on top: ' + (t && t.outerHTML));
                       else if (!t.nextElementSibling || !t.nextElementSibling.classList.contains('check-line')) out.push('Focus: no empty task under Goals for Today');
-                      t && t.remove(); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await w(200);
+                      t && t.remove(); p.querySelector('[data-bl-tab="kim"]').click(); await w(80); ft.click(); await window.__settle(200);
                       if (pad.querySelector('[data-foc-goals]') || [...pad.children].some(n => n.textContent.trim() === 'Goals for Today')) out.push('Focus: deleted Goals for Today came back');
                       pad.innerHTML = keep; if (k0) localStorage.setItem(k, k0); }
                     pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch one</span></div><div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch two</span></div>');
@@ -1868,17 +1873,17 @@ let fails = 0;
                       const keep = pad.querySelector('[data-bs-keep]'); if (!keep) out.push('Focus backspace (' + kind + ') deleted the line above');
                       else { const a = getSelection().anchorNode; if (!a || !keep.contains(a)) out.push('Focus backspace (' + kind + '): caret not on the line above'); keep.remove(); } } }
                   pad.querySelectorAll('[data-smoke-foc]').forEach(x => x.remove()); if (pad.innerHTML !== was) pad.innerHTML = was; }
-                p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
+                p.querySelector('[data-bl-tab="kim"]').click(); await window.__settle(120);
                 if (pad0 && pad0.closest('#calPanel')) out.push('Focus pad did not go back to its dock'); } }
             { // Buy tab (12/5, Julius): the real Buy Reference card's editor moves in, edits save through the card, goes home on switch.
               const bt = p.querySelector('[data-bl-tab="buy"]');
               if (!bt || !bt.offsetParent) out.push('no Buy tab');
-              else { bt.click(); await w(100);
+              else { bt.click(); await window.__settle(100);
                 if (!p.classList.contains('cp-buytab')) out.push('Buy tab did not open');
                 if (!/Buy/.test(p.querySelector('.cp-buyv').textContent || '')) out.push('Buy tab: no message without a Buy card');
                 const item = { id: 'smoke-buy', parentId: '', type: 'item', title: '', content: '<h2>🛒 Buy</h2><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Milk</span></div>', expanded: false, sort: 99 };
                 state.reference.push(item); const wrap = createReferenceCell(item), ed0 = wrap.querySelector(':scope > .ref-cell');
-                p.querySelector('[data-bl-tab="kim"]').click(); await w(60); bt.click(); await w(120);
+                p.querySelector('[data-bl-tab="kim"]').click(); await w(60); bt.click(); await window.__settle(120);
                 const ed = p.querySelector('.cp-buyv .cp-buyhost > .ref-cell');
                 if (!ed || ed !== ed0 || !ed.offsetParent || ed.getAttribute('contenteditable') !== 'true') out.push('Buy tab: the real Buy card editor is not in the task log (collapsed card)');
                 else { ed.querySelector('.check-text').textContent = 'Milk and eggs'; ed.dispatchEvent(new Event('input', { bubbles: true })); await w(30);
@@ -1894,7 +1899,7 @@ let fails = 0;
               for (const k of ['fun', 'urg', 'ref']) {
                 const tb = p.querySelector('[data-bl-tab="' + k + '"]');
                 if (!tb) { out.push('no ' + k + ' tab in the task log'); continue; }
-                tb.click(); await w(150);
+                tb.click(); await window.__settle(150);
                 if (!p.classList.contains('cp-mvtab') || p.dataset.mvtab !== k) out.push(k + ' tab did not open');
                 for (const id of homes[k]) { const el = document.getElementById(id);
                   if (!el || el.parentNode !== p.querySelector('.cp-mvv')) out.push(k + ' tab: #' + id + ' not moved in');
@@ -1921,7 +1926,7 @@ let fails = 0;
                 for (const tb of [...bar.querySelectorAll('[data-bl-tab]')]) { tb.click(); await w(60); hs[tb.dataset.blTab] = Math.round(bar.getBoundingClientRect().height * 10) / 10; }
                 p.querySelector('[data-bl-tab="bl"], .cp-blh > b') && (p.querySelector('[data-bl-tab="bl"]') || p.querySelector('.cp-blh > b')).click(); await w(60); hs.bl = Math.round(bar.getBoundingClientRect().height * 10) / 10;
                 if (new Set(Object.values(hs)).size > 1) out.push('tab bar height changes with the tab: ' + JSON.stringify(hs)); }
-              p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
+              p.querySelector('[data-bl-tab="kim"]').click(); await window.__settle(120);
               Object.keys(before).forEach(id => { const el = document.getElementById(id); if (el && el.parentNode !== before[id]) out.push('#' + id + ' did not go back home'); });
               { const up = document.getElementById('urgentPanel'); if (up && up.closest('#calPanel .cp-mvv')) out.push('#urgentPanel stayed in the task log'); }
               { const bar = p.querySelector('.cp-blh'); // tab bar: one line, scrolls sideways when narrow
@@ -1931,25 +1936,25 @@ let fails = 0;
             }
             { // One main view (12/9): with fw-oneview (set by homeCal on the PWA) Esc / ✕ / 📅 toggle don't leave the full calendar.
               const de = document.documentElement; de.classList.add('fw-oneview');
-              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(300);
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await window.__settle(300);
               if (!window.fwCalendar.isFull()) out.push('one view: Esc left the main view');
-              window.fwCalendar.toggle(); await w(300);
+              window.fwCalendar.toggle(); await window.__settle(300);
               if (!window.fwCalendar.isFull()) out.push('one view: 📅 toggle left the main view');
               const x = p.querySelector('[data-cal-close]'); if (x && x.offsetParent) out.push('one view: ✕ still shown');
-              de.classList.remove('fw-oneview'); if (!window.fwCalendar.isFull()) window.fwCalendar.openFull(true); await w(300);
+              de.classList.remove('fw-oneview'); if (!window.fwCalendar.isFull()) window.fwCalendar.openFull(true); await window.__settle(300);
             }
             { // Timer tab (12/6, Julius): stopwatch entries as a vertical list; name + ▶ starts, ■ stops, row ▶ starts again.
               const tt = p.querySelector('[data-bl-tab="tmr"]');
               if (!tt || !tt.offsetParent) out.push('no Timer tab');
-              else if (window.fwTimer && window.fwTimer.swStart) { tt.click(); await w(150);
+              else if (window.fwTimer && window.fwTimer.swStart) { tt.click(); await window.__settle(150);
                 const v = p.querySelector('.cp-tmrv');
                 if (!p.classList.contains('cp-tmrtab') || !v || !v.offsetParent) out.push('Timer tab did not open');
-                else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await w(1100); }
+                else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await window.__settle(1100); }
                   const inp = v.querySelector('.cp-tm-in');
                   if (!inp) out.push('Timer tab: no name box');
-                  else { inp.value = 'Smoke timer row'; inp.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="go"]').click(); await w(1200);
+                  else { inp.value = 'Smoke timer row'; inp.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="go"]').click(); await window.__settle(1200);
                     if (!v.querySelector('.cp-tm-top.run') || (v.querySelector('.cp-tm-rn') || {}).value !== 'Smoke timer row') out.push('Timer tab: ▶ did not start a listed entry: ' + v.textContent.slice(0, 80));
-                    const st = v.querySelector('[data-tm="stop"]'); if (st) st.click(); await w(1200);
+                    const st = v.querySelector('[data-tm="stop"]'); if (st) st.click(); await window.__settle(1200);
                     const again = [...v.querySelectorAll('.cp-tm-row')].find(r => /Smoke timer row/.test(r.textContent));
                     if (!again || !again.querySelector('[data-tm="again"]')) out.push('Timer tab: finished entry not a row with ▶');
                     if (!v.querySelector('.cp-tm-day')) out.push('Timer tab: no day header');
@@ -1957,27 +1962,27 @@ let fails = 0;
                       if (nm && wh && Math.abs(nm.getBoundingClientRect().top - wh.getBoundingClientRect().top) > 6) out.push('Timer tab: history row not one line'); }
                     { const lb = v.querySelector('[data-tm="lane"]'); // lane toggle hides / shows the calendar lane
                       if (!lb) out.push('Timer tab: no calendar lane toggle');
-                      else { lb.click(); await w(1100); if (p.querySelector('.cp-swl')) out.push('Timer tab: lane Off still shows lines');
-                        v.querySelector('[data-tm="lane"]').click(); await w(1100); } }
+                      else { lb.click(); await window.__settle(1100); if (p.querySelector('.cp-swl')) out.push('Timer tab: lane Off still shows lines');
+                        v.querySelector('[data-tm="lane"]').click(); await window.__settle(1100); } }
                     // Toggl-style groups (12/8): two entries named "Grp T" today = one row ×2 with the total; tap ×2 = the entries.
-                    { for (let k = 0; k < 2; k++) { window.fwTimer.swStart('Grp T'); await w(1100); window.fwTimer.swStop(); await w(1100); }
+                    { for (let k = 0; k < 2; k++) { window.fwTimer.swStart('Grp T'); await window.__settle(1100); window.fwTimer.swStop(); await window.__settle(1100); }
                       const g = [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent));
                       if (!g) out.push('Timer groups: no group row for 2 same-name entries');
                       else { if ((g.querySelector('.cp-tm-gn') || {}).textContent !== '2') out.push('Timer groups: count not 2');
                         if ([...v.querySelectorAll('.cp-tm-row')].some(r => /Grp T/.test(r.textContent))) out.push('Timer groups: single rows shown while closed');
-                        g.querySelector('.cp-tm-gn').click(); await w(1100);
+                        g.querySelector('.cp-tm-gn').click(); await window.__settle(1100);
                         if (v.querySelectorAll('.cp-tm-row.cp-tm-sub').length !== 2) out.push('Timer groups: opening did not show 2 entries');
-                        [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent)).querySelector('.cp-tm-gn').click(); await w(1100);
+                        [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent)).querySelector('.cp-tm-gn').click(); await window.__settle(1100);
                         if (v.querySelector('.cp-tm-row.cp-tm-sub')) out.push('Timer groups: closing left the entries'); } }
                     // Untracked gaps (12/8): an entry 2 h ago (20 min long) + the one just made = a gap row; + → name → an entry fills it.
                     { const T = window.fwTimer, n0 = Date.now(), gid = T.rid('sw-');
                       T.swRec([{act: 'start', id: gid, name: 'Gap A'}, {act: 'finish', id: gid}, {act: 'fix', id: gid, item: 'swa', value: n0 - 7200e3, name: 'Gap A'}, {act: 'fix', id: gid, item: 'swb', value: n0 - 6000e3, name: 'Gap A'}]);
-                      await w(1100);
+                      await window.__settle(1100);
                       const gr = v.querySelector('.cp-tm-gap');
                       if (!gr) out.push('Timer gaps: no untracked row');
-                      else { gr.querySelector('[data-tm="gap"]').click(); await w(150);
+                      else { gr.querySelector('[data-tm="gap"]').click(); await window.__settle(150);
                         const gi = v.querySelector('.cp-tm-gin'); if (!gi) out.push('Timer gaps: + did not open the name box');
-                        else { gi.value = 'Filled gap'; v.querySelector('[data-tm="gapsave"]').click(); await w(1200);
+                        else { gi.value = 'Filled gap'; v.querySelector('[data-tm="gapsave"]').click(); await window.__settle(1200);
                           if (!window.__fwGapFills) out.push('Timer gaps: save did not fill');
                           const fr = [...v.querySelectorAll('.cp-tm-row')].find(r => /Filled gap/.test(r.textContent)); if (!fr) out.push('Timer gaps: filled entry not listed'); } } }
                     // 12/7: tap a row → edit card: rename + start 30 min earlier (end stays) → Save; duration typed → end moves; hold a row = delete, Undo.
@@ -1985,7 +1990,7 @@ let fails = 0;
                     const chg = (el, val) => { el.value = val; el.dispatchEvent(new Event('change', {bubbles: true})); };
                     const r0 = rowOf(/Smoke timer row/), cd = () => document.querySelector('.tm-cardwrap .tm-card');
                     if (!r0) out.push('Timer tab: row missing');
-                    else { r0.querySelector('.cp-tm-nm').click(); await w(120);
+                    else { r0.querySelector('.cp-tm-nm').click(); await window.__settle(120);
                       const c = cd();
                       if (!c) out.push('Timer tab: tap a row did not open the edit card');
                       else { c.querySelector('.tm-c-name').value = 'Smoke timer edited';
@@ -1995,17 +2000,17 @@ let fails = 0;
                         const b0 = c.querySelector('.tm-c-b').value; chg(c.querySelector('.tm-c-d'), '45:00');
                         if (c.querySelector('.tm-c-b').value === b0) out.push('edit card: typed duration did not move the end');
                         chg(c.querySelector('.tm-c-d'), '30:00');
-                        c.querySelector('[data-tc="save"]').click(); await w(200);
+                        c.querySelector('[data-tc="save"]').click(); await window.__settle(200);
                         if (document.querySelector('.tm-cardwrap')) out.push('edit card: Save did not close it');
                         const r2 = rowOf(/Smoke timer edited/), d = ((r2 && r2.querySelector('.cp-tm-d')) || {}).textContent || '';
                         if (!r2) out.push('edit card: rename not saved');
                         else if (!/^30:\d\d$/.test(d)) out.push('edit card: times not saved (' + d + ')');
-                        if (r2) { r2.querySelector('.cp-tm-nm').click(); await w(120); const c2 = cd();
+                        if (r2) { r2.querySelector('.cp-tm-nm').click(); await window.__settle(120); const c2 = cd();
                           if (c2) { const ea = c2.querySelector('.tm-c-a'), eb = c2.querySelector('.tm-c-b'); chg(eb, ea.value);
                             if (!c2.querySelector('[data-tc="save"]').disabled && !/after start|day/.test(c2.querySelector('.tm-c-msg').textContent)) out.push('edit card: end = start not flagged');
                             c2.querySelector('[data-tc="cancel"]').click(); await w(80); } }
                             if (r2) { const rr = r2.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: rr.left + 40, clientY: rr.top + 10, pointerId: 2, isPrimary: true};
-                              r2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(600); r2.dispatchEvent(new PointerEvent('pointerup', o)); await w(200);
+                              r2.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(600); r2.dispatchEvent(new PointerEvent('pointerup', o)); await window.__settle(200);
                               // 12/6 22:00: hold = 🗑 Delete button; a tap outside closes it (entry stays), tap it → deleted
                               let hb = document.querySelector('.cp-tm-holdm .urg-del');
                               if (!rowOf(/Smoke timer edited/)) out.push('Timer tab: hold deleted the entry with no button');
@@ -2013,17 +2018,17 @@ let fails = 0;
                               else { document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 2, clientY: 2})); await w(50);
                                 if (document.querySelector('.cp-tm-holdm') || !rowOf(/Smoke timer edited/)) out.push('Timer tab: a tap outside did not just close the Delete menu');
                                 const r4 = rowOf(/Smoke timer edited/); if (r4) { const q = r4.getBoundingClientRect(), o2 = {...o, clientX: q.left + 40, clientY: q.top + 10};
-                                  r4.dispatchEvent(new PointerEvent('pointerdown', o2)); await w(600); r4.dispatchEvent(new PointerEvent('pointerup', o2)); await w(150); }
-                                hb = document.querySelector('.cp-tm-holdm .urg-del'); if (hb) hb.click(); await w(200); }
+                                  r4.dispatchEvent(new PointerEvent('pointerdown', o2)); await window.__settle(600); r4.dispatchEvent(new PointerEvent('pointerup', o2)); await window.__settle(150); }
+                                hb = document.querySelector('.cp-tm-holdm .urg-del'); if (hb) hb.click(); await window.__settle(200); }
                               if (rowOf(/Smoke timer edited/)) out.push('Timer tab: 🗑 Delete did not delete the entry');
-                              else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo(); await w(1100);
+                              else if (window.fwUndo && window.fwUndo.undo) { window.fwUndo.undo(); await window.__settle(1100);
                                 const r3 = rowOf(/Smoke timer edited/);
                                 if (!r3) out.push('Timer tab: Undo did not bring the entry back');
                                 else { window.fwTimer.swDel(r3.dataset.id); window.fwUndo.flush && window.fwUndo.flush(); } } } } } }
                   { // 12/7 timer blocks from comma lists: ▶ on "A, B, C" → a block, first runs; ✓ → next; Enter on an item adds one after; + at the end; lane = one column.
                     if (!window.fwSwBlock) out.push('timer block: no fwSwBlock');
-                    else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await w(300); }
-                      const n = window.fwSwBlock('Smoke blk A, Smoke blk B, Smoke blk C'); await w(1100);
+                    else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await window.__settle(300); }
+                      const n = window.fwSwBlock('Smoke blk A, Smoke blk B, Smoke blk C'); await window.__settle(1100);
                       const bk = () => [...v.querySelectorAll('.cp-tm-blk')].find(b => /Smoke blk A, Smoke blk B/.test(b.textContent));
                       const its = () => bk() ? [...bk().querySelectorAll('.cp-tm-it')] : [];
                       const top = () => (v.querySelector('.cp-tm-rn') || {}).value;
@@ -2031,28 +2036,28 @@ let fails = 0;
                       else { let I = its();
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
-                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await w(1100); I = its();
+                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
                         if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');
-                        const ib = I[1].querySelector('.cp-tm-iin'); ib.focus(); ib.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await w(250); I = its();
+                        const ib = I[1].querySelector('.cp-tm-iin'); ib.focus(); ib.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await window.__settle(250); I = its();
                         if (I.length !== 4 || !I[2].classList.contains('wait') || document.activeElement !== I[2].querySelector('.cp-tm-iin')) out.push('timer block: Enter did not add a focused item right after');
-                        else { const ni = I[2].querySelector('.cp-tm-iin'); ni.value = 'Smoke blk B2'; ni.blur(); await w(1100);
+                        else { const ni = I[2].querySelector('.cp-tm-iin'); ni.value = 'Smoke blk B2'; ni.blur(); await window.__settle(1100);
                           if (!its().some(i => i.querySelector('.cp-tm-iin').value === 'Smoke blk B2')) out.push('timer block: new item name not saved'); }
-                        bk().querySelector('[data-tm="badd"]').click(); await w(250); I = its();
+                        bk().querySelector('[data-tm="badd"]').click(); await window.__settle(250); I = its();
                         if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
-                        else { document.activeElement.blur(); await w(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        else { document.activeElement.blur(); await window.__settle(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
                         const bars = [...p.querySelectorAll('.cp-swl-bar.blk')];
                         if (bars.length < 2) out.push('timer block: lane boxes not drawn (' + bars.length + ')');
                         else if (new Set(bars.map(b => b.style.left)).size !== 1) out.push('timer block: lane boxes not in one column');
-                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await w(1100);
+                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100);
                         if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
-                        window.fwTimer.swStop(); await w(200);
-                        const ids = its().map(i => i.dataset.iid); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await w(1100);
+                        window.fwTimer.swStop(); await window.__settle(200);
+                        const ids = its().map(i => i.dataset.iid); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100);
                         if (bk()) out.push('timer block: still listed after deleting its items'); } } }
                   if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');
             if (!pt || !pt.offsetParent) out.push('no Prev tab');
-            else { pt.click(); await w(120);
+            else { pt.click(); await window.__settle(120);
               if (!p.classList.contains('cp-prevtab') || p.classList.contains('cp-blmin')) out.push('Prev tab did not open');
               else if (!p.querySelector('.cp-prevv').offsetParent) out.push('Prev list not shown');
               else if (getComputedStyle(pt).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('Prev tab not shaded when open');
@@ -2076,35 +2081,35 @@ let fails = 0;
                 window.__calSrv = (m, a) => m === 'calPanelMoveEvent' ? (window.__sendCap.push(a[0]), { ok: true }) : srv(m, a);
                 const day = window.fwSendToDay.day();
                 if (day !== window.fwCalendar.api().view.activeStart.toISOString().slice(0, 10) && api.view.type === 'timeGridDay') out.push('send: day is ' + day);
-                pt.click(); await w(150);
+                pt.click(); await window.__settle(150);
                 const ps = p.querySelector('.cp-prevr [data-prev-send]');
                 if (!ps) out.push('Prev send: no row');
                 else { const id = ps.closest('[data-prev-id]').dataset.prevId, row = () => p.querySelector('[data-prev-id="' + CSS.escape(id) + '"]');
                   // Cells (12/1 23:34): 1st tap picks (border, nothing sent), 2nd tap on it sends.
-                  ps.click(); await w(120);
+                  ps.click(); await window.__settle(120);
                   if (!row() || !row().classList.contains('cp-cellon')) out.push('Prev cell: 1st tap did not pick it');
                   if (/Sent to/.test(toast())) out.push('Prev cell: 1st tap already sent it');
                   { const r0 = row(), r1 = [...p.querySelectorAll('.cp-prevr')].find(x => x !== r0); if (r1) { r1.querySelector('.cp-prevt').click(); await w(80);
                       if (r0.classList.contains('cp-cellon') || !r1.classList.contains('cp-cellon')) out.push('Prev cell: picking another did not move the border'); r0.querySelector('.cp-prevt').click(); await w(80); } }
-                  ps.click(); await w(150);
+                  ps.click(); await window.__settle(150);
                   if (!/Sent to/.test(toast())) out.push('Prev send: toast ' + JSON.stringify(toast()));
                   if (row()) out.push('Prev send: row still shown'); if (!waits()) out.push('Prev send: no stand-in card');
                   if (row() && row().querySelector('input').checked) out.push('Prev send: text tap ticked it');
-                  window.fwUndo.undo(); await w(150);
+                  window.fwUndo.undo(); await window.__settle(150);
                   if (!row()) out.push('Prev send: Undo did not bring the row back'); if (waits()) out.push('Prev send: stand-in stays after Undo');
                   if (window.__sendCap.length) out.push('Prev send: saved despite Undo');
-                  row().querySelector('[data-prev-send]').click(); await w(60); row().querySelector('[data-prev-send]').click(); await w(80); window.fwUndo.flush(); await w(250);
+                  row().querySelector('[data-prev-send]').click(); await w(60); row().querySelector('[data-prev-send]').click(); await w(80); window.fwUndo.flush(); await window.__settle(250);
                   const mv = window.__sendCap[0];
                   if (!mv || !mv.allDay || mv.start !== day) out.push('Prev send: move not saved for ' + day + ': ' + JSON.stringify(mv));
                   // Tick = done after the Undo window
-                  await w(1000); const r2 = row(), n0 = window.__calls.filter(c => c[0] === 'setCalendarEventDone').length;
-                  if (r2) { const id2 = r2.dataset.prevId; r2.querySelector('input').click(); await w(150);
+                  await window.__settle(1000); const r2 = row(), n0 = window.__calls.filter(c => c[0] === 'setCalendarEventDone').length;
+                  if (r2) { const id2 = r2.dataset.prevId; r2.querySelector('input').click(); await window.__settle(150);
                     if (!/Done/.test(toast())) out.push('Prev tick: no Undo toast');
                     // Done rows stay (12/1 night): the row moves under its day's ✓ Done, ticked, instead of leaving.
                     { const rd = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
                       let g = rd && rd.previousElementSibling; while (g && !g.matches('.cp-prevg, .cp-prevh')) g = g.previousElementSibling;
                       if (!rd || !rd.querySelector('input').checked || !g || g.dataset.prevG !== 'done') out.push('Prev tick: row not under ✓ Done (' + (rd ? (g && g.textContent) : 'gone') + ')'); }
-                    window.fwUndo.undo(); await w(250);
+                    window.fwUndo.undo(); await window.__settle(250);
                     { const ro = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
                       if (!ro || ro.querySelector('input').checked || window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0) out.push('Prev tick: Undo did not keep it open'); } } }
                 // Folds (12/1 23:34): a day header and a Not done label fold their rows; tapping again unfolds.
@@ -2128,28 +2133,28 @@ let fails = 0;
                   if (pastDays.length !== 7 || pastDays.some(d => d >= t0)) out.push('Prev Earlier days: ' + pastDays.join());
                   if (!p.querySelector('[data-prev-sec="up"] .cp-prevtoday')) out.push('Prev: no Today tag');
                   const mb = p.querySelector('[data-prev-more="1"]'); if (!mb) out.push('Prev: no + 7 more days');
-                  else { mb.click(); await w(150); if (upDays().length !== 14) out.push('Prev + 7 more: ' + upDays().length + ' days');
-                    const fb = p.querySelector('[data-prev-more="-1"]'); if (!fb) out.push('Prev: no Fewer'); else { fb.click(); await w(150); if (upDays().length !== 7) out.push('Prev Fewer: ' + upDays().length); } }
+                  else { mb.click(); await window.__settle(150); if (upDays().length !== 14) out.push('Prev + 7 more: ' + upDays().length + ' days');
+                    const fb = p.querySelector('[data-prev-more="-1"]'); if (!fb) out.push('Prev: no Fewer'); else { fb.click(); await window.__settle(150); if (upDays().length !== 7) out.push('Prev Fewer: ' + upDays().length); } }
                   const r = p.querySelector('.cp-prevr[data-prev-drag]');
                   if (r && window.fwPrevDrop) { const id = r.dataset.prevId, from = r.closest('[data-prev-day]').dataset.prevDay, to = upDays().find(d => d !== from);
                     const hb = p.querySelector('[data-prev-day="' + to + '"] .cp-prevh').getBoundingClientRect();
                     if (window.fwPrevDrop.at(hb.left + 4, hb.top + hb.height / 2) !== to) out.push('Prev drop target: day under the point not found');
-                    window.__sendCap = []; window.fwPrevDrop.drop(id, to); await w(200);
+                    window.__sendCap = []; window.fwPrevDrop.drop(id, to); await window.__settle(200);
                     const mv = window.__sendCap[0]; if (!mv || !mv.allDay || mv.start !== to) out.push('Prev drag between days: move not saved for ' + to + ': ' + JSON.stringify(mv));
-                    await w(1200); }
+                    await window.__settle(1200); }
                   else if (!r) out.push('Prev: no draggable row for the drag test');
                   { // edge scroll while dragging (12/8, D): mouse drag of a row held at the bottom edge scrolls the list
-                    const pv = p.querySelector('.cp-prevv'); p.querySelector('[data-prev-more="1"]') && p.querySelector('[data-prev-more="1"]').click(); await w(150);
+                    const pv = p.querySelector('.cp-prevv'); p.querySelector('[data-prev-more="1"]') && p.querySelector('[data-prev-more="1"]').click(); await window.__settle(150);
                     const rr = pv.querySelector('.cp-prevr[data-prev-drag]'), vr = pv.getBoundingClientRect();
                     if (window.fwPrevDrop.edge(vr.top + 2) >= 0 || window.fwPrevDrop.edge(vr.bottom - 2) <= 0 || window.fwPrevDrop.edge(vr.top + vr.height / 2) !== 0) out.push('Prev edge speeds wrong');
                     if (rr && pv.scrollHeight > pv.clientHeight + 20) { pv.scrollTop = 0; const b0 = rr.getBoundingClientRect(), x = b0.left + 10;
                       const fire = (type, y, tg) => (tg || document).dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true }));
-                      fire('mousedown', b0.top + 4, rr.querySelector('.cp-prevt')); fire('mousemove', b0.top + 30); fire('mousemove', vr.bottom - 3); await w(300);
-                      const moved = pv.scrollTop; document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: vr.bottom - 3, bubbles: true })); await w(100);
-                      const after = pv.scrollTop; await w(150);
+                      fire('mousedown', b0.top + 4, rr.querySelector('.cp-prevt')); fire('mousemove', b0.top + 30); fire('mousemove', vr.bottom - 3); await window.__settle(300);
+                      const moved = pv.scrollTop; document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: vr.bottom - 3, bubbles: true })); await window.__settle(100);
+                      const after = pv.scrollTop; await window.__settle(150);
                       if (moved < 10) out.push('Prev edge scroll: list did not scroll (' + moved + ')');
                       if (pv.scrollTop !== after) out.push('Prev edge scroll: kept scrolling after release'); pv.scrollTop = 0; }
-                    const fb = p.querySelector('[data-prev-more="-1"]'); if (fb) { fb.click(); await w(150); } } }
+                    const fb = p.querySelector('[data-prev-more="-1"]'); if (fb) { fb.click(); await window.__settle(150); } } }
                 // ↻ right of the date in the All day header (12/8)
                 { const fd = p.querySelector('.cp-fadh [data-fad-date]'), rb = p.querySelector('.cp-fadh .cp-fadref[data-app-refresh]');
                   // 12/8: this ↻ = whole-app refresh (fwAppRefresh in the PWA); here (no PWA) it falls back to the events re-read.
@@ -2159,7 +2164,7 @@ let fails = 0;
                   const tb = p.querySelector('.cp-fadh [data-fad-today]'), api = window.fwCalendar.api();
                   if (!tb || !tb.offsetParent) out.push('All day header: no Today button');
                   else { if (rb && tb.getBoundingClientRect().left < rb.getBoundingClientRect().right - 1) out.push('All day header: Today not right of ↻');
-                    api.incrementDate({ days: 2 }); await w(150); tb.click(); await w(250);
+                    api.incrementDate({ days: 2 }); await window.__settle(150); tb.click(); await window.__settle(250);
                     const td = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
                     if (api.view.currentStart.toISOString().slice(0, 10) > td || api.view.currentEnd.toISOString().slice(0, 10) <= td) out.push('Today button: view does not show today'); }
                   window.fwCalendar.fadRender(); await w(50);
@@ -2182,34 +2187,34 @@ let fails = 0;
                     window.fwFadCals.set(prev); } }
                 // Backlog: a plain tap on a row (full screen) = send; Undo puts it back. One test row, list restored after.
                 window.__calSrv = (m, a) => m === 'calBacklogSync' ? { items: [{ id: 'bl-tap', title: 'Backlog tap T', date: '2026-11-10', urg: '1', color: '9' }] } : srv(m, a);
-                window.fwCalendar.blReload(); await w(300);
-                p.querySelector('.cp-blh > b').click(); await w(150);
+                window.fwCalendar.blReload(); await window.__settle(300);
+                p.querySelector('.cp-blh > b').click(); await window.__settle(150);
                 const br = [...p.querySelectorAll('.cp-bli .cp-blt')].find(x => x.offsetParent);
                 if (!br) out.push('Backlog send: no row');
                 else { const bid = br.closest('[data-blid]').dataset.blid, has = () => !!p.querySelector('.cp-bli[data-blid="' + CSS.escape(bid) + '"]');
-                  br.click(); await w(120); // 1st tap = pick (12/1 23:34)
+                  br.click(); await window.__settle(120); // 1st tap = pick (12/1 23:34)
                   if (!has() || !br.closest('.cp-bli').classList.contains('cp-cellon') || waits()) out.push('Backlog cell: 1st tap did not just pick it');
                   if (getComputedStyle(br.closest('.cp-bli')).backgroundImage !== 'none' || br.closest('.cp-bli').style.background) out.push('Backlog cell: row still filled in the full calendar');
-                  br.click(); await w(150);
+                  br.click(); await window.__settle(150);
                   if (has() || !/Sent to/.test(toast()) || !waits()) out.push('Backlog send: ' + JSON.stringify({ row: has(), t: toast(), w: waits() }));
-                  window.fwUndo.undo(); await w(150);
+                  window.fwUndo.undo(); await window.__settle(150);
                   if (!has() || waits()) out.push('Backlog send: Undo did not put it back');
                   // Fold (12/1 23:34): tap the group header → its rows hide; tap again → back. Urgency font color on the row.
                   { const g = p.querySelector('.cp-blg[data-bl-fold]'); if (!g) out.push('Backlog fold: no group header');
-                    else { const k = g.dataset.blFold; g.click(); await w(100);
+                    else { const k = g.dataset.blFold; g.click(); await window.__settle(100);
                       if (has() || !p.querySelector('.cp-blg[data-bl-fold="' + CSS.escape(k) + '"]').classList.contains('cp-fold')) out.push('Backlog fold: group did not fold');
-                      p.querySelector('.cp-blg[data-bl-fold="' + CSS.escape(k) + '"]').click(); await w(100);
+                      p.querySelector('.cp-blg[data-bl-fold="' + CSS.escape(k) + '"]').click(); await window.__settle(100);
                       if (!has()) out.push('Backlog fold: group did not unfold'); } }
                   { const r = p.querySelector('.cp-bli[data-blid="' + CSS.escape(bid) + '"]'); if (r && r.dataset.urg !== '1') out.push('Backlog: row has no urgency (' + r.dataset.urg + ')'); } }
-                window.__calSrv = srv; window.fwCalendar.blReload(); await w(300);
+                window.__calSrv = srv; window.fwCalendar.blReload(); await window.__settle(300);
                 // KIM ➜: caret on a task line → ➜ shows; tap → toast + stand-in; flush → linked drop for the day.
-                p.querySelector('[data-bl-tab="kim"]').click(); await w(150);
+                p.querySelector('[data-bl-tab="kim"]').click(); await window.__settle(150);
                 const ln = [...document.querySelectorAll('#kimScroll .check-line')].find(l => (l.textContent || '').trim() && l.offsetParent);
                 if (!ln) { if (innerWidth > 700) out.push('KIM ➜: no task line in the test list'); } // phone: Keep In Mind isn't loaded by this point
                 else { const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
-                  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); document.dispatchEvent(new Event('selectionchange')); await w(120);
+                  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); document.dispatchEvent(new Event('selectionchange')); await window.__settle(120);
                   // Tracks ↑ column (12/5 night): one ↑ per open task line, right edge 3 px in, never on title lines.
-                  await w(250);
+                  await window.__settle(250);
                   const kgos = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].filter(b => !b.hidden);
                   const onLn = b => { const r = b.getBoundingClientRect(), lr = ln.getBoundingClientRect(); return r.bottom > lr.top && r.top < lr.bottom; };
                   const go = kgos.find(onLn);
@@ -2221,38 +2226,38 @@ let fails = 0;
                   else { const gr = go.getBoundingClientRect(), lr = ln.getBoundingClientRect();
                     if (gr.top > lr.bottom || gr.bottom < lr.top) out.push('KIM ➜: button not on its line');
                     const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = { l, tg }; return true; };
-                    go.click(); await w(150);
+                    go.click(); await window.__settle(150);
                     if (!/Sent to/.test(toast()) || !waits()) out.push('KIM ➜: ' + JSON.stringify({ t: toast(), w: waits() }));
-                    window.fwUndo.flush(); await w(100);
+                    window.fwUndo.flush(); await window.__settle(100);
                     if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent for ' + day + ': ' + JSON.stringify(got && got.tg));
                     if (waits()) out.push('KIM ➜: stand-in stays after the save');
                     // Hold ➜ = hour picker (12/1 night): All day + whole hours; an hour → a timed linked drop.
                     { kimGoPlaceAgain: { document.dispatchEvent(new Event('selectionchange')); await w(80); }
                       got = null; const g2 = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].find(onLn) || go, b2 = g2.getBoundingClientRect(), o = { bubbles: true, clientX: b2.left + 5, clientY: b2.top + 5, pointerId: 7 };
-                      g2.dispatchEvent(new PointerEvent('pointerdown', o)); await w(900); g2.dispatchEvent(new PointerEvent('pointerup', o)); g2.click(); await w(100);
+                      g2.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(900); g2.dispatchEvent(new PointerEvent('pointerup', o)); g2.click(); await window.__settle(100);
                       const menu = document.querySelector('[data-kim-hours]'), hb = menu && [...menu.querySelectorAll('button[data-time]')].pop();
                       if (!menu) out.push('KIM ➜ hold: no hour menu');
                       else if (!/^All day/.test(menu.querySelector('button').textContent)) out.push('KIM ➜ hold: first option is ' + menu.querySelector('button').textContent);
                       else if (got) out.push('KIM ➜ hold: the release also sent it');
-                      else if (hb) { hb.click(); await w(120); window.fwUndo.flush(); await w(100);
+                      else if (hb) { hb.click(); await window.__settle(120); window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.tg.allDay || got.tg.time !== hb.dataset.time || got.tg.date !== day) out.push('KIM ➜ hour: ' + JSON.stringify(got && got.tg) + ' want ' + hb.dataset.time); }
-                      else { menu.querySelector('button').click(); window.fwUndo.flush(); await w(100); } }
+                      else { menu.querySelector('button').click(); window.fwUndo.flush(); await window.__settle(100); } }
                     // Hold the Tracks checkbox (12/5) = menu with 📌 Today first → all-day today, no tick.
                     { const cb = ln.querySelector('input[type=checkbox]');
                       if (!cb) out.push('KIM box hold: no checkbox');
                       else { got = null; const was = cb.checked, today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
                         if (was) { cb.checked = false; }
                         const r = cb.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + 3, clientY: r.top + 3, pointerId: 8, isPrimary: true };
-                        cb.dispatchEvent(new PointerEvent('pointerdown', o)); await w(700); cb.dispatchEvent(new PointerEvent('pointerup', o)); cb.click(); await w(120);
+                        cb.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(700); cb.dispatchEvent(new PointerEvent('pointerup', o)); cb.click(); await window.__settle(120);
                         if (cb.checked) out.push('KIM box hold: the release ticked it');
                         { const td = document.querySelector('.urg-picker [data-kim-today]');
                           if (!td) out.push('KIM box hold: no 📌 Today in the menu');
                           else if (td.parentElement.firstElementChild !== td) out.push('KIM box hold: 📌 Today not first');
                           else if (/Big Three|Waiting/.test(td.parentElement.textContent)) out.push('KIM box hold: Big Three / Waiting still in the Tracks menu');
                           if (got) out.push('KIM box hold: sent before picking Today');
-                          if (td) { td.click(); await w(120); } }
+                          if (td) { td.click(); await window.__settle(120); } }
                         if (!/Sent to/.test(toast())) out.push('KIM box hold: toast ' + JSON.stringify(toast()));
-                        window.fwUndo.flush(); await w(100);
+                        window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));
                         if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
                     window.fwCalTaskDrop = real; }
@@ -2273,13 +2278,13 @@ let fails = 0;
           }
           { const hd = p.querySelector('.cp-blh'), r = hd.getBoundingClientRect(), x = r.right - 30, y = r.top + r.height / 2, t = document.elementFromPoint(x, y);
             if (!t || !hd.contains(t) || t.closest('button')) { if (!hd.contains(t)) out.push('minimized bar: nothing to tap at its right side'); p.querySelector('[data-bl-min]').click(); }
-            else t.click(); await w(200); if (p.classList.contains('cp-blmin')) out.push('tapping the minimized bar did not open the backlog'); }
+            else t.click(); await window.__settle(200); if (p.classList.contains('cp-blmin')) out.push('tapping the minimized bar did not open the backlog'); }
           { const pf = p.querySelector('.cp-plan:not(.folded) .cp-pfold'); if (pf && pf.offsetParent && pf.getBoundingClientRect().height > 36) out.push('Plan title wraps (' + Math.round(pf.getBoundingClientRect().height) + 'px)');
             const cb = p.querySelector('.cp-fbtns').getBoundingClientRect(); if (pf && pf.offsetParent && pf.getBoundingClientRect().right > cb.left + 1 && pf.getBoundingClientRect().bottom > cb.top && pf.getBoundingClientRect().top < cb.bottom) out.push('Plan title runs under ↻ ✕'); }
           const h1 = f.getBoundingClientRect().height;
           if (h1 > h0 - 40) out.push('opening the backlog did not make room (' + Math.round(h0) + ' → ' + Math.round(h1) + ')');
           if (localStorage.getItem('fw.calFullBlMin') !== '0') out.push('open backlog not remembered');
-          p.querySelector('[data-bl-min]').click(); await w(200);
+          p.querySelector('[data-bl-min]').click(); await window.__settle(200);
           window.__shotMin = 1; return out; });
           errs.push(...fb.map(x => 'full screen: ' + x));
           if (process.env.CAL_SHOT) await pg.screenshot({ path: path.join(process.env.CAL_SHOT, 'calfull-' + name + '.png') });
@@ -2292,7 +2297,7 @@ let fails = 0;
           if (a.wrap !== 'normal') errs.push('full screen: backlog names are cut off (' + a.wrap + ')');
           // All-day tasks in the left column (2026-11-14): no all-day strip on the grid; Day = a plain list, Week = by day.
           const fa = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), p = document.getElementById('calPanel'), out = [];
-            await w(300);
+            await window.__settle(300);
             if (p.querySelector('#calMount .fc-daygrid-body')) out.push('all-day strip still on top of the grid');
             { const t = p.querySelector('.fc-toolbar-title'), want = String(luxon.DateTime.fromJSDate(window.fwCalendar.api().view.currentStart, {zone: 'UTC'}).weekday % 7);
               if (!t || t.dataset.dow !== want) out.push('day title not tagged with its weekday color (' + (t && t.dataset.dow) + ' vs ' + want + ')'); }
@@ -2300,67 +2305,67 @@ let fails = 0;
             if (fr.width < 80) out.push('all-day list not shown');
             if (!/All-day A/.test(f.textContent)) out.push('all-day task missing from the left column');
             if (br.top < fr.bottom) out.push('backlog not below the all-day list');
-            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, tmp = api.addEvent({ title: 'Done all-day Z', allDay: true, start: d0, extendedProps: { done: true } }); await w(400);
+            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, tmp = api.addEvent({ title: 'Done all-day Z', allDay: true, start: d0, extendedProps: { done: true } }); await window.__settle(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], si = kids.findIndex(k => k.hasAttribute('data-fad-done')), zi = kids.findIndex(k => /Done all-day Z/.test(k.textContent)), ai = kids.findIndex(k => /All-day A/.test(k.textContent));
               if (si < 0 || !(ai < si && si < zi)) out.push('all-day list: no Done divider between to-do and done (' + [ai, si, zi] + ')');
               // Tap Done = menu (2026-11-29): Hide / Show finished, 🗄 Archive all, 🗑 Delete all.
-              const pick = async re => { f.querySelector('[data-fad-done]').click(); await w(150); const m = document.querySelector('[data-fad-menu]');
-                const b = m && [...m.querySelectorAll('button')].find(x => re.test(x.textContent)); if (b) b.click(); else out.push('Done menu: no button ' + re); await w(250); return !!m; };
+              const pick = async re => { f.querySelector('[data-fad-done]').click(); await window.__settle(150); const m = document.querySelector('[data-fad-menu]');
+                const b = m && [...m.querySelectorAll('button')].find(x => re.test(x.textContent)); if (b) b.click(); else out.push('Done menu: no button ' + re); await window.__settle(250); return !!m; };
               if (!await pick(/Hide finished/)) out.push('all-day list: tapping Done opened no menu');
               if (/Done all-day Z/.test(f.textContent) || !/Done · 1/.test(f.textContent) || !/All-day A/.test(f.textContent)) out.push('all-day list: Hide finished did not fold them');
               await pick(/Show finished/);
               if (!/Done all-day Z/.test(f.textContent)) out.push('all-day list: Show finished did not show them');
-              tmp.remove(); await w(300); }
+              tmp.remove(); await window.__settle(300); }
             // Archive all: a real (stub) Graphite task on the day leaves the Done group; the day's 🗄 Archived row appears.
             { const api = window.fwCalendar.api(), d0 = api.view.currentStart, day = luxon.DateTime.fromJSDate(d0, {zone: 'UTC'}).toISODate(), S = window.__cal;
               S.ev['dz-' + day] = {eventId: 'dz-' + day, id: 'dz-' + day + '|1', title: 'Finished Y', allDay: true, start: day, end: luxon.DateTime.fromISO(day).plus({days: 1}).toISODate(), startMs: 1, color: '#616161', colorId: '8', done: true, cal: 'Main', calId: 'main', editable: true};
-              window.fwCalendar.refresh(); await w(1200);
+              window.fwCalendar.refresh(); await window.__settle(1200);
               if (!/Finished Y/.test(f.textContent)) out.push('archive: seeded finished task not shown');
               else {
-                f.querySelector('[data-fad-done]').click(); await w(150);
+                f.querySelector('[data-fad-done]').click(); await window.__settle(150);
                 const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Archive all/.test(x.textContent));
-                if (!b) out.push('Done menu: no Archive all'); else { b.click(); await w(1200);
+                if (!b) out.push('Done menu: no Archive all'); else { b.click(); await window.__settle(1200);
                   if (/Finished Y/.test(f.textContent)) out.push('archive: finished task still in the Done group');
                   if (!/🗄 Archived/.test(f.textContent)) out.push('archive: no Archived row for the day');
                   if (S.ev['dz-' + day]) out.push('archive: server did not get the task');
                   // Restore (2026-12-01): tap 🗄 Archived → ↩ Finished Y → back on the day as a finished task, list gone.
                   const ar = f.querySelector('.cp-faarc');
-                  if (!ar) out.push('restore: no Archived row to tap'); else { ar.click(); await w(200);
+                  if (!ar) out.push('restore: no Archived row to tap'); else { ar.click(); await window.__settle(200);
                     const rb = [...document.querySelectorAll('[data-fad-arcmenu] [data-arc-restore]')].find(x => /Finished Y/.test(x.textContent));
-                    if (!rb) out.push('restore: Archived menu has no ↩ Finished Y'); else { rb.click(); await w(1500);
+                    if (!rb) out.push('restore: Archived menu has no ↩ Finished Y'); else { rb.click(); await window.__settle(1500);
                       if (!Object.values(S.ev).some(x => x.title === 'Finished Y' && x.colorId === '8')) out.push('restore: server did not get the restore');
                       if (S.ev['arc-' + day]) out.push('restore: empty archive list not removed');
                       if (!/Finished Y/.test(f.textContent)) out.push('restore: task not back in the All day box'); } } }
               }
-              delete S.ev['arc-' + day]; Object.keys(S.ev).forEach(k => { if (S.ev[k].title === 'Finished Y') delete S.ev[k]; }); window.fwCalendar.refresh(); await w(800); }
+              delete S.ev['arc-' + day]; Object.keys(S.ev).forEach(k => { if (S.ev[k].title === 'Finished Y') delete S.ev[k]; }); window.fwCalendar.refresh(); await window.__settle(800); }
             // C7 (12/8): Delete all finished = gone at once + Undo (nothing sent); after the Undo time the delete is sent.
             { const api = window.fwCalendar.api(), day = luxon.DateTime.fromJSDate(api.view.currentStart, {zone: 'UTC'}).toISODate(), S = window.__cal, k = 'dd-' + day;
               S.ev[k] = Object.assign({}, {eventId: k, id: k + '|1', title: 'Finished D', allDay: true, start: day, end: luxon.DateTime.fromISO(day).plus({days: 1}).toISODate(), startMs: 1, color: '#616161', colorId: '8', done: true, cal: 'Main', calId: 'main', editable: true});
-              window.fwCalendar.refresh(); await w(1200);
-              const del = async () => { f.querySelector('[data-fad-done]').click(); await w(150); const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Delete all/.test(x.textContent)); if (b) b.click(); await w(200); return !!b; };
+              window.fwCalendar.refresh(); await window.__settle(1200);
+              const del = async () => { f.querySelector('[data-fad-done]').click(); await window.__settle(150); const m = document.querySelector('[data-fad-menu]'), b = m && [...m.querySelectorAll('button')].find(x => /Delete all/.test(x.textContent)); if (b) b.click(); await window.__settle(200); return !!b; };
               if (!/Finished D/.test(f.textContent)) out.push('delete undo: seeded task not shown');
               else if (!await del()) out.push('delete undo: no Delete all');
               else { const sent = () => window.__calls.filter(c => c[0] === 'calClearDone').length, s0 = sent();
                 if (/Finished D/.test(f.textContent)) out.push('delete undo: task still shown after Delete all');
-                window.fwUndo.undo(); await w(1200);
+                window.fwUndo.undo(); await window.__settle(1200);
                 if (!/Finished D/.test(f.textContent) || sent() !== s0) out.push('delete undo: Undo did not bring it back (or the delete was sent)');
-                await del(); window.fwUndo.flush(); await w(1200);
+                await del(); window.fwUndo.flush(); await window.__settle(1200);
                 if (sent() === s0 || S.ev[k]) out.push('delete undo: delete not sent after the Undo time'); }
-              delete S.ev[k]; window.fwCalendar.refresh(); await w(600); }
+              delete S.ev[k]; window.fwCalendar.refresh(); await window.__settle(600); }
             // Events group (2026-11-23): a birthday on the Events calendar sits on top, alone, with no checkbox.
-            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, bd = api.addEvent({ title: 'Bday Q', allDay: true, start: d0, extendedProps: { allDay: true, life: true, cal: 'Events' } }); await w(400);
+            { const api = window.fwCalendar.api(), d0 = api.view.currentStart, bd = api.addEvent({ title: 'Bday Q', allDay: true, start: d0, extendedProps: { allDay: true, life: true, cal: 'Events' } }); await window.__settle(400);
               const kids = [...f.querySelectorAll('.cp-fadb > *')], li = kids.findIndex(k => k.hasAttribute('data-fa-life')), bi = kids.findIndex(k => /Bday Q/.test(k.textContent)), oi = kids.findIndex(k => k.hasAttribute('data-fa-og'));
               if (!(li >= 0 && li < bi && (oi < 0 || bi < oi))) out.push('Events group not on top (' + [li, bi, oi] + ')');
               if (bi >= 0 && kids[bi].querySelector('.cp-chk')) out.push('Events row has a checkbox');
               if (/Bday Q/.test((f.querySelector('[data-fa-og]') || {}).textContent || '') ) out.push('birthday counted in Ordered');
-              bd.remove(); await w(300); }
-            window.fwCalendar.api().changeView('timeGridWeek'); await w(400);
+              bd.remove(); await window.__settle(300); }
+            window.fwCalendar.api().changeView('timeGridWeek'); await window.__settle(400);
             // Week (2026-11-15, Julius: "too narrow"): full width, left column hidden, all-day strip back on top.
             { const g = p.querySelector('#calMount').getBoundingClientRect(), b = p.querySelector('.cp-body').getBoundingClientRect();
               if (g.width < b.width * 0.9) out.push('week: calendar not full width (' + Math.round(g.width) + ' of ' + Math.round(b.width) + ')');
               if (p.querySelector('.cp-fad').getClientRects().length) out.push('week: left column still shown');
               if (!p.querySelector('#calMount .fc-daygrid-body')) out.push('week: all-day strip not on top'); }
-            window.fwCalendar.api().changeView('timeGridDay'); await w(400);
+            window.fwCalendar.api().changeView('timeGridDay'); await window.__settle(400);
             if (p.querySelector('#calMount .fc-daygrid-body')) out.push('day after week: all-day strip came back on the grid');
             if (!p.querySelector('.cp-fad').getClientRects().length) out.push('day after week: left column not back');
             return out; });
@@ -2377,23 +2382,23 @@ let fails = 0;
                     // 2026-12-02: the PWA answer carries the new events; bl-3 has one (fast swap), bl-2 not (old re-read path).
                     events: Object.fromEntries(a[0].filter(x => x.id === 'bl-3').map(x => [x.id, { id: 'blreal-3@google.com|' + Date.parse(x.start + 'T00:00:00-08:00'), eventId: 'blreal-3@google.com', startMs: Date.parse(x.start + 'T00:00:00-08:00'), calId: 'main', cal: 'main',
                       title: 'Backlog bulk D', allDay: true, start: x.start, end: x.end, color: '#f6bf26', colorId: '5', done: false, editable: true, recurring: false, ord: x.ord || 0 }])) }) : srv(m, a);
-              window.fwCalendar.blReload(); await w(300); });
+              window.fwCalendar.blReload(); await window.__settle(300); });
             const r = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .cp-bli')].find(x => /Backlog hold B/.test(x.textContent)); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + 30, y: b.y + b.height / 2 }; });
             if (!r) errs.push('backlog menu: test row not shown');
             else {
               if (name === 'phone') {
                 const cdp = await pg.context().newCDPSession(pg);
                 const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                await T('touchStart', r.x, r.y); await pg.waitForTimeout(900); await T('touchEnd');
-              } else { await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up(); }
-              await pg.waitForTimeout(300);
+                await T('touchStart', r.x, r.y); await settle(900); await T('touchEnd');
+              } else { await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await settle(900); await pg.mouse.up(); }
+              await settle(300);
               const btn = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-bl-menu] button')].find(x => /Send to Today/.test(x.textContent)); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
               { const dh = await pg.evaluate(async () => { localStorage.setItem('fw.blSort', 'date'); window.fwCalendar.blReload(); await new Promise(r => setTimeout(r, 300));
                   const g = document.querySelector('#calPanel .cp-blg .cp-blgd'); const t = g ? g.textContent + '|' + g.dataset.dow : 'none'; localStorage.removeItem('fw.blSort'); window.fwCalendar.blReload(); await new Promise(r => setTimeout(r, 300)); return t; });
                 if (dh !== 'NOV 10 Tue|2') errs.push('backlog date header: ' + dh); }
               if (!btn) errs.push('backlog menu: holding a row did not open the menu');
               else {
-                await pg.mouse.click(btn.x, btn.y); await pg.waitForTimeout(500);
+                await pg.mouse.click(btn.x, btn.y); await settle(500);
                 const res = await pg.evaluate(() => ({ p: window.__blPlaced, left: [...document.querySelectorAll('#calPanel .cp-bli')].some(x => /Backlog hold B/.test(x.textContent)), today: luxon.DateTime.now().setZone('America/Los_Angeles').toISODate() }));
                 if (!res.p || !res.p.allDay || res.p.start !== res.today || res.p.id !== 'bl-1') errs.push('backlog menu: Send to Today sent ' + JSON.stringify(res.p));
                 if (res.left) errs.push('backlog menu: row still in the backlog after Send to Today');
@@ -2406,10 +2411,10 @@ let fails = 0;
                 const st = api.view.currentStart, ev = api.addEvent({ title: 'Send BL Z', allDay: true, start: st, extendedProps: { eventId: 'evSendZ', startMs: st.getTime(), calId: 'main', editable: true, urg: '2' } });
                 const line = document.createElement('div'); line.className = 'cp-ev'; line.dataset.ceId = 'evSendZ'; line.dataset.ceStart = String(st.getTime());
                 line.innerHTML = '<span class="cp-chk"></span>'; document.body.appendChild(line);
-                showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await w(100);
+                showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await window.__settle(100);
                 const b = [...document.querySelectorAll('.urg-picker button')].find(x => /Send to Backlog/.test(x.textContent));
                 if (!b) out.push('menu has no Send to Backlog');
-                else { b.click(); await w(500);
+                else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));
                   if (api.getEvents().some(e => e.title === 'Send BL Z')) out.push('task still on the calendar');
                   if (!window.fwCalendar.canBacklog || window.fwCalendar.canBacklog(line)) out.push('canBacklog true after send'); }
@@ -2427,16 +2432,16 @@ let fails = 0;
               const lv = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = [], api = window.fwCalendar.api();
                 const st = api.view.currentStart, at = h => new Date(st.getTime() + h * 3600e3), mk = (h, k) => api.addEvent({ title: 'Dishes, laundry,  vacuum', start: at(h), end: at(h + 1), extendedProps: { eventId: 'evListZ', startMs: at(h).getTime(), calId: 'main', editable: true, recurring: true, k } });
                 const e1 = mk(10, 1), e2 = mk(16, 2), plain = api.addEvent({ title: 'No commas here', start: at(12), end: at(13), extendedProps: { eventId: 'evListP', startMs: at(12).getTime(), calId: 'main', editable: true } });
-                await w(150);
+                await window.__settle(150);
                 const cardOf = id => [...document.querySelectorAll('#calPanel .cp-ev')].filter(v => v.dataset.ceId === id && !v.closest('.cp-fadb')); // calendar cards, not the All day box's Scheduled rows (12/8)
                 const line = cardOf('evListZ')[0];
                 if (!line) { out.push('test event not drawn'); }
                 else {
                   if (window.fwCalendar.canList(cardOf('evListP')[0] || document.createElement('div'))) out.push('List offered on a title without commas');
-                  showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await w(100);
+                  showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await window.__settle(100);
                   let b = document.querySelector('.urg-picker [data-cal-list]');
                   if (!b || !/List/.test(b.textContent)) out.push('menu has no ☰ List');
-                  else { b.click(); await w(250);
+                  else { b.click(); await window.__settle(250);
                     const cards = cardOf('evListZ');
                     if (cards.length !== 2 || !cards.every(c => c.classList.contains('cp-evlist') && c.querySelectorAll('.cp-li').length === 3)) out.push('not listed on both repeats: ' + cards.map(c => c.querySelectorAll('.cp-li').length));
                     if (cards[0] && [...cards[0].querySelectorAll('.cp-li')].map(x => x.textContent).join('|') !== 'Dishes|laundry|vacuum') out.push('items wrong: ' + cards[0].textContent);
@@ -2444,14 +2449,14 @@ let fails = 0;
                     if (!sv || sv[1][0] !== 'evListZ' || sv[1][1] !== true) out.push('setEvList not saved: ' + JSON.stringify(sv));
                     if (!(JSON.parse(localStorage.getItem('fw.evList') || '[]')).includes('evListZ')) out.push('not kept on the device');
                     if (cardOf('evListP')[0] && cardOf('evListP')[0].classList.contains('cp-evlist')) out.push('plain event listed');
-                    const m = cardOf('evListZ')[0].closest('.fc-event'); m.click(); await w(400);
+                    const m = cardOf('evListZ')[0].closest('.fc-event'); m.click(); await window.__settle(400);
                     const li = [...document.querySelectorAll('#calPanel [data-cal-detail] .cp-elist .cp-eli')].map(x => x.textContent);
                     if (li.join('|') !== 'Dishes|laundry|vacuum') out.push('event card list: ' + JSON.stringify(li));
-                    document.querySelector('#calPanel [data-cal-detail-close]')?.click(); await w(250);
-                    showUrgencyPicker(cardOf('evListZ')[0].querySelector('.cp-chk'), 40, 40); await w(100);
+                    document.querySelector('#calPanel [data-cal-detail-close]')?.click(); await window.__settle(250);
+                    showUrgencyPicker(cardOf('evListZ')[0].querySelector('.cp-chk'), 40, 40); await window.__settle(100);
                     b = document.querySelector('.urg-picker [data-cal-list]');
                     if (!b || !/One line/.test(b.textContent)) out.push('menu has no ☰ One line on a listed event');
-                    else { b.click(); await w(250);
+                    else { b.click(); await window.__settle(250);
                       if (cardOf('evListZ').some(c => c.classList.contains('cp-evlist'))) out.push('still listed after One line');
                       const s2 = window.__calls.filter(c => c[0] === 'setEvList').pop(); if (!s2 || s2[1][1] !== false) out.push('un-list not saved'); }
                   }
@@ -2467,14 +2472,14 @@ let fails = 0;
               if (!x) errs.push('backlog ✕: no ✕ on the test row');
               else {
                 if (view.hasTouch) await pg.touchscreen.tap(x.x, x.y); else await pg.mouse.click(x.x, x.y);
-                await pg.waitForTimeout(300);
+                await settle(300);
                 // 2026-12-01: ✕ now waits 10 s with Undo — row gone + toast at once, nothing sent yet; Undo puts it back.
                 const u = await pg.evaluate(() => ({ p: window.__blPlaced, left: [...document.querySelectorAll('.cp-bli')].some(r => /Backlog bulk D/.test(r.textContent)), t: (document.querySelector('[data-bl-undo]:not([hidden])') || {}).textContent || '' }));
                 if (u.p || u.left || !/Removed/.test(u.t)) errs.push('backlog ✕ undo: ' + JSON.stringify(u));
-                await pg.evaluate(() => window.fwUndo.undo()); await pg.waitForTimeout(200);
+                await pg.evaluate(() => window.fwUndo.undo()); await settle(200);
                 if (!await pg.evaluate(() => [...document.querySelectorAll('.cp-bli')].some(r => /Backlog bulk D/.test(r.textContent)))) errs.push('backlog ✕ undo: Undo did not put the row back');
                 if (view.hasTouch) await pg.touchscreen.tap(x.x, x.y); else await pg.mouse.click(x.x, x.y);
-                await pg.waitForTimeout(200); await pg.evaluate(() => window.fwUndo.flush()); await pg.waitForTimeout(400);
+                await settle(200); await pg.evaluate(() => window.fwUndo.flush()); await settle(400);
                 const r2 = await pg.evaluate(() => ({ p: window.__blPlaced, left: [...document.querySelectorAll('.cp-bli')].some(r => /Backlog bulk D/.test(r.textContent)), menu: !!document.querySelector('[data-bl-menu]:not([hidden])') }));
                 if (!r2.p || r2.p.id !== 'bl-3' || !r2.p.drop) errs.push('backlog ✕ (' + x.where + '): tap did not remove — sent ' + JSON.stringify(r2.p) + (r2.menu ? ', opened the hold menu' : ''));
                 else if (r2.left) errs.push('backlog ✕: row still shown after removing');
@@ -2485,9 +2490,9 @@ let fails = 0;
               const hold = async () => { const q = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .cp-bli')].find(x => /Backlog bulk C/.test(x.textContent)); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + 30, y: b.y + b.height / 2 }; });
                 if (!q) return false;
                 if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg); const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                  await T('touchStart', q.x, q.y); await pg.waitForTimeout(900); await T('touchEnd'); }
-                else { await pg.mouse.move(q.x, q.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up(); }
-                await pg.waitForTimeout(300); return true; };
+                  await T('touchStart', q.x, q.y); await settle(900); await T('touchEnd'); }
+                else { await pg.mouse.move(q.x, q.y); await pg.mouse.down(); await settle(900); await pg.mouse.up(); }
+                await settle(300); return true; };
               const pick = (label, day) => pg.evaluate(([label, day]) => { const m = document.querySelector('[data-bl-menu]'); if (!m) return 'no menu';
                 const d = m.querySelector('[data-bl-dday]'); if (!d) return 'no date'; if (day) d.value = day;
                 const b = [...m.querySelectorAll('button')].find(x => x.textContent.includes(label)); if (!b) return 'no ' + label; b.click(); return ''; }, [label, day]);
@@ -2495,15 +2500,15 @@ let fails = 0;
               if (!await hold()) errs.push('backlog done: row not shown');
               else {
                 let e = await pick('Done · Archive', '2026-11-14'); if (e) errs.push('backlog done: ' + e);
-                await pg.waitForTimeout(200);
+                await settle(200);
                 const t = await pg.evaluate(() => { const x = document.querySelector('[data-bl-undo]'); return x && !x.hidden ? x.textContent : ''; });
                 if (!await gone()) errs.push('backlog done: row still shown');
                 if (!/archived \(11\/14\)/.test(t)) errs.push('backlog done: toast ' + JSON.stringify(t));
-                await pg.evaluate(() => document.querySelector('[data-bl-undo-b]').click()); await pg.waitForTimeout(200);
+                await pg.evaluate(() => document.querySelector('[data-bl-undo-b]').click()); await settle(200);
                 if (await gone()) errs.push('backlog done: Undo did not put it back');
                 if (await pg.evaluate(() => window.__blDone)) errs.push('backlog done: saved despite Undo');
                 await hold(); e = await pick('Done · Delete'); if (e) errs.push('backlog done: ' + e);
-                await pg.evaluate(() => window.fwUndo.flush()); await pg.waitForTimeout(300);
+                await pg.evaluate(() => window.fwUndo.flush()); await settle(300);
                 const d = await pg.evaluate(() => window.__blDone), today = await pg.evaluate(() => luxon.DateTime.now().setZone('America/Los_Angeles').toISODate());
                 if (!d || d.id !== 'bl-2' || d.mode !== 'delete' || d.day !== today) errs.push('backlog done: sent ' + JSON.stringify(d));
                 if (await pg.evaluate(() => { const x = document.querySelector('[data-bl-undo]'); return x && !x.hidden; })) errs.push('backlog done: toast still up after save');
@@ -2512,7 +2517,7 @@ let fails = 0;
             // Drag a backlog row onto the All day box (2026-11-15, Julius) → all-day task on the day shown.
             {
               const g = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), cal = window.fwCalendar.api();
-                cal.changeView('timeGridDay', '2026-11-18'); window.__blPlaced = null; window.fwCalendar.blReload(); await w(400);
+                cal.changeView('timeGridDay', '2026-11-18'); window.__blPlaced = null; window.fwCalendar.blReload(); await window.__settle(400);
                 const e = [...document.querySelectorAll('#calPanel .cp-bli')].find(x => /Backlog hold B/.test(x.textContent)), f = document.querySelector('#calPanel .cp-fad');
                 if (!e || !f || !f.getClientRects().length) return null; const b = e.getBoundingClientRect(), q = f.getBoundingClientRect();
                 return { x: b.x + 30, y: b.y + b.height / 2, fx: q.x + q.width / 2, fy: q.y + Math.min(40, q.height / 2) }; });
@@ -2521,11 +2526,11 @@ let fails = 0;
                 if (name === 'phone') {
                   const cdp = await pg.context().newCDPSession(pg);
                   const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                  await T('touchStart', g.x, g.y); await pg.waitForTimeout(900);
+                  await T('touchStart', g.x, g.y); await settle(900);
                   for (let i = 1; i <= 8; i++) { await T('touchMove', g.x + (g.fx - g.x) * i / 8, g.y + (g.fy - g.y) * i / 8); await pg.waitForTimeout(30); }
                   await T('touchEnd');
                 } else { await pg.mouse.move(g.x, g.y); await pg.mouse.down(); await pg.mouse.move(g.fx, g.fy, { steps: 10 }); await pg.mouse.up(); }
-                await pg.waitForTimeout(500);
+                await settle(500);
                 const p = await pg.evaluate(() => window.__blPlaced);
                 if (!p || !p.allDay || p.start !== '2026-11-18' || p.id !== 'bl-1') errs.push('backlog → all day: sent ' + JSON.stringify(p));
                 if (await pg.evaluate(() => !!document.querySelector('[data-bl-menu]'))) errs.push('backlog → all day: dragging opened the hold menu');
@@ -2535,27 +2540,27 @@ let fails = 0;
             // Bulk select (2026-11-15, Julius): Select → tick two rows → "All day" sends both in one call; ↑ Today sends to today.
             {
               const res = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = [], cal = window.fwCalendar.api();
-                cal.changeView('timeGridDay', '2026-11-19'); window.__blPlacedMany = null; window.fwCalendar.blReload(); await w(400);
+                cal.changeView('timeGridDay', '2026-11-19'); window.__blPlacedMany = null; window.fwCalendar.blReload(); await window.__settle(400);
                 const sel = document.querySelector('#calPanel [data-bl-selmode]'); if (!sel) return ['no Select button'];
-                sel.click(); await w(100);
+                sel.click(); await window.__settle(100);
                 const rows = () => [...document.querySelectorAll('#calPanel .cp-bli')];
                 const pick = re => { const r = rows().find(x => re.test(x.textContent)); if (r) r.querySelector('.cp-blt').click(); return !!r; };
                 if (!pick(/Backlog bulk C/) || !pick(/Backlog bulk D/)) return ['bulk rows not shown'];
-                await w(100);
+                await window.__settle(100);
                 const bar = document.querySelector('#calPanel [data-bl-bar]');
                 if (!bar || bar.hidden || !bar.getClientRects().length) out.push('bar not shown');
                 if (!/2 selected/.test(bar.textContent)) out.push('count: ' + bar.textContent);
                 if (rows().filter(x => x.classList.contains('cp-blon')).length !== 2) out.push('ticks not drawn');
-                bar.querySelector('[data-bl-go="day"]').click(); await w(400);
+                bar.querySelector('[data-bl-go="day"]').click(); await window.__settle(400);
                 const m = window.__blPlacedMany || [];
                 if (m.length !== 2 || !m.every(x => x.allDay && x.start === '2026-11-19')) out.push('All day sent ' + JSON.stringify(m));
                 if (rows().some(x => /Backlog bulk/.test(x.textContent))) out.push('sent rows still in the backlog');
                 if (!cal.getEvents().some(e => e.id === 'bltmp-bl-2')) out.push('no stand-in card shown at once');
                 if (!window.__fwBlFast) out.push('answer with the new event did not swap the stand-in');
-                await w(600);
+                await window.__settle(600);
                 if (cal.getEvents().some(e => e.id === 'bltmp-bl-3')) out.push('stand-in stayed after the real event came back');
                 // (the mock server's re-read doesn't know the new event, so only the swap is checked here; functions-test checks the shapes)
-                document.querySelector('#calPanel [data-bl-selmode]').click(); await w(100);
+                document.querySelector('#calPanel [data-bl-selmode]').click(); await window.__settle(100);
                 if (!bar.hidden) out.push('bar stayed after Done');
                 cal.today(); return out; });
               errs.push(...res.map(x => 'backlog bulk: ' + x));
@@ -2565,12 +2570,12 @@ let fails = 0;
             {
               const day = '2026-11-20';
               const pt = async () => pg.evaluate(async d => { const w = ms => new Promise(r => setTimeout(r, ms)); const cal = window.fwCalendar.api();
-                if (cal.view.type !== 'timeGridDay' || cal.view.currentStart.toISOString().slice(0, 10) !== d) { cal.changeView('timeGridDay', d); await w(500); }
+                if (cal.view.type !== 'timeGridDay' || cal.view.currentStart.toISOString().slice(0, 10) !== d) { cal.changeView('timeGridDay', d); await window.__settle(500); }
                 const p = document.getElementById('calPanel');
                 const row = [...p.querySelectorAll('.cp-fad .cp-fai')].find(x => /All-day A/.test(x.textContent) && !x.classList.contains('cp-fasch'));
                 const sch = [...p.querySelectorAll('.cp-fad .cp-fasch')].find(x => /All-day A/.test(x.textContent));
                 const lane = p.querySelector('.fc-timegrid-slot-lane[data-time="11:00:00"]'), col = p.querySelector('.fc-timegrid-col[data-date="' + d + '"]');
-                if (lane) lane.scrollIntoView({block: 'center'}); await w(150);
+                if (lane) lane.scrollIntoView({block: 'center'}); await window.__settle(150);
                 const c = r => { if (!r) return null; const b = r.getBoundingClientRect(); return { x: b.x + Math.min(30, b.width / 2), y: b.y + b.height / 2 }; };
                 const lb = lane && lane.getBoundingClientRect(), cb = col && col.getBoundingClientRect(), fh = p.querySelector('.cp-fadh').getBoundingClientRect();
                 return { row: c(row), sch: c(sch), slot: lb && cb ? { x: cb.x + cb.width / 2, y: lb.y + 3 } : null, head: { x: fh.x + fh.width / 2, y: fh.y + fh.height / 2 } }; }, day);
@@ -2578,11 +2583,11 @@ let fails = 0;
                 if (name === 'phone') {
                   const cdp = await pg.context().newCDPSession(pg);
                   const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                  await T('touchStart', a.x, a.y); await pg.waitForTimeout(900);
+                  await T('touchStart', a.x, a.y); await settle(900);
                   for (let i = 1; i <= 10; i++) { await T('touchMove', a.x + (b.x - a.x) * i / 10, a.y + (b.y - a.y) * i / 10); await pg.waitForTimeout(30); }
                   await T('touchEnd');
                 } else { await pg.mouse.move(a.x, a.y); await pg.mouse.down(); await pg.mouse.move(b.x, b.y, { steps: 12 }); await pg.mouse.up(); }
-                await pg.waitForTimeout(900); };
+                await settle(900); };
               let g = await pt();
               if (!g.row || !g.slot) errs.push('scheduled: all-day row or 11:00 slot not found ' + JSON.stringify(g));
               else {
@@ -2590,12 +2595,12 @@ let fails = 0;
                 const e1 = await pg.evaluate(d => { const e = window.__cal.ev['a-' + d]; return e && Object.assign({}, e, { min: luxon.DateTime.fromISO(e.end).diff(luxon.DateTime.fromISO(e.start), 'minutes').minutes }); }, day);
                 if (!e1 || e1.allDay || !/T11:00/.test(e1.start) || e1.min !== 15) errs.push('scheduled: drop onto 11:00 gave ' + JSON.stringify(e1 && { allDay: e1.allDay, start: e1.start, end: e1.end }));
                 // Measure once the box has settled (the re-read after the drop redraws it; slow machines take longer).
-                for (let k = 0, prev = ''; k < 10; k++) { g = await pt(); const cur = JSON.stringify(g); if (g.sch && cur === prev) break; prev = cur; await pg.waitForTimeout(300); }
+                for (let k = 0, prev = ''; k < 10; k++) { g = await pt(); const cur = JSON.stringify(g); if (g.sch && cur === prev) break; prev = cur; await settle(300); }
                 if (!g.sch) errs.push('scheduled: not listed under Scheduled in the All day box');
                 else {
                   if (!(await pg.evaluate(() => /Scheduled · \d/.test(document.querySelector('#calPanel .cp-fasg')?.textContent || '')))) errs.push('scheduled: group header missing');
                   await drag(g.sch, g.head);
-                  let e2; for (let k = 0; k < 10; k++) { e2 = await pg.evaluate(d => window.__cal.ev['a-' + d], day); if (e2 && e2.allDay && !e2.sched) break; await pg.waitForTimeout(300); }
+                  let e2; for (let k = 0; k < 10; k++) { e2 = await pg.evaluate(d => window.__cal.ev['a-' + d], day); if (e2 && e2.allDay && !e2.sched) break; await settle(300); }
                   if (!e2 || !e2.allDay || e2.sched) errs.push('scheduled: dragging back to all day gave ' + JSON.stringify(e2 && { allDay: e2.allDay, sched: e2.sched }));
                 }
               }
@@ -2606,18 +2611,18 @@ let fails = 0;
             {
               const day = '2026-11-20';
               const at = await pg.evaluate(async d => { const w = ms => new Promise(r => setTimeout(r, ms)); const cal = window.fwCalendar.api();
-                if (cal.view.type !== 'timeGridDay' || cal.view.currentStart.toISOString().slice(0, 10) !== d) { cal.changeView('timeGridDay', d); await w(600); }
+                if (cal.view.type !== 'timeGridDay' || cal.view.currentStart.toISOString().slice(0, 10) !== d) { cal.changeView('timeGridDay', d); await window.__settle(600); }
                 window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone');
                 const row = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai:not(.cp-fasch):not(.cp-done)')].find(x => /All-day A/.test(x.textContent));
-                const b = row && row.querySelector('.cp-chk'); if (!b) return null; b.scrollIntoView({block: 'center'}); await w(150);
+                const b = row && row.querySelector('.cp-chk'); if (!b) return null; b.scrollIntoView({block: 'center'}); await window.__settle(150);
                 const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, day);
               if (!at) errs.push('fad checkbox: open All-day A row not found');
               else {
                 if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg);
-                  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await pg.waitForTimeout(120);
+                  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await settle(120);
                   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
                 else await pg.mouse.click(at.x, at.y);
-                let ok = false; for (let k = 0; k < 10 && !ok; k++) { ok = await pg.evaluate(() => window.__calls.some(c => c[0] === 'setCalendarEventDone' && c[1][3] === true)); if (!ok) await pg.waitForTimeout(200); }
+                let ok = false; for (let k = 0; k < 10 && !ok; k++) { ok = await pg.evaluate(() => window.__calls.some(c => c[0] === 'setCalendarEventDone' && c[1][3] === true)); if (!ok) await settle(200); }
                 if (!ok) errs.push('fad checkbox: tap did not mark the task done');
                 else await pg.evaluate(async () => { const c = window.__calls.find(c => c[0] === 'setCalendarEventDone' && c[1][3] === true); const e = window.__cal.ev[c[1][1]]; if (e) { e.colorId = e.prev || ''; e.done = false; }
                   window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone'); });
@@ -2631,11 +2636,11 @@ let fails = 0;
               const st = () => pg.evaluate(() => { const r = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai:not(.cp-fasch):not(.cp-done)')];
                 const t = x => x.querySelector('.cp-ev-t').textContent;
                 return { ord: r.filter(x => x.hasAttribute('data-fao')).map(x => x.querySelector('.cp-ordn').textContent + ' ' + t(x)).join('|'), un: r.filter(x => !x.hasAttribute('data-fao')).map(t).join('|') }; });
-              await pg.evaluate(async d => { const w = ms => new Promise(r => setTimeout(r, ms)), cal = window.fwCalendar.api(); cal.changeView('timeGridDay', d); await w(400);
-                const b = document.querySelector('#calPanel [data-fad-add]'); b.click(); await w(100);
+              await pg.evaluate(async d => { const w = ms => new Promise(r => setTimeout(r, ms)), cal = window.fwCalendar.api(); cal.changeView('timeGridDay', d); await window.__settle(400);
+                const b = document.querySelector('#calPanel [data-fad-add]'); b.click(); await window.__settle(100);
                 const i = document.querySelector('#calPanel [data-fad-in]');
-                for (const t of ['Order one', 'Order two']) { i.value = t; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await w(700); }
-                document.querySelector('#calPanel [data-fad-x]').click(); await w(200); }, D);
+                for (const t of ['Order one', 'Order two']) { i.value = t; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await window.__settle(700); }
+                document.querySelector('#calPanel [data-fad-x]').click(); await window.__settle(200); }, D);
               let n = await st();
               if (n.ord || !/Order one\|Order two$/.test(n.un)) errs.push('order: new tasks not at the bottom of Unordered: ' + JSON.stringify(n));
               const pos = (title, top) => pg.evaluate(([tt, tp]) => { const el = tt === 'OG' ? document.querySelector('#calPanel [data-fa-og]') : tt === 'UG' ? document.querySelector('#calPanel [data-fa-ug]')
@@ -2646,16 +2651,16 @@ let fails = 0;
                 if (name === 'phone') {
                   const cdp = await pg.context().newCDPSession(pg);
                   const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                  await T('touchStart', from.x, from.y); await pg.waitForTimeout(900);
+                  await T('touchStart', from.x, from.y); await settle(900);
                   for (let i = 1; i <= 8; i++) { await T('touchMove', from.x + (to.x - from.x) * i / 8, from.y + (to.y - from.y) * i / 8); await pg.waitForTimeout(30); }
                   await T('touchEnd');
                 } else { await pg.mouse.move(from.x, from.y); await pg.mouse.down(); await pg.mouse.move(to.x, to.y, { steps: 10 }); await pg.mouse.up(); }
-                await pg.waitForTimeout(600);
+                await settle(600);
               };
               const upTap = t => pg.evaluate(tt => { const r = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].find(x => x.querySelector('.cp-ev-t').textContent === tt);
                 const b = r && r.querySelector('[data-fa-up]'); if (b) b.click(); return !!b; }, t);
               // 12/7 ↑ promote: empty Ordered → first; then back out by drag (the rest of this test starts from Unordered)
-              if (!await upTap('Order two')) errs.push('order: no ↑ on an Unordered row'); await pg.waitForTimeout(400);
+              if (!await upTap('Order two')) errs.push('order: no ↑ on an Unordered row'); await settle(400);
               n = await st(); if (n.ord !== '1 Order two') errs.push('order: ↑ into an empty Ordered gave ' + JSON.stringify(n));
               if (await pg.evaluate(() => !!document.querySelector('#calPanel .cp-fai[data-fao] [data-fa-up]'))) errs.push('order: ↑ shown on an Ordered row');
               await drag(await pos('Order two'), await pos('UG', 'low'));
@@ -2668,7 +2673,7 @@ let fails = 0;
               n = await st(); if (n.ord !== '1 Order one|2 Order two') errs.push('order: not kept after a re-read: ' + JSON.stringify(n));
               await drag(await pos('Order one'), await pos('UG', 'low'));
               n = await st(); if (n.ord !== '1 Order two' || !/Order one$/.test(n.un)) errs.push('order: back to Unordered gave ' + JSON.stringify(n));
-              await upTap('Order one'); await pg.waitForTimeout(400); // ↑ with an Ordered task already there → appended, existing order kept
+              await upTap('Order one'); await settle(400); // ↑ with an Ordered task already there → appended, existing order kept
               n = await st(); if (n.ord !== '1 Order two|2 Order one' || /Order one/.test(n.un)) errs.push('order: ↑ append gave ' + JSON.stringify(n));
               await pg.evaluate(() => window.fwCalendar.api().today());
             }
@@ -2682,14 +2687,14 @@ let fails = 0;
               const add = await pg.evaluate(() => { const b = document.querySelector('#calPanel [data-fad-in]'); if (!b || !b.getClientRects().length) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
               if (!add) errs.push('quick add: input row not shown');
               else {
-                await pg.mouse.click(add.x, add.y); await pg.waitForTimeout(150);
-                await pg.keyboard.type('Quick task Q'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(900);
+                await pg.mouse.click(add.x, add.y); await settle(150);
+                await pg.keyboard.type('Quick task Q'); await pg.keyboard.press('Enter'); await settle(900);
                 const r = await pg.evaluate(() => ({ e: Object.values(window.__cal.ev).find(e => e.title === 'Quick task Q'), open: !document.querySelector('#calPanel [data-fad-new]').hidden, val: document.querySelector('#calPanel [data-fad-in]').value,
                   row: [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].some(x => /Quick task Q/.test(x.textContent)) }));
                 if (!r.e || !r.e.allDay || r.e.start !== '2026-11-21') errs.push('quick add: saved ' + JSON.stringify(r.e));
                 if (!r.open || r.val) errs.push('quick add: blank row not ready for the next one');
                 if (!r.row) errs.push('quick add: new task not listed in the All day box');
-                await pg.keyboard.type('half typed'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+                await pg.keyboard.type('half typed'); await pg.keyboard.press('Escape'); await settle(100);
                 const esc = await pg.evaluate(() => ({ shown: !document.querySelector('#calPanel [data-fad-new]').hidden, val: document.querySelector('#calPanel [data-fad-in]').value, full: window.fwCalendar.isFull() }));
                 if (!esc.shown) errs.push('quick add: Esc hid the row (should stay shown)');
                 if (esc.val) errs.push('quick add: Esc did not clear the row');
@@ -2703,12 +2708,12 @@ let fails = 0;
                   if (!b.classList.contains('cp-micon')) return 'no listening look';
                   R.onresult({ results: [[{ transcript: 'Mic task' }], [{ transcript: ' M' }]] }); await w(10);
                   const typed = document.querySelector('#calPanel [data-fad-in]').value; if (typed !== 'Mic task M') return 'box shows "' + typed + '"';
-                  b.click(); await w(900);
+                  b.click(); await window.__settle(900);
                   const e = Object.values(window.__cal.ev).find(x => x.title === 'Mic task M');
                   if (!e) return 'not saved'; if (b.classList.contains('cp-micon')) return 'still listening';
                   // A ramble ("a and b") goes to Gaunt AI with the day shown; one task stays the plain quick add.
                   const sent = []; const old = window.fwAiRun; window.fwAiRun = (fn, a) => { sent.push([fn, a[0]]); return Promise.resolve({ created: [{}, {}], reply: '' }); };
-                  b.click(); await w(30); window.__fakeRec.onresult({ results: [[{ transcript: 'call Bo and wash the car' }]] }); b.click(); await w(200);
+                  b.click(); await w(30); window.__fakeRec.onresult({ results: [[{ transcript: 'call Bo and wash the car' }]] }); b.click(); await window.__settle(200);
                   window.fwAiRun = old;
                   if (sent.length !== 1 || sent[0][0] !== 'aiCommand' || sent[0][1].text !== 'call Bo and wash the car' || !/^\d{4}-\d{2}-\d{2}$/.test(sent[0][1].day)) return 'ramble not sent to the AI: ' + JSON.stringify(sent);
                   if (Object.values(window.__cal.ev).some(x => x.title === 'call Bo and wash the car')) return 'ramble also saved as one task';
@@ -2729,15 +2734,15 @@ let fails = 0;
               if (wd && (Math.abs(wd[0] - wd[2]) > 1 || Math.abs(wd[1] - wd[3]) > 1 || wd[4] > 9)) errs.push('full screen: left boxes not the same width / tight (' + wd.map(Math.round) + ')'); } // 2026-12-02; gap 4 → 8 px 12/9 (Julius)
             if (Math.abs(g.fw + 4 - g.bw / 2) > 6) errs.push('full screen: left column not half (' + Math.round(g.fw) + ' of ' + Math.round(g.bw) + ')');
             // 2026-12-02 (Julius): the line drags again (was fixed half / half 11-15) and is remembered.
-            await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.3, g.gy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
+            await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.3, g.gy, { steps: 6 }); await pg.mouse.up(); await settle(300);
             const f2 = await pg.evaluate(() => ({ w: document.querySelector('#calPanel .cp-fad').getBoundingClientRect().width, ls: Number(localStorage.getItem('fw.calFullLw')) }));
             if (Math.abs(f2.w + 4 - g.bw * 0.3) > 8) errs.push('full screen: dragging the line to 30 % did not resize (' + Math.round(f2.w) + ' of ' + Math.round(g.bw) + ')');
             if (Math.abs(f2.ls - 0.3) > 0.03) errs.push('full screen: line position not remembered (' + f2.ls + ')');
-            await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await pg.waitForTimeout(200);
+            await pg.evaluate(() => { localStorage.removeItem('fw.calFullLw'); document.getElementById('calPanel').style.setProperty('--fl-w', '50%'); }); await settle(200);
           }
           // Trackpad = phone (2026-12-03, Julius on his Mac): in 3D, sideways scroll left on day 1 = back to Day; on day 3 = days move.
           if (name === 'desktop') {
-            await pg.evaluate(() => window.fwCalendar.api().changeView('timeGrid3')); await pg.waitForTimeout(500);
+            await pg.evaluate(() => window.fwCalendar.api().changeView('timeGrid3')); await settle(500);
             const tc = await pg.evaluate(() => { const cs = [...document.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
               const sc = document.querySelector('#calMount .fc-timegrid-body').getBoundingClientRect();
               return cs.length < 3 ? null : { d1: cs[0].left + 12, d3: cs[2].left + 12, y: Math.max(sc.top + 80, Math.min(sc.bottom - 40, sc.top + 200)), s0: window.fwCalendar.api().view.activeStart.toISOString() }; });
@@ -2761,7 +2766,7 @@ let fails = 0;
               const t1 = await pg.evaluate(() => [window.fwCalendar.api().view.type, window.fwCalendar.isFull()]);
               if (t1[0] !== 'timeGridDay' || !t1[1]) errs.push('trackpad 3D: scroll left on day 1 did not go back to Day (' + t1 + ')');
             }
-            await pg.evaluate(() => { const c = window.fwCalendar.api(); c.changeView('timeGridDay'); c.today(); }); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { const c = window.fwCalendar.api(); c.changeView('timeGridDay'); c.today(); }); await settle(400);
           }
           // Day ⇄ 3D slide on the left boxes (2026-11-30 night, Julius): slide left on All day = 3D, slide right = back to Day.
           if (name === 'phone') {
@@ -2786,14 +2791,14 @@ let fails = 0;
               if (v2[0] !== 'timeGridDay' || !v2[1]) errs.push('full 3D: slide right on day 1 did not go back to Day (' + v2 + ')');
               else { // Day → half view (2026-12-01 20:54, Julius): calendar column at the right edge, not the far left
                 const br = await pg.evaluate(() => { const r = document.querySelector('#calPanel .cp-bl').getBoundingClientRect(); return { x: r.left + 40, y: Math.min(r.top + 50, r.bottom - 8) }; }); // below the tab bar (it swipes itself since 12/9)
-                await sw(br.x, br.y, 100); await pg.waitForTimeout(800);
+                await sw(br.x, br.y, 100); await settle(800);
                 const half = () => pg.evaluate(() => { const w = document.getElementById('workspace'), c = document.getElementById('calPane');
                   return [window.fwCalendar.isFull(), Math.round(c.getBoundingClientRect().right - w.getBoundingClientRect().right), w.scrollLeft]; });
                 const h = await half();
                 if (h[0] || Math.abs(h[1]) > 4) errs.push('full 3D: slide right in Day did not land on the half view (full ' + h[0] + ', calendar edge off by ' + h[1] + ', scroll ' + h[2] + ')');
-                await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
+                await pg.evaluate(() => window.fwCalendar.openFull(true)); await settle(600);
                 // ✕ / Esc from the full calendar = the same half view.
-                await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(800);
+                await pg.evaluate(() => { document.getElementById('workspace').scrollLeft = 0; }); await pg.keyboard.press('Escape'); await settle(800);
                 const he = await half();
                 if (he[0] || Math.abs(he[1]) > 4) errs.push('full calendar: Esc did not land on the half view (full ' + he[0] + ', calendar edge off by ' + he[1] + ')');
                 // Quick add button (12/1 22:11): from the half view → full calendar with the All day "New task…" box focused.
@@ -2801,14 +2806,14 @@ let fails = 0;
                   const a = document.activeElement; return [window.fwCalendar.isFull(), !!(a && a.matches && a.matches('[data-fad-in]'))]; });
                 if (!qa[0] || !qa[1]) errs.push('quick add: ' + JSON.stringify({ full: qa[0], focused: qa[1] }));
                 await pg.evaluate(() => { const a = document.activeElement; if (a && a.blur) a.blur(); });
-                await pg.evaluate(() => window.fwCalendar.openFull(true)); await pg.waitForTimeout(600);
+                await pg.evaluate(() => window.fwCalendar.openFull(true)); await settle(600);
               }
             }
           }
           // Full-screen 3D (2026-11-30 night, Julius): task log on the left with its own draggable width, all-day strip on
           // the 3 days, all 3 days in view, and an all-day event drags to the next day.
           {
-            await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().changeView('timeGrid3'); }); await pg.waitForTimeout(400);
+            await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().changeView('timeGrid3'); }); await settle(400);
             const g = await pg.evaluate(() => { const p = document.getElementById('calPanel'), b = p.querySelector('.cp-body'), bl = p.querySelector('.cp-bl'), gr = p.querySelector('.cp-flgrip');
               const br = b.getBoundingClientRect(), m = p.querySelector('#calMount').getBoundingClientRect(), cols = [...p.querySelectorAll('#calMount td.fc-timegrid-col[data-date]')].map(c => c.getBoundingClientRect());
               const gv = gr && getComputedStyle(gr).display !== 'none' ? gr.getBoundingClientRect() : null;
@@ -2829,7 +2834,7 @@ let fails = 0;
               api.gotoDate(e.startStr.slice(0, 10)); return { id: e.id, day: e.startStr.slice(0, 10) }; });
             if (!d) errs.push('full 3D: no editable All-day A to drag');
             else {
-              await pg.waitForTimeout(300);
+              await settle(300);
               const pts = await pg.evaluate(day => { const el = [...document.querySelectorAll('#calPanel #calMount .fc-daygrid-event')].find(x => /All-day A/.test(x.textContent) && x.closest('[data-date="' + day + '"]'));
                 const days = [...document.querySelectorAll('#calPanel #calMount .fc-daygrid-day[data-date]')]; const i = days.findIndex(x => x.getAttribute('data-date') === day);
                 if (!el || i < 0 || !days[i + 1]) return null; const a = el.getBoundingClientRect(), b = days[i + 1].getBoundingClientRect();
@@ -2855,15 +2860,15 @@ let fails = 0;
                 const cdp = name === 'phone' ? await pg.context().newCDPSession(pg) : null;
                 const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
                 const go = async (x0, y0, x1, y1, n) => { for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (cdp) { await T('touchMove', x, y); await pg.waitForTimeout(25); } else await pg.mouse.move(x, y); } };
-                if (cdp) { await T('touchStart', e0.x, e0.y); await pg.waitForTimeout(900); } else { await pg.mouse.move(e0.x, e0.y); await pg.mouse.down(); await pg.waitForTimeout(80); }
+                if (cdp) { await T('touchStart', e0.x, e0.y); await settle(900); } else { await pg.mouse.move(e0.x, e0.y); await pg.mouse.down(); await pg.waitForTimeout(80); }
                 await go(e0.x, e0.y, e0.x + 15, e0.y + 4, 3); await go(e0.x + 15, e0.y + 4, e0.right - 12, e0.y + 4, 10);
-                await pg.waitForTimeout(150);
+                await settle(150);
                 const glow = await pg.evaluate(() => [document.getElementById('calPanel').classList.contains('cp-edgeR'), window.fwEdgeFlip.side(), JSON.stringify(window.fwEdgeFlip.st())]);
-                await pg.waitForTimeout(1100); await go(e0.right - 12, e0.y + 4, e0.right - 10, e0.y + 6, 2);
+                await settle(1100); await go(e0.right - 12, e0.y + 4, e0.right - 10, e0.y + 6, 2);
                 const v1 = await pg.evaluate(() => window.fwCalendar.api().view.currentStart.valueOf());
                 await go(e0.right - 10, e0.y + 6, e0.mid, e0.y + 6, 8); await pg.waitForTimeout(80);
                 if (cdp) await T('touchEnd'); else await pg.mouse.up();
-                await pg.waitForTimeout(300);
+                await settle(300);
                 if (!glow[0] || glow[1] !== 1) errs.push('full 3D edge: no right-edge glow while held (' + glow + ')');
                 const days = Math.round((v1 - e0.v0) / 864e5);
                 if (days < 1) errs.push('full 3D edge: holding at the right edge did not flip the days (' + days + ')');
@@ -2876,7 +2881,7 @@ let fails = 0;
             // 3D focus (2026-11-30 night): tap = outline in place, others dim, card on the left boxes; closing ends it.
             // D15 (12/8): the edge test's drop saves, and its quiet re-read (4 s later) redraws the events; tapping during
             // that redraw hit a replaced node (CI + local flake). Wait until the re-read has run.
-            { const s0 = await pg.evaluate(() => window.__fwSettle || 0); for (let i = 0; i < 30 && (await pg.evaluate(() => window.__fwSettle || 0)) === s0; i++) await pg.waitForTimeout(200); await pg.waitForTimeout(300); }
+            { const s0 = await pg.evaluate(() => window.__fwSettle || 0); for (let i = 0; i < 30 && (await pg.evaluate(() => window.__fwSettle || 0)) === s0; i++) await settle(200); await settle(300); }
             {
               // D16 cause (2026-12-09): the tap point could sit under the sticky day header (an event scrolled partly under it —
               // depends on the time of day, i.e. the scroll position), so the click hit the header link and left 3D. Pick a
@@ -2887,22 +2892,22 @@ let fails = 0;
               if (ep) {
                 const fstate = () => pg.evaluate(() => { const p = document.getElementById('calPanel'), d = p.querySelector('.cp-detail'), b = p.querySelector('.cp-body').getBoundingClientRect();
                   return { on: p.classList.contains('cp-focusing'), n: p.querySelectorAll('.fc-event.cp-focused').length, shown: d && !d.hidden, left: d ? d.getBoundingClientRect().left - b.left : -1 }; });
-                await pg.mouse.click(ep.x, ep.y); await pg.waitForTimeout(400);
+                await pg.mouse.click(ep.x, ep.y); await settle(400);
                 let f = await fstate();
                 // D16 (12/8): one retry kept as a safety net, counted so a real regression shows (cause fixed 12/9 via pickEv).
-                if (!f.on || f.n < 1 || f.shown === false) { await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); const d = document.querySelector('#calPanel [data-cal-detail]'); if (d) d.hidden = true; }); await pg.waitForTimeout(1200);
+                if (!f.on || f.n < 1 || f.shown === false) { await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); const d = document.querySelector('#calPanel [data-cal-detail]'); if (d) d.hidden = true; }); await settle(1200);
                   const ep2 = await pickEv();
-                  if (ep2) { await pg.mouse.click(ep2.x, ep2.y); await pg.waitForTimeout(400); f = await fstate(); console.log('… 3D focus: needed a second tap (D16)'); } }
+                  if (ep2) { await pg.mouse.click(ep2.x, ep2.y); await settle(400); f = await fstate(); console.log('… 3D focus: needed a second tap (D16)'); } }
                 if (!f.on || f.n < 1) errs.push('full 3D: tapping an event did not focus it (' + f.on + ', ' + f.n + ', view ' + await pg.evaluate(() => window.fwCalendar.api().view.type + (document.getElementById('calPanel').classList.contains('cp-full3') ? ' 3D' : '')) + ') hit ' + await pg.evaluate(a => { const e = document.elementFromPoint(a.x, a.y); return e ? e.tagName + '.' + String(e.className).slice(0, 60) + ' in ' + String((e.closest('[class]') || {}).className || '').slice(0, 40) : 'none'; }, ep));
                 if (f.shown === false) errs.push('full 3D: focused event card not shown'); // 12/1 22:21: no left boxes in 3D; the card sits by its event
-                await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); }); await pg.waitForTimeout(300);
+                await pg.evaluate(() => { const c = document.querySelector('#calPanel [data-cal-detail-close]'); if (c) c.click(); }); await settle(300);
                 if (await pg.evaluate(() => document.getElementById('calPanel').classList.contains('cp-focusing'))) errs.push('full 3D: focus not cleared when the card closed');
               }
             }
-            await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().today(); }); await pg.waitForTimeout(200);
+            await pg.evaluate(() => { localStorage.removeItem('fw.calFull3Lw'); window.fwCalendar.api().today(); }); await settle(200);
           }
-          await pg.evaluate(() => window.fwCalendar.api().changeView('timeGridWeek')); await pg.waitForTimeout(200);
-          await pg.keyboard.press('Escape'); await pg.waitForTimeout(1200);
+          await pg.evaluate(() => window.fwCalendar.api().changeView('timeGridWeek')); await settle(200);
+          await pg.keyboard.press('Escape'); await settle(1200);
           a = await st();
           if (a.full) errs.push('full screen: Esc did not close it');
           if (!a.docked || a.view !== 'timeGridDay') errs.push('full screen: closing did not go back to the half-screen Day calendar (' + a.view + ')');
@@ -2920,18 +2925,18 @@ let fails = 0;
             const h = await pg.evaluate(() => { const r = document.querySelector('#calPanel .fc-header-toolbar').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
             await pg.mouse.move(h.x, h.y); for (let i = 0; i < 5; i++) { await pg.mouse.wheel(-60, 0); await pg.waitForTimeout(16); }
           }
-          await pg.waitForTimeout(1200);
+          await settle(1200);
           if ((await st()).full) errs.push('full screen: sliding back did not close it');
         }
-        await pg.evaluate(() => { localStorage.removeItem('fw.calFullView'); localStorage.removeItem('fw.calFullBl'); window.fwCalendar.close(); document.getElementById('workspace').scrollLeft = 0; }); await pg.waitForTimeout(900);
+        await pg.evaluate(() => { localStorage.removeItem('fw.calFullView'); localStorage.removeItem('fw.calFullBl'); window.fwCalendar.close(); document.getElementById('workspace').scrollLeft = 0; }); await settle(900);
       }
       // Docked calendar (2026-11-13, Julius): with the pop-out closed, the same calendar sits in the right column
       // (Day view); Backlog opens as a column left of it and slides the app left (columns) / the left half (phone).
       {
         const dk = await pg.evaluate(async phone => {
           const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-          window.fwCalendar.close(); await wait(900);
-          if (window.fwCeRedraw) window.fwCeRedraw(); await wait(600);
+          window.fwCalendar.close(); await window.__settle(900);
+          if (window.fwCeRedraw) window.fwCeRedraw(); await window.__settle(600);
           const panel = document.getElementById('calPanel');
           if (!panel.closest('#calPane .ce-dock')) return ['calendar not docked in the right column: ' + (panel.parentElement && (panel.parentElement.id || panel.parentElement.className))];
           if (!panel.classList.contains('cp-docked')) out.push('no docked look');
@@ -2939,7 +2944,7 @@ let fails = 0;
           if (document.querySelector('#centerCalendarList .ce-day')) out.push('old mini timeline still drawn');
           const ws = document.getElementById('workspace'), single = ws.classList.contains('view-single') || (phone && !ws.classList.contains('ws-halves')); // half view (phone too): own half column (2026-11-13)
           const btn = panel.querySelector('.fc-cpBacklog-button') || panel.querySelector('[data-bl-toggle]');
-          btn.click(); await wait(400);
+          btn.click(); await window.__settle(400);
           const bl = document.querySelector('[data-cal-bl]');
           if (!single) {
             if (!bl.closest('#blCol')) out.push('backlog not in its own column');
@@ -2952,36 +2957,36 @@ let fails = 0;
             if (ws.scrollLeft < 50) out.push('app did not slide left: ' + ws.scrollLeft);
           } else if (!bl.closest('#calBlLeft') || !document.body.classList.contains('bl-left')) out.push('phone backlog not on the left');
           // Close: everything slides back.
-          (panel.querySelector('.fc-cpBacklog-button') || bl.querySelector('[data-bl-close]') || panel.querySelector('[data-bl-toggle]')).click(); await wait(400);
+          (panel.querySelector('.fc-cpBacklog-button') || bl.querySelector('[data-bl-close]') || panel.querySelector('[data-bl-toggle]')).click(); await window.__settle(400);
           if (document.body.classList.contains('bl-push') || document.body.classList.contains('bl-left')) out.push('backlog did not close');
           if (!single && ws.scrollLeft > 2) out.push('app did not slide back: ' + ws.scrollLeft);
           // Pop-out takes it back and closing re-docks.
-          window.fwCalendar.open(); await wait(350);
+          window.fwCalendar.open(); await window.__settle(350);
           if (panel.closest('#calPane')) out.push('pop-out still inside the column');
-          window.fwCalendar.close(); await wait(900);
+          window.fwCalendar.close(); await window.__settle(900);
           if (!panel.closest('#calPane')) out.push('did not go back into the column');
           // ⚙ Day calendar off → on brings the docked calendar back (2026-11-13: Julius couldn't get it back).
           for (let k = 0; k < 2; k++) {
-            document.querySelector('[data-ce-opt]').click(); await wait(100);
-            document.querySelector('[data-ce-optbox] input[data-ce-day]').click(); await wait(300);
-            document.querySelector('[data-ce-opt-done]')?.click(); await wait(300);
+            document.querySelector('[data-ce-opt]').click(); await window.__settle(100);
+            document.querySelector('[data-ce-optbox] input[data-ce-day]').click(); await window.__settle(300);
+            document.querySelector('[data-ce-opt-done]')?.click(); await window.__settle(300);
           }
           // 📅 Show calendar in list mode brings it back too; one ⚙ (the calendar's own ⚙ is hidden, its picker is in the top ⚙).
-          document.querySelector('[data-ce-opt]').click(); await wait(100);
-          document.querySelector('[data-ce-optbox] input[data-ce-day]').click(); await wait(300);
-          document.querySelector('[data-ce-showcal]').click(); await wait(400);
+          document.querySelector('[data-ce-opt]').click(); await window.__settle(100);
+          document.querySelector('[data-ce-optbox] input[data-ce-day]').click(); await window.__settle(300);
+          document.querySelector('[data-ce-showcal]').click(); await window.__settle(400);
           if (!panel.closest('#calPane .ce-dock')) out.push('📅 Show calendar did not bring it back');
           const ownGear = panel.querySelector('.fc-cpCals-button'); if (ownGear && ownGear.offsetWidth) out.push("calendar's own ⚙ still shows");
-          document.querySelector('[data-ce-opt]').click(); await wait(150);
+          document.querySelector('[data-ce-opt]').click(); await window.__settle(150);
           // Calendar list (colored checkboxes) only inside the ⚙ box; no "hide calendars" duplicate (2026-11-13 evening).
           // Folded until "▸ Calendars" is tapped (2026-11-24, Julius).
           const slot0 = document.querySelector('[data-ce-calslot]');
           if (!slot0 || !slot0.hidden) out.push('⚙ calendars list not folded at first');
-          document.querySelector('[data-ce-calsfold]')?.click(); await wait(150);
+          document.querySelector('[data-ce-calsfold]')?.click(); await window.__settle(150);
           const slot = document.querySelector('[data-ce-calslot]');
           if (!slot || slot.hidden || !slot.querySelector('.cp-cbody')) out.push('⚙ box has no calendar list');
           if (document.querySelector('[data-ce-hcal]')) out.push('old hide-calendars list still in ⚙');
-          document.querySelector('[data-ce-opt-done]')?.click(); await wait(300);
+          document.querySelector('[data-ce-opt-done]')?.click(); await window.__settle(300);
           if (!panel.querySelector('[data-cal-cals] .cp-cbody')) out.push('calendar list did not go back to the calendar when ⚙ closed');
           // One header row while docked: ◉ · date · 🔍 · ⚙ · BL · ↻ on the search line, calendar toolbar hidden.
           const hd = document.querySelector('#centerDownScroll .ce-head');
@@ -2992,18 +2997,19 @@ let fails = 0;
           const tops = ['[data-ce-today]', '[data-ce-opt]', '[data-ce-bl]'].map(x => Math.round(hd.querySelector(x).getBoundingClientRect().top));
           if (Math.max(...tops) - Math.min(...tops) > 4) out.push('header not on one row: ' + tops);
           const ftb = panel.querySelector('.fc-header-toolbar'); if (ftb && ftb.offsetHeight) out.push('calendar toolbar row still shows');
-          vis('[data-ce-bl]').click(); await wait(300);
+          vis('[data-ce-bl]').click(); await window.__settle(300);
           if (!document.body.classList.contains('bl-push') && !document.body.classList.contains('bl-left')) out.push('BL on the search line did not open the backlog');
-          vis('[data-ce-bl]').click(); await wait(300);
+          vis('[data-ce-bl]').click(); await window.__settle(300);
           if (!panel.closest('#calPane .ce-dock') || panel.offsetHeight < 100) out.push('⚙ Day calendar off → on: calendar did not come back (' + (panel.parentElement && (panel.parentElement.id || panel.parentElement.className)) + ', h ' + panel.offsetHeight + ')');
           return out;
         }, name === 'phone');
         errs.push(...dk.map(x => 'docked calendar: ' + x));
       }
 
-      if (shot > 0) { await pg.evaluate(() => document.querySelector('#toolbar [data-cal-open]').click()); await pg.waitForTimeout(900); await pg.screenshot({ path: process.argv[shot + 1].replace(/(\.png)?$/, '-calendar-' + name + '.png') }); }
+      if (shot > 0) { await pg.evaluate(() => document.querySelector('#toolbar [data-cal-open]').click()); await settle(900); await pg.screenshot({ path: process.argv[shot + 1].replace(/(\.png)?$/, '-calendar-' + name + '.png') }); }
       if (errs.length) { fails += errs.length; console.error('✗ calendar ' + name + ':\n  ' + errs.join('\n  ')); }
       else console.log('✓ calendar ' + name + ': view (1) + create / edit / delete (2) + daily plan, schedule, move, done sync (3a) + drag / resize / plan drops (3b)');
+      H.settleLog && H.settleLog();
       await ctx.close();
     }
   }

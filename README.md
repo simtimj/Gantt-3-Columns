@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **More room between events and tabs** (2026-12-09 16:39): the gap between the top-left events box and the bottom-left tabs box is 8 px (was 4).
 - 🧪 **One main view** (2026-12-09): the app always opens in the main view and stays there — slide right from Day, Esc and ✕ no longer go to the old view (✕ hidden). The old view is still reachable at the app's address + **?old** (e.g. …/index.html?old) until it's deleted.
 - 🧪 **Old view toolbar = ↻ only** (2026-12-09): every other button is hidden; the Options settings stay exactly as they are now (button hidden, settings and code kept for later).
 - 🧪 **☁️ Weather and 📊 Day Review removed** (2026-12-09): both tabs are gone and the weather is no longer fetched; 📋 Dailies is no longer a tab either (it's a Track now).

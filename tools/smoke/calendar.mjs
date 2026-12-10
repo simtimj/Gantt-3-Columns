@@ -2012,7 +2012,7 @@ let fails = 0;
               else if (!p.querySelector('.cp-prevv').offsetParent) out.push('Prev list not shown');
               else if (getComputedStyle(pt).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('Prev tab not shaded when open');
               { const g = p.querySelector('.cp-bl').getBoundingClientRect().top - p.querySelector('.cp-fad').getBoundingClientRect().bottom; // ~4 px (11/30 night)
-                if (g > 7 || g < 1) out.push('gap between all-day box and task log is ' + Math.round(g) + ' px (want ~4)'); }
+                if (g > 11 || g < 5) out.push('gap between all-day box and tabs is ' + Math.round(g) + ' px (want ~8; 4 → 8 on 12/9, Julius)'); }
               pt.click(); await w(80); if (p.classList.contains('cp-blmin')) out.push('tapping the open Prev tab minimized (only ▾ should)');
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
@@ -2681,7 +2681,7 @@ let fails = 0;
               return { bw: b.width, bl: b.left, fw: f.width, gx: gr.x + gr.width / 2, gy: gr.y + gr.height / 2 }; });
             { const wd = await pg.evaluate(() => { const p = document.getElementById('calPanel'), f = p.querySelector('.cp-fad'), b = p.querySelector('.cp-body.bl-open .cp-bl');
                 if (!b || !b.getClientRects().length) return null; const x = f.getBoundingClientRect(), y = b.getBoundingClientRect(); return [x.left, x.width, y.left, y.width, y.top - x.bottom]; });
-              if (wd && (Math.abs(wd[0] - wd[2]) > 1 || Math.abs(wd[1] - wd[3]) > 1 || wd[4] > 4)) errs.push('full screen: left boxes not the same width / tight (' + wd.map(Math.round) + ')'); } // 2026-12-02
+              if (wd && (Math.abs(wd[0] - wd[2]) > 1 || Math.abs(wd[1] - wd[3]) > 1 || wd[4] > 9)) errs.push('full screen: left boxes not the same width / tight (' + wd.map(Math.round) + ')'); } // 2026-12-02; gap 4 → 8 px 12/9 (Julius)
             if (Math.abs(g.fw + 4 - g.bw / 2) > 6) errs.push('full screen: left column not half (' + Math.round(g.fw) + ' of ' + Math.round(g.bw) + ')');
             // 2026-12-02 (Julius): the line drags again (was fixed half / half 11-15) and is remembered.
             await pg.mouse.move(g.gx, g.gy); await pg.mouse.down(); await pg.mouse.move(g.bl + g.bw * 0.3, g.gy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);

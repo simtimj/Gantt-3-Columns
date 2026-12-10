@@ -123,5 +123,5 @@
               return { bw: b.width, bl: b.left, fw: f.width, gx: gr.x + gr.width / 2, gy: gr.y + gr.height / 2 }; });
             { const wd = await pg.evaluate(() => { const p = document.getElementById('calPanel'), f = p.querySelector('.cp-fad'), b = p.querySelector('.cp-body.bl-open .cp-bl');
                 if (!b || !b.getClientRects().length) return null; const x = f.getBoundingClientRect(), y = b.getBoundingClientRect(); return [x.left, x.width, y.left, y.width, y.top - x.bottom]; });
-              if (wd && (Math.abs(wd[0] - wd[2]) > 1 || Math.abs(wd[1] - wd[3]) > 1 || wd[4] > 4)) errs.push('full screen: left boxes not the same width / tight (' + wd.map(Math.round) + ')'); } // 2026-12-02
+              if (wd && (Math.abs(wd[0] - wd[2]) > 1 || Math.abs(wd[1] - wd[3]) > 1 || wd[4] > 9)) errs.push('full screen: left boxes not the same width / tight (' + wd.map(Math.round) + ')'); } // 2026-12-02; gap 4 → 8 px 12/9 (Julius)
             if (Math.abs(g.fw + 4 - g.bw / 2) > 6) errs.push('full screen: left column not half (' + Math.round(g.fw) + ' of ' + Math.round(g.bw) + ')');

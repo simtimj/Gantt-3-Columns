@@ -353,7 +353,7 @@
               else if (!p.querySelector('.cp-prevv').offsetParent) out.push('Prev list not shown');
               else if (getComputedStyle(pt).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('Prev tab not shaded when open');
               { const g = p.querySelector('.cp-bl').getBoundingClientRect().top - p.querySelector('.cp-fad').getBoundingClientRect().bottom; // ~4 px (11/30 night)
-                if (g > 7 || g < 1) out.push('gap between all-day box and task log is ' + Math.round(g) + ' px (want ~4)'); }
+                if (g > 11 || g < 5) out.push('gap between all-day box and tabs is ' + Math.round(g) + ' px (want ~8; 4 → 8 on 12/9, Julius)'); }
               pt.click(); await w(80); if (p.classList.contains('cp-blmin')) out.push('tapping the open Prev tab minimized (only ▾ should)');
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }

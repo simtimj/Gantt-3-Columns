@@ -38,6 +38,12 @@ export const WORDS = [
   ['imports / mirror / auto archive (Apps Script)', ['importsTick', 'storeMirror', 'archiveTick_']],
   ['storage layer (Store.*)', ['Store.sheetFirst', 'STORE_DB_AREAS_']],
   ['PWA shim / build', ['refArea', 'INDEX_PARTS']],
+  // 12/10 (dev speed A): gesture words — a session spent ~10 searches finding the shared hold-drag.
+  ['hold-drag a task line (move / sideways indent)', ['holdTarget', 'wantLevel', 'tc-ghost']],
+  ['hold menus (Tracks item, checkbox, text)', ['fwKimHold', 'showUrgencyPicker', 'showContextMenu']],
+  ['indent / outdent', ['changeIndent', 'kimItemIndent']],
+  ['fold (title / subtask ▾▸)', ['toggleTitleFold', 'data-tlsub']],
+  ['hold time (Options slider)', ['fwHoldMs']],
 ];
 
 
@@ -58,6 +64,7 @@ export const FEATURES = [
   ['ai-voice', ['fwAiRun', 'aiCommand', 'micStart', 'fwVoice', 'vsend']],
   ['watch', ['watchPair', 'watchAdd', 'watch-core']],
   ['speed-log', ['logSpeed', '__fwFnMs', 'fwSpeedContext']],
+  ['drag', ['holdTarget', 'wantLevel', 'tc-ghost', 'tcGrip', 'tcdrag']],
 ];
 
 const exists = f => fs.existsSync(f);

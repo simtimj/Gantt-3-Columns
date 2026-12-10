@@ -57,6 +57,17 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:104 |
 | PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 |  | `INDEX_PARTS` | src/server/03-part.gs.txt:111 ×2 |
+| hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:44 ×2 |
+|  | `wantLevel` | Index_CardsDrag.html:197 ×3 |
+|  | `tc-ghost` | Index_CardsDrag.html:130 ×2 · Index_LateCss.html:170 ×2 |
+| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:102 · src/editors/08-text-mode-right-click.js.txt:31 ×2 |
+|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:93 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
+|  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:44 ×2 |
+| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:241 · src/editors/04-part.js.txt:154 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
+|  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
+| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:60 |
+|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:35 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-part.js.txt:96 · +8 |
+| hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:214 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:36 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
 
@@ -248,6 +259,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/pwa-shim/02-calendar-copy.js.txt ×1: load
   - src/pwa-shim/08-offline-calendar-edits.js.txt ×1: fnRun
   - src/server/02-speed-plan.gs.txt ×2: logSpeed logSpeedMany
+- **drag** (holdTarget, wantLevel, tc-ghost, tcGrip, tcdrag)
+  - Index_CardsDrag.html ×14: editorOf tcGripPlace startPoint holdTarget holdStart begin beginCal wantLevel +3
+  - Index_LateCss.html ×6
+  - src/sync/03-auto-restore.js.txt ×2: pickMode hitAt
+  - src/sync/04-belt-and-braces.js.txt ×5: go cardCleanHtml
 
 ## Files
 

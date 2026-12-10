@@ -283,7 +283,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
-| src/tracks/01-load-save.js.txt | 6 | 112 |
+| src/tracks/01-load-save.js.txt | 10 | 157 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
 | src/tracks/03-paint-groups.js.txt | 9 | 96 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
@@ -478,7 +478,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 160 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 14 | 161 |
-| src/smoke-main/07-fun-tab-shows-its.js.txt | 15 | 159 |
+| src/smoke-main/07-fun-tab-shows-its.js.txt | 16 | 183 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
 | src/smoke-main/09-lock-proof-block-started.js.txt | 15 | 170 |
 | src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 44 |
@@ -1926,7 +1926,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - catLines src/tracks/01-load-save.js.txt:57
 - migrate src/tracks/01-load-save.js.txt:78
 - finish src/tracks/01-load-save.js.txt:81
-- load src/tracks/01-load-save.js.txt:89
+- dailiesLines src/tracks/01-load-save.js.txt:93
+- dailiesToTrack src/tracks/01-load-save.js.txt:114
+- dailiesSoon src/tracks/01-load-save.js.txt:132
+- fwDailiesToTrack src/tracks/01-load-save.js.txt:133
+- load src/tracks/01-load-save.js.txt:134
 
 ### src/tracks/02-undo.js.txt
 

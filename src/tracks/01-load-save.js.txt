@@ -83,9 +83,54 @@
         ed.innerHTML = html ? storedToHtml(html) : '';
         if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed);
         wireBoxes(); squeezeBlanks();
-        loaded = true; pending = true; save(); repaint();
+        loaded = true; pending = true; save(); repaint(); dailiesSoon();
       }
     }
+    /* 📋 Dailies → one Track (2026-12-09, Julius; notes "One main view"): the Dailies tab goes away, so its lines are
+       copied once into a track titled "Dailies" at the end of Tracks. Copy only: the old Dailies (Notes cell) stay as
+       they are until Julius confirms. Skipped when a "Dailies" track already exists (another device copied it) or this
+       device already did it (fw.dailiesTrack). Source = today's Dailies (live Notes cell, else the latest saved day). */
+    function dailiesLines(){
+      const today = (typeof state !== 'undefined' && state && state.today) || '';
+      const live = today && document.querySelector('.journal-editor[data-date="' + CSS.escape(today) + '"]');
+      const holder = document.createElement('div');
+      if(live && live.querySelector(':scope > [data-nsec="must"]')) holder.innerHTML = typeof cardCleanHtml === 'function' ? cardCleanHtml(live) : live.innerHTML;
+      else if(typeof persistentNotesHtml === 'function') holder.innerHTML = '<div data-nsec="must">Dailies</div>' + (persistentNotesHtml('must', '0000-00-00') || '');
+      const head = holder.querySelector(':scope > [data-nsec="must"]'); if(!head) return [];
+      const out = [];
+      for(let n = head.nextElementSibling; n; n = n.nextElementSibling){
+        if(n.matches('[data-nsec],table')) break;
+        if(!n.matches('.check-line') || n.matches('[data-render-due],[data-render-kd]')) continue;
+        const c = n.cloneNode(true);
+        c.querySelectorAll('[data-render-due],[data-render-kd],[contenteditable="false"]').forEach(x => x.remove());
+        c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style')); c.removeAttribute('style');
+        ['id', 'data-tid', 'data-cal', 'data-calid', 'data-evid', 'data-link'].forEach(k => c.removeAttribute(k));
+        if(!(c.textContent || '').trim()) continue;
+        const box = c.querySelector(':scope > input[type=checkbox]'); if(box){ box.checked = false; box.removeAttribute('checked'); } c.classList.remove('done');
+        out.push(c);
+      }
+      return out;
+    }
+    function dailiesToTrack(){
+      try { if(localStorage.getItem('fw.dailiesTrack')) return; } catch (e) { return; }
+      if(!loaded || inFlight || dictating) { dailiesSoon(); return; }
+      const has = [...ed.querySelectorAll(':scope > [data-tl="1"]')].some(t => /^dailies$/i.test((t.textContent || '').replace(/\s+/g, ' ').trim()));
+      if(has){ try { localStorage.setItem('fw.dailiesTrack', 'had'); } catch (e) {} return; }
+      const lines = dailiesLines(); if(!lines.length) return; // nothing to copy yet (days not in): try again on the next load
+      if(typeof captureBeforeEdit === 'function') try { captureBeforeEdit(ed); } catch (e) {}
+      let last = ed.lastElementChild;
+      while(last && last.hasAttribute('data-render-kd')) last = last.previousElementSibling;
+      if(last && (last.textContent || '').trim()){ const gap = document.createElement('div'); gap.innerHTML = '<br>'; ed.appendChild(gap); }
+      const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.setAttribute('data-tcr', String(Date.now())); t.textContent = 'Dailies';
+      ed.appendChild(t); lines.forEach(l => ed.appendChild(l));
+      wireBoxes();
+      try { localStorage.setItem('fw.dailiesTrack', String(Date.now())); } catch (e) {}
+      schedule(); repaint();
+      if(typeof setStatus === 'function') setStatus('📋 Dailies copied into a "Dailies" track (old Dailies kept)');
+    }
+    let dailiesT = 0;
+    function dailiesSoon(){ clearTimeout(dailiesT); dailiesT = setTimeout(dailiesToTrack, 1500); }
+    window.fwDailiesToTrack = dailiesToTrack;
     function load(first){
       if(inFlight || pending || dictating) return;
       google.script.run.withSuccessHandler(r => {
@@ -96,7 +141,7 @@
           if(r.fresh){ migrate(); return; }
           ed.innerHTML = storedToHtml(r.html || ''); if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed); wireBoxes(); loaded = true;
           if(squeezeBlanks()) schedule();
-          repaint(); return;
+          repaint(); dailiesSoon(); return;
         }
         if(!loaded || r.h === base.h || inFlight || pending) return;
         merge(r.html || '', r.h);

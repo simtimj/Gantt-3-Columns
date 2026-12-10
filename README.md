@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Tracks: bigger text, fold on the right, plain white titles** (2026-12-09 22:23): Tracks text a little bigger; a task's subtask fold ▾ / ▸ sits at the line's very right, just left of the ↑ (tap there to fold); the title line has no shaded band, and titles are white in dark mode.
 - 🧪 **Tracks: boxes centered on their text** (2026-12-09 21:36): task and subtask checkboxes sit centered on the first line of their text (wrapped tasks too), not stuck top-left.
 - 🧪 **Tracks: cleaner nesting** (2026-12-09 21:27): no more vertical thread lines; subtasks indent 15 px per level (was 12, same step every level); checkboxes a bit smaller (13 px, was 15) so a task and its subtask don't look crowded.
 - 🧪 **Fix: tab bar no longer shrinks** (2026-12-09 21:06): opening a tall tab (Prev) squeezed the tabs line; the bar now keeps its height on every tab.

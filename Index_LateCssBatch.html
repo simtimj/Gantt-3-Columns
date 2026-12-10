@@ -1054,4 +1054,11 @@
   #kimScroll .kim-editor > .check-line{align-items:flex-start!important;}
   #kimScroll .kim-editor > .check-line > input[type=checkbox]{align-self:flex-start!important;vertical-align:top!important;font-size:inherit!important;line-height:inherit!important;margin-top:calc((1lh - 13px) / 2)!important;margin-bottom:0!important;}
   #kimScroll .kim-editor > .check-line > .check-text{line-height:inherit!important;}
+  /* Tracks look (12/9 22:23, Julius): text a little bigger (.84 → .92 of the paragraph size); subtask fold ▾ / ▸ at the line's
+     very right, just left of the ↑ (tap-the: Tracks folds hit only there); title band off + white titles (--g-trk-band /
+     --g-trk-title tokens). */
+  html body #workspace #kimScroll > .kim-editor,#calPanel .cp-kimv > #kimScroll > .kim-editor{font-size:calc(var(--paragraph-size) * .92)!important;}
+  #kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]::before{order:99!important;margin-left:auto!important;padding:0 2px 0 var(--g-gap-3)!important;align-self:flex-start!important;line-height:inherit!important;}
+  html:not([data-theme=light]) #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line),
+  html:not([data-theme=light]) #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{color:var(--g-trk-title)!important;}
 </style>

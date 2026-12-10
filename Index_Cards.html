@@ -1381,6 +1381,9 @@
     function hit(e){
       const t = e.target && e.target.closest ? e.target.closest('[data-tlon]') : null;
       if(!t || !t.parentElement || !t.parentElement.matches('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor')) return null;
+      // Tracks subtask fold (12/9 22:23): drawn at the line's very right (left of the ↑), so only that spot toggles it.
+      if(t.hasAttribute('data-tlsub') && t.parentElement.matches('#kimScroll .kim-editor')){ const r = t.getBoundingClientRect();
+        return e.clientX >= r.right - 26 && e.clientX <= r.right + 1 && e.clientY <= r.top + 24 ? t : null; }
       // The button sits right after the text: find where the text ends.
       let right = -Infinity;
       t.childNodes.forEach(n => {

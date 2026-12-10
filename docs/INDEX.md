@@ -82,7 +82,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cards/06-title-lines.js.txt ×1: plainBox
   - src/cards/10-part.js.txt ×2: refreshTitleLines
   - src/cards/11-list-mini-blank-lines.js.txt ×1: kimBackspaceCard
-  - src/cards/12-tap-the.js.txt ×7: hit __tlFoldAt editorOf
+  - src/cards/12-tap-the.js.txt ×8: hit __tlFoldAt editorOf
   - src/css-late-batch/01-from-index-layout.html.txt ×1
   - src/css-late-batch/02-history-log-title-left.css.txt ×8
   - src/css-late-batch/03-recurring-title.css.txt ×14
@@ -94,7 +94,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×13
+  - src/css-late-batch/14-one-main-view.css.txt ×17
   - src/editors/04-part.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
   - src/sync/03-auto-restore.js.txt ×3: pickMode hitAt
@@ -309,7 +309,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/09-done-count-on-the.js.txt | 9 | 136 |
 | src/cards/10-part.js.txt | 8 | 119 |
 | src/cards/11-list-mini-blank-lines.js.txt | 9 | 121 |
-| src/cards/12-tap-the.js.txt | 8 | 108 |
+| src/cards/12-tap-the.js.txt | 8 | 111 |
 | src/cards/13-subject-editor-in-options.js.txt | 8 | 131 |
 | src/css-late-batch/01-from-index-layout.html.txt | 9 | 101 |
 | src/css-late-batch/02-history-log-title-left.css.txt | 8 | 91 |
@@ -324,7 +324,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 7 | 51 |
+| src/css-late-batch/14-one-main-view.css.txt | 7 | 58 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -464,7 +464,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/07-phase.js.txt | 14 | 157 |
 | src/smoke-calendar/08-scroll-the-timeline-so.js.txt | 14 | 132 |
 | src/smoke-calendar/09-plan-rows-timeline-unfold.js.txt | 15 | 158 |
-| src/smoke-calendar/10-linked-tasks.js.txt | 16 | 142 |
+| src/smoke-calendar/10-linked-tasks.js.txt | 16 | 149 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
 | src/smoke-calendar/13-half-calendar.js.txt | 47 | 384 |
@@ -2190,11 +2190,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/cards/12-tap-the.js.txt
 
 - hit src/cards/12-tap-the.js.txt:7
-- __tlFoldAt src/cards/12-tap-the.js.txt:55
-- editorOf src/cards/12-tap-the.js.txt:67
-- run src/cards/12-tap-the.js.txt:79
-- applyColorMode src/cards/12-tap-the.js.txt:98
-- setUrgMark src/cards/12-tap-the.js.txt:103
+- __tlFoldAt src/cards/12-tap-the.js.txt:58
+- editorOf src/cards/12-tap-the.js.txt:70
+- run src/cards/12-tap-the.js.txt:82
+- applyColorMode src/cards/12-tap-the.js.txt:101
+- setUrgMark src/cards/12-tap-the.js.txt:106
 
 ### src/cards/13-subject-editor-in-options.js.txt
 

@@ -78,3 +78,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-09 · one main view: decisions saved (tabs move into the task log, Weather / Day Review out, Dailies → a Track, old view hidden then deleted) · 📋 planned · notes "One main view"
 - 2026-12-09 · one main view built (steps 1–6): task log tab bar swipes; 🌴 Fun / 🔴 Urgent / 📁 Ref move-in tabs; Dailies → one Track; Weather + Day Review off; old toolbar ↻ only; app locked to the main view (?old = old view) · 🧪 · notes "One main view: built" (removal list A–K)
 - 2026-12-09 · CLAUDE.md "task log" → "tabs" rename: still blocked (CLAUDE.md is write-denied in cloud sessions); do it by hand · 📋 · notes "One main view: built"
+- 2026-12-09 · Tracks: text .84 → .92, subtask fold ▾/▸ at the line's right (left of ↑), title band off, white titles (dark) · 🧪 · notes "One main view: built"

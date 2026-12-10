@@ -21,6 +21,13 @@
                 r.setStart(t.firstChild, 0); r.setEnd(t.firstChild, 1); const f = r.getClientRects()[0], tc = f.top + f.height / 2, cc = cb.top + cb.height / 2;
                 if (Math.abs(tc - cc) > 1.5) out.push('Tracks box off its text line by ' + Math.round((cc - tc) * 10) / 10 + ' px (level ' + l.dataset.level + ', ' + getComputedStyle(l).display + ' ' + getComputedStyle(l).lineHeight + '/' + getComputedStyle(t).lineHeight + ')'); });
               kimEd.querySelectorAll('[data-smk-al]').forEach(l => l.remove()); }
+            { // 12/9 22:23: subtask fold at the line's right end; no title band; white titles (dark)
+              kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-tlsub="1" data-tlon="o" data-smk-fd><input type="checkbox"><span class="check-text">Fold task</span></div>');
+              const fl = kimEd.querySelector('[data-smk-fd]'), fb = getComputedStyle(fl, '::before');
+              if (fb.order !== '99') out.push('Tracks subtask fold not at the right end (order ' + fb.order + ')');
+              const tl = kimEd.querySelector('[data-tl="1"]');
+              if (tl) { const bg = getComputedStyle(tl).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) out.push('Tracks title band still shaded: ' + bg); }
+              fl.remove(); }
             th.remove(); }
           kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Wax board</span></div>');
           const src = [...kimEd.querySelectorAll('.check-line')].find(l => l.textContent.trim() === 'Wax board');

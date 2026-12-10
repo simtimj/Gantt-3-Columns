@@ -16,12 +16,14 @@
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
   window.__PWA__ = { build: BUILD, page: PAGE };
+  // Old view (2026-12-09, one main view): hidden; reach it with ?old or #old in the address (no boot cover, no home calendar).
+  window.fwOldView = /(^|[?&])old(=1)?(&|$)/.test(location.search.slice(1)) || /(^|[#&])old(&|$)/.test(location.hash);
   /* No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it flickering through multiple views
      until landing on the proper one?"). The app paints Home, then the calendar docks, then goes full screen (Index_Calendar
      homeCal). Cover the page from the first paint until the full calendar is up and settled (fwBootDone, Index_Calendar), 10 s at most.
      Same conditions as homeCal (main page, https, not a test browser unless fw.homeCalTest). */
   (function () {
-    if (PAGE !== 'index') return;
+    if (PAGE !== 'index' || window.fwOldView) return;
     if ((navigator.webdriver || location.protocol !== 'https:') && ls.get('fw.homeCalTest') !== '1') return;
     var de = document.documentElement; de.classList.add('fw-bootcal');
     var st = document.createElement('style'); st.id = 'fwBootCss';

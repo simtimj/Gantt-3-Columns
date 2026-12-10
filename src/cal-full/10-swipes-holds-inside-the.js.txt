@@ -9,6 +9,8 @@
     if(!window.__PWA__) return;
     let test = false; try { test = localStorage.getItem('fw.homeCalTest') === '1'; } catch (e) {}
     if((navigator.webdriver || location.protocol !== 'https:') && !test) return; // local test pages stay on Home
+    if(window.fwOldView) return; // ?old / #old (2026-12-09): the hidden way to the old view
+    document.documentElement.classList.add('fw-oneview'); // one main view: the full calendar can't be left (oneView)
     let n = 0;
     // Reveal the page once the full calendar has laid out (shim cover, 2026-12-01 21:36); also on give-up.
     /* Reveal once it has settled (2026-12-01 22:10, Julius: "still jumping around when I turn it on… just show up when

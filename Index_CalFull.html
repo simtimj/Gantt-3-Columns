@@ -61,8 +61,12 @@
     const vt = fullVt();
     if(dir > 0){ if(vt === 'timeGridDay'){ try { cal.changeView('timeGrid3'); } catch (e) {} return true; } return false; }
     if(vt === 'timeGrid3'){ try { cal.changeView('timeGridDay'); } catch (e) {} return true; }
+    if(oneView()) return true; // 12/9: the old view is hidden — Day is as far back as it goes
     close(); goHalf(); return true;
   }
+  /* One main view (2026-12-09, Julius): where the full calendar is home (PWA, homeCal), it is the only view — slide right
+     from Day, ✕, Esc and the 📅 toggle don't leave it. The old view stays reachable at the hidden URL ?old (or #old). */
+  function oneView(){ return document.documentElement.classList.contains('fw-oneview'); }
   /* Half view (2026-12-01 20:54, Julius: "when I scroll to the left [from the full calendar] I want to go back to the half
      calendar, half Keep In Mind / Focus section… currently it goes all the way to the left, which is the log and the
      timer"): leaving full screen lands on the column left of the calendar + the docked calendar, i.e. the app scrolled
@@ -75,7 +79,7 @@
   }
   /* ✕ / Esc from the full calendar = same place as the Day slide right (half view since 12/1 20:54); from the half
      calendar they just close as before. */
-  function closeOrHome(){ const wasFull = full; close(); if(wasFull) goHalf(); } // 12/1 20:54: ✕ / Esc match the slide (half view)
+  function closeOrHome(){ if(full && oneView()) return; const wasFull = full; close(); if(wasFull) goHalf(); } // 12/1 20:54: ✕ / Esc match the slide (half view)
   panel.addEventListener('touchend', e => { const p = fsw; fsw = null; if(!p || !full || p.drag) return; const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
     if(Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
     if(dx > 0) fullStep(-1); else if(p.x >= 30) fullStep(1); }, {passive: true, capture: true});
@@ -911,7 +915,7 @@
     setTimeout(() => { const i = fadNew.querySelector('[data-fad-in]'); if(i && document.activeElement !== i) try { i.focus(); } catch (e) {} }, 120);
     return true;
   }
-  window.fwCalendar = { quickAdd, canList: line => { const ev = lineEvent(line); return !!ev && evItems(ev.title).length > 1; }, isListed: line => evListed(lineEvent(line)), toggleList: line => evListToggle(line), canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, lineToTomorrow: line => lineToDay(line, tomorrowLA(), 'Moved to tomorrow ✓'), canTomorrow: line => { const ev = lineEvent(line), x = ev && ev.extendedProps || {}; return !!(ev && x.editable && !x.done && !x.recurring && !x.schCopy && cardEvDay(x) && cardEvDay(x) !== tomorrowLA()); }, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? close() : openNewest(); }, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
+  window.fwCalendar = { quickAdd, canList: line => { const ev = lineEvent(line); return !!ev && evItems(ev.title).length > 1; }, isListed: line => evListed(lineEvent(line)), toggleList: line => evListToggle(line), canFull, openFull, fadRender, isFull: () => full, askDeleteLine, sendToBacklog, canBacklog, lineToTomorrow: line => lineToDay(line, tomorrowLA(), 'Moved to tomorrow ✓'), canTomorrow: line => { const ev = lineEvent(line), x = ev && ev.extendedProps || {}; return !!(ev && x.editable && !x.done && !x.recurring && !x.schCopy && cardEvDay(x) && cardEvDay(x) !== tomorrowLA()); }, mountCals, blToggle: () => blToggle(), blReload: () => blLoad(true), dockTo, park, dockReady, prepareDock, isDocked: () => docked, saveMeta, open, close, toggle(){ isOpen() ? (full && oneView() ? 0 : close()) : openNewest(); }, oneView, openNewest, isOpen, refresh: retry, plan: () => { if(cal) loadPlan(true); }, newEvent: () => { if(cal && !pending) newEvent(); }, api: () => cal, redraw: () => redrawWhenSafe(0), planDrag: () => planDrag, fill: {start: () => fillStart(), cancel: () => fillCancel(), active: () => !!fill, plan: (a, b, m) => fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m), run: (a, b, m) => { const p = fillPlan(L().fromISO(a, {zone: TZ}), L().fromISO(b, {zone: TZ}), m); if(p.list.length) fillApply(p.list, false); return p.list.length; }, undo: () => { if(fillJob && !moveBusy) fillApply(fillJob, true); }} };
   // One delegated listener each (never re-bound), so opening / closing repeatedly can't stack handlers.
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-cal-open],[data-cal-close],[data-cal-retry],[data-cal-refresh],[data-cal-detail-close],[data-cal-new],[data-cal-edit],[data-cal-del],[data-cal-del-yes]');
@@ -953,6 +957,8 @@
     if(!window.__PWA__) return;
     let test = false; try { test = localStorage.getItem('fw.homeCalTest') === '1'; } catch (e) {}
     if((navigator.webdriver || location.protocol !== 'https:') && !test) return; // local test pages stay on Home
+    if(window.fwOldView) return; // ?old / #old (2026-12-09): the hidden way to the old view
+    document.documentElement.classList.add('fw-oneview'); // one main view: the full calendar can't be left (oneView)
     let n = 0;
     // Reveal the page once the full calendar has laid out (shim cover, 2026-12-01 21:36); also on give-up.
     /* Reveal once it has settled (2026-12-01 22:10, Julius: "still jumping around when I turn it on… just show up when

@@ -118,7 +118,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×5
   - src/css-late-batch/10-start-now-in-the.css.txt ×3
   - src/css-late-batch/12-promote-in-the-full.css.txt ×3
-  - src/css-late-batch/14-one-main-view.css.txt ×9
+  - src/css-late-batch/14-one-main-view.css.txt ×10
   - src/cal-full/01-full-screen-calendar.js.txt ×12: fullWkSync openFull openNewest fullStep closeOrHome
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: flApply
   - src/cal-full/09-pure-part.js.txt ×2: quickAdd fwCalendar
@@ -321,8 +321,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 3 | 25 |
-| src/cal-full/01-full-screen-calendar.js.txt | 10 | 106 |
+| src/css-late-batch/14-one-main-view.css.txt | 3 | 27 |
+| src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
 | src/cal-full/04-today.js.txt | 8 | 89 |
@@ -331,7 +331,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 11 | 154 |
 | src/cal-full/09-pure-part.js.txt | 8 | 92 |
-| src/cal-full/10-swipes-holds-inside-the.js.txt | 12 | 160 |
+| src/cal-full/10-swipes-holds-inside-the.js.txt | 12 | 162 |
 | src/search/01-script.html.txt | 9 | 187 |
 | src/search/02-even-columns.js.txt | 8 | 147 |
 | src/search/03-focus-tracking-dashboard.js.txt | 9 | 145 |
@@ -406,7 +406,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 129 |
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |
-| src/pwa-shim/01-gantt-pwa-shim.js.txt | 8 | 132 |
+| src/pwa-shim/01-gantt-pwa-shim.js.txt | 8 | 134 |
 | src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
 | src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
 | src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
@@ -464,7 +464,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 14 | 133 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 45 | 370 |
+| src/smoke-calendar/13-half-calendar.js.txt | 46 | 379 |
 | src/smoke-calendar/14-cells.js.txt | 14 | 123 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 14 | 122 |
 | src/smoke-calendar/16-restore.js.txt | 16 | 138 |
@@ -2216,9 +2216,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fswLeft src/cal-full/01-full-screen-calendar.js.txt:52
 - fullVt src/cal-full/01-full-screen-calendar.js.txt:59
 - fullStep src/cal-full/01-full-screen-calendar.js.txt:60
-- goHalf src/cal-full/01-full-screen-calendar.js.txt:70
-- go src/cal-full/01-full-screen-calendar.js.txt:72
-- closeOrHome src/cal-full/01-full-screen-calendar.js.txt:78
+- oneView src/cal-full/01-full-screen-calendar.js.txt:69
+- goHalf src/cal-full/01-full-screen-calendar.js.txt:74
+- go src/cal-full/01-full-screen-calendar.js.txt:76
+- closeOrHome src/cal-full/01-full-screen-calendar.js.txt:82
 
 ### src/cal-full/02-left-column-calendar-line.js.txt
 
@@ -2340,24 +2341,24 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/cal-full/10-swipes-holds-inside-the.js.txt
 
-- reveal src/cal-full/10-swipes-holds-inside-the.js.txt:18
-- done src/cal-full/10-swipes-holds-inside-the.js.txt:23
-- poke src/cal-full/10-swipes-holds-inside-the.js.txt:25
-- go src/cal-full/10-swipes-holds-inside-the.js.txt:30
-- today src/cal-full/10-swipes-holds-inside-the.js.txt:46
-- esc src/cal-full/10-swipes-holds-inside-the.js.txt:47
-- say src/cal-full/10-swipes-holds-inside-the.js.txt:48
-- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:51
-- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:64
-- view src/cal-full/10-swipes-holds-inside-the.js.txt:65
-- group src/cal-full/10-swipes-holds-inside-the.js.txt:76
-- render src/cal-full/10-swipes-holds-inside-the.js.txt:77
-- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:104
-- load src/cal-full/10-swipes-holds-inside-the.js.txt:105
-- op src/cal-full/10-swipes-holds-inside-the.js.txt:110
-- add src/cal-full/10-swipes-holds-inside-the.js.txt:118
-- remove src/cal-full/10-swipes-holds-inside-the.js.txt:124
-- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:128
+- reveal src/cal-full/10-swipes-holds-inside-the.js.txt:20
+- done src/cal-full/10-swipes-holds-inside-the.js.txt:25
+- poke src/cal-full/10-swipes-holds-inside-the.js.txt:27
+- go src/cal-full/10-swipes-holds-inside-the.js.txt:32
+- today src/cal-full/10-swipes-holds-inside-the.js.txt:48
+- esc src/cal-full/10-swipes-holds-inside-the.js.txt:49
+- say src/cal-full/10-swipes-holds-inside-the.js.txt:50
+- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:53
+- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:66
+- view src/cal-full/10-swipes-holds-inside-the.js.txt:67
+- group src/cal-full/10-swipes-holds-inside-the.js.txt:78
+- render src/cal-full/10-swipes-holds-inside-the.js.txt:79
+- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:106
+- load src/cal-full/10-swipes-holds-inside-the.js.txt:107
+- op src/cal-full/10-swipes-holds-inside-the.js.txt:112
+- add src/cal-full/10-swipes-holds-inside-the.js.txt:120
+- remove src/cal-full/10-swipes-holds-inside-the.js.txt:126
+- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:130
 
 ### src/search/01-script.html.txt
 
@@ -3241,13 +3242,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/pwa-shim/01-gantt-pwa-shim.js.txt
 
 - __PWA__ src/pwa-shim/01-gantt-pwa-shim.js.txt:18
-- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:31
-- key src/pwa-shim/01-gantt-pwa-shim.js.txt:50
-- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:54
-- block src/pwa-shim/01-gantt-pwa-shim.js.txt:71
-- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:83
-- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:90
-- show src/pwa-shim/01-gantt-pwa-shim.js.txt:92
+- fwOldView src/pwa-shim/01-gantt-pwa-shim.js.txt:20
+- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:33
+- key src/pwa-shim/01-gantt-pwa-shim.js.txt:52
+- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:56
+- block src/pwa-shim/01-gantt-pwa-shim.js.txt:73
+- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:85
+- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:92
+- show src/pwa-shim/01-gantt-pwa-shim.js.txt:94
 
 ### src/pwa-shim/02-calendar-copy.js.txt
 

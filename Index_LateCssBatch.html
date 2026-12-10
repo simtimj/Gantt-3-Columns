@@ -1028,4 +1028,6 @@
   /* Old view toolbar (2026-12-09, one main view): only ↻ stays (brand, date and status text too). Options are frozen as
      they are: the button is hidden, its code and saved settings kept for later customizing. */
   #toolbar > :is(button,.btn,.view-menu,.od-nav):not(.refresh-btn){display:none!important;}
+  /* Old view hidden (2026-12-09): the app stays in the main view, so no ✕ there (the old view = ?old). */
+  html.fw-oneview #calPanel.cp-full [data-cal-close]{display:none!important;}
 </style>

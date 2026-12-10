@@ -225,6 +225,15 @@
                   const tops = [...bar.querySelectorAll('[data-bl-tab]')].filter(b => b.offsetParent).map(b => Math.round(b.getBoundingClientRect().top));
                   if (new Set(tops).size > 1) out.push('task log tabs wrap onto two lines'); } }
             }
+            { // One main view (12/9): with fw-oneview (set by homeCal on the PWA) Esc / ✕ / 📅 toggle don't leave the full calendar.
+              const de = document.documentElement; de.classList.add('fw-oneview');
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(300);
+              if (!window.fwCalendar.isFull()) out.push('one view: Esc left the main view');
+              window.fwCalendar.toggle(); await w(300);
+              if (!window.fwCalendar.isFull()) out.push('one view: 📅 toggle left the main view');
+              const x = p.querySelector('[data-cal-close]'); if (x && x.offsetParent) out.push('one view: ✕ still shown');
+              de.classList.remove('fw-oneview'); if (!window.fwCalendar.isFull()) window.fwCalendar.openFull(true); await w(300);
+            }
             { // Timer tab (12/6, Julius): stopwatch entries as a vertical list; name + ▶ starts, ■ stops, row ▶ starts again.
               const tt = p.querySelector('[data-bl-tab="tmr"]');
               if (!tt || !tt.offsetParent) out.push('no Timer tab');

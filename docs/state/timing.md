@@ -7,3 +7,4 @@
 | 2026-12-08 22:27 | P13: split remaining big parts | 0.8 | 1 | 117 |
 | 2026-12-08 22:32 | Split PWA shim + P6/P12 | 3.5 | 4 | 80 |
 | 2026-12-08 23:44 | Backlog A–E open items | 43.3 | 7 | 22 |
+| 2026-12-09 16:34 | One main view steps 1-7 | 70.5 | 7 | 39 |

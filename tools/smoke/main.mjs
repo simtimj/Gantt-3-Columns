@@ -11,7 +11,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   const pg = await mainCtx.newPage();
   const errs = [];
   pg.on('pageerror', e => errs.push(e.message + (process.env.STK ? ' @ ' + (e.stack || '').split('\n').slice(1,4).join(' | ') : '')));
-  await pg.addInitScript(H.settleInit, !!process.env.SETTLE_OFF); // real-time idle waits only (this suite has no fake clock); _harness.mjs
+  await H.fastClock(pg); // fake clock (ticking) + settle fast-forward; _harness.mjs
   const settle = ms => H.settle(pg, ms); // fixed sleep → returns once the page is idle for that window
   await pg.goto('file://' + out);
   await settle(2000);
@@ -114,7 +114,8 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
       // Folded title keeps its text beside the checkbox (2026-12-03 23:55, Julius: "+ / − moves the text below the checkbox").
       { ed.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-tl="1" data-fold="1" data-fold-q="1"><input type="checkbox"><span class="check-text">Folded title with a fairly long name that needs room</span></div>' + L('Fold kid one', 1) + L('Fold kid two', 1));
-        refreshCards(ed); await window.__settle(200);
+        refreshCards(ed); // wait for the fold layout (up to 600 ms = the old 200 × 3; it settles on real frames, not the fake clock)
+        for (let k = 0; k < 20; k++) { await window.__settleIdle(30); const f = ed.querySelector('[data-fold-q]'), c = f && f.querySelector('input'), x = f && f.querySelector('.check-text'); if (f && f.dataset.tlon === 'c' && x.getBoundingClientRect().top <= c.getBoundingClientRect().bottom - 2) break; }
         const ft = ed.querySelector('[data-fold-q]'), cb = ft && ft.querySelector('input'), tx = ft && ft.querySelector('.check-text');
         if (!ft || ft.dataset.tlon !== 'c') out.push('folded title not folded (' + (ft && ft.dataset.tlon) + ')');
         else if (tx.getBoundingClientRect().top > cb.getBoundingClientRect().bottom - 2) out.push('folded title text dropped under the checkbox');
@@ -1414,6 +1415,8 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     check(node('b')===b && fwUnsaved(),'deleted local draft was discarded or reload guard disabled');
     delete state.reference[0]._refDeleted;
     // A response captured before a local mutation must not remove a newly added card.
+    // a background sync still in flight makes fwSync() return early (flake 12/10 under load): let it finish first (≤ 3 s)
+    for (let k = 0; k < 100 && typeof fwSyncBusy !== 'undefined' && fwSyncBusy; k++) await new Promise(r => setTimeout(r, 30));
     const original = google.script.run; let complete;
     google.script.run = {withSuccessHandler(fn){complete=fn;return this;},withFailureHandler(){return this;},getSyncState(){}};
     try { fwSync(false); fwRefEpoch++; complete(remove); }

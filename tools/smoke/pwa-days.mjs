@@ -57,14 +57,14 @@ if (only('pwa-days')) {
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [];
   let syncAnswer = { build: 'smoke', ref: {}, inbox: [], days: {} };
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     const r = req.fn === 'getWorkspaceData' ? dd : req.fn === 'runImports' || req.fn === 'getSyncState' ? syncAnswer : req.fn === 'getFocus' ? focus
       : req.fn === 'getMainCalendarEvents' ? { date: req.a[0], events: [] } : null;
     route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, r }) });
   });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await H.fastClock(pg);
   pg.on('pageerror', e => errs.push('page error: ' + e.message));
   await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   const ED = `#todayScroll .day-editor[data-date="${today}"]`;
@@ -135,7 +135,7 @@ if (only('pwa-days')) {
     const copyDays = dd.days.map(d => Object.assign({}, d));
     const copy = { at: Date.now() - 600000, data: Object.assign({}, dd, { days: copyDays }) };
     delete copy.data.timing;
-    const ctx2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx2);
+    const ctx2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
     await ctx2.addInitScript(([c, sd]) => { try { localStorage.setItem('pwa.key', 'smokekey'); localStorage.setItem('pwa.initial.v1', c); } catch (e) {} window.__seedDay = sd; },
       [JSON.stringify(copy), { ...seed, tasks: seed.tasks + '<div>From the PC</div>', tasksAt: 200 }]);
     const pcH = md5(seed.tasks + '<div>From the PC</div>');
@@ -147,7 +147,7 @@ if (only('pwa-days')) {
         : req.fn === 'getFocus' ? focus : req.fn === 'getMainCalendarEvents' ? { date: req.a[0], events: [] } : null;
       route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, r }) });
     });
-    const p2 = await ctx2.newPage();
+    const p2 = await ctx2.newPage(); await H.fastClock(p2);
     p2.on('pageerror', e => errs.push('open-save page error: ' + e.message));
     await p2.goto(base);
     await p2.waitForSelector(ED, { timeout: 8000, state: 'attached' }).catch(() => errs.push('open-save: no Today editor'));

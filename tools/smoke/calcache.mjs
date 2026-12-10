@@ -6,8 +6,8 @@ let fails = 0;
 // Calendar device cache (2026-11-23, speed step A, NOTES H5): the day's events list is kept on the device, painted at
 // once on the next open (no "Loading…"), refreshed quietly, and dropped with the in-memory copy after a save.
 if (only('calcache')) {
-  const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, timezoneId: 'America/Los_Angeles' }); await H.settleCtx(ctx);
-  const pg = await ctx.newPage(), errs = [];
+  const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, timezoneId: 'America/Los_Angeles' });
+  const pg = await ctx.newPage(), errs = []; await H.fastClock(pg);
   pg.on('pageerror', e => errs.push(e.message));
   try {
     await pg.goto('file://' + out); await H.settle(pg, 2500);

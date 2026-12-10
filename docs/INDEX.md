@@ -458,7 +458,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/20-backlog-sync.gs.txt | 11 | 192 |
 | src/server/21-send-to-backlog.gs.txt | 4 | 57 |
 | tools/smoke.mjs | 2 | 23 |
-| tools/smoke/_harness.mjs | 16 | 155 |
+| tools/smoke/_harness.mjs | 17 | 162 |
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
@@ -476,7 +476,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/03-dark-mode-solid-fill.js.txt | 14 | 139 |
 | src/smoke-calendar/04-error-retry.js.txt | 16 | 148 |
 | src/smoke-calendar/05-focus-follows-the-calendar.js.txt | 14 | 138 |
-| src/smoke-calendar/06-lost-reply-the-server.js.txt | 14 | 168 |
+| src/smoke-calendar/06-lost-reply-the-server.js.txt | 14 | 171 |
 | src/smoke-calendar/07-phase.js.txt | 14 | 157 |
 | src/smoke-calendar/08-scroll-the-timeline-so.js.txt | 14 | 135 |
 | src/smoke-calendar/09-plan-rows-timeline-unfold.js.txt | 15 | 158 |
@@ -491,7 +491,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 130 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
-| src/smoke-main/01-smoke-suite-main.js.txt | 14 | 148 |
+| src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 16 | 129 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
@@ -500,7 +500,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/07-fun-tab-shows-its.js.txt | 15 | 168 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
 | src/smoke-main/09-lock-proof-block-started.js.txt | 15 | 170 |
-| src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 44 |
+| src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 46 |
 
 ## Smoke suites
 

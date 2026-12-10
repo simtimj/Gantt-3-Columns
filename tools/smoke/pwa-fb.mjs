@@ -35,7 +35,7 @@ if (only('pwa-fb')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [];
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
   let netOff = false; // offline: the fake API fails like a real fetch would (a route answers even when the context is offline)
   await ctx.route('https://api.test/**', route => {
     if (netOff) return route.abort('internetdisconnected');
@@ -45,7 +45,7 @@ if (only('pwa-fb')) {
       : req.fn === 'getMainCalendarEvents' ? { date: req.a[0], events: [] } : null;
     route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, r }) });
   });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await H.fastClock(pg);
   pg.on('pageerror', e => errs.push('page error: ' + e.message));
   await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   const kim = () => pg.evaluate(() => (document.querySelector('#kimScroll .kim-editor') || {}).innerText || '');
@@ -76,7 +76,7 @@ if (only('pwa-fb')) {
     const kept = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('pwa.kim.last') || 'null'); } catch (e) { return null; } });
     if (!kept || !/From the tablet/.test(kept.html || '')) errs.push('device copy of Keep In Mind not kept: ' + JSON.stringify(kept).slice(0, 100));
     await pg.evaluate(() => localStorage.setItem('pwa.kim.last', JSON.stringify({ html: '<div>Device copy</div>', h: 'fOLD', at: 1 })));
-    const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push('page error (2nd open): ' + e.message));
+    const p2 = await ctx.newPage(); await H.fastClock(p2); p2.on('pageerror', e => errs.push('page error (2nd open): ' + e.message));
     await p2.goto(base + '#k=smokekey');
     const k2 = () => p2.evaluate(() => (document.querySelector('#kimScroll .kim-editor') || {}).innerText || '');
     let early = ''; for (let i = 0; i < 40 && !early; i++) { early = await k2(); if (!early) await p2.waitForTimeout(25); }
@@ -92,7 +92,7 @@ if (only('pwa-fb')) {
   // C3 drill (12/8): the database refuses everything (rules / outage) → Tracks still opens (device copy, then the
   // server's answer) and edits go to the server instead of being lost.
   { await pg.evaluate(() => localStorage.setItem('fake.down', '1'));
-    const p3 = await ctx.newPage(); p3.on('pageerror', e => errs.push('page error (database down): ' + e.message));
+    const p3 = await ctx.newPage(); await H.fastClock(p3); p3.on('pageerror', e => errs.push('page error (database down): ' + e.message));
     const n0 = calls.length; await p3.goto(base + '#k=smokekey'); await H.settle(p3, 3500);
     const t3 = await p3.evaluate(() => (document.querySelector('#kimScroll .kim-editor') || {}).innerText || '');
     if (!t3.trim()) errs.push('database down: Tracks opened empty');

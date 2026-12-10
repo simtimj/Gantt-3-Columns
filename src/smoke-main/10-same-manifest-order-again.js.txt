@@ -21,6 +21,8 @@
     check(node('b')===b && fwUnsaved(),'deleted local draft was discarded or reload guard disabled');
     delete state.reference[0]._refDeleted;
     // A response captured before a local mutation must not remove a newly added card.
+    // a background sync still in flight makes fwSync() return early (flake 12/10 under load): let it finish first (≤ 3 s)
+    for (let k = 0; k < 100 && typeof fwSyncBusy !== 'undefined' && fwSyncBusy; k++) await new Promise(r => setTimeout(r, 30));
     const original = google.script.run; let complete;
     google.script.run = {withSuccessHandler(fn){complete=fn;return this;},withFailureHandler(){return this;},getSyncState(){}};
     try { fwSync(false); fwRefEpoch++; complete(remove); }

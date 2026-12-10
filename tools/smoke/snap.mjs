@@ -6,8 +6,8 @@ let fails = 0;
 // Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25): the page asks for its data before the
 // big script runs and draws from that answer; the Speed Log load row keeps reqMs / dataMs / screen.
 for (const [name, view] of (only('snap') ? [['desktop', { width: 1300, height: 900 }]] : [])) {
-  const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, timezoneId: 'America/Los_Angeles' }); await H.settleCtx(ctx);
-  const pg = await ctx.newPage(), errs = [];
+  const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, timezoneId: 'America/Los_Angeles' });
+  const pg = await ctx.newPage(), errs = []; await H.fastClock(pg);
   pg.on('pageerror', e => errs.push(e.message));
   try {
     await pg.goto('file://' + out); await H.settle(pg, 3800);

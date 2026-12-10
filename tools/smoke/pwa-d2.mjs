@@ -77,7 +77,7 @@ if (only('pwa-d2')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [], batches = [];
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     if (req.fn === 'batchCalls') batches.push(req.a[0].map(c => c[0]));
@@ -99,7 +99,7 @@ if (only('pwa-d2')) {
         : req.fn === 'calPanelSetColor' ? { colorId: '11', metaSync: { eventId: 'e1@google.com', startMs: 5, recurring: false, colorId: '11' }, copyAt: Date.now() } : { copyAt: Date.now() }) };
     route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) });
   });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await H.fastClock(pg);
   pg.on('pageerror', e => errs.push('page error: ' + e.message + (process.env.SMOKE_STACK ? ' ' + e.stack : '')));
   await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   if (process.env.SMOKE_OPENCALLS) console.log('OPEN CALLS', JSON.stringify(calls), JSON.stringify(batches), JSON.stringify(fnCalls));

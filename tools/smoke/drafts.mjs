@@ -5,7 +5,7 @@ const { fs, os, path, require, chromium, laDate, today, yday, line, focus, data,
 let fails = 0;
 // Recovery after an actual page close/reopen, using the same local storage and changed server fixtures.
 if(only('drafts')) for(const [name,view] of [['desktop',{width:1300,height:900}],['phone',{width:412,height:915,isMobile:true,hasTouch:true}]]){
-  const ctx=await b.newContext({viewport:{width:view.width,height:view.height},isMobile:view.isMobile,hasTouch:view.hasTouch}); await H.settleCtx(ctx);
+  const ctx=await b.newContext({viewport:{width:view.width,height:view.height},isMobile:view.isMobile,hasTouch:view.hasTouch});
   await ctx.addInitScript(()=>{window.__draftFail=false;window.confirm=()=>true;});
   const errors=[],file=path.join(os.tmpdir(),'gantt-recovery-smoke.html');
   const draftStub=`<script>window.google={script:{run:new Proxy({},{get(t,k){let ok,bad;const p=new Proxy({},{get(_,m){
@@ -23,7 +23,7 @@ if(only('drafts')) for(const [name,view] of [['desktop',{width:1300,height:900}]
       .replace("<?!= HtmlService.createHtmlOutputFromFile('Drafts').getContent() ?>",fs.readFileSync('Drafts.html','utf8'))
       .replace('<?!= initialData ?>',JSON.stringify(d)).replace(/<\?= appUrl \?>/g,'https://script.google.com/macros/s/recovery-smoke/dev').replace('<?= build ?>','smoke').replace('<head>','<head>'+draftStub));
   }
-  const open=async()=>{const pg=await ctx.newPage();pg.on('pageerror',e=>errors.push(e.message));await pg.goto('file://'+file);await H.settle(pg, 2200);return pg;};
+  const open=async()=>{const pg=await ctx.newPage();await H.fastClock(pg);pg.on('pageerror',e=>errors.push(e.message));await pg.goto('file://'+file);await H.settle(pg, 2200);return pg;};
   try{
     draftPage();let pg=await open();
     await pg.evaluate(date=>{

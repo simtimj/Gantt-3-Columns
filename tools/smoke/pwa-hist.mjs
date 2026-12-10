@@ -66,14 +66,14 @@ if (only('pwa-hist')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [];
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     const r = req.fn === 'getWorkspaceData' ? Object.assign({}, dd, { cardCats: [{ id: 'cc1', name: 'Cat' }] }) : req.fn === 'getSyncState' ? { build: 'smoke', ref: {}, inbox: [], days: {} } : req.fn === 'getFocus' ? focus
       : req.fn === 'getMainCalendarEvents' ? { date: req.a[0], events: [] } : req.fn === 'getDaysRange' ? [{ date: req.a[0], tasks: 'srv', journal: '', plan: '', tho: '' }] : null;
     route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, r }) });
   });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await H.fastClock(pg);
   pg.on('pageerror', e => errs.push('page error: ' + e.message));
   const logs = []; pg.on('console', m => logs.push(m.text().slice(0, 200)));
   // First open on this device, settings not in the database yet (no last opening here either): the server answers.

@@ -84,3 +84,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-10 · dev speed A–C: INDEX gesture words; calendar smoke shards tried + reverted (state deps, 2-CPU flakes; sleeps are the cost); 19 generic src parts renamed (byte-identical) · ✅ · OPTIMIZATION_PLAN §5
 - 2026-12-10 · faster checks: smoke fixed sleeps → settle (idle wait + fake-clock fast-forward in calendar); calendar 216/247 → 126/152 s, main 68/70 → 54/54 s (desktop/phone) · ✅ · OPTIMIZATION_PLAN §5
 - 2026-12-10 · faster checks round 2: fast-forward window fix, holds fixed, settle in the other 12 suites (+ fetch/IDB tracking); calendar 97/124 s, rest 199 → 177 s; app gap noted: Today untick doesn't repaint the plan row by itself · ✅ · OPTIMIZATION_PLAN §5
+- 2026-12-10 · faster checks round 3: plan rows follow outside ticks (app fix 🧪); fast clock in main + 12 suites (main 54 → 31 s, rest 177 → ~75 s); calendar phone profiled (real work left) · 🧪 · OPTIMIZATION_PLAN §5

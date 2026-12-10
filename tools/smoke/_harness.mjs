@@ -114,9 +114,9 @@ export const settleInit = off => {
   if (document.documentElement) go(); else document.addEventListener('DOMContentLoaded', go);
   window.__settlePending = () => [...[...T.values()].map(([d, s]) => Math.round(d - now()) + ' ' + s), ...[...R.values()].map(s => 'raf ' + s)];
   // Clock mode: fast-forward the page's fake clock (pg.clock.install) through the window, so the app's own timers
-  // (flash lines, debounces, coast guards) fire at once, then a real idle wait for what the timers started (replies, rendering, CSS) — only overdue timers count then.
+  // (flash lines, debounces, coast guards) fire at once, then a real idle wait for what the timers started (replies, rendering, CSS) — only overdue or very short (≤ 50 ms: replies) timers count then.
   window.__settleIdle = ms => idle(ms); // real-time idle only, for paths that don't follow the fake clock
-  window.__settle = async ms => { if (window.__runFor && ms >= 100) { await window.__runFor(ms); return idle(ms, 0); } return idle(ms); };
+  window.__settle = async ms => { if (window.__runFor && ms >= 100) { await window.__runFor(ms); return idle(ms, Math.min(ms, 50)); } return idle(ms); };
   const idle = (ms, horizon = ms) => new Promise(res => {
     const t0 = now(), end = t0 + ms, tEnd = t0 + horizon;
     if (window.setTimeout !== mySt) return st.call(window, () => res(false), ms); // tracker replaced: plain sleep
@@ -150,5 +150,12 @@ export const settle = async (pg, ms) => { watch(pg); const t0 = Date.now();
   // A page mid-navigation / closing can't evaluate: fall back to the rest of the old sleep.
   try { await pg.evaluate(m => window.__settle ? window.__settle(m) : new Promise(r => setTimeout(r, m)), ms); }
   catch (e) { const left = ms - (Date.now() - t0); if (left > 0 && !pg.isClosed()) await pg.waitForTimeout(left); } };
-// Context-wide (suites with several pages): await settleCtx(ctx) right after b.newContext(...).
+// Context-wide (suites with several pages): await settleCtx(ctx) right after b.newContext(...) = real-time idle waits.
+// fastClock(pg) right after ctx.newPage() (before goto) instead = fake clock (ticking) + fast-forward, like the calendar.
+// Order matters: the clock goes in first, then settle wraps the clock's timers (the other way round they loop).
+const fastCtx = new WeakSet();
 export const settleCtx = ctx => ctx.addInitScript(settleInit, !!process.env.SETTLE_OFF);
+export const fastClock = async pg => { const ctx = pg.context();
+  if (process.env.SETTLE_OFF || process.env.SETTLE_MODE === 'idle') { if (!fastCtx.has(ctx)) { fastCtx.add(ctx); await settleCtx(ctx); } return; }
+  if (!fastCtx.has(ctx)) { fastCtx.add(ctx); await pg.clock.install({ time: new Date() }); await ctx.addInitScript(settleInit, false); }
+  await pg.exposeFunction('__runFor', ms => pg.clock.runFor(ms)); };

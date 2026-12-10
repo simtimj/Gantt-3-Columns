@@ -15,8 +15,8 @@ let fails = 0;
   const tOut = path.join(os.tmpdir(), 'tracker-smoke.html');
   fs.writeFileSync(tOut, tHtml);
   for (const [name, view] of H.view(only('tracker') ? [['desktop', { width: 1200, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
-    const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch }); await H.settleCtx(ctx);
-    const pg = await ctx.newPage();
+    const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch });
+    const pg = await ctx.newPage(); await H.fastClock(pg);
     const errs = [];
     pg.on('pageerror', e => errs.push(e.message + (process.env.STK ? ' @ ' + (e.stack || '').split('\n').slice(1,4).join(' | ') : '')));
     pg.on('dialog', d => d.accept());

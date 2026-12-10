@@ -104,6 +104,9 @@
             evEl('Old chore') && evEl('Old chore').click(); await wait(60);
             if (!det.hidden && (btn('mvtoday') || btn('mvtomorrow'))) out.push('move: a done event shows move buttons');
             if (!det.hidden) det.querySelector('[data-cal-detail-close]').click(); await wait(40);
+            await until(() => evEl('Move me'), 3000); // a background re-read can redraw the events (flake 12/10)
+            if (!evEl('Move me')) { api.refetchEvents(); await until(() => evEl('Move me') && evEl('Move day'), 3000); } // one re-read retry: an older read in flight can land last (under load)
+            if (!evEl('Move me')) { out.push('move: Move me not shown'); return out; }
             evEl('Move me').click(); await wait(60);
             if (btn('mvtoday')) out.push('move: today\'s event shows Move to today');
             if (!btn('mvtomorrow')) out.push('move: no Move to tomorrow on a today event');

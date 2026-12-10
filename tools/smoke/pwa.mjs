@@ -31,7 +31,7 @@ if (only('pwa')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = []; let netOff = false;
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'allow' }); await H.settleCtx(ctx);
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'allow' });
   await ctx.route('https://api.test/**', async route => {
     if (netOff) return route.abort('internetdisconnected');
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
@@ -42,7 +42,7 @@ if (only('pwa')) {
       : req.fn === 'getMainCalendarEvents' ? { date: req.a[0], events: [{ id: 'e1', calId: 'c', start: 0, title: 'Sample event', allDay: true, done: false }] } : null;
     route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, r }) });
   });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await H.fastClock(pg);
   pg.on('pageerror', e => errs.push('page error: ' + e.message + (process.env.SMOKE_DEBUG ? '\n' + e.stack : '')));
   // 1) First open with the setup link: key saved + stripped, data loaded through the API.
   const carried = encodeURIComponent(JSON.stringify({ 'fw.theme': 'dark', focusWorkspaceTypographyV1: '{"x":1}', evil: '1' }));

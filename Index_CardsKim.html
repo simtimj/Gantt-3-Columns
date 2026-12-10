@@ -474,9 +474,10 @@
       for(let n = head.nextElementSibling; n && !isBlankK(n) && !n.hasAttribute('data-render-kd'); n = n.nextElementSibling){
         last = n; if(n.classList.contains('check-line') && (lvl === null || kLv(n) < lvl)) lvl = kLv(n);
       }
-      const line = typeof createCheckboxLine === 'function' ? createCheckboxLine(lvl || 0) : null;
+      const nx = head.nextElementSibling, reuse = nx && nx.hasAttribute('data-kopen') && !(nx.textContent || '').trim() ? nx : null; // the list's always-open empty line = that's the new task
+      const line = reuse || (typeof createCheckboxLine === 'function' ? createCheckboxLine(lvl || 0) : null);
       if(!line) return;
-      last.after(line); wireBoxes();
+      if(!reuse) head.after(line); wireBoxes(); // 12/9 23:21 (Julius): ＋ = a new task at the top of the list (was the bottom)
       const tx = line.querySelector('.check-text') || line;
       try { ed.focus({preventScroll: true}); if(typeof placeCaretInsideCheckbox === 'function') placeCaretInsideCheckbox(tx); else { const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } } catch (err) {}
       try { line.scrollIntoView({block: 'nearest'}); } catch (err) {}

@@ -127,8 +127,8 @@
         if (!add) out.push('no ＋ beside the title');
         else { add.click(); await wait(80);
           const nl = [...ed.querySelectorAll('.check-line')].find(l => l.previousElementSibling === f('KD a sub') || false);
-          const hd = h(); const prev = hd && hd.previousElementSibling;
-          if (!prev || !prev.matches('.check-line') || (prev.textContent || '').trim()) out.push('＋: new empty task not right above Completed (' + order() + ')');
+          const prev = f('KD cat').nextElementSibling; // 12/9 23:21: ＋ adds at the top of the list
+          if (!prev || !prev.matches('.check-line') || (prev.textContent || '').trim()) out.push('＋: new empty task not right under the title (' + order() + ')');
           else { captureBeforeEdit(ed); prev.remove(); finishEditorEdit(ed); } }
       }
       // 12/9 always-open line: a list with only completed work gets an empty task line between the title and Completed;

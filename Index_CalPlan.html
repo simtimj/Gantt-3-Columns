@@ -213,6 +213,9 @@
   });
   panel.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('[data-plan-target-in]')){ e.preventDefault(); const b = detail.querySelector('[data-plan-act=tsave]'); if(b) b.click(); } });
   panel.addEventListener('input', e => { if(e.target.matches('[data-plan-search]')) renderCands(e.target.value); });
+  // Ticks made elsewhere (Today, Keep In Mind…) repaint the plan rows that link to them (2026-12-10: unticking in Today left the row ticked).
+  let planTickT = 0;
+  document.addEventListener('change', e => { if(planData && e.target && e.target.type === 'checkbox' && !panel.contains(e.target)){ clearTimeout(planTickT); planTickT = setTimeout(renderPlan, 150); } }, true);
   panel.addEventListener('change', e => {
     if(!e.target.matches('[data-plan-done]')) return;
     const row = e.target.closest('[data-pid]'), it = row && planById(row.dataset.pid), on = e.target.checked;

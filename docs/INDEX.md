@@ -31,16 +31,16 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `listPaint` | Index_ExtrasTimer.html:310 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
-| All day box / reorder | `adPlace` | Index_CalPlan.html:278 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:68 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
+| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:68 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:86 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:228 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:244 ×4 |
 | Done group clear / archive | `calClearDone` | functions/cal-core.mjs:780 ×3 · src/cal-full/04-today.js.txt:55 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:780 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
-| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:378 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
+| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:381 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-save-day-pads.gs.txt:111 |
-|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:376 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +18 |
+|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +18 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:465 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:70 ×3 · tools/pwa/ai.js.txt:190 |
@@ -274,7 +274,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalBacklog.html | 21 | 256 |
 | Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 42 | 562 |
-| Index_CalPlan.html | 35 | 432 |
+| Index_CalPlan.html | 36 | 435 |
 | Index_CalTaskLog.html | 60 | 694 |
 | Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 449 |
@@ -1018,29 +1018,29 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - openMore Index_CalPlan.html:140
 - sheetErr Index_CalPlan.html:153
 - planServer Index_CalPlan.html:154
-- wall Index_CalPlan.html:234
-- moveFail Index_CalPlan.html:235
-- ptOf Index_CalPlan.html:239
-- allDayCellAt Index_CalPlan.html:240
-- schMove Index_CalPlan.html:246
-- evMinutes Index_CalPlan.html:258
-- unschedule Index_CalPlan.html:259
-- dropSchCopy Index_CalPlan.html:261
-- adDropHalf Index_CalPlan.html:266
-- dragStopped Index_CalPlan.html:282
-- slotReq Index_CalPlan.html:299
-- moveEvent Index_CalPlan.html:304
-- planDraggable Index_CalPlan.html:327
-- planMinutes Index_CalPlan.html:333
-- blById Index_CalPlan.html:345
-- blLoad Index_CalPlan.html:347
-- foldGet Index_CalPlan.html:358
-- foldFlip Index_CalPlan.html:359
-- blFolded Index_CalPlan.html:360
-- blRender Index_CalPlan.html:361
-- row Index_CalPlan.html:378
-- blToggle Index_CalPlan.html:402
-- dropFad Index_CalPlan.html:426
+- wall Index_CalPlan.html:237
+- moveFail Index_CalPlan.html:238
+- ptOf Index_CalPlan.html:242
+- allDayCellAt Index_CalPlan.html:243
+- schMove Index_CalPlan.html:249
+- evMinutes Index_CalPlan.html:261
+- unschedule Index_CalPlan.html:262
+- dropSchCopy Index_CalPlan.html:264
+- adDropHalf Index_CalPlan.html:269
+- dragStopped Index_CalPlan.html:285
+- slotReq Index_CalPlan.html:302
+- moveEvent Index_CalPlan.html:307
+- planDraggable Index_CalPlan.html:330
+- planMinutes Index_CalPlan.html:336
+- blById Index_CalPlan.html:348
+- blLoad Index_CalPlan.html:350
+- foldGet Index_CalPlan.html:361
+- foldFlip Index_CalPlan.html:362
+- blFolded Index_CalPlan.html:363
+- blRender Index_CalPlan.html:364
+- row Index_CalPlan.html:381
+- blToggle Index_CalPlan.html:405
+- dropFad Index_CalPlan.html:429
 
 ### Index_CalTaskLog.html
 

@@ -901,9 +901,9 @@ let fails = 0;
         if (!/🎯 tires pumped/.test(planRow('Fix bike')?.textContent || '')) out.push('target not saved / shown');
         // Done from the plan ticks the real Gantt line (and back).
         const cb = planRow('Pay rent').querySelector('[data-plan-done]');
-        cb.click(); await wait(200); // fixed on purpose: Today's untick below has no repaint of its own — the plan row repaints from this tick's 400 ms renderPlan timer, so the untick must land before it (finding 12/10)
+        cb.click(); await window.__settle(200);
         if (!todayLine() || !todayLine().querySelector('input').checked) out.push('plan tick did not tick the Today line');
-        todayLine().querySelector('input').click(); await until(() => !planRow('Pay rent').querySelector('[data-plan-done]').checked, 1500); // was a 500 ms sleep; real-time path, not the fake clock
+        todayLine().querySelector('input').click(); await window.__settle(500);
         if (planRow('Pay rent').querySelector('[data-plan-done]').checked) out.push('unticking in Today did not untick the plan row');
         // A Keep In Mind item ticks its item.
         panel.querySelector('[data-plan-act=bkfold]').click(); await wait(60);

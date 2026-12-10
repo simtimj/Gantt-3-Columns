@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Plan rows follow ticks made elsewhere** (2026-12-10): ticking / unticking a task in Today (or any list) repaints its row in the calendar's daily plan right away; before, an untick in Today left the plan row ticked until something else redrew it.
 - 🧪 **Tracks: hold + drag sideways = indent** (2026-12-10): hold a task line, slide right to indent / left to outdent (~28 px a level, subtasks come along); a mostly sideways slide keeps the line in place (Keep-style); works on the line you're typing in too. The hold menu's → Indent / ← Outdent stay.
 - 🧪 **Tracks ＋ adds at the top** (2026-12-09 23:21): the ＋ beside a list title makes the new task right under the title (was the bottom of the list).
 - 🧪 **Tracks: bigger text, fold on the right, plain white titles** (2026-12-09 22:23): Tracks text a little bigger; a task's subtask fold ▾ / ▸ sits at the line's very right, just left of the ↑ (tap there to fold); the title line has no shaded band, and titles are white in dark mode.

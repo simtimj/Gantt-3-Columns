@@ -63,7 +63,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **tracks** (kim-editor, kimScroll, kim-chip, kim-tcell, kg-box, fwKimChipLayout, fwKimMinimize)
   - Index.html ×1: fwTheme
   - Index_CalTaskLog.html ×7: kimRender kimDetach kimLay kimWatch kimSend
-  - Index_CardsDrag.html ×1: editorOf
+  - Index_CardsDrag.html ×4: editorOf typing begin placeIndicator
   - Index_CardsPanes.html ×1: end
   - Index_CssRef.html ×11
   - Index_Extras.html ×4: q liveLines add draw
@@ -261,7 +261,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalPlan.html | 35 | 432 |
 | Index_CalTaskLog.html | 60 | 694 |
 | Index_Calendar.html | 34 | 432 |
-| Index_CardsDrag.html | 26 | 445 |
+| Index_CardsDrag.html | 26 | 449 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 21 | 531 |
 | Index_CssMisc.html | 41 | 444 |
@@ -464,7 +464,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/07-phase.js.txt | 14 | 157 |
 | src/smoke-calendar/08-scroll-the-timeline-so.js.txt | 14 | 132 |
 | src/smoke-calendar/09-plan-rows-timeline-unfold.js.txt | 15 | 158 |
-| src/smoke-calendar/10-linked-tasks.js.txt | 16 | 149 |
+| src/smoke-calendar/10-linked-tasks.js.txt | 19 | 173 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
 | src/smoke-calendar/13-half-calendar.js.txt | 47 | 384 |
@@ -1177,25 +1177,25 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - holdCancel Index_CardsDrag.html:37
 - holdTarget Index_CardsDrag.html:44
 - typing Index_CardsDrag.html:48
-- holdStart Index_CardsDrag.html:69
-- holdReady Index_CardsDrag.html:78
-- block Index_CardsDrag.html:109
-- begin Index_CardsDrag.html:116
-- beginCal Index_CardsDrag.html:148
-- finishCal Index_CardsDrag.html:174
-- wantLevel Index_CardsDrag.html:195
-- urgRowSrc Index_CardsDrag.html:203
-- urgTargetAt Index_CardsDrag.html:211
-- targetAt Index_CardsDrag.html:241
-- move Index_CardsDrag.html:271
-- placeIndicator Index_CardsDrag.html:278
-- scrollerAt Index_CardsDrag.html:320
-- autoScroll Index_CardsDrag.html:329
-- finish Index_CardsDrag.html:341
-- mode Index_CardsDrag.html:430
-- get Index_CardsDrag.html:431
-- show Index_CardsDrag.html:432
-- apply Index_CardsDrag.html:433
+- holdStart Index_CardsDrag.html:70
+- holdReady Index_CardsDrag.html:79
+- block Index_CardsDrag.html:110
+- begin Index_CardsDrag.html:117
+- beginCal Index_CardsDrag.html:150
+- finishCal Index_CardsDrag.html:176
+- wantLevel Index_CardsDrag.html:197
+- urgRowSrc Index_CardsDrag.html:205
+- urgTargetAt Index_CardsDrag.html:213
+- targetAt Index_CardsDrag.html:243
+- move Index_CardsDrag.html:275
+- placeIndicator Index_CardsDrag.html:282
+- scrollerAt Index_CardsDrag.html:324
+- autoScroll Index_CardsDrag.html:333
+- finish Index_CardsDrag.html:345
+- mode Index_CardsDrag.html:434
+- get Index_CardsDrag.html:435
+- show Index_CardsDrag.html:436
+- apply Index_CardsDrag.html:437
 
 ### Index_CardsPanes.html
 

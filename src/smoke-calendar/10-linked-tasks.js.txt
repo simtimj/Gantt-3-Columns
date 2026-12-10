@@ -113,6 +113,30 @@
           if (r.n !== before + 1 || !r.two) errs.push('linked drag: ' + JSON.stringify(r) + ' (before ' + before + ')');
           if (!r.kept) errs.push('linked drag: the line left its cell');
         }
+        // Tracks hold + drag sideways = indent, Keep-style (12/10): caret in the line still drags; the line stays put.
+        {
+          const sp = await pg.evaluate(async () => {
+            const w = ms => new Promise(r => setTimeout(r, ms));
+            const a = [...document.querySelectorAll('#kimScroll .kim-editor > .check-line')].find(l => l.offsetParent && (l.textContent || '').trim() && !l.matches('[data-tl]') && (Number(l.dataset.level) || 0) < 6);
+            if (!a) return null;
+            const ln = a.cloneNode(true); ln.removeAttribute('data-tid'); ln.removeAttribute('data-kopen'); (ln.querySelector('.check-text') || ln).textContent = 'side test'; a.after(ln); await w(300);
+            ln.setAttribute('data-sidetest', '');
+            const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
+            try { ln.parentElement.focus({preventScroll: true}); } catch (e) {} const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); await w(80);
+            const r = t.getBoundingClientRect();
+            return { x: r.left + Math.min(30, r.width / 2), y: r.top + r.height / 2, lv: Number(ln.dataset.level) || 0, prevTxt: (ln.previousElementSibling.textContent || '').trim() };
+          });
+          if (!sp) errs.push('Tracks sideways drag: no Tracks task line on screen');
+          else {
+            await pg.mouse.move(sp.x, sp.y); await pg.mouse.down(); await pg.waitForTimeout(800);
+            for (let i = 1; i <= 8; i++) { await pg.mouse.move(sp.x + 5 * i, sp.y + (i % 2 ? 3 : -3)); await pg.waitForTimeout(30); }
+            await pg.mouse.up(); await pg.waitForTimeout(500);
+            const r = await pg.evaluate(() => { const l = document.querySelector('[data-sidetest]'); if (!l) return null; l.removeAttribute('data-sidetest');
+              const out = { lv: Number(l.dataset.level) || 0, prevTxt: ((l.previousElementSibling || {}).textContent || '').trim() }; l.remove(); return out; });
+            if (!r || r.lv !== sp.lv + 1) errs.push('Tracks sideways drag: level ' + sp.lv + ' → ' + JSON.stringify(r && r.lv) + ' (want +1)');
+            else if (r.prevTxt !== sp.prevTxt) errs.push('Tracks sideways drag: the line moved (now under ' + JSON.stringify(r.prevTxt) + ')');
+          }
+        }
         await pg.evaluate(() => window.fwCalendar.api().today());
       }
       // Half calendar times + full calendar labels (2026-11-26, Julius): tall cards show the whole start–end time (not cut,

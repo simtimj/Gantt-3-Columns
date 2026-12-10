@@ -56,7 +56,8 @@
       }
       const line = t.closest('.check-line'), ed = editorOf(line);
       if(!line || !ed || !ed.contains(line) || line.closest('table[data-cnote],[data-render-due]')) return null;
-      if(typing(ed)){
+      // Tracks (12/10, Julius: hold + drag sideways = indent, Keep-style): the line you're typing in drags too (its hold already opens the Tracks menu, not word select).
+      if(typing(ed) && !ed.matches('#kimScroll .kim-editor')){
         // Caret in this very line = you're typing in it: leave the hold to the phone.
         try{
           const sel = window.getSelection(), n = sel && sel.rangeCount ? sel.focusNode : null;
@@ -138,7 +139,8 @@
       document.body.classList.add('tc-dragging');
       grip.hidden = true;
       if(navigator.vibrate) try{ navigator.vibrate(10); }catch(err){}
-      drag = {nodes,src:ed,line,ghost,ind,offX:e.clientX - r.left,offY:e.clientY - r.top,x0:e.clientX,x:e.clientX,y:e.clientY,base:tcLvl(line),target:null};
+      drag = {nodes,src:ed,line,ghost,ind,offX:e.clientX - r.left,offY:e.clientY - r.top,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,base:tcLvl(line),target:null,
+        kim:ed.matches('#kimScroll .kim-editor'),next:nodes[nodes.length - 1].nextElementSibling};
       try{ press.cb.setPointerCapture(press.id); }catch(err){}
       press = null;
       move(e);
@@ -259,6 +261,8 @@
         if(r.height === 0) continue;
         if(y < r.top + r.height / 2){ before = k; break; }
       }
+      // Tracks, Keep-style (12/10): a mostly sideways slide in its own list keeps the line where it is and only changes the indent.
+      if(drag.kim && ed === drag.src && Math.abs(y - drag.y0) < 16) before = drag.next && ed.contains(drag.next) ? drag.next : null;
       // Reference cells keep their title first.
       if(ed.classList.contains('ref-cell') && before && before === ed.firstElementChild && before.tagName === 'H2') before = kids[kids.indexOf(before) + 1] || null;
       let prev = before ? before.previousElementSibling : ed.lastElementChild;
@@ -311,7 +315,7 @@
       else if(t.prev){ const r = t.prev.getBoundingClientRect(); y = r.bottom + 1; }
       else y = er.top + 4;
       const pad = parseFloat(getComputedStyle(t.ed).paddingLeft) || 0;
-      const left = er.left + pad + t.level * 24;
+      const left = er.left + pad + t.level * (t.ed.matches('#kimScroll .kim-editor') ? 12 : 24); // Tracks indents 12 px a level
       ind.hidden = false;
       ind.style.left = left + 'px';
       ind.style.width = Math.max(30,er.right - left - (parseFloat(getComputedStyle(t.ed).paddingRight) || 0)) + 'px';

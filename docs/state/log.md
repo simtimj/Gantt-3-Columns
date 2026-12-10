@@ -80,3 +80,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-09 · CLAUDE.md "task log" → "tabs" rename: still blocked (CLAUDE.md is write-denied in cloud sessions); do it by hand · 📋 · notes "One main view: built"
 - 2026-12-09 · Tracks: text .84 → .92, subtask fold ▾/▸ at the line's right (left of ↑), title band off, white titles (dark) · 🧪 · notes "One main view: built"
 - 2026-12-09 · Tracks ＋ = new task at the top of the list (under the title) · 🧪 · notes "One main view: built"
+- 2026-12-10 · Tracks hold + drag sideways = indent / outdent (Keep-style: sideways keeps the line in place; typing line drags too; drop line at the 12 px Tracks indent) · 🧪 · notes "One main view: built"

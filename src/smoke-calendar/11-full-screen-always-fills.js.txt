@@ -4,7 +4,7 @@
       {
         const gapJs = () => { const t = document.querySelector('#calPanel .fc-timegrid-slots table'), sc = t && t.closest('.fc-scroller'); return sc ? Math.round(sc.clientHeight - t.getBoundingClientRect().height) : null; };
         const saved = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), z = localStorage.getItem('fw.calZoom');
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return { err: 'no 📅 button' };
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return { err: 'no 📅 button' };
           btn.click(); await wait(1200); if (!window.fwCalendar.isFull()) return { err: 'full did not open' };
           window.fwCalendar.api().changeView('timeGridDay'); await wait(300);
           const tb = document.querySelector('#calPanel .fc-timegrid-body'); // ctrl + wheel down = zoom out to the fill level
@@ -25,7 +25,7 @@
       // on open; a hand scroll pauses it; returning to the app clears the pause and brings the line back.
       {
         const f = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], was = localStorage.getItem('fw.calFollow');
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return ['no 📅 button'];
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return ['no 📅 button'];
           btn.click(); await wait(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await wait(500);
           if (document.querySelector('#calPanel .cp-fnav')) out.push('bottom-right button row still there');
           const sc = () => document.querySelector('#calPanel .fc-timegrid .fc-scroller-liquid-absolute') || document.querySelector('#calPanel .fc-timegrid-body').closest('.fc-scroller');
@@ -46,7 +46,7 @@
       // 📅 button = the newer full-screen calendar, phone too (2026-11-24, Julius: "do the most recent one").
       {
         const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700);
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return 'no visible 📅 button';
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return 'no 📅 button';
           btn.click(); await wait(900); const ok = window.fwCalendar.isFull() && document.body.classList.contains('cal-full');
           if (name === 'phone') return ok ? 'shot' : 'not full';
           window.fwCalendar.close(); await wait(700); return ok ? '' : 'not full'; }, name);

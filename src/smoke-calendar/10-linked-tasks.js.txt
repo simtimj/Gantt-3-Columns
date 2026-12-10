@@ -110,7 +110,7 @@
             if (!m) return; const mr = m.getBoundingClientRect(), er = e.getBoundingClientRect();
             if (m.scrollWidth > m.clientWidth + 1 || mr.right > er.right + 1 || mr.bottom > er.bottom + 1) out.push('docked time cut on ' + n + ': ' + m.textContent);
             if (c && mr.left > c.getBoundingClientRect().left + 1) out.push('docked time not under the checkbox on ' + n); });
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return out.concat('no 📅 button');
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return out.concat('no 📅 button');
           btn.click(); await wait(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
           const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await wait(400);
           // Full screen top-left list (2026-11-30): the checkbox stays inside its card and about the text's size.

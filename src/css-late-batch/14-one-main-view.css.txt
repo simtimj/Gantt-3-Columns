@@ -18,4 +18,7 @@
   html:not([data-theme=light]) #calPanel .cp-mvv :is(#funScroll,#newScroll,#urgTabScroll,#referenceScroll,#urgentPanel,.ref-toolbar){background-color:transparent!important;}
   /* Old view tabs taken out (12/9): ☁️ Weather, 📊 Day Review, 📋 Dailies (now a Track) */
   #journalPane .center-tabs > button[hidden]{display:none!important;}
+  /* Old view toolbar (2026-12-09, one main view): only ↻ stays (brand, date and status text too). Options are frozen as
+     they are: the button is hidden, its code and saved settings kept for later customizing. */
+  #toolbar > :is(button,.btn,.view-menu,.od-nav):not(.refresh-btn){display:none!important;}
 </style>

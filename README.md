@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Old view toolbar = ↻ only** (2026-12-09): every other button is hidden; the Options settings stay exactly as they are now (button hidden, settings and code kept for later).
 - 🧪 **☁️ Weather and 📊 Day Review removed** (2026-12-09): both tabs are gone and the weather is no longer fetched; 📋 Dailies is no longer a tab either (it's a Track now).
 - 🧪 **📋 Dailies → a Track** (2026-12-09): the Dailies list is copied once into a new track titled **Dailies** at the end of Tracks (unticked, same lines). The old Dailies stay saved untouched until you confirm; a second device sees the track and doesn't copy again.
 - 🧪 **Task log: more tabs, swipe the bar** (2026-12-09, one main view): new tabs after Timer — 🌴 **Fun** (New things on top, Fun list below), 🔴 **Urgent** (red Next Steps, add / tick there), 📁 **Ref** (Reference cards collapsed; tap a card to open it, search finds lines inside cards; opening there doesn't change a card's saved open / closed state). When the tabs don't fit, swipe the tab bar sideways (mouse wheel scrolls it on desktop); the open tab scrolls into view.

@@ -1378,7 +1378,7 @@ let fails = 0;
             if (!m) return; const mr = m.getBoundingClientRect(), er = e.getBoundingClientRect();
             if (m.scrollWidth > m.clientWidth + 1 || mr.right > er.right + 1 || mr.bottom > er.bottom + 1) out.push('docked time cut on ' + n + ': ' + m.textContent);
             if (c && mr.left > c.getBoundingClientRect().left + 1) out.push('docked time not under the checkbox on ' + n); });
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return out.concat('no 📅 button');
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return out.concat('no 📅 button');
           btn.click(); await wait(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
           const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await wait(400);
           // Full screen top-left list (2026-11-30): the checkbox stays inside its card and about the text's size.
@@ -1404,7 +1404,7 @@ let fails = 0;
       {
         const gapJs = () => { const t = document.querySelector('#calPanel .fc-timegrid-slots table'), sc = t && t.closest('.fc-scroller'); return sc ? Math.round(sc.clientHeight - t.getBoundingClientRect().height) : null; };
         const saved = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), z = localStorage.getItem('fw.calZoom');
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return { err: 'no 📅 button' };
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return { err: 'no 📅 button' };
           btn.click(); await wait(1200); if (!window.fwCalendar.isFull()) return { err: 'full did not open' };
           window.fwCalendar.api().changeView('timeGridDay'); await wait(300);
           const tb = document.querySelector('#calPanel .fc-timegrid-body'); // ctrl + wheel down = zoom out to the fill level
@@ -1425,7 +1425,7 @@ let fails = 0;
       // on open; a hand scroll pauses it; returning to the app clears the pause and brings the line back.
       {
         const f = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], was = localStorage.getItem('fw.calFollow');
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return ['no 📅 button'];
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return ['no 📅 button'];
           btn.click(); await wait(1000); const cal = window.fwCalendar.api(); cal.changeView('timeGridDay'); cal.today(); await wait(500);
           if (document.querySelector('#calPanel .cp-fnav')) out.push('bottom-right button row still there');
           const sc = () => document.querySelector('#calPanel .fc-timegrid .fc-scroller-liquid-absolute') || document.querySelector('#calPanel .fc-timegrid-body').closest('.fc-scroller');
@@ -1446,7 +1446,7 @@ let fails = 0;
       // 📅 button = the newer full-screen calendar, phone too (2026-11-24, Julius: "do the most recent one").
       {
         const b = await pg.evaluate(async (name) => { const wait = ms => new Promise(r => setTimeout(r, ms)); window.fwCalendar.close(); await wait(700);
-          const btn = [...document.querySelectorAll('[data-cal-open]')].find(x => x.offsetParent); if (!btn) return 'no visible 📅 button';
+          const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return 'no 📅 button';
           btn.click(); await wait(900); const ok = window.fwCalendar.isFull() && document.body.classList.contains('cal-full');
           if (name === 'phone') return ok ? 'shot' : 'not full';
           window.fwCalendar.close(); await wait(700); return ok ? '' : 'not full'; }, name);
@@ -2947,7 +2947,7 @@ let fails = 0;
         errs.push(...dk.map(x => 'docked calendar: ' + x));
       }
 
-      if (shot > 0) { await pg.click('#toolbar [data-cal-open]'); await pg.waitForTimeout(900); await pg.screenshot({ path: process.argv[shot + 1].replace(/(\.png)?$/, '-calendar-' + name + '.png') }); }
+      if (shot > 0) { await pg.evaluate(() => document.querySelector('#toolbar [data-cal-open]').click()); await pg.waitForTimeout(900); await pg.screenshot({ path: process.argv[shot + 1].replace(/(\.png)?$/, '-calendar-' + name + '.png') }); }
       if (errs.length) { fails += errs.length; console.error('✗ calendar ' + name + ':\n  ' + errs.join('\n  ')); }
       else console.log('✓ calendar ' + name + ': view (1) + create / edit / delete (2) + daily plan, schedule, move, done sync (3a) + drag / resize / plan drops (3b)');
       await ctx.close();

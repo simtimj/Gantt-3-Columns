@@ -785,6 +785,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 612 B5 / E2 / unseen-CSS check (2026-12-09 ~12:45, Julius: "All here, keep rolling", E2 plan first)
 - 617 Dev speed F / G / H (2026-12-09 ~13:10, Julius: "do all of those"; implemented, ✅)
 - 622 One main view: move the old view's tabs in (2026-12-09 13:33, Julius; decided, not built — own session)
+- 636 One main view: built (2026-12-09 evening, Claude, unattended) + removal list
 
 ## Functions (one per line: name file:line)
 

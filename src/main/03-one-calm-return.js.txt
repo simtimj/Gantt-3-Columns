@@ -42,7 +42,7 @@
       .batchCalls(calls.map(c => [c.name, c.args]));
   }
   window.fwResume = (() => {
-    const ORDER = ['sync','calendar','timer','blocks','nextSteps','kim','reference','newThings','fun','weather'];
+    const ORDER = ['sync','calendar','timer','blocks','nextSteps','kim','reference','newThings','fun']; // 'weather' gone 12/9 (Weather removed)
     const GAP = 350, FRESH = 60000, jobs = {};
     let timer = 0, running = false, hiddenAt = 0, finish = null, r_batch = 0;
     const pos = n => { const i = ORDER.indexOf(n); return i < 0 ? ORDER.length : i; };

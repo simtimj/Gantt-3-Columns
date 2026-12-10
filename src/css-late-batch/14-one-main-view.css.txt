@@ -2,6 +2,8 @@
      Task log tab bar: one line that swipes / scrolls sideways when the tabs don't fit (no scrollbar). */
   #calPanel.cp-full .cp-blh{overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch;}
   #calPanel.cp-full .cp-blh::-webkit-scrollbar{display:none;}
+  /* 12/9 21:06 fix: a scrolling box loses its content min-height, so a tall view (Prev) squeezed the bar: never shrink it */
+  #calPanel.cp-full .cp-blh{flex-shrink:0!important;}
   #calPanel.cp-full .cp-blh > *{flex:0 0 auto!important;}
   #calPanel.cp-full .cp-blh .cp-mvtabb{font-size:var(--g-fs-md)!important;line-height:1;}
   /* 🌴 Fun · 🔴 Urgent · 📁 Ref: the old view's real boxes, moved in while the tab is open (mvRender, Index_CalTaskLog) */

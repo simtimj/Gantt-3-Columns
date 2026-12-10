@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Fix: tab bar no longer shrinks** (2026-12-09 21:06): opening a tall tab (Prev) squeezed the tabs line; the bar now keeps its height on every tab.
 - 🧪 **More room between events and tabs** (2026-12-09 16:39): the gap between the top-left events box and the bottom-left tabs box is 8 px (was 4).
 - 🧪 **One main view** (2026-12-09): the app always opens in the main view and stays there — slide right from Day, Esc and ✕ no longer go to the old view (✕ hidden). The old view is still reachable at the app's address + **?old** (e.g. …/index.html?old) until it's deleted.
 - 🧪 **Old view toolbar = ↻ only** (2026-12-09): every other button is hidden; the Options settings stay exactly as they are now (button hidden, settings and code kept for later).

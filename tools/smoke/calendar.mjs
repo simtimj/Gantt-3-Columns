@@ -1876,6 +1876,11 @@ let fails = 0;
                   if (wrap.classList.contains('ref-collapsed')) out.push('ref tab: saved open state not back after leaving');
                   wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); }
               }
+              { // 12/9 21:06 (Julius): clicking a tab must not change the tab bar's height
+                const bar = p.querySelector('.cp-blh'), hs = {};
+                for (const tb of [...bar.querySelectorAll('[data-bl-tab]')]) { tb.click(); await w(60); hs[tb.dataset.blTab] = Math.round(bar.getBoundingClientRect().height * 10) / 10; }
+                p.querySelector('[data-bl-tab="bl"], .cp-blh > b') && (p.querySelector('[data-bl-tab="bl"]') || p.querySelector('.cp-blh > b')).click(); await w(60); hs.bl = Math.round(bar.getBoundingClientRect().height * 10) / 10;
+                if (new Set(Object.values(hs)).size > 1) out.push('tab bar height changes with the tab: ' + JSON.stringify(hs)); }
               p.querySelector('[data-bl-tab="kim"]').click(); await w(120);
               Object.keys(before).forEach(id => { const el = document.getElementById(id); if (el && el.parentNode !== before[id]) out.push('#' + id + ' did not go back home'); });
               { const up = document.getElementById('urgentPanel'); if (up && up.closest('#calPanel .cp-mvv')) out.push('#urgentPanel stayed in the task log'); }

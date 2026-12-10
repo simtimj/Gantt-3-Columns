@@ -32,7 +32,7 @@
           {
             const ev = await pg.evaluate(() => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => /Dentist/.test(x.textContent)); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + Math.min(14, r.height / 2) }; });
             if (ev) {
-              await T('touchStart', ev.x, ev.y); await settle(800);
+              await T('touchStart', ev.x, ev.y); await pg.waitForTimeout(800);
               let picked = false;
               for (let i = 1; i <= 8; i++) { await T('touchMove', ev.x - 4 * i, ev.y - (ev.y - 8) * i / 8); await pg.waitForTimeout(30); picked = picked || await pg.evaluate(() => !!document.querySelector('.fc-event-dragging')); }
               await T('touchEnd'); await settle(1400);

@@ -125,7 +125,7 @@
                 const cdp = name === 'phone' ? await pg.context().newCDPSession(pg) : null;
                 const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
                 const go = async (x0, y0, x1, y1, n) => { for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (cdp) { await T('touchMove', x, y); await pg.waitForTimeout(25); } else await pg.mouse.move(x, y); } };
-                if (cdp) { await T('touchStart', e0.x, e0.y); await settle(900); } else { await pg.mouse.move(e0.x, e0.y); await pg.mouse.down(); await pg.waitForTimeout(80); }
+                if (cdp) { await T('touchStart', e0.x, e0.y); await pg.waitForTimeout(900); } else { await pg.mouse.move(e0.x, e0.y); await pg.mouse.down(); await pg.waitForTimeout(80); }
                 await go(e0.x, e0.y, e0.x + 15, e0.y + 4, 3); await go(e0.x + 15, e0.y + 4, e0.right - 12, e0.y + 4, 10);
                 await settle(150);
                 const glow = await pg.evaluate(() => [document.getElementById('calPanel').classList.contains('cp-edgeR'), window.fwEdgeFlip.side(), JSON.stringify(window.fwEdgeFlip.st())]);

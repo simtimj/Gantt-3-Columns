@@ -81,7 +81,8 @@ export const view = l => process.env.SMOKE_VIEW ? l.filter(([n]) => n === proces
 // animations, idle callbacks, DOM mutations and scrolls; __settle(N) resolves as soon as nothing is due inside the N ms window and the
 // DOM has been quiet for a moment, and never later than N ms (the old sleep = the timeout, so it is never slower).
 // Intervals are background loops (sync, timers, clocks) and don't count. Keep fixed sleeps where the app reads the
-// clock itself between inputs (gesture speed, double-tap gaps, coast guards): those are timestamps, not timers.
+// clock itself between inputs (gesture speed, double-tap gaps, coast guards, press-and-hold between touchStart / mouse.down
+// and the release): those are timestamps, not timers.
 // SETTLE_OFF=1 = the old fixed sleeps (to compare). SETTLE_LOG=1 prints, per run, the sleeps that ran to their full length and what kept them busy.
 export const settleInit = off => {
   if (window.__settle) return;

@@ -26,7 +26,7 @@
           if (!e || !/T10:30/.test(e.start) || !/T11:30/.test(e.end) || e.allDay) out.push('drag did not move Dentist to 10:30–11:30 in place: ' + JSON.stringify(e && [e.start, e.end]));
           if (await calls('calPanelCreateEvent') > 5 || await calls('calPanelDeleteEvent') > 1) out.push('a move created or deleted events');
         } else out.push('could not find Dentist or the 10:30 slot');
-        // Resize: bottom edge 11:30 → 12:30 (touch: hold first to select the event, then drag the handle).
+        // Resize: bottom edge 11:30 → 12:30 (touch: hold first to select the event, then drag the handle). (These two holds stay on settle: FullCalendar's touch select passes 4/4 that way and failed 2/2 with a fixed 600 ms, 12/10.)
         await center('11:00');
         if (phone) { const p = await evPt('Dentist', 'middle'); await touch('touchStart', [p]); await settle(600);
           await touch('touchEnd', [p]); await settle(300); await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (!d.hidden) d.querySelector('[data-cal-detail-close]').click();
@@ -77,7 +77,7 @@
           await center('11:00'); const p = await evPt('Dentist', 'middle');
           if (p) {
             await pg.evaluate(() => { const el = [...document.querySelectorAll('#calPanel .fc-event')].find(x => x.textContent.includes('Dentist')); if (el) el.dataset.smokeHeld = '1'; });
-            await touch('touchStart', [p]); await settle(150);
+            await touch('touchStart', [p]); await pg.waitForTimeout(150);
             const held = await pg.evaluate(() => { const n0 = window.__fwRedrawHeld || 0; window.__smokeRan = window.__fwRedrawRan || 0; window.fwCalendar.redraw(); return { blocked: (window.__fwRedrawHeld || 0) > n0, same: !!document.querySelector('#calPanel .fc-event[data-smoke-held]') }; });
             await touch('touchEnd', []); await settle(150);
             await pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); if (d && !d.hidden) d.querySelector('[data-cal-detail-close]').click(); document.querySelectorAll('.urg-picker').forEach(m => m.remove()); });

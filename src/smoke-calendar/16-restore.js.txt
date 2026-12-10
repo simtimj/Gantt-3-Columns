@@ -59,8 +59,8 @@
               if (name === 'phone') {
                 const cdp = await pg.context().newCDPSession(pg);
                 const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-                await T('touchStart', r.x, r.y); await settle(900); await T('touchEnd');
-              } else { await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await settle(900); await pg.mouse.up(); }
+                await T('touchStart', r.x, r.y); await pg.waitForTimeout(900); await T('touchEnd');
+              } else { await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up(); }
               await settle(300);
               const btn = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-bl-menu] button')].find(x => /Send to Today/.test(x.textContent)); if (!b) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
               { const dh = await pg.evaluate(async () => { localStorage.setItem('fw.blSort', 'date'); window.fwCalendar.blReload(); await new Promise(r => setTimeout(r, 300));

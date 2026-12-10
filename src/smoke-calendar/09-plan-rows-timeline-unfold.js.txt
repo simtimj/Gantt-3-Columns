@@ -117,9 +117,9 @@
         else {
           if (name === 'phone') {
             const cdp = await pg.context().newCDPSession(pg);
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y }] }); await settle(900);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y }] }); await pg.waitForTimeout(900);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-          } else { await pg.mouse.move(c.x, c.y); await pg.mouse.down(); await settle(900); await pg.mouse.up(); }
+          } else { await pg.mouse.move(c.x, c.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up(); }
           await settle(300);
           const st = await pg.evaluate(() => ({ row: !!document.querySelector('#calPanel .cp-adqa[data-adqa="2026-11-20"] input'), form: !!document.querySelector('#calPanel [data-cal-form]:not([hidden])') && !document.querySelector('#calPanel .cp-detail[hidden]') }));
           if (!st.row) errs.push('hold add: no blank row after a hold');

@@ -134,7 +134,7 @@
             await pg.evaluate(() => { const ws = document.getElementById('workspace'); ws.scrollLeft = ws.scrollWidth; window.fwCalendar.api().today(); window.fwCalendar.api().scrollToTime('05:00:00'); const d = document.querySelector('#calPanel [data-cal-detail]'); d.hidden = true; }); await settle(500);
             const pt = await pg.evaluate(() => { const c = document.querySelector('#calPanel .fc-timegrid-col[data-date] .fc-timegrid-col-frame'), r = c.getBoundingClientRect(), sl = [...document.querySelectorAll('#calPanel .fc-timegrid-slot-lane[data-time="05:30:00"],#calPanel .fc-timegrid-slot-lane[data-time="05:00:00"]')][0].getBoundingClientRect(); return { x: r.x + r.width * 0.85, y: sl.y + sl.height / 2 }; });
             const formOpen = () => pg.evaluate(() => { const d = document.querySelector('#calPanel [data-cal-detail]'); return !d.hidden && !!d.querySelector('[data-cal-form]'); });
-            await T('touchStart', pt.x, pt.y); await settle(900); await T('touchEnd'); await settle(500);
+            await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(900); await T('touchEnd'); await settle(500);
             if (await formOpen()) errs.push('empty grid: holding opened New event');
             await T('touchStart', pt.x, pt.y); await pg.waitForTimeout(60); await T('touchEnd'); await settle(500);
             if (await formOpen()) errs.push('empty grid: a single tap opened New event (needs a double-tap, 2026-11-30 night)');

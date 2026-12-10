@@ -458,7 +458,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/20-backlog-sync.gs.txt | 11 | 192 |
 | src/server/21-send-to-backlog.gs.txt | 4 | 57 |
 | tools/smoke.mjs | 2 | 23 |
-| tools/smoke/_harness.mjs | 14 | 140 |
+| tools/smoke/_harness.mjs | 14 | 141 |
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |
@@ -472,7 +472,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
 | src/smoke-calendar/01-smoke-suite-calendar.js.txt | 15 | 106 |
-| src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 15 | 134 |
+| src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 15 | 133 |
 | src/smoke-calendar/03-dark-mode-solid-fill.js.txt | 14 | 139 |
 | src/smoke-calendar/04-error-retry.js.txt | 16 | 148 |
 | src/smoke-calendar/05-focus-follows-the-calendar.js.txt | 14 | 138 |
@@ -487,8 +487,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/14-cells.js.txt | 15 | 123 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 14 | 122 |
 | src/smoke-calendar/16-restore.js.txt | 16 | 138 |
-| src/smoke-calendar/17-on-backlog-row-removes.js.txt | 15 | 143 |
-| src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 128 |
+| src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
+| src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 130 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 14 | 148 |

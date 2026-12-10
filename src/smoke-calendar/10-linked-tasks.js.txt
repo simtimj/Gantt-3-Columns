@@ -101,7 +101,7 @@
         if (!pts || !pts.vis) errs.push('linked drag: source line not on screen (' + JSON.stringify(pts) + ') ' + JSON.stringify(await pg.evaluate(() => window.__probe)));
         else {
           const before = await pg.evaluate(() => Object.values(window.__cal.ev).filter(e => e.tid === (window.__lkSrc || {}).tid).length);
-          await pg.mouse.move(pts.sx, pts.sy); await pg.mouse.down(); await settle(800);
+          await pg.mouse.move(pts.sx, pts.sy); await pg.mouse.down(); await pg.waitForTimeout(800);
           const hd = await pg.evaluate(({sx, sy}) => { const el = document.elementFromPoint(sx, sy); return 'ready ' + !!document.querySelector('.tc-holdready') + ' at ' + (el && [el, el.parentElement, el.parentElement && el.parentElement.parentElement].map(x => x && (x.tagName + '#' + x.id + '.' + x.className)).join(' < ')) + ' txt ' + (el && el.textContent.slice(0, 40)) + ' holdMs ' + window.fwHoldMs(); }, pts);
           for (let i = 1; i <= 12; i++) { await pg.mouse.move(pts.sx + (pts.tx - pts.sx) * i / 12, pts.sy + (pts.ty - pts.sy) * i / 12); await pg.waitForTimeout(30); }
           const lbl = await pg.evaluate(({tx, ty}) => { const d = document.querySelector('.tc-drop.tc-drop-cal'); const el = document.elementFromPoint(tx, ty);
@@ -128,7 +128,7 @@
           });
           if (!sp) errs.push('Tracks sideways drag: no Tracks task line on screen');
           else {
-            await pg.mouse.move(sp.x, sp.y); await pg.mouse.down(); await settle(800);
+            await pg.mouse.move(sp.x, sp.y); await pg.mouse.down(); await pg.waitForTimeout(800);
             for (let i = 1; i <= 8; i++) { await pg.mouse.move(sp.x + 5 * i, sp.y + (i % 2 ? 3 : -3)); await pg.waitForTimeout(30); }
             await pg.mouse.up(); await settle(500);
             const r = await pg.evaluate(() => { const l = document.querySelector('[data-sidetest]'); if (!l) return null; l.removeAttribute('data-sidetest');

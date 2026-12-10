@@ -78,7 +78,7 @@ export const view = l => process.env.SMOKE_VIEW ? l.filter(([n]) => n === proces
 // Settle (2026-12-10, dev speed: fixed sleeps → wait-for-condition). A fixed sleep of N ms really means "let
 // everything the page would do in the next N ms happen". settleInit (an init script, added AFTER pg.clock.install so it
 // wraps the clock's timers) tracks the page's pending setTimeout / requestAnimationFrame callbacks, running CSS
-// animations, DOM mutations and scrolls; __settle(N) resolves as soon as nothing is due inside the N ms window and the
+// animations, idle callbacks, DOM mutations and scrolls; __settle(N) resolves as soon as nothing is due inside the N ms window and the
 // DOM has been quiet for a moment, and never later than N ms (the old sleep = the timeout, so it is never slower).
 // Intervals are background loops (sync, timers, clocks) and don't count. Keep fixed sleeps where the app reads the
 // clock itself between inputs (gesture speed, double-tap gaps, coast guards): those are timestamps, not timers.
@@ -95,18 +95,26 @@ export const settleInit = off => {
   window.clearTimeout = id => { T.delete(id); return ct.call(window, id); };
   window.requestAnimationFrame = fn => { let id; id = raf.call(window, ts => { R.delete(id); fn(ts); }); R.set(id, String(fn).slice(0, 80)); return id; };
   window.cancelAnimationFrame = id => { R.delete(id); return caf.call(window, id); };
+  const I = new Map(), ric = window.requestIdleCallback, cic = window.cancelIdleCallback; // idle callbacks are pending work too
+  if (ric) { window.requestIdleCallback = (fn, o) => { let id; id = ric.call(window, dl => { I.delete(id); return fn(dl); }, o); I.set(id, String(fn).slice(0, 80)); return id; };
+    window.cancelIdleCallback = id => { I.delete(id); return cic.call(window, id); }; }
   const touch = () => { last = now(); };
   addEventListener('scroll', touch, true);
   const mo = new MutationObserver(touch);
   const go = () => mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   if (document.documentElement) go(); else document.addEventListener('DOMContentLoaded', go);
   window.__settlePending = () => [...[...T.values()].map(([d, s]) => Math.round(d - now()) + ' ' + s), ...[...R.values()].map(s => 'raf ' + s)];
-  window.__settle = ms => new Promise(res => {
+  // Clock mode: fast-forward the page's fake clock (pg.clock.install) through the window, so the app's own timers
+  // (flash lines, debounces, coast guards) fire at once, then the real idle wait (for what the timers started: replies, rendering, CSS).
+  window.__settleIdle = ms => idle(ms); // real-time idle only, for paths that don't follow the fake clock
+  window.__settle = async ms => { if (window.__runFor && ms >= 100) { await window.__runFor(ms); return idle(ms); } return idle(ms); };
+  const idle = ms => new Promise(res => {
     const t0 = now(), end = t0 + ms;
     if (window.setTimeout !== mySt) return st.call(window, () => res(false), ms); // tracker replaced: plain sleep
     const busy = n => { const why = [];
       for (const [due, src] of T.values()) if (due <= end) why.push('timeout ' + src);
       for (const src of R.values()) why.push('raf ' + src);
+      for (const src of I.values()) why.push('idlecb ' + src);
       for (const a of document.getAnimations()) if (a.playState === 'running') { const c = a.effect && a.effect.getComputedTiming(); if (c && isFinite(c.endTime)) why.push('anim ' + (a.animationName || a.transitionProperty || '')); }
       if (n - last < 50) why.push('dom/scroll');
       return why; };
@@ -118,7 +126,9 @@ export const settleInit = off => {
   });
 };
 // Node side: await addSettle(pg) after pg.clock.install; then settle(pg, N) instead of pg.waitForTimeout(N).
-export const addSettle = pg => pg.addInitScript(settleInit, !!process.env.SETTLE_OFF);
+// SETTLE_MODE=idle: real-time idle wait only (no fast-forward).
+export const addSettle = async pg => { await pg.addInitScript(settleInit, !!process.env.SETTLE_OFF);
+  if (!process.env.SETTLE_OFF && process.env.SETTLE_MODE !== 'idle') await pg.exposeFunction('__runFor', ms => pg.clock.runFor(ms)); };
 const logged = new WeakSet(), stats = { ok: 0, full: 0, saved: 0, why: {} };
 export const settleLog = () => { if (!process.env.SETTLE_LOG) return; const top = Object.entries(stats.why).sort((a, z) => z[1] - a[1]).slice(0, 25);
   console.log(`settle: ${stats.ok} idle early, ${stats.full} full length, ~${Math.round(stats.saved / 1000)} s saved`); for (const [k, v] of top) console.log('  ' + v + ' ms  ' + k); };

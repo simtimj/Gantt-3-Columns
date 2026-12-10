@@ -31,7 +31,7 @@ if (only('pwa')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = []; let netOff = false;
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'allow' });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'allow' }); await H.settleCtx(ctx);
   await ctx.route('https://api.test/**', async route => {
     if (netOff) return route.abort('internetdisconnected');
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
@@ -46,7 +46,7 @@ if (only('pwa')) {
   pg.on('pageerror', e => errs.push('page error: ' + e.message + (process.env.SMOKE_DEBUG ? '\n' + e.stack : '')));
   // 1) First open with the setup link: key saved + stripped, data loaded through the API.
   const carried = encodeURIComponent(JSON.stringify({ 'fw.theme': 'dark', focusWorkspaceTypographyV1: '{"x":1}', evil: '1' }));
-  await pg.goto(base + '#k=smokekey&s=' + carried); await pg.waitForTimeout(2500);
+  await pg.goto(base + '#k=smokekey&s=' + carried); await H.settle(pg, 2500);
   const st = await pg.evaluate(() => [localStorage.getItem('fw.theme'), localStorage.getItem('focusWorkspaceTypographyV1'), localStorage.getItem('evil'), window.__PWA__.settingsCopied]);
   if (st[0] !== 'dark' || st[1] !== '{"x":1}' || st[2] !== null || st[3] !== 2) errs.push('setup link: look settings not copied right ' + JSON.stringify(st));
   const first = await pg.evaluate(() => ({ key: localStorage.getItem('pwa.key'), hash: location.hash, text: document.body.innerText + ((document.getElementById('todayScroll') || {}).textContent || '') /* day data lives in the hidden History host since 12/6 */,
@@ -60,7 +60,7 @@ if (only('pwa')) {
   // Store a copy as the background refresh would (it waits 20 s), then reopen: it must open from that copy and sync.
   await pg.evaluate(() => new Promise(ok => google.script.run.withSuccessHandler(ok).getWorkspaceData({ fast: true })));
   calls.length = 0;
-  await pg.reload(); await pg.waitForTimeout(2500);
+  await pg.reload(); await H.settle(pg, 2500);
   const second = await pg.evaluate(() => ({ cache: !!(window.__PWA__ && window.__PWA__.fromCache), sw: !!navigator.serviceWorker.controller, text: document.body.innerText + ((document.getElementById('todayScroll') || {}).textContent || '') /* day data lives in the hidden History host since 12/6 */ }));
   if (!second.sw) errs.push('service worker is not controlling the page on the second open');
   if (!second.cache) errs.push('second open did not start from the stored data');
@@ -69,7 +69,7 @@ if (only('pwa')) {
   if (!/Pay rent/.test(second.text)) errs.push('second open: tasks missing');
   // 2) Offline: opens from the service worker, banner shows, typing is blocked.
   await ctx.setOffline(true); netOff = true;
-  await pg.reload(); await pg.waitForTimeout(2000);
+  await pg.reload(); await H.settle(pg, 2000);
   const off = await pg.evaluate(async () => {
     const out = { banner: !!document.getElementById('pwaOffline'), text: document.body.innerText + ((document.getElementById('todayScroll') || {}).textContent || '') /* day data lives in the hidden History host since 12/6 */ };
     const span = [...document.querySelectorAll('[contenteditable="true"] .check-text')].find(s => s.offsetWidth);
@@ -83,7 +83,7 @@ if (only('pwa')) {
   if (off.blocked === false) errs.push('offline: typing was not blocked');
   await ctx.setOffline(false); netOff = false;
   // 2b) Gaunt AI panel (2026-11-29): ✨ opens it, Enter sends, reply shows, the box stays ready, a failed send retries with the SAME id.
-  await pg.reload(); await pg.waitForTimeout(1500);
+  await pg.reload(); await H.settle(pg, 1500);
   const aiRes = await pg.evaluate(async () => {
     const out = {}, sent = []; let n = 0;
     window.fwAiRun = (fn, a) => { sent.push([fn, a[0]]); n++;
@@ -115,7 +115,7 @@ if (only('pwa')) {
   // 2c) Voice add (12/8): ?voice=1 opens listening; words → aiCommand (yellow default) → Added ✓ + Undo; "… track X" split
   // off; hold ＋ opens it too; manifest has the Voice add shortcut.
   await pg.addInitScript(() => { window.__fwMicFake = class { start(){ window.__fakeRec = this; } stop(){ setTimeout(() => this.onend && this.onend(), 5); } abort(){} }; });
-  await pg.goto(base + '?voice=1'); await pg.waitForTimeout(2500);
+  await pg.goto(base + '?voice=1'); await H.settle(pg, 2500);
   const vr = await pg.evaluate(async () => {
     const w = ms => new Promise(r => setTimeout(r, ms)), out = {}, sent = [];
     window.fwAiRun = (fn, a) => { sent.push([fn, a[0]]); return Promise.resolve({ reply: '✓ Call Bo — today, all day', created: [{ title: 'Call Bo', eventId: 'e1', startMs: 1, calId: 'c' }], failed: [] }); };
@@ -144,10 +144,10 @@ if (only('pwa')) {
     const leak = await pg.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(pwa|fw)\./.test(k) && !/key|token|auth/i.test(k)) o[k] = 1; } return 'pwa.key' in o; });
     if (leak) errs.push('export: would include the app key'); }
   // 3) Wrong key → key box. 4) Time Tracker page opens.
-  await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await pg.waitForTimeout(1500);
+  await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await H.settle(pg, 1500);
   if (!(await pg.evaluate(() => !!document.getElementById('pwaKeyBox')))) errs.push('wrong key: no key box');
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'smokekey'));
-  await pg.goto(base + 'tracker.html'); await pg.waitForTimeout(1500);
+  await pg.goto(base + 'tracker.html'); await H.settle(pg, 1500);
   if (!(await pg.evaluate(() => document.title === 'Time Tracker' && !!document.getElementById('tabs')))) errs.push('tracker.html did not open');
   await ctx.close(); srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa:\n  ' + errs.join('\n  ')); }

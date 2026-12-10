@@ -5,7 +5,7 @@ const { fs, os, path, require, chromium, laDate, today, yday, line, focus, data,
 let fails = 0;
 // Recovery after an actual page close/reopen, using the same local storage and changed server fixtures.
 if(only('drafts')) for(const [name,view] of [['desktop',{width:1300,height:900}],['phone',{width:412,height:915,isMobile:true,hasTouch:true}]]){
-  const ctx=await b.newContext({viewport:{width:view.width,height:view.height},isMobile:view.isMobile,hasTouch:view.hasTouch});
+  const ctx=await b.newContext({viewport:{width:view.width,height:view.height},isMobile:view.isMobile,hasTouch:view.hasTouch}); await H.settleCtx(ctx);
   await ctx.addInitScript(()=>{window.__draftFail=false;window.confirm=()=>true;});
   const errors=[],file=path.join(os.tmpdir(),'gantt-recovery-smoke.html');
   const draftStub=`<script>window.google={script:{run:new Proxy({},{get(t,k){let ok,bad;const p=new Proxy({},{get(_,m){
@@ -23,7 +23,7 @@ if(only('drafts')) for(const [name,view] of [['desktop',{width:1300,height:900}]
       .replace("<?!= HtmlService.createHtmlOutputFromFile('Drafts').getContent() ?>",fs.readFileSync('Drafts.html','utf8'))
       .replace('<?!= initialData ?>',JSON.stringify(d)).replace(/<\?= appUrl \?>/g,'https://script.google.com/macros/s/recovery-smoke/dev').replace('<?= build ?>','smoke').replace('<head>','<head>'+draftStub));
   }
-  const open=async()=>{const pg=await ctx.newPage();pg.on('pageerror',e=>errors.push(e.message));await pg.goto('file://'+file);await pg.waitForTimeout(2200);return pg;};
+  const open=async()=>{const pg=await ctx.newPage();pg.on('pageerror',e=>errors.push(e.message));await pg.goto('file://'+file);await H.settle(pg, 2200);return pg;};
   try{
     draftPage();let pg=await open();
     await pg.evaluate(date=>{
@@ -31,17 +31,17 @@ if(only('drafts')) for(const [name,view] of [['desktop',{width:1300,height:900}]
       const day=document.querySelector('#todayScroll .day-editor[data-date="'+date+'"]');day.innerHTML='<p>Recovered day edit</p><div class="check-line" data-level="0"><input type="checkbox" data-wired="1"><span class="check-text">Recovered checkbox</span></div>';day.dispatchEvent(new Event('input',{bubbles:true}));
       const ref=document.querySelector('#referenceTree .ref-cell-wrapper[data-id="recover-ref"] > .ref-cell');ref.innerHTML='<h2>Reference</h2><p>Recovered ref edit</p>';ref.dispatchEvent(new Event('input',{bubbles:true}));
     },today);
-    await pg.waitForTimeout(1000);await pg.close();
+    await H.settle(pg, 1000);await pg.close();
     draftPage(true);pg=await open();
     if(!await pg.evaluate(()=>fwDrafts.list().some(e=>e.kind==='day') && fwDrafts.list().some(e=>e.kind==='ref')))throw Error('unsent day/ref copies not found after reopen');
     if(!await pg.evaluate(()=>document.querySelector('#todayScroll .day-editor').textContent.includes('Other device day') && !document.querySelector('#todayScroll .day-editor').textContent.includes('Recovered day edit')))throw Error('recovery changed server content before review');
     await pg.locator('#fwDraftNotice button').click();await pg.locator('dialog [data-draft-kind="day"] button').first().click();
-    await pg.waitForTimeout(1100);
+    await H.settle(pg, 1100);
     if(!await pg.evaluate(()=>{const t=document.querySelector('#todayScroll .day-editor').textContent;return t.includes('Recovered day edit')&&t.includes('Other device day');}))throw Error('day recovery lost draft or remote text');
     await pg.waitForFunction(()=>!fwUnsaved());
     if(!await pg.evaluate(()=>{const line=[...document.querySelectorAll('#todayScroll .day-editor .check-line')].find(l=>l.textContent.includes('Recovered checkbox'));const cb=line?.querySelector('input');if(!cb)return false;cb.click();return cb.checked && line.classList.contains('done');}))throw Error('restored checkbox was not wired');
     await pg.waitForFunction(()=>!fwUnsaved());
-    await pg.locator('#fwDraftNotice button').click();await pg.locator('dialog [data-draft-kind="ref"] button').first().click();await pg.waitForTimeout(1100);
+    await pg.locator('#fwDraftNotice button').click();await pg.locator('dialog [data-draft-kind="ref"] button').first().click();await H.settle(pg, 1100);
     if(!await pg.evaluate(()=>{const t=document.querySelector('#referenceTree .ref-cell').textContent;return t.includes('Recovered ref edit')&&t.includes('Other device ref');}))throw Error('Reference recovery lost draft or remote text');
     await pg.waitForFunction(()=>!fwUnsaved() && fwDrafts.list().length===0);
     await pg.evaluate(()=>fwDrafts.put('ref','deleted-ref',{base:{c:'<h2>Deleted</h2>',h:'old'},content:'<h2>Deleted recovery</h2><p>Keep this text</p>'},'Deleted Reference'));

@@ -15,13 +15,13 @@ let fails = 0;
   const tOut = path.join(os.tmpdir(), 'tracker-smoke.html');
   fs.writeFileSync(tOut, tHtml);
   for (const [name, view] of H.view(only('tracker') ? [['desktop', { width: 1200, height: 900 }], ['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
-    const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch });
+    const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch }); await H.settleCtx(ctx);
     const pg = await ctx.newPage();
     const errs = [];
     pg.on('pageerror', e => errs.push(e.message + (process.env.STK ? ' @ ' + (e.stack || '').split('\n').slice(1,4).join(' | ') : '')));
     pg.on('dialog', d => d.accept());
     await pg.goto('file://' + tOut);
-    await pg.waitForTimeout(500);
+    await H.settle(pg, 500);
     const q = async (text, mode, play) => {
       await pg.click(`[data-a="mode"][data-m="${mode}"]`); await pg.fill('#qa', text);
       if (play) await pg.click('[data-a="quickStart"]'); else await pg.press('#qa', 'Enter');
@@ -50,23 +50,23 @@ let fails = 0;
     if (!s.blocks.find(x => x.t === 'Yard').items.some(i => i[0] === 'rake path') || s.run.start !== st0) errs.push('quick add to running block');
     // Item start, then check it complete
     const itemBtn = (n, a) => pg.click(`.card.run .it:nth-child(${n}) [data-a="${a}"]`);
-    await itemBtn(1, 'itemPlay'); await pg.waitForTimeout(1100); s = await S();
+    await itemBtn(1, 'itemPlay'); await H.settle(pg, 1100); s = await S();
     if (!s.run || s.run.item !== 'sweep leaves') errs.push('item timer did not start');
     await itemBtn(1, 'toggleItem'); await pg.waitForTimeout(80); s = await S();
     if (!s.blocks.find(x => x.t === 'Yard').items[0][1] || !s.run || s.run.item) errs.push('complete did not stop the item / keep the block: ' + JSON.stringify(s.run));
     // Pause from the top bar: everything stops
-    await itemBtn(2, 'itemPlay'); await pg.waitForTimeout(1100);
+    await itemBtn(2, 'itemPlay'); await H.settle(pg, 1100);
     await pg.click('#bar [data-a="pause"]'); await pg.waitForTimeout(80); s = await S();
     if (s.run) errs.push('pause left a timer running');
     // Switch blocks: no overlap
-    await q('Email', 'block', true); await pg.waitForTimeout(1100);
+    await q('Email', 'block', true); await H.settle(pg, 1100);
     await pg.click(`.card[data-bid="${yard.id}"] [data-a="toggleBlock"]`); await pg.waitForTimeout(80);
     const open = await pg.evaluate(() => ttApp.TT.openEntries(ttApp.store).length);
     if (open !== 1) errs.push('open entries after switching: ' + open);
     // Lock screen: pretend the open entry started 3 h ago, reload -> elapsed from timestamps + "still on it?" banner
     await pg.evaluate(() => { const s = ttApp.store, r = ttApp.TT.running(s); s.patch(r.id, { start: Date.now() - 3 * 3600e3 }); ttApp.render(); });
-    await pg.waitForTimeout(900);
-    await pg.reload(); await pg.waitForTimeout(500);
+    await H.settle(pg, 900);
+    await pg.reload(); await H.settle(pg, 500);
     const el = await pg.textContent('[data-live="el"]');
     if (!/^3:0\d:\d\d$/.test(el)) errs.push('elapsed after reload: ' + el);
     if (!(await pg.$('[data-ban="long"]'))) errs.push('no long-running banner');
@@ -129,7 +129,7 @@ let fails = 0;
     await pg.click('[data-a="view"][data-v="more"]');
     if (!(await pg.$('[data-a="exportCsv"]'))) errs.push('no export');
     // Sync: everything reached the fake server and nothing is left dirty
-    await pg.waitForTimeout(1500);
+    await H.settle(pg, 1500);
     s = await S();
     if (s.dirty || s.srv < 10) errs.push('sync: ' + s.dirty + ' dirty, ' + s.srv + ' on server');
     const wide = await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);

@@ -66,7 +66,7 @@ if (only('pwa-hist')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [];
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     const r = req.fn === 'getWorkspaceData' ? Object.assign({}, dd, { cardCats: [{ id: 'cc1', name: 'Cat' }] }) : req.fn === 'getSyncState' ? { build: 'smoke', ref: {}, inbox: [], days: {} } : req.fn === 'getFocus' ? focus
@@ -78,13 +78,13 @@ if (only('pwa-hist')) {
   const logs = []; pg.on('console', m => logs.push(m.text().slice(0, 200)));
   // First open on this device, settings not in the database yet (no last opening here either): the server answers.
   await pg.addInitScript(() => { if (!sessionStorage.getItem('kvOn')) localStorage.setItem('fake.nokv', '1'); });
-  await pg.goto(base + '#k=smokekey'); await pg.waitForTimeout(3000);
+  await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   if (!calls.includes('getWorkspaceData')) errs.push('first open (no device copy, no settings docs) did not ask the server');
   await pg.evaluate(() => { sessionStorage.setItem('kvOn', '1'); localStorage.removeItem('fake.nokv'); localStorage.removeItem('pwa.days.up'); });
   // Next day's open (device copy from yesterday): built from the database.
   await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('pwa.initial.v1')); c.data.today = '2000-01-01'; localStorage.setItem('pwa.initial.v1', JSON.stringify(c)); });
   calls.length = 0;
-  await pg.reload(); await pg.waitForTimeout(3500);
+  await pg.reload(); await H.settle(pg, 3500);
   if (calls.includes('getWorkspaceData')) errs.push('opening went to the server');
   const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('pwa.initial.v1')).data);
   if (!st.days.some(d => /From the database/.test(d.tasks))) errs.push('opening not built from the database (calls ' + calls.join(',') + ')');
@@ -109,7 +109,7 @@ if (only('pwa-hist')) {
   const run = (fn, ...a) => pg.evaluate(([fn, a]) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => bad(e.message))[fn](...a)), [fn, a]);
   await pg.evaluate(() => { __fs.gets.length = 0; });
   await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('pwa.initial.v1')); c.data.today = '2000-01-01'; localStorage.setItem('pwa.initial.v1', JSON.stringify(c)); });
-  await pg.reload(); await pg.waitForTimeout(3000);
+  await pg.reload(); await H.settle(pg, 3000);
   const g2 = await pg.evaluate(() => __fs.gets.slice());
   if (!g2.includes('days:server:up') || g2.includes('days:server:')) errs.push('second opening did not catch up with an `up` query: ' + g2.join(' '));
   // Reference cards too (2026-11-29): full read once per device, then an `up` catch-up + this device's copy.
@@ -124,7 +124,7 @@ if (only('pwa-hist')) {
   // A day with no doc (empty) saves straight into the database.
   const empty = addD(today, 20);
   const sv = await run('saveDay', empty, '<div>new</div>', '', { th: md5(''), jh: md5(''), ct: true, cj: false });
-  await pg.waitForTimeout(200);
+  await H.settle(pg, 200);
   if (calls.includes('saveDay') || !sv || sv.th !== md5('<div>new</div>')) errs.push('empty day save: ' + JSON.stringify(sv));
   if (!(await pg.evaluate(d => __fs.days[d] && __fs.days[d].tasks, empty) || '').includes('new')) errs.push('empty day not written to its doc');
   // App settings (H5 F): Fun / pins straight from and to the database, server answer shapes.
@@ -141,14 +141,14 @@ if (only('pwa-hist')) {
   // Not seeded → the server answers both.
   await pg.evaluate(() => { localStorage.setItem('fake.unseeded', '1'); const c = JSON.parse(localStorage.getItem('pwa.initial.v1')); c.data.today = '2000-01-01'; localStorage.setItem('pwa.initial.v1', JSON.stringify(c)); });
   calls.length = 0;
-  await pg.reload(); await pg.waitForTimeout(3500);
+  await pg.reload(); await H.settle(pg, 3500);
   if (!calls.includes('getWorkspaceData')) errs.push('not seeded: opening did not go to the server');
   const r2 = await run('getDaysRange', old, old);
   if (!r2.length || r2[0].tasks !== 'srv') errs.push('not seeded: getDaysRange did not go to the server');
   // Editable local-first (H5 G): yesterday's device copy opens at once, re-dated to today, editable; then the sync.
   await pg.evaluate(([y, gone]) => { const c = JSON.parse(localStorage.getItem('pwa.initial.v1')); c.data.today = y; c.data.days = c.data.days.filter(d => d.date !== gone); localStorage.setItem('pwa.initial.v1', JSON.stringify(c)); }, [addD(today, -1), addD(today, 3)]);
   calls.length = 0;
-  await pg.reload(); await pg.waitForTimeout(1500);
+  await pg.reload(); await H.settle(pg, 1500);
   if (calls.includes('getWorkspaceData')) errs.push('yesterday\'s copy: opening waited on the server');
   if (!calls.includes('getSyncState')) errs.push('yesterday\'s copy: no sync right after opening: ' + calls.join());
   const lf = await pg.evaluate(([t, f]) => { const ed = document.querySelector('#todayScroll .day-editor[data-date="' + t + '"]'), fu = document.querySelector('#todayScroll .day-editor[data-date="' + f + '"]');
@@ -156,7 +156,7 @@ if (only('pwa-hist')) {
   if (!lf.today || !lf.editable || !lf.future || !lf.redated || lf.snap) errs.push('yesterday\'s copy not opened editable at once: ' + JSON.stringify(lf));
   // H (2026-11-23): sync from the database. First sync of a session = server; next ones from the docs, same answer shape.
   await pg.evaluate(() => { localStorage.removeItem('fake.unseeded'); });
-  await pg.reload(); await pg.waitForTimeout(2500);
+  await pg.reload(); await H.settle(pg, 2500);
   const sreq = await pg.evaluate(t => { const d = window.__fs.days[t]; return { days: {}, ref: {}, refSync: 2, refManifestHash: '', inbox: false }; }, today);
   const dayNow = await pg.evaluate(t => window.__fs.days[t], today);
   sreq.days[today] = { th: md5(dayNow.tasks), jh: md5(dayNow.journal || '') };
@@ -165,7 +165,7 @@ if (only('pwa-hist')) {
   // Return speed (2026-11-26): a due server check no longer blocks; the database answers and the server runs behind it.
   await pg.evaluate(() => { window.__PWA_SYNCDB = 0; });
   const s0 = await run('getSyncState', sreq);
-  await pg.waitForTimeout(300);
+  await H.settle(pg, 300);
   const db0 = await pg.evaluate(() => window.__PWA_SYNCDB || 0);
   if (!s0 || !s0.timing || !s0.timing.fromDb || !db0) errs.push('first sync waited on the server: ' + JSON.stringify(s0 && s0.timing) + ' db ' + db0);
   calls.length = 0;

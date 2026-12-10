@@ -57,7 +57,7 @@ if (only('pwa-days')) {
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [];
   let syncAnswer = { build: 'smoke', ref: {}, inbox: [], days: {} };
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     const r = req.fn === 'getWorkspaceData' ? dd : req.fn === 'runImports' || req.fn === 'getSyncState' ? syncAnswer : req.fn === 'getFocus' ? focus
@@ -66,25 +66,25 @@ if (only('pwa-days')) {
   });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push('page error: ' + e.message));
-  await pg.goto(base + '#k=smokekey'); await pg.waitForTimeout(3000);
+  await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   const ED = `#todayScroll .day-editor[data-date="${today}"]`;
   const type = t => pg.evaluate(([sel, t]) => { const ed = document.querySelector(sel); ed.insertAdjacentHTML('beforeend', '<div>' + t + '</div>'); ed.dispatchEvent(new Event('input', { bubbles: true })); }, [ED, t]);
   const shown = () => pg.evaluate(sel => (document.querySelector(sel) || {}).textContent || '', ED);
   if (!await pg.evaluate(sel => !!document.querySelector(sel), ED)) errs.push('no Today editor for ' + today);
   // Edit → day doc (Today only, server-matching base hash), never the server.
-  await type('Typed today'); await pg.waitForTimeout(1800);
+  await type('Typed today'); await H.settle(pg, 1800);
   const d1 = await pg.evaluate(t => { const x = __fs.days[t]; return { tasks: x.tasks, at: x.tasksAt, base: x.tasksBase, last: __fs.last }; }, today);
   if (!/Typed today/.test(d1.tasks || '') || !(d1.at > 100)) errs.push('Today not saved to the day doc: ' + JSON.stringify(d1).slice(0, 160));
   if (d1.base !== md5(d1.last.prevTasks)) errs.push('base hash ≠ server hash of the copy it replaced: ' + d1.base);
   if (d1.last.keys.includes('journal')) errs.push('a Today-only save also wrote Notes');
   if (calls.includes('saveDay')) errs.push('saveDay went to the server');
   // Second save builds on the first (hash from the doc copy = what the app holds).
-  await type('Second line'); await pg.waitForTimeout(1800);
+  await type('Second line'); await H.settle(pg, 1800);
   if (!/Second line/.test(await pg.evaluate(t => __fs.days[t].tasks, today))) errs.push('second save did not reach the doc (hash mismatch?)');
   // S2 (12/8): Send to a day (appendTasksToDay) goes to the day doc, not the server; same line HTML as Code.gs.
   { const d3 = laDate(3); await pg.evaluate(d => { __fs.days[d] = { date: d, at: 100, tasks: '<div>Old line</div>', tasksAt: 100, journal: '', journalAt: 100, dev: 'x' }; }, d3);
     const ok = await pg.evaluate(t => new Promise(r => google.script.run.withSuccessHandler(r).withFailureHandler(e => r('ERR ' + (e.message || e))).appendTasksToDay(t, [{ level: 0, html: 'Sent here', meta: { urg: '2', dur: 15 } }, { level: 1, html: 'Sent sub' }])), d3);
-    await pg.waitForTimeout(400);
+    await H.settle(pg, 400);
     const tk = await pg.evaluate(t => __fs.days[t].tasks, d3);
     if (!tk.startsWith('<div>Old line</div>')) errs.push('appendTasksToDay lost the day\'s lines');
     if (ok !== true) errs.push('appendTasksToDay answer: ' + ok);
@@ -92,14 +92,14 @@ if (only('pwa-days')) {
     if (!tk.includes('<div class="check-line" data-level="0" data-urg="2" data-dur="15"><input type="checkbox"><span class="check-text">Sent here</span></div>') ||
       !tk.includes('<div class="check-line" data-level="1" style="margin-left: 24px;"><input type="checkbox"><span class="check-text">Sent sub</span></div>')) errs.push('appendTasksToDay lines not in the day doc: ' + tk.slice(-200)); }
   // Device copy follows saves (2026-11-28): the next open starts from the saved version, so its first save isn't a conflict.
-  await pg.waitForTimeout(1800);
+  await H.settle(pg, 1800);
   const cp = await pg.evaluate(t => { const c = JSON.parse(localStorage.getItem('pwa.initial.v1') || 'null'); const d = c && c.data.days.find(x => x.date === t); return d ? { tasks: d.tasks, th: d.th, srv: __fs.days[t].tasks } : null; }, today);
   if (!cp || !/Second line/.test(cp.tasks || '') || cp.th !== md5(cp.srv) || cp.tasks !== cp.srv) errs.push('device copy did not follow the save: ' + JSON.stringify(cp && { th: cp.th, srvH: md5(cp.srv), same: cp.tasks === cp.srv }));
   // An edit still on its way: an older server copy in a sync answer must not undo it.
   await pg.evaluate(() => { __fs.hold = true; });
-  await type('Pending line'); await pg.waitForTimeout(1500);
+  await type('Pending line'); await H.settle(pg, 1500);
   syncAnswer = { build: 'smoke', ref: {}, inbox: [], days: { [today]: { tasks: '<div>older server copy</div>', th: 'zzzz', jh: md5(td.journal) } } };
-  await pg.evaluate(() => window.fwSync(false)); await pg.waitForTimeout(1200);
+  await pg.evaluate(() => window.fwSync(false)); await H.settle(pg, 1200);
   const keep = await shown();
   if (!/Pending line/.test(keep) || /older server copy/.test(keep)) errs.push('pending edit undone by an older server copy: ' + keep.slice(-80));
   if (!(await pg.evaluate(() => localStorage.getItem('pwa.days.unconfirmed') || '')).includes('Pending line')) errs.push('pending edit not kept in localStorage');
@@ -108,17 +108,17 @@ if (only('pwa-days')) {
   // Another device saves Notes → a sync runs.
   const before = calls.filter(c => c === 'getSyncState').length;
   await pg.evaluate(t => { const x = __fs.days[t]; x.journal = '<div>From the tablet</div>'; x.journalAt = Date.now() + 5000; x.dev = 'pc'; __fs.push(); }, today);
-  await pg.waitForTimeout(800);
+  await H.settle(pg, 800);
   if (calls.filter(c => c === 'getSyncState').length <= before) errs.push('live sync: other device\'s save did not start a sync');
   // Newest wins: the doc has a newer Today than this edit → refused, copy goes to ganttBackup.
   await pg.evaluate(t => { __fs.days[t].tasksAt = Date.now() + 9e8; }, today);
   syncAnswer = { build: 'smoke', ref: {}, inbox: [], days: {} };
   await pg.evaluate(t => { const x = __fs.days[t]; x.tasks = x.tasks; }, today);
-  await type('Too old'); await pg.waitForTimeout(1800);
+  await type('Too old'); await H.settle(pg, 1800);
   const bk = await pg.evaluate(() => __fs.backups.filter(b => b.area === 'days').map(b => b.field + ':' + b.reason));
   if (!bk.some(b => /^tasks:older edit lost/.test(b))) errs.push('refused edit not backed up: ' + JSON.stringify(bk));
   // Offline: Today (within ± 7 days) and Keep In Mind stay editable; Reference stays read-only.
-  await ctx.setOffline(true); await pg.waitForTimeout(300);
+  await ctx.setOffline(true); await H.settle(pg, 300);
   const off = await pg.evaluate(sel => {
     const ev = () => new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true });
     const other = [...document.querySelectorAll('[contenteditable="true"]')].find(e => !e.closest('#kimScroll,#todayScroll,#journalScroll,.plan-pad,.thought-pad,#scratchPad'));
@@ -135,7 +135,7 @@ if (only('pwa-days')) {
     const copyDays = dd.days.map(d => Object.assign({}, d));
     const copy = { at: Date.now() - 600000, data: Object.assign({}, dd, { days: copyDays }) };
     delete copy.data.timing;
-    const ctx2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+    const ctx2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx2);
     await ctx2.addInitScript(([c, sd]) => { try { localStorage.setItem('pwa.key', 'smokekey'); localStorage.setItem('pwa.initial.v1', c); } catch (e) {} window.__seedDay = sd; },
       [JSON.stringify(copy), { ...seed, tasks: seed.tasks + '<div>From the PC</div>', tasksAt: 200 }]);
     const pcH = md5(seed.tasks + '<div>From the PC</div>');
@@ -155,7 +155,7 @@ if (only('pwa-days')) {
     if (!fromCopy) errs.push('open-save: page did not open from the device copy');
     // Automatic change (no typing) right after opening.
     await p2.evaluate(sel => { const ed = document.querySelector(sel); ed.insertAdjacentHTML('beforeend', '<div>Auto line</div>'); saveEditorOwner(ed); }, ED);
-    await p2.waitForTimeout(5000);
+    await H.settle(p2, 5000);
     const r2 = await p2.evaluate(([t, sel]) => ({ samples: fwSaveSamples.filter(x => x.kind === 'day').map(x => x.status + (x.held ? '(held)' : '')),
       doc: __fs.days[t].tasks, screen: document.querySelector(sel).textContent }), [today, ED]);
     if (!r2.samples.length || r2.samples[0].startsWith('conflict')) errs.push('open-save: first day save after open = ' + JSON.stringify(r2.samples));

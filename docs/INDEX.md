@@ -458,7 +458,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/20-backlog-sync.gs.txt | 11 | 192 |
 | src/server/21-send-to-backlog.gs.txt | 4 | 57 |
 | tools/smoke.mjs | 2 | 23 |
-| tools/smoke/_harness.mjs | 14 | 141 |
+| tools/smoke/_harness.mjs | 16 | 155 |
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/pwa-cal.mjs | 14 | 152 |

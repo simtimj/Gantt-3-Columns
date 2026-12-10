@@ -77,7 +77,7 @@ if (only('pwa-d2')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [], batches = [];
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     if (req.fn === 'batchCalls') batches.push(req.a[0].map(c => c[0]));
@@ -101,7 +101,7 @@ if (only('pwa-d2')) {
   });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push('page error: ' + e.message + (process.env.SMOKE_STACK ? ' ' + e.stack : '')));
-  await pg.goto(base + '#k=smokekey'); await pg.waitForTimeout(3000);
+  await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   if (process.env.SMOKE_OPENCALLS) console.log('OPEN CALLS', JSON.stringify(calls), JSON.stringify(batches), JSON.stringify(fnCalls));
   const run = (fn, ...a) => pg.evaluate(([fn, a]) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => bad(e.message))[fn](...a)), [fn, a]);
   const fsd = k => pg.evaluate(k => __fs.docs[k], k);
@@ -131,7 +131,7 @@ if (only('pwa-d2')) {
   // Same value on both sides changed differently → newer wins, the loser goes to Backup.
   await pg.evaluate(() => { const d = __fs.docs['ganttFocus/main'], v = JSON.parse(d.v); v.cats[0].items[0].t = 'Phone edit'; __fs.docs['ganttFocus/main'] = { v: JSON.stringify(v), at: d.at + 5, base: d.at }; });
   const mine3 = JSON.parse(JSON.stringify(v2)); mine3.cats[0].items[0].t = 'PC edit';
-  await run('saveFocus', mine3, { base: v2 }); await pg.waitForTimeout(200);
+  await run('saveFocus', mine3, { base: v2 }); await H.settle(pg, 200);
   if (!(await pg.evaluate(() => __fs.backups.some(b => b.area === 'focus')))) errs.push('Focus merge loser not backed up');
   // ---- Inbox
   calls.length = 0;
@@ -192,10 +192,10 @@ if (only('pwa-d2')) {
   calls.length = 0; fnCalls.length = 0;
   let fr = await run('calPanelCreateEvent', { title: 'x', allDay: true, start: today, end: today, opId: 'o1' });
   if (fr.title !== 'Fn' || 'copyAt' in fr || fnCalls.join() !== 'calPanelCreateEvent:Bearer idtok' || calls.includes('calPanelCreateEvent') || calls.includes('calSyncNow')) errs.push('fn create: ' + JSON.stringify(fr) + ' fn ' + fnCalls.join() + ' srv ' + calls.join());
-  fr = await run('calPanelMoveEvent', { eventId: 'e1@google.com', startMs: 5 }); await pg.waitForTimeout(300);
+  fr = await run('calPanelMoveEvent', { eventId: 'e1@google.com', startMs: 5 }); await H.settle(pg, 300);
   if ('relink' in fr || !calls.includes('planRelinkEvent') || calls.includes('calPanelMoveEvent')) errs.push('fn move: relink in the background: ' + calls.join());
   calls.length = 0;
-  fr = await run('calPanelSetColor', { eventId: 'e1@google.com', startMs: 5, colorId: '11' }); await pg.waitForTimeout(300);
+  fr = await run('calPanelSetColor', { eventId: 'e1@google.com', startMs: 5, colorId: '11' }); await H.settle(pg, 300);
   if ('metaSync' in fr || fr.colorId !== '11' || !calls.includes('calMetaUrgFromColor') || calls.includes('calPanelSetColor')) errs.push('fn color: urgency sync in the background: ' + JSON.stringify(fr) + ' ' + calls.join());
   calls.length = 0; fnCalls.length = 0;
   await run('setCalendarEventMeta', 'e1@google.com', 5, false, { urg: '1' }, 'main');
@@ -216,7 +216,7 @@ if (only('pwa-d2')) {
   // E1 (12/8 23:15): a tick online answers at once from the queue, then goes out behind it (function → refused → Apps Script).
   { const tk = await run('setCalendarEventDone', 'main', 'e1@google.com', 5, true);
     if (!tk || !tk.queued || tk.color !== '8') errs.push('local-first tick: no instant queued answer (' + JSON.stringify(tk) + ')');
-    await pg.waitForTimeout(600);
+    await H.settle(pg, 600);
     if (!calls.includes('setCalendarEventDone')) errs.push('fn fallback (queued tick) did not go to Apps Script');
     const left = await pg.evaluate(() => (window.fwCalQueue && window.fwCalQueue.list().length) || 0); if (left) errs.push('local-first tick: still queued after the send (' + left + ')'); }
   fnMode = 'error'; calls.length = 0;
@@ -246,7 +246,7 @@ if (only('pwa-d2')) {
   else if (!bo[0].r.cats || !Array.isArray(bo[1].r) || bo[2].r.build !== 'smoke' || bo[3].r.srv) errs.push('batch answers mixed up');
   if (JSON.stringify(batches) !== '[["getSyncState"]]') errs.push('batch to the server: ' + JSON.stringify(batches) + ' ' + calls.join());
   // ---- Offline: Focus + Inbox save (queued), Plan read-only; banner says so.
-  await ctx.setOffline(true); await pg.evaluate(() => window.dispatchEvent(new Event('offline'))); await pg.waitForTimeout(200);
+  await ctx.setOffline(true); await pg.evaluate(() => window.dispatchEvent(new Event('offline'))); await H.settle(pg, 200);
   const banner = await pg.evaluate(() => (document.getElementById('pwaOffline') || {}).textContent || '');
   if (!/Focus/.test(banner) || !/Inbox/.test(banner)) errs.push('offline banner: ' + banner);
   calls.length = 0;
@@ -261,7 +261,7 @@ if (only('pwa-d2')) {
   await ctx.setOffline(false);
   // ---- Stale backlog doc (trigger stopped) → server; yesterday's Cal Events list → server.
   await pg.evaluate(() => { localStorage.setItem('fake.blAge', String(30 * 60000)); localStorage.setItem('fake.ceDay', '2020-01-01'); });
-  await pg.reload(); await pg.waitForTimeout(2500);
+  await pg.reload(); await H.settle(pg, 2500);
   calls.length = 0;
   bl = await run('calBacklogSync');
   if (!calls.includes('calBacklogSync') || !bl.srv) errs.push('stale backlog doc did not go to the server');

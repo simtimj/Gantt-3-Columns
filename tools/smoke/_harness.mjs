@@ -78,7 +78,7 @@ export const view = l => process.env.SMOKE_VIEW ? l.filter(([n]) => n === proces
 // Settle (2026-12-10, dev speed: fixed sleeps → wait-for-condition). A fixed sleep of N ms really means "let
 // everything the page would do in the next N ms happen". settleInit (an init script, added AFTER pg.clock.install so it
 // wraps the clock's timers) tracks the page's pending setTimeout / requestAnimationFrame callbacks, running CSS
-// animations, idle callbacks, DOM mutations and scrolls; __settle(N) resolves as soon as nothing is due inside the N ms window and the
+// animations, idle callbacks, fetch / XHR, IndexedDB transactions, DOM mutations and scrolls; __settle(N) resolves as soon as nothing is due inside the N ms window and the
 // DOM has been quiet for a moment, and never later than N ms (the old sleep = the timeout, so it is never slower).
 // Intervals are background loops (sync, timers, clocks) and don't count. Keep fixed sleeps where the app reads the
 // clock itself between inputs (gesture speed, double-tap gaps, coast guards, press-and-hold between touchStart / mouse.down
@@ -99,6 +99,14 @@ export const settleInit = off => {
   const I = new Map(), ric = window.requestIdleCallback, cic = window.cancelIdleCallback; // idle callbacks are pending work too
   if (ric) { window.requestIdleCallback = (fn, o) => { let id; id = ric.call(window, dl => { I.delete(id); return fn(dl); }, o); I.set(id, String(fn).slice(0, 80)); return id; };
     window.cancelIdleCallback = id => { I.delete(id); return cic.call(window, id); }; }
+  // Requests and IndexedDB transactions in flight are pending work too (PWA suites: Firestore stand-ins, device copies).
+  let net = 0, idb = 0; const end1 = (k) => { let d = false; return () => { if (d) return; d = true; if (k === 'n') net--; else idb--; last = now(); }; };
+  if (window.fetch) { const of = window.fetch; window.fetch = function (...a) { net++; const f = end1('n'); try { const p = of.apply(this, a); p.then(f, f); return p; } catch (e) { f(); throw e; } }; }
+  if (window.XMLHttpRequest) { const os = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...a) { net++; const f = end1('n'); this.addEventListener('loadend', f, { once: true }); try { return os.apply(this, a); } catch (e) { f(); throw e; } }; }
+  if (window.IDBDatabase) { const ot = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const tx = ot.apply(this, a); idb++; const f = end1('i');
+      tx.addEventListener('complete', f, { once: true }); tx.addEventListener('abort', f, { once: true }); return tx; }; }
+  if (window.indexedDB) { const oo = indexedDB.open.bind(indexedDB); try { indexedDB.open = (...a) => { const r = oo(...a); idb++; const f = end1('i');
+      r.addEventListener('success', f, { once: true }); r.addEventListener('error', f, { once: true }); r.addEventListener('blocked', f, { once: true }); return r; }; } catch (e) {} }
   const touch = () => { last = now(); };
   addEventListener('scroll', touch, true);
   const mo = new MutationObserver(touch);
@@ -106,16 +114,17 @@ export const settleInit = off => {
   if (document.documentElement) go(); else document.addEventListener('DOMContentLoaded', go);
   window.__settlePending = () => [...[...T.values()].map(([d, s]) => Math.round(d - now()) + ' ' + s), ...[...R.values()].map(s => 'raf ' + s)];
   // Clock mode: fast-forward the page's fake clock (pg.clock.install) through the window, so the app's own timers
-  // (flash lines, debounces, coast guards) fire at once, then the real idle wait (for what the timers started: replies, rendering, CSS).
+  // (flash lines, debounces, coast guards) fire at once, then a real idle wait for what the timers started (replies, rendering, CSS) — only overdue timers count then.
   window.__settleIdle = ms => idle(ms); // real-time idle only, for paths that don't follow the fake clock
-  window.__settle = async ms => { if (window.__runFor && ms >= 100) { await window.__runFor(ms); return idle(ms); } return idle(ms); };
-  const idle = ms => new Promise(res => {
-    const t0 = now(), end = t0 + ms;
+  window.__settle = async ms => { if (window.__runFor && ms >= 100) { await window.__runFor(ms); return idle(ms, 0); } return idle(ms); };
+  const idle = (ms, horizon = ms) => new Promise(res => {
+    const t0 = now(), end = t0 + ms, tEnd = t0 + horizon;
     if (window.setTimeout !== mySt) return st.call(window, () => res(false), ms); // tracker replaced: plain sleep
     const busy = n => { const why = [];
-      for (const [due, src] of T.values()) if (due <= end) why.push('timeout ' + src);
+      for (const [due, src] of T.values()) if (due <= tEnd) why.push('timeout ' + src);
       for (const src of R.values()) why.push('raf ' + src);
       for (const src of I.values()) why.push('idlecb ' + src);
+      if (net > 0) why.push('net ' + net); if (idb > 0) why.push('idb ' + idb);
       for (const a of document.getAnimations()) if (a.playState === 'running') { const c = a.effect && a.effect.getComputedTiming(); if (c && isFinite(c.endTime)) why.push('anim ' + (a.animationName || a.transitionProperty || '')); }
       if (n - last < 50) why.push('dom/scroll');
       return why; };
@@ -137,4 +146,9 @@ const watch = pg => { if (!process.env.SETTLE_LOG || logged.has(pg)) return; log
   pg.addInitScript(() => { window.__settleLog = 1; }); pg.evaluate(() => { window.__settleLog = 1; }).catch(() => {});
   pg.on('console', m => { const t = m.text(), a = t.match(/^settle-(ok|full) (\d+) (.*)$/); if (!a) return;
     if (process.env.SETTLE_LOG === '2') console.log('  ' + t.slice(0, 160)); if (a[1] === 'ok') { stats.ok++; stats.saved += +a[2] - +a[3]; } else { stats.full++; const k = a[3].replace(/\s+/g, ' ').slice(0, 140); stats.why[k] = (stats.why[k] || 0) + +a[2]; } }); };
-export const settle = (pg, ms) => (watch(pg), 0) || pg.evaluate(m => window.__settle ? window.__settle(m) : new Promise(r => setTimeout(r, m)), ms);
+export const settle = async (pg, ms) => { watch(pg); const t0 = Date.now();
+  // A page mid-navigation / closing can't evaluate: fall back to the rest of the old sleep.
+  try { await pg.evaluate(m => window.__settle ? window.__settle(m) : new Promise(r => setTimeout(r, m)), ms); }
+  catch (e) { const left = ms - (Date.now() - t0); if (left > 0 && !pg.isClosed()) await pg.waitForTimeout(left); } };
+// Context-wide (suites with several pages): await settleCtx(ctx) right after b.newContext(...).
+export const settleCtx = ctx => ctx.addInitScript(settleInit, !!process.env.SETTLE_OFF);

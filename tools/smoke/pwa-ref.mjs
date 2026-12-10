@@ -54,7 +54,7 @@ if (only('pwa-ref')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [];
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     const r = req.fn === 'getWorkspaceData' ? dd : req.fn === 'getSyncState' ? { build: 'smoke', ref: {}, inbox: [], days: {} } : req.fn === 'getFocus' ? focus
@@ -63,12 +63,12 @@ if (only('pwa-ref')) {
   });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push('page error: ' + e.message));
-  await pg.goto(base + '#k=smokekey'); await pg.waitForTimeout(3000);
+  await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   const run = (fn, ...a) => pg.evaluate(([fn, a]) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => bad(e.message))[fn](...a)), [fn, a]);
   const fsr = () => pg.evaluate(() => JSON.parse(JSON.stringify(__fs.ref)));
   // Typing in a card → its doc (content + server-matching hashes), not the server.
   await pg.evaluate(() => { const ed = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="r1"] .ref-cell'); ed.insertAdjacentHTML('beforeend', '<p>typed here</p>'); ed.dispatchEvent(new Event('input', { bubbles: true })); });
-  await pg.waitForTimeout(2500);
+  await H.settle(pg, 2500);
   let R = await fsr();
   if (!/typed here/.test(R.r1.content || '')) errs.push('card edit not in its doc: ' + String(R.r1.content).slice(0, 80));
   else {
@@ -90,18 +90,18 @@ if (only('pwa-ref')) {
   const id = await run('addReferenceItem', '', '', '<h2><br></h2>');
   R = await fsr();
   if (!R[id] || R[id].del !== '' || R[id].expanded !== 1 || R[id].id !== id) errs.push('new card doc: ' + JSON.stringify(R[id]));
-  await run('saveReferenceOrder', [{ id: 'r2', sort: 0 }, { id: 'r1', sort: 5 }]); await pg.waitForTimeout(100);
+  await run('saveReferenceOrder', [{ id: 'r2', sort: 0 }, { id: 'r1', sort: 5 }]); await H.settle(pg, 100);
   R = await fsr(); if (R.r2.sort !== 0 || R.r1.sort !== 5) errs.push('order not saved');
-  await run('saveReferenceExpanded', true); await pg.waitForTimeout(100);
+  await run('saveReferenceExpanded', true); await H.settle(pg, 100);
   if ((await fsr()).r2.expanded !== 1) errs.push('expand all not saved');
   // Delete r1 → r1 + child r2 marked deleted with one time; Archive lists r1 with 1 inside; restore brings both back.
-  await run('deleteReferenceItem', 'r1'); await pg.waitForTimeout(100);
+  await run('deleteReferenceItem', 'r1'); await H.settle(pg, 100);
   R = await fsr();
   if (!R.r1.del || R.r1.del !== R.r2.del || R[id].del) errs.push('delete: ' + [R.r1.del, R.r2.del, R[id].del].join('|'));
   const arch = await run('getArchive');
   if (arch.length !== 1 || arch[0].id !== 'r1' || arch[0].children !== 1) errs.push('archive: ' + JSON.stringify(arch));
   else {
-    const back = await run('restoreArchivedItem', 'r1', arch[0].deletedAt); await pg.waitForTimeout(100);
+    const back = await run('restoreArchivedItem', 'r1', arch[0].deletedAt); await H.settle(pg, 100);
     R = await fsr();
     if (R.r1.del || R.r2.del) errs.push('restore left del set');
     if (!Array.isArray(back) || !back.some(x => x.id === 'r2' && x.ch === md5(x.content))) errs.push('restore answer: ' + JSON.stringify(back).slice(0, 120));
@@ -111,19 +111,19 @@ if (only('pwa-ref')) {
   // Another device edits a card → a sync runs.
   const before = calls.filter(x => x === 'getSyncState').length + await pg.evaluate(() => window.__PWA_SYNCDB || 0);
   await pg.evaluate(() => __fs.push('r1', { content: '<h2>From the tablet</h2>', at: Date.now() + 5000, dev: 'pc-other' }));
-  await pg.waitForTimeout(1200);
+  await H.settle(pg, 1200);
   if (calls.filter(x => x === 'getSyncState').length + await pg.evaluate(() => window.__PWA_SYNCDB || 0) <= before) errs.push('live sync: other device\'s card edit did not start a sync');
   // Refused (newer copy elsewhere) → the edit goes to ganttBackup.
   await pg.evaluate(() => { __fs.refuse = true; });
   const cur = (await fsr()).r1.content;
-  await run('saveReferenceItem', { id: 'r1', fwSync: true, content: cur + '<p>lost</p>', contentChanged: true, baseHash: md5(cur) }); await pg.waitForTimeout(300);
+  await run('saveReferenceItem', { id: 'r1', fwSync: true, content: cur + '<p>lost</p>', contentChanged: true, baseHash: md5(cur) }); await H.settle(pg, 300);
   if (!(await pg.evaluate(() => __fs.backups.some(b => b.area === 'ref' && b.card === 'r1' && /newest wins/.test(b.reason))))) errs.push('refused card edit not backed up');
   await pg.evaluate(() => { __fs.refuse = false; });
   // Offline (2026-12-06): card text queues on the device, answered as saved; back online it reaches the doc. Changed
   // elsewhere meanwhile → the offline text goes to Backup, the doc keeps the other device's text.
   {
     const r1 = (await fsr()).r1.content, r2 = (await fsr()).r2.content, sets1 = await pg.evaluate(() => __fs.sets);
-    await ctx.setOffline(true); await pg.waitForTimeout(200);
+    await ctx.setOffline(true); await H.settle(pg, 200);
     const typed = await pg.evaluate(() => { const ed = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="r1"] .ref-cell');
       const e = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: 'x' }); ed.dispatchEvent(e); return !e.defaultPrevented; });
     if (!typed) errs.push('offline: typing in a Reference card was blocked');
@@ -135,7 +135,7 @@ if (only('pwa-ref')) {
     const bar = await pg.evaluate(() => (document.getElementById('pwaOffline') || {}).textContent || '');
     if (!/Reference text/.test(bar)) errs.push('offline banner text: ' + bar);
     await pg.evaluate(() => { __fs.ref.r2.content = '<h2>Tablet edit</h2>'; __fs.ref.r2.at = Date.now() + 9000; });
-    await ctx.setOffline(false); await pg.waitForTimeout(1200);
+    await ctx.setOffline(false); await H.settle(pg, 1200);
     R = await fsr();
     if (R.r1.content !== r1 + '<p>off 2</p>' || R.r1.base !== md5(r1)) errs.push('back online: queued text not in the doc: ' + String(R.r1.content).slice(-40));
     if (R.r2.content !== '<h2>Tablet edit</h2>') errs.push('back online: changed-elsewhere card was overwritten');
@@ -144,7 +144,7 @@ if (only('pwa-ref')) {
   }
   // Not seeded yet (a device that hasn't seen the seed; seeded devices remember it) → the server answers.
   await pg.evaluate(() => { localStorage.setItem('fake.unseeded', '1'); localStorage.removeItem('pwa.ref.seen'); });
-  await pg.reload(); await pg.waitForTimeout(3000);
+  await pg.reload(); await H.settle(pg, 3000);
   const a2 = await run('getArchive');
   if (!a2.length || a2[0].id !== 'srv') errs.push('before the seed: getArchive did not go to the server');
   await ctx.close(); srv.close();

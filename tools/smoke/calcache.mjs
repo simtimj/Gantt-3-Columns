@@ -6,16 +6,16 @@ let fails = 0;
 // Calendar device cache (2026-11-23, speed step A, NOTES H5): the day's events list is kept on the device, painted at
 // once on the next open (no "Loading…"), refreshed quietly, and dropped with the in-memory copy after a save.
 if (only('calcache')) {
-  const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, timezoneId: 'America/Los_Angeles' });
+  const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, timezoneId: 'America/Los_Angeles' }); await H.settleCtx(ctx);
   const pg = await ctx.newPage(), errs = [];
   pg.on('pageerror', e => errs.push(e.message));
   try {
-    await pg.goto('file://' + out); await pg.waitForTimeout(2500);
+    await pg.goto('file://' + out); await H.settle(pg, 2500);
     const saved = await pg.evaluate(() => { try { const c = JSON.parse(localStorage.getItem('fw.ceCache.v1')); return Object.values(c.days).some(x => x.data.events.some(e => e.title === 'Sample event')); } catch (e) { return false; } });
     if (!saved) errs.push('day list not kept on the device after a read');
     // Old copy on the device: painted first, then replaced by Google's answer.
     await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('fw.ceCache.v1')); Object.values(c.days).forEach(x => { x.data.events[0].title = 'Old copy'; }); localStorage.setItem('fw.ceCache.v1', JSON.stringify(c)); });
-    await pg.reload(); await pg.waitForTimeout(2500);
+    await pg.reload(); await H.settle(pg, 2500);
     const r = await pg.evaluate(() => ({ painted: window.__fwCeDevPaint || 0, text: (document.getElementById('centerCalendarList') || {}).textContent || '',
       stored: JSON.parse(localStorage.getItem('fw.ceCache.v1') || '{"days":{}}') }));
     if (!r.painted) errs.push('device copy was not painted on open');

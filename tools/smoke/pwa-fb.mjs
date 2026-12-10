@@ -35,7 +35,7 @@ if (only('pwa-fb')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = [];
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
   let netOff = false; // offline: the fake API fails like a real fetch would (a route answers even when the context is offline)
   await ctx.route('https://api.test/**', route => {
     if (netOff) return route.abort('internetdisconnected');
@@ -47,27 +47,27 @@ if (only('pwa-fb')) {
   });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push('page error: ' + e.message));
-  await pg.goto(base + '#k=smokekey'); await pg.waitForTimeout(3000);
+  await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   const kim = () => pg.evaluate(() => (document.querySelector('#kimScroll .kim-editor') || {}).innerText || '');
   if (!/Gloves from db/.test(await kim())) errs.push('Keep In Mind did not load from Firestore: ' + JSON.stringify((await kim()).slice(0, 80)));
   if (calls.includes('getKim')) errs.push('getKim still went to the server');
   if (await pg.evaluate(() => !!document.getElementById('pwaSignIn'))) errs.push('sign-in button shown while signed in');
   // Edit → saved to Firestore with a newer `at`, never through the server.
   await pg.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); ed.insertAdjacentHTML('beforeend', '<div>Typed line</div>'); ed.dispatchEvent(new Event('input', { bubbles: true })); });
-  await pg.waitForTimeout(1800);
+  await H.settle(pg, 1800);
   const s1 = await pg.evaluate(() => ({ html: __fs.doc.html, at: __fs.doc.at, dev: __fs.doc.dev }));
   if (!/Typed line/.test(s1.html) || !(s1.at > 100)) errs.push('edit not saved to Firestore: ' + JSON.stringify(s1).slice(0, 120));
   if (calls.includes('saveKim')) errs.push('saveKim went to the server');
   // Another device saves → live sync merges it in.
   await pg.evaluate(() => { __fs.doc = { html: __fs.doc.html + '<div>From the tablet</div>', at: __fs.doc.at + 50, base: 0, dev: 'pc' }; __fs.push(); });
-  await pg.waitForTimeout(800);
+  await H.settle(pg, 800);
   if (!/From the tablet/.test(await kim())) errs.push('live sync: other device\'s line did not show');
   // Older edit refused (newest wins) → copy goes to ganttBackup.
   await pg.evaluate(() => {
     localStorage.setItem('pwa.kim.unconfirmed', JSON.stringify({ html: '<div>stale</div>', at: 5 }));
     __fs.doc = Object.assign({}, __fs.doc, { at: __fs.doc.at + 1 }); __fs.push();
   });
-  await pg.waitForTimeout(300);
+  await H.settle(pg, 300);
   const bk = await pg.evaluate(() => ({ n: __fs.backups.length, r: __fs.backups[0] && __fs.backups[0].reason, left: localStorage.getItem('pwa.kim.unconfirmed') }));
   if (bk.n !== 1 || !/newest wins/.test(bk.r || '') || bk.left) errs.push('lost edit not backed up: ' + JSON.stringify(bk));
   // Instant Keep In Mind (2026-11-26): the next opening paints this device's copy before Firebase is up, then the newer
@@ -84,7 +84,7 @@ if (only('pwa-fb')) {
     // B2b (12/8 23:05): Firebase now starts in parallel with the page; the fake database answers at once, so the newer
     // copy may already have replaced the device copy by the first look. Either is fine; an empty list is not.
     if (!(/Device copy/.test(early) || (fbUp && /Gloves from db/.test(early)))) errs.push('instant Keep In Mind: nothing painted early (' + JSON.stringify(early.slice(0, 40)) + ', fb up ' + fbUp + ')');
-    await p2.waitForTimeout(3000);
+    await H.settle(p2, 3000);
     const late = await k2();
     if (!/Gloves from db/.test(late) || /Device copy/.test(late)) errs.push('instant Keep In Mind: newer database copy did not replace it: ' + JSON.stringify(late.slice(0, 80)));
     await p2.close();
@@ -93,16 +93,16 @@ if (only('pwa-fb')) {
   // server's answer) and edits go to the server instead of being lost.
   { await pg.evaluate(() => localStorage.setItem('fake.down', '1'));
     const p3 = await ctx.newPage(); p3.on('pageerror', e => errs.push('page error (database down): ' + e.message));
-    const n0 = calls.length; await p3.goto(base + '#k=smokekey'); await p3.waitForTimeout(3500);
+    const n0 = calls.length; await p3.goto(base + '#k=smokekey'); await H.settle(p3, 3500);
     const t3 = await p3.evaluate(() => (document.querySelector('#kimScroll .kim-editor') || {}).innerText || '');
     if (!t3.trim()) errs.push('database down: Tracks opened empty');
     if (!calls.slice(n0).includes('getKim')) errs.push('database down: Tracks did not ask the server (' + calls.slice(n0).join() + ')');
     await p3.evaluate(() => { const ed = document.querySelector('#kimScroll .kim-editor'); ed.insertAdjacentHTML('beforeend', '<div>Down edit</div>'); if (window.kimSave) window.kimSave(); if (window.kimFlush) setTimeout(window.kimFlush, 50); });
-    await p3.waitForTimeout(2500);
+    await H.settle(p3, 2500);
     if (!calls.slice(n0).includes('saveKim')) errs.push('database down: the edit did not go to the server (' + calls.slice(n0).join() + ')');
     await p3.close(); await pg.evaluate(() => localStorage.removeItem('fake.down')); }
   // Offline: Keep In Mind can still be typed in, other editors stay read-only.
-  netOff = true; await ctx.setOffline(true); await pg.waitForTimeout(300);
+  netOff = true; await ctx.setOffline(true); await H.settle(pg, 300);
   const off = await pg.evaluate(() => {
     const ev = () => new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', bubbles: true, cancelable: true });
     const k = document.querySelector('#kimScroll .kim-editor');

@@ -4,11 +4,11 @@ export default async function (H) {
 const { fs, os, path, require, chromium, laDate, today, yday, line, focus, data, imported, stub, html, out, only, b } = H;
 let fails = 0;
 for (const [name, view] of (only('resume') ? [['phone', { width: 412, height: 915, isMobile: true, hasTouch: true }]] : [])) {
-  const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch, timezoneId: 'America/Los_Angeles' });
+  const ctx = await b.newContext({ viewport: { width: view.width, height: view.height }, isMobile: view.isMobile, hasTouch: view.hasTouch, timezoneId: 'America/Los_Angeles' }); await H.settleCtx(ctx);
   const pg = await ctx.newPage(), errs = [];
   pg.on('pageerror', e => errs.push(e.message));
   try {
-    await pg.goto('file://' + out); await pg.waitForTimeout(4600);
+    await pg.goto('file://' + out); await H.settle(pg, 4600);
     const res = await pg.evaluate(async () => {
       const R = window.fwResume, out = [], wait = ms => new Promise(r => setTimeout(r, ms));
       if (!R) return ['fwResume missing'];

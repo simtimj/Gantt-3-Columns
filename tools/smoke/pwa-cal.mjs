@@ -42,7 +42,7 @@ if (only('pwa-cal')) {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = []; let syncAt = 0;
-  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); await H.settleCtx(ctx);
   await ctx.route('https://api.test/**', route => {
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     if (req.fn === 'calSyncNow') syncAt = Date.now() + 60000;
@@ -53,7 +53,7 @@ if (only('pwa-cal')) {
   });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push('page error: ' + e.message + (process.env.SMOKE_STACK ? ' ' + e.stack : '')));
-  await pg.goto(base + '#k=smokekey'); await pg.waitForTimeout(3000);
+  await pg.goto(base + '#k=smokekey'); await H.settle(pg, 3000);
   const run = (fn, ...a) => pg.evaluate(([fn, a]) => new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => bad(e.message))[fn](...a)), [fn, a]);
   calls.length = 0;
   const rg = await run('getCalendarRange', today, addD(today, 7));
@@ -79,7 +79,7 @@ if (only('pwa-cal')) {
   if (!calls.includes('getCalendarRange')) errs.push('outside the window did not go to the server');
   // An edit → re-copy asked for, server answers until the copy catches up.
   calls.length = 0;
-  await run('calPanelCreateEvent', { title: 'x' }); await pg.waitForTimeout(300);
+  await run('calPanelCreateEvent', { title: 'x' }); await H.settle(pg, 300);
   if (!calls.includes('calSyncNow')) errs.push('edit did not ask for a re-copy: ' + calls.join());
   calls.length = 0;
   await run('getMainCalendarEvents', today);
@@ -95,7 +95,7 @@ if (only('pwa-cal')) {
   if (calls.includes('getMainCalendarEvents')) errs.push('copy not used again after it caught up');
   // C1 (12/8): offline, a tick and a new all-day task queue (no server call), answer at once and show in the copy; back
   // online they go out in order and the queue empties.
-  { await ctx.setOffline(true); await pg.waitForTimeout(200); calls.length = 0;
+  { await ctx.setOffline(true); await H.settle(pg, 200); calls.length = 0;
     const d1 = await run('setCalendarEventDone', 'main', 'a@g', 1, true).catch(e => 'ERR ' + e);
     const c1 = await run('calPanelCreateEvent', { opId: 'oq1', allDay: true, start: today, end: addD(today, 1), title: 'Walk Q', ord: 5 }).catch(e => 'ERR ' + e);
     if (!d1 || !d1.queued || d1.done !== true || !c1 || !c1.queued) errs.push('offline queue answers: ' + JSON.stringify([d1, c1]));
@@ -117,7 +117,7 @@ if (only('pwa-cal')) {
     if (!lt || lt.start !== addD(today, 3) + 'T15:00:00' || lt.title !== 'Later renamed') errs.push('offline move / rename not on the copy: ' + JSON.stringify(lt));
     if (og2 && og2.events.some(e => e.eventId === 'b@g')) errs.push('offline delete still on the copy');
     if (!(await pg.evaluate(() => { try { return !window.fwCalQueue.list().some(x => x.a && x.a[0] && x.a[0].scope === 'all'); } catch (e) { return false; } }))) errs.push('a whole-series move was queued');
-    await ctx.setOffline(false); await pg.waitForTimeout(3500);
+    await ctx.setOffline(false); await H.settle(pg, 3500);
     const sent = calls.filter(c => /^(setCalendarEventDone|calPanelCreateEvent|calPanelMoveEvent|setCalendarEventTitle|calPanelDeleteEvent)$/.test(c)).join();
     if (sent !== 'setCalendarEventDone,calPanelCreateEvent,calPanelMoveEvent,setCalendarEventTitle,calPanelDeleteEvent') errs.push('back online: queue sent ' + sent + ' (calls ' + calls.join() + ')');
     if (await pg.evaluate(() => window.fwCalQueue.list().length)) errs.push('back online: queue not empty');
@@ -125,7 +125,7 @@ if (only('pwa-cal')) {
   // Old copy (trigger stopped) → server; refused (rules not published) → server.
   for (const [k, v, why] of [['fake.age', String(30 * 60000), 'stale copy'], ['fake.refuse', '1', 'refused']]) {
     await pg.evaluate(([k, v]) => { localStorage.setItem(k, v); }, [k, v]);
-    await pg.reload(); await pg.waitForTimeout(2500);
+    await pg.reload(); await H.settle(pg, 2500);
     calls.length = 0;
     await run('getCalendarRange', today, addD(today, 7));
     if (!calls.includes('getCalendarRange')) errs.push(why + ': did not go to the server');
@@ -137,7 +137,7 @@ if (only('pwa-cal')) {
     await pg.reload({ waitUntil: 'domcontentloaded' });
     const c0 = await pg.evaluate(() => [document.documentElement.classList.contains('fw-bootcal'), getComputedStyle(document.body).visibility]);
     if (!c0[0] || c0[1] !== 'hidden') errs.push('open cover: not covered at first paint (' + c0 + ')');
-    let gone = false; for (let i = 0; i < 125 && !gone; i++) { await pg.waitForTimeout(100); gone = await pg.evaluate(() => !document.documentElement.classList.contains('fw-bootcal')); }
+    let gone = false; for (let i = 0; i < 125 && !gone; i++) { await H.settle(pg, 100); gone = await pg.evaluate(() => !document.documentElement.classList.contains('fw-bootcal')); }
     if (!gone) errs.push('open cover: still covered after 12.5 s');
     else { const f = await pg.evaluate(() => [getComputedStyle(document.body).visibility, !!(window.fwCalendar && window.fwCalendar.isFull()), !!(window.fwCalendar && window.fwCalendar.api())]);
       if (f[0] === 'hidden') errs.push('open cover: page still hidden');

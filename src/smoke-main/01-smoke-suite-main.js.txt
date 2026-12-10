@@ -11,12 +11,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   const pg = await mainCtx.newPage();
   const errs = [];
   pg.on('pageerror', e => errs.push(e.message + (process.env.STK ? ' @ ' + (e.stack || '').split('\n').slice(1,4).join(' | ') : '')));
+  await pg.addInitScript(H.settleInit, !!process.env.SETTLE_OFF); // real-time idle waits only (this suite has no fake clock); _harness.mjs
+  const settle = ms => H.settle(pg, ms); // fixed sleep → returns once the page is idle for that window
   await pg.goto('file://' + out);
-  await pg.waitForTimeout(2000);
+  await settle(2000);
   const shot = process.argv.indexOf('--shot');
   if (shot > 0) await pg.screenshot({ path: process.argv[shot + 1].replace(/(\.png)?$/, '-' + name + '.png') });
   // Fast start: the imported line is merged into the open page (no reload), after the load's own save if needed.
-  await pg.waitForTimeout(2600);
+  await settle(2600);
   const merged = await pg.evaluate(() => [...document.querySelectorAll('#todayScroll .day-editor .check-text')].some(x => x.textContent === 'From import')
     && (window.__calls || []).some(c => c[0] === 'getSyncState' && c[1][0] && c[1][0].inbox === true));
   if (!merged) errs.push('Fast start: the first sync (getSyncState + inbox, speed plan E) line did not merge into the page');
@@ -40,7 +42,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         tgt.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, cancelable:true, touches:[touch(x0)], changedTouches:[touch(x0)]}));
         for (let i = 1; i <= 6; i++) { const x = x0 + (x1 - x0) * i / 6; tgt.dispatchEvent(new TouchEvent('touchmove', {bubbles:true, cancelable:true, touches:[touch(x)], changedTouches:[touch(x)]})); await wait(16); }
         tgt.dispatchEvent(new TouchEvent('touchend', {bubbles:true, cancelable:true, touches:[], changedTouches:[touch(x1)]}));
-        await wait(300);
+        await window.__settle(300);
       }
       const out = [];
       await drag(W - 6, W - 160);
@@ -52,12 +54,12 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       if (document.getElementById('referencePane').style.transform) out.push('drawer kept an inline transform');
       // Drag the ◀ tab: opens the drawer (2026-11-21: locked size — full width on the phone, no dimming).
       const tab = document.getElementById('rdTab'), pe = (type, x) => tab.dispatchEvent(new PointerEvent(type, {bubbles:true, cancelable:true, pointerId:7, pointerType:'touch', clientX:x, clientY:y, isPrimary:true}));
-      pe('pointerdown', W - 10); for (const x of [W - 40, W - 150, W - 250]) { pe('pointermove', x); await wait(16); } pe('pointerup', W - 250); tab.click(); await wait(300);
+      pe('pointerdown', W - 10); for (const x of [W - 40, W - 150, W - 250]) { pe('pointermove', x); await wait(16); } pe('pointerup', W - 250); tab.click(); await window.__settle(300);
       const dw = Math.round(document.getElementById('referencePane').getBoundingClientRect().width), fw = Math.round(document.getElementById('workspace').getBoundingClientRect().width);
       if (!fwRefDrawer.isOpen()) out.push('dragging the tab did not open the drawer');
       if (Math.abs(dw - fw) > 2) out.push('phone drawer width ' + dw + ', wanted the full frame ' + fw); // workspace shell: drawer = whole frame
       if (getComputedStyle(document.getElementById('rdBackdrop')).display !== 'none') out.push('page behind the drawer is dimmed');
-      fwRefDrawer.close(); await wait(250);
+      fwRefDrawer.close(); await window.__settle(250);
       return out;
     });
     swipe.forEach(m => errs.push('Drawer swipe: ' + m));
@@ -97,11 +99,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // Keep In Mind title with every task deleted shows 0/0; Delete section removes title + lines (2026-11-15, Julius).
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl) => '<div class="check-line" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', L('Empty title Q', 0, true));
-      refreshCards(ed); await wait(200);
+      refreshCards(ed); await window.__settle(200);
       const t = [...ed.querySelectorAll('.check-line')].find(l => /Empty title Q/.test(l.textContent));
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
       // Count = 0/0 as a small button (12/5 21:24, Julius: "I want that to be a button"; was plain 13:32), ≤ 28 px wide.
@@ -112,7 +114,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
       // Folded title keeps its text beside the checkbox (2026-12-03 23:55, Julius: "+ / − moves the text below the checkbox").
       { ed.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-tl="1" data-fold="1" data-fold-q="1"><input type="checkbox"><span class="check-text">Folded title with a fairly long name that needs room</span></div>' + L('Fold kid one', 1) + L('Fold kid two', 1));
-        refreshCards(ed); await wait(200);
+        refreshCards(ed); await window.__settle(200);
         const ft = ed.querySelector('[data-fold-q]'), cb = ft && ft.querySelector('input'), tx = ft && ft.querySelector('.check-text');
         if (!ft || ft.dataset.tlon !== 'c') out.push('folded title not folded (' + (ft && ft.dataset.tlon) + ')');
         else if (tx.getBoundingClientRect().top > cb.getBoundingClientRect().bottom - 2) out.push('folded title text dropped under the checkbox');

@@ -10,14 +10,14 @@
     const inside = ['Next Block', 'Email'].map(n => { const c = chip(n); return c.getBoundingClientRect().right <= c._line.getBoundingClientRect().right + 0.5; });
     if (getComputedStyle(pad).display !== 'none' && inside.includes(false)) out.push('▶ outside its cell: ' + inside);
     const go = c => c.querySelector('button').click();
-    go(chip('Email')); go(chip('Email')); await wait(150);
+    go(chip('Email')); go(chip('Email')); await window.__settle(150);
     if (evs('istart').length !== 1) out.push('double tap made ' + evs('istart').length + ' starts');
     let s = fwTimer.replay();
     if (!title.dataset.tmr || !email.dataset.tmr) return out.concat('ids not set on the lines');
     if (s.cur !== title.dataset.tmr || s.blocks[s.cur].child !== email.dataset.tmr) out.push('task start did not start its block: ' + JSON.stringify(s.cur));
     if (!/^Block \d/.test(title.textContent.trim())) out.push('Next Block not renamed on start: ' + title.textContent);
     if (![...pad.querySelectorAll('[data-title]')].some(n => /^Next Block/.test(n.textContent.trim()))) out.push('no fresh Next Block after starting');
-    await wait(100);
+    await window.__settle(100);
     // Next Block hint (2026-11-05): its empty task shows the placeholder, and it's never saved.
     const ph = pad.querySelector('[data-blkph] > .check-text');
     if (!ph || !/next block/i.test(getComputedStyle(ph, '::before').content)) out.push('Next Block hint missing');
@@ -25,7 +25,7 @@
     email.querySelector('input').click(); await wait(150);
     s = fwTimer.replay();
     if (!evs('istop').length || s.blocks[title.dataset.tmr].child || !s.blocks[title.dataset.tmr].run) out.push('tick did not stop only the task');
-    const tap = a => bar().querySelector('[data-tact="' + a + '"]').click();
+    const tap = a => bar().querySelector('[data-tact="' + a + '"]').click();  // fixed sleeps here on purpose: timer events are timestamped (settle would bunch them)
     tap('break'); await wait(700); s = fwTimer.replay();
     if (s.blocks[title.dataset.tmr].child !== 'break') out.push('Break did not start');
     tap('block'); await wait(700); s = fwTimer.replay();
@@ -60,9 +60,9 @@
     const labels = menu ? [...menu.querySelectorAll('button')].map(x => x.textContent).join('|') : '';
     if (!/Start|Resume/.test(labels) || !/Rename/.test(labels) || !/Remove block/.test(labels)) out.push('title menu: ' + (labels || 'missing'));
     window.confirm = () => true;
-    menu?.querySelector('[data-m="remove"]')?.click(); await wait(100);
+    menu?.querySelector('[data-m="remove"]')?.click(); await window.__settle(100);
     if (title.isConnected || email.isConnected) out.push('Remove block left the block');
-    await wait(2500);
+    await window.__settle(2500);
     const calls = window.__calls || [];
     const sentOps = calls.filter(c => c[0] === 'saveTimerEvents').flatMap(c => c[1][0].map(e => e.op));
     const mine = fwTimer.events().filter(e => !/^x-old/.test(e.op)).map(e => e.op);
@@ -90,7 +90,7 @@
       fwGaps.open(D); await wait(50);
       const row = document.querySelector('.gap-view [data-gi="1"]');
       if (!row) out.push('gaps view has no rows');
-      else { row.querySelector('input').value = 'Lunch'; row.querySelector('[data-gap="ok"]').click(); await wait(100);
+      else { row.querySelector('input').value = 'Lunch'; row.querySelector('[data-gap="ok"]').click(); await window.__settle(100);
         const e = fwTimer.events().find(x => x.act === 'est' && x.item === '10:00-12:00');
         if (!e || e.name !== 'Lunch' || e.value !== 2 * 3600e3) out.push('estimate not recorded: ' + JSON.stringify(e));
         if (fwTimer.replay().blocks['b-g'].ms !== ms0) out.push('estimate changed measured time');
@@ -115,9 +115,9 @@
     if (pp && getComputedStyle(pp).display !== 'none') out.push('Blocks still showing');
     { // 12/6: an idle pad stays still (a 180 ms class-rewrite loop broke Gboard voice typing)
       let n = 0; const mo = new MutationObserver(ms => { n += ms.length; }); mo.observe(tp, { subtree: true, attributes: true, childList: true, characterData: true });
-      await wait(1000); mo.disconnect(); if (n) out.push('Focus / Thinking pad keeps changing while idle (' + n + ' changes / s)'); }
+      await window.__settle(1000); mo.disconnect(); if (n) out.push('Focus / Thinking pad keeps changing while idle (' + n + ' changes / s)'); }
     tp.focus(); tp.innerHTML = 'free thought, no rules'; tp.dispatchEvent(new Event('input', { bubbles: true }));
-    await wait(1500);
+    await window.__settle(1500);
     // 2026-11-13: Focus / Thinking is a full editor — tasks get checkboxes + cards, and a tick saves.
     if (!tp.classList.contains('editor')) out.push('Focus / Thinking is not a full editor');
     const saves = (window.__calls || []).filter(c => c[0] === 'saveThoughtPad');
@@ -127,7 +127,7 @@
   });
   tho.forEach(x => errs.push('Thoughts: ' + x));
   const before = await pg.evaluate(() => window.fwTimer.events().length);
-  await pg.reload(); await pg.waitForTimeout(800);
+  await pg.reload(); await settle(800);
   const after = await pg.evaluate(() => window.fwTimer && window.fwTimer.events().length);
   if (after !== before) errs.push('Timer: events lost on reload (' + before + ' → ' + after + ')');
   // Last on purpose: it changes the column widths the earlier checks measure against.
@@ -135,13 +135,13 @@
   // drag test: dragging a column line must not change the column widths.
   const tk = [];
   await pg.evaluate(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); localStorage.setItem('fw.halves', '0'); dispatchEvent(new Event('resize')); });
-  await pg.waitForTimeout(200);
+  await settle(200);
   const hp = await pg.evaluate(() => { const hs = [...document.querySelectorAll('.column-resizer')].filter(h => h.offsetParent); if (!hs.length) return null; const r = hs[hs.length - 1].getBoundingClientRect(); return [r.left + r.width / 2, r.top + 30, innerWidth]; });
   if (hp) {
     const widths = () => pg.evaluate(() => [...document.querySelectorAll('#workspace > .pane')].map(p => Math.round(p.getBoundingClientRect().width)).join(','));
     const w0 = await widths();
     await pg.mouse.move(hp[0], hp[1]); await pg.mouse.down(); await pg.mouse.move(hp[0] + 60, hp[1], { steps: 3 }); await pg.mouse.move(hp[2] - 1, hp[1], { steps: 4 }); await pg.mouse.up();
-    await pg.waitForTimeout(150);
+    await settle(150);
     const w1 = await widths();
     if (w0 !== w1) tk.push('dragging a column line still resized the columns: ' + w0 + ' → ' + w1);
     const grip = await pg.evaluate(() => [...document.querySelectorAll('.column-resizer,#mobileSplitResizer[data-dir="col"]')].some(h => h.offsetParent && getComputedStyle(h, '::after').display !== 'none'));
@@ -149,7 +149,7 @@
   }
   tk.forEach(x => errs.push('Columns: ' + x));
   // Reference deltas must preserve editor nodes and defer authoritative removals during local work.
-  await pg.waitForTimeout(1000);
+  await settle(1000);
   const refSync = await pg.evaluate(async () => {
     const failures = [], check = (ok,msg) => { if(!ok) failures.push(msg); };
     window.fwRefDrawer && fwRefDrawer.open(); await new Promise(r => setTimeout(r, 250));

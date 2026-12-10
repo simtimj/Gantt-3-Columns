@@ -11,12 +11,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   const pg = await mainCtx.newPage();
   const errs = [];
   pg.on('pageerror', e => errs.push(e.message + (process.env.STK ? ' @ ' + (e.stack || '').split('\n').slice(1,4).join(' | ') : '')));
+  await pg.addInitScript(H.settleInit, !!process.env.SETTLE_OFF); // real-time idle waits only (this suite has no fake clock); _harness.mjs
+  const settle = ms => H.settle(pg, ms); // fixed sleep → returns once the page is idle for that window
   await pg.goto('file://' + out);
-  await pg.waitForTimeout(2000);
+  await settle(2000);
   const shot = process.argv.indexOf('--shot');
   if (shot > 0) await pg.screenshot({ path: process.argv[shot + 1].replace(/(\.png)?$/, '-' + name + '.png') });
   // Fast start: the imported line is merged into the open page (no reload), after the load's own save if needed.
-  await pg.waitForTimeout(2600);
+  await settle(2600);
   const merged = await pg.evaluate(() => [...document.querySelectorAll('#todayScroll .day-editor .check-text')].some(x => x.textContent === 'From import')
     && (window.__calls || []).some(c => c[0] === 'getSyncState' && c[1][0] && c[1][0].inbox === true));
   if (!merged) errs.push('Fast start: the first sync (getSyncState + inbox, speed plan E) line did not merge into the page');
@@ -40,7 +42,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         tgt.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, cancelable:true, touches:[touch(x0)], changedTouches:[touch(x0)]}));
         for (let i = 1; i <= 6; i++) { const x = x0 + (x1 - x0) * i / 6; tgt.dispatchEvent(new TouchEvent('touchmove', {bubbles:true, cancelable:true, touches:[touch(x)], changedTouches:[touch(x)]})); await wait(16); }
         tgt.dispatchEvent(new TouchEvent('touchend', {bubbles:true, cancelable:true, touches:[], changedTouches:[touch(x1)]}));
-        await wait(300);
+        await window.__settle(300);
       }
       const out = [];
       await drag(W - 6, W - 160);
@@ -52,12 +54,12 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       if (document.getElementById('referencePane').style.transform) out.push('drawer kept an inline transform');
       // Drag the ◀ tab: opens the drawer (2026-11-21: locked size — full width on the phone, no dimming).
       const tab = document.getElementById('rdTab'), pe = (type, x) => tab.dispatchEvent(new PointerEvent(type, {bubbles:true, cancelable:true, pointerId:7, pointerType:'touch', clientX:x, clientY:y, isPrimary:true}));
-      pe('pointerdown', W - 10); for (const x of [W - 40, W - 150, W - 250]) { pe('pointermove', x); await wait(16); } pe('pointerup', W - 250); tab.click(); await wait(300);
+      pe('pointerdown', W - 10); for (const x of [W - 40, W - 150, W - 250]) { pe('pointermove', x); await wait(16); } pe('pointerup', W - 250); tab.click(); await window.__settle(300);
       const dw = Math.round(document.getElementById('referencePane').getBoundingClientRect().width), fw = Math.round(document.getElementById('workspace').getBoundingClientRect().width);
       if (!fwRefDrawer.isOpen()) out.push('dragging the tab did not open the drawer');
       if (Math.abs(dw - fw) > 2) out.push('phone drawer width ' + dw + ', wanted the full frame ' + fw); // workspace shell: drawer = whole frame
       if (getComputedStyle(document.getElementById('rdBackdrop')).display !== 'none') out.push('page behind the drawer is dimmed');
-      fwRefDrawer.close(); await wait(250);
+      fwRefDrawer.close(); await window.__settle(250);
       return out;
     });
     swipe.forEach(m => errs.push('Drawer swipe: ' + m));
@@ -97,11 +99,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // Keep In Mind title with every task deleted shows 0/0; Delete section removes title + lines (2026-11-15, Julius).
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl) => '<div class="check-line" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', L('Empty title Q', 0, true));
-      refreshCards(ed); await wait(200);
+      refreshCards(ed); await window.__settle(200);
       const t = [...ed.querySelectorAll('.check-line')].find(l => /Empty title Q/.test(l.textContent));
       if (t.dataset.tlcnt !== '0/0 ✓') out.push('empty title count: ' + t.dataset.tlcnt);
       // Count = 0/0 as a small button (12/5 21:24, Julius: "I want that to be a button"; was plain 13:32), ≤ 28 px wide.
@@ -112,7 +114,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       { const u = [...ed.querySelectorAll('.check-line:not([data-tlon])')].find(l => l.offsetHeight); if (u && t.offsetHeight > u.offsetHeight + 6) out.push('title count wrapped under the title (' + t.offsetHeight + ' vs ' + u.offsetHeight + 'px)'); }
       // Folded title keeps its text beside the checkbox (2026-12-03 23:55, Julius: "+ / − moves the text below the checkbox").
       { ed.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-tl="1" data-fold="1" data-fold-q="1"><input type="checkbox"><span class="check-text">Folded title with a fairly long name that needs room</span></div>' + L('Fold kid one', 1) + L('Fold kid two', 1));
-        refreshCards(ed); await wait(200);
+        refreshCards(ed); await window.__settle(200);
         const ft = ed.querySelector('[data-fold-q]'), cb = ft && ft.querySelector('input'), tx = ft && ft.querySelector('.check-text');
         if (!ft || ft.dataset.tlon !== 'c') out.push('folded title not folded (' + (ft && ft.dataset.tlon) + ')');
         else if (tx.getBoundingClientRect().top > cb.getBoundingClientRect().bottom - 2) out.push('folded title text dropped under the checkbox');
@@ -147,7 +149,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         { const c7 = row.querySelector('[data-kc-key="7"] .kim-chip-c'); if (!c7 || c7.textContent !== '0/1') out.push('chips: no done/total count (' + (c7 && c7.textContent) + ')'); }
         // 12/6: hold a chip = color (data-tbc on the title, saved); the chip shows it.
         if (typeof window.fwKimChipColor !== 'function' || !window.fwKimChipColor('7')) out.push('chips: no color picker');
-        else { const sw = document.querySelector('.kc-pop [data-c]'); if (!sw) out.push('chips: picker has no swatches'); else { sw.click(); await wait(300);
+        else { const sw = document.querySelector('.kc-pop [data-c]'); if (!sw) out.push('chips: picker has no swatches'); else { sw.click(); await window.__settle(300);
           if (!ha.getAttribute('data-tbc') || !row.querySelector('[data-kc-key="7"][data-col]')) out.push('chips: color not on the title / chip'); } }
         document.querySelectorAll('.kc-pop').forEach(p => p.remove());
         // 12/6 09:37: chip titles wrap, never cut with …
@@ -160,7 +162,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         // Edge bounce: a wheel past the top of a scroller nudges it, then it springs back.
         { const sc = document.getElementById('kimScroll'); if (!window.fwEdgeBounce) out.push('edge bounce: missing');
           else if (sc && sc.scrollHeight > sc.clientHeight + 1) { sc.scrollTop = 0; sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -40, bubbles: true}));
-            if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await wait(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
+            if (!/translateY\(6px\)/.test(sc.style.transform)) out.push('edge bounce: no nudge at top'); await window.__settle(500); if (sc.style.transform) out.push('edge bounce: did not spring back'); } }
         { const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length; if (getComputedStyle(row).display !== 'grid' || cols < 1 || cols > 3) out.push('chips: not a ≤ 3-column grid (' + cols + ')'); }
         row.querySelector('[data-kc-key="7"]').click(); await wait(60);
         if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('chips: tap did not open the list');
@@ -188,13 +190,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).
         if (row.previousElementSibling !== ed) out.push('chips: row not below the lists');
         // 12/8 22:11: the open list's number is drawn right of its ＋ (checked above), not before the title.
-        refreshCards(ed); await wait(150);
+        refreshCards(ed); await window.__settle(150);
         if (!window.fwKimMinimize(ha) || !ha.hasAttribute('data-kchiphid') || !chipTxt().includes('Chip old') || row.querySelector('[data-kc-key="7"][data-on]')) out.push('chips: − did not minimize back to a chip (' + ha.dataset.tlon + ')');
         // Tracks friction batch (12/7): ＋ Track is the last cell and makes an open title; Enter at a title's end = its first
         // task (no copied title attributes, the old "Weekend shows again" bug); right-click on the line being typed in keeps
         // the browser's menu; chip row has a divider and even edges.
         { const add = row.lastElementChild; if (!add || !add.matches('.kim-chip-add')) out.push('＋ Track: not the last cell');
-          else { add.click(); await wait(120); const nt = ed.lastElementChild;
+          else { add.click(); await window.__settle(120); const nt = ed.lastElementChild;
             if (!nt || nt.getAttribute('data-tl') !== '1' || nt.hasAttribute('data-kchiphid') || !nt.getAttribute('data-tcr')) out.push('＋ Track: no open title made');
             else { nt.textContent = 'Smoke track'; const r = document.createRange(); r.selectNodeContents(nt); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
               ed.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await wait(60);
@@ -225,12 +227,12 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           const c = row.querySelector('.kim-chip:not(.kim-chip-add)'); if (c) { const k = getComputedStyle(c); if (k.boxShadow !== 'none' || k.paddingLeft !== k.paddingRight || parseFloat(k.borderRadius) > 8) out.push('chips: uneven edges / still round (' + k.boxShadow + ' ' + k.paddingLeft + '/' + k.paddingRight + ' r' + k.borderRadius + ')'); } }
         [...ed.querySelectorAll('[data-kc-q="a"],[data-kc-q="b"]')].forEach(h => { const nx = h.nextElementSibling; if (nx) nx.remove(); }); ed.querySelectorAll('[data-kc-q]').forEach(x => x.remove());
         try { localStorage.removeItem('fw.kimChipOpen'); } catch (e) {} window.fwKimChipLayout(); }
-      t.insertAdjacentHTML('afterend', L('Under Q', 1)); refreshCards(ed); await wait(200);
+      t.insertAdjacentHTML('afterend', L('Under Q', 1)); refreshCards(ed); await window.__settle(200);
       const n0 = ed.querySelectorAll('.check-line').length;
       // Run the same removal the 🗑 Delete section button does.
       const cov = titleCovered(t); captureBeforeEdit(ed); cov.forEach(x => x.remove()); t.remove(); finishEditorEdit(ed);
       if (ed.querySelectorAll('.check-line').length !== n0 - 2) out.push('delete section did not remove title + its line');
-      document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Keep In Mind section: ' + x));
     // TRACKS_SHOT=dir (12/5): a look at Tracks titles (count pill + ＋).
@@ -244,11 +246,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // Nested title lines + per-title folded look (2026-11-15, Julius).
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl, done) => '<div class="check-line' + (done ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (done ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('Crab trip', 0, true) + L('Due day of trip', 1, true) + L('Check gear', 2) + L('Pack bait', 2, false, true) + L('Book boat', 1) + '<div><br></div>' + L('After gap', 0));
-      refreshCards(ed); await wait(200);
+      refreshCards(ed); await window.__settle(200);
       const f = t => [...ed.querySelectorAll('.check-line')].find(l => l.textContent.trim() === t);
       const names = a => a.map(x => x.textContent.trim()).join(',');
       const outer = f('Crab trip'), inner = f('Due day of trip');
@@ -267,18 +269,18 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       if (/data-tlsum/.test(saved)) out.push('render-only list leaked into the saved cell');
       const gaps = [outer.previousElementSibling, f('After gap').previousElementSibling]; // the two blank lines added above
       captureBeforeEdit(ed); [outer, ...titleCovered(outer), f('After gap'), ...gaps].forEach(x => x.remove()); finishEditorEdit(ed);
-      document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Nested titles: ' + x));
   }
   // Subtask fold on any task + multi-select delete (2026-11-25, Julius).
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl) => '<div class="check-line" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('SF parent', 0) + L('SF kid A', 1) + L('SF kid B', 1) + L('SF next', 0) + '<div><br></div>' + L('MS label', 0, true) + L('MS one', 0) + L('MS two', 0) + L('MS keep', 0));
-      refreshCards(ed); await wait(200);
+      refreshCards(ed); await window.__settle(200);
       const f = t => [...ed.querySelectorAll('.check-line')].find(l => l.textContent.trim() === t);
       const p = f('SF parent');
       if (p.dataset.tlsub !== '1' || p.dataset.tlon !== 'o') out.push('parent task has no fold (' + p.dataset.tlsub + '/' + p.dataset.tlon + ')');
@@ -299,14 +301,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         if (picked !== 'MS one,MS two,MS keep') out.push('label picked: ' + picked);
         f('MS keep').querySelector('.check-text').click(); await wait(50);
         const bar = document.querySelector('.msel-bar'); if (!bar) out.push('no select bar');
-        else { bar.querySelector('[data-ms-del]').click(); await wait(100); }
+        else { bar.querySelector('[data-ms-del]').click(); await window.__settle(100); }
         if (f('MS one') || f('MS two')) out.push('picked lines not deleted');
         if (!f('MS label') || !f('MS keep')) out.push('label or unpicked line deleted');
         if (fwMultiSel.active() || document.querySelector('.msel-bar')) out.push('select mode still on after delete');
       }
       captureBeforeEdit(ed); ['SF parent', 'SF kid A', 'SF kid B', 'SF next', 'MS label', 'MS keep'].forEach(t => { const n = f(t); if (n) n.remove(); });
       [...ed.children].slice(-3).forEach(n => { if (!n.textContent.trim() && !n.classList.contains('check-line') && ed.children.length > 1) n.remove(); }); finishEditorEdit(ed);
-      document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Subtask fold / select: ' + x));
   }
@@ -314,15 +316,15 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // cursor in it; below a title = right under it, unfolded, at its lines' indent.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl) => '<div class="check-line" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + (lv ? ' style="margin-left: ' + 24 * lv + 'px;"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('Ins title', 0, true) + L('Ins child', 1));
-      refreshCards(ed); await wait(150);
+      refreshCards(ed); await window.__settle(150);
       const f = t => [...ed.querySelectorAll('.check-line')].find(l => l.textContent.trim() === t);
       const menu = async (line, act) => { const tx = line.querySelector('.check-text') || line, r = document.createRange(); r.setStart(tx.firstChild || tx, 0); r.collapse(true);
         const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); ed.focus(); rememberSelection(ed);
-        showContextMenu(ed, 50, 50, false); const b = document.querySelector('#contextMenu [data-ctx="' + act + '"]'); if (!b) return false; b.click(); await wait(100); return true; };
+        showContextMenu(ed, 50, 50, false); const b = document.querySelector('#contextMenu [data-ctx="' + act + '"]'); if (!b) return false; b.click(); await window.__settle(100); return true; };
       const isBlank = n => n && !n.textContent.trim() && !n.classList.contains('check-line');
       const first = ed.firstElementChild;
       if (!(await menu(first, 'lineAbove'))) out.push('no "Line above" in the hold menu');
@@ -340,7 +342,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       else if (nl.dataset.level !== '1') out.push('line under the title not at its lines\' indent: ' + nl.dataset.level);
       if (ti.dataset.fold === '1') out.push('title stayed folded');
       captureBeforeEdit(ed); [ti.previousElementSibling, ti, nl, f('Ins child')].forEach(x => x && x.remove()); finishEditorEdit(ed);
-      hideContextMenu(); document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      hideContextMenu(); document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Insert line: ' + x));
   }
@@ -348,11 +350,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // the header folds / unfolds, and neither the header nor the fold is saved.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl, done) => '<div class="check-line' + (done ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (done ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('KD cat', 0, true) + L('KD a', 1, false, true) + L('KD a sub', 2) + L('KD b', 1) + L('KD c', 1));
-      refreshCards(ed); window.fwKimDoneLayout(); await wait(100);
+      refreshCards(ed); window.fwKimDoneLayout(); await window.__settle(100);
       const f = t => [...ed.querySelectorAll('.check-line')].find(l => l.querySelector('.check-text').textContent.trim() === t);
       const order = () => { const out2 = []; for (let n = f('KD cat'); n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) out2.push(n.matches('[data-render-kd]') ? 'H' : n.textContent.trim().replace('KD ', '')); return out2.join(','); };
       if (order() !== 'cat,b,c,H,a,a sub') out.push('order after layout: ' + order());
@@ -440,9 +442,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       if (!fa || fa.getAttribute('data-kfocus') !== '🎯 Focus · 2 topics') out.push('Focus label: ' + (fa && fa.getAttribute('data-kfocus')));
       if (/data-kfocus/.test(cardCleanHtml(ed))) out.push('Focus marks saved');
       captureBeforeEdit(ed); [...ed.children].filter(n => /KD focus|KD fa/.test(n.textContent)).forEach(n => { const nx = n.nextElementSibling; n.remove(); if (nx && !nx.textContent.trim() && !nx.matches('.check-line')) nx.remove(); }); finishEditorEdit(ed);
-      captureBeforeEdit(ed); const cat = f('KD cat'); if (!cat) { finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await wait(200); return out; } const kill = [cat.previousElementSibling]; for (let n = cat; n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) kill.push(n); kill.forEach(x => x && x.remove()); finishEditorEdit(ed);
+      captureBeforeEdit(ed); const cat = f('KD cat'); if (!cat) { finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200); return out; } const kill = [cat.previousElementSibling]; for (let n = cat; n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) kill.push(n); kill.forEach(x => x && x.remove()); finishEditorEdit(ed);
       try { localStorage.removeItem('fw.kimDoneFold'); } catch (e) {}
-      document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('KIM Completed: ' + x));
   }
@@ -481,7 +483,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       const ok = await pg.evaluate(([t, a]) => __cc.caret(t, a, a < 0), [tok, at]);
       if (!ok) { errs.push('Checkbox cursor: ' + nm + ': setup line missing'); continue; }
       if (act) await act();
-      await pg.waitForTimeout(220);
+      await settle(220);
       await pg.keyboard.type(typed);
       await pg.waitForTimeout(60);
       const m = await pg.evaluate(([t, w]) => __cc.where(t, w), [typed, want]);
@@ -504,7 +506,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // frame) → 🗄 Archive card → moved to the Archive with no question; Delete is a small 🗑; the menu item is Reference-only.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      fwRefDrawer.open(); await wait(300);
+      fwRefDrawer.open(); await window.__settle(300);
       const add = (id, t) => { state.reference.push({ id, parentId: '', type: 'item', title: '', content: '<h2>' + t + '</h2><p>x</p>', expanded: true, sort: 9 }); renderReference(); };
       add('rArc', 'Arc me'); add('rArc2', 'Arc frame');
       const w = id => document.querySelector('#referenceTree .ref-cell-wrapper[data-id="' + id + '"]');
@@ -517,13 +519,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       const before = (window.__calls || []).filter(c => c[0] === 'deleteReferenceItem').length;
       ev(w('rArc').querySelector('.ref-cell')); await wait(80);
       if (!ra() || getComputedStyle(ra()).display === 'none') out.push('no Archive card in a card\'s hold menu');
-      else { ra().click(); await wait(150); if (w('rArc')) out.push('card still shows after Archive'); }
+      else { ra().click(); await window.__settle(150); if (w('rArc')) out.push('card still shows after Archive'); }
       ev(w('rArc2')); await wait(80);
       if (!ra() || getComputedStyle(ra()).display === 'none') out.push('no Archive card when holding the card frame');
-      else { ra().click(); await wait(150); if (w('rArc2')) out.push('card (frame hold) still shows after Archive'); }
+      else { ra().click(); await window.__settle(150); if (w('rArc2')) out.push('card (frame hold) still shows after Archive'); }
       const calls = (window.__calls || []).filter(c => c[0] === 'deleteReferenceItem').slice(before).map(c => c[1][0]);
       if (calls.join() !== 'rArc,rArc2') out.push('archive server calls: ' + calls.join());
-      hideContextMenu(); fwRefDrawer.close(); await wait(250);
+      hideContextMenu(); fwRefDrawer.close(); await window.__settle(250);
       return out; });
     k.forEach(x => errs.push('Reference archive: ' + x));
   }
@@ -531,15 +533,15 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // as a title line + its lines (task stays a task, child card = nested title); Reference keeps the card.
   {
     const setup = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms));
-      document.querySelector('[data-ctab="focus"]').click(); await wait(300);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(300);
       state.reference.push({ id: 'rk1', parentId: '', type: 'item', title: '', content: '<h2>Drag card</h2><p>rk line</p><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">rk task</span></div>', expanded: true, sort: 0 });
       state.reference.push({ id: 'rk2', parentId: 'rk1', type: 'item', title: '', content: '<h2>Kid card</h2><p>kid line</p>', expanded: true, sort: 1 });
       renderReference();
-      document.getElementById('journalPane').scrollIntoView({ inline: 'start', block: 'nearest' }); await wait(300);
-      fwRefDrawer.open(); await wait(350);
+      document.getElementById('journalPane').scrollIntoView({ inline: 'start', block: 'nearest' }); await window.__settle(300);
+      fwRefDrawer.open(); await window.__settle(350);
       const h = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="rk1"] > .ref-cell > h2');
       if (!h) return { err: 'test card did not render' };
-      h.scrollIntoView({ block: 'center' }); await wait(100);
+      h.scrollIntoView({ block: 'center' }); await window.__settle(100);
       const hr = h.getBoundingClientRect();
       const ed = document.querySelector('#kimScroll .kim-editor'), last = [...ed.children].filter(c => c.getBoundingClientRect().height > 0).pop();
       return { hx: hr.left + 20, hy: hr.top + hr.height / 2, hold: fwHoldMs() };
@@ -554,12 +556,12 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           await wait(hold + 120);
           const sc = document.getElementById('kimScroll').getBoundingClientRect(), tx = Math.max(sc.left, 0) + 40, ty = Math.min(sc.bottom, innerHeight) - 30;
           for (let i = 1; i <= 8; i++) { const x = hx + (tx - hx) * i / 8, y = hy + (ty - hy) * i / 8; tgt.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [T(x, y)], changedTouches: [T(x, y)] })); await wait(30); }
-          tgt.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [T(tx, ty)] })); await wait(200);
+          tgt.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [T(tx, ty)] })); await window.__settle(200);
         }, setup);
       } else {
         await pg.mouse.move(setup.hx, setup.hy); await pg.mouse.down(); await pg.waitForTimeout(setup.hold + 120);
         await pg.mouse.move(setup.hx - 30, setup.hy, { steps: 3 });
-        const t = await target(); await pg.mouse.move(t.x, t.y, { steps: 8 }); await pg.mouse.up(); await pg.waitForTimeout(200);
+        const t = await target(); await pg.mouse.move(t.x, t.y, { steps: 8 }); await pg.mouse.up(); await settle(200);
       }
       const k = await pg.evaluate(async () => { const out = [], ed = document.querySelector('#kimScroll .kim-editor');
         const all = [...ed.children], ti = all.findIndex(n => n.dataset.tl === '1' && n.textContent.trim() === 'Drag card');
@@ -587,11 +589,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // order with their lines; Unpin moves it just below the pinned ones; the pin is saved in the cell.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(300);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(300);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl) => '<div class="check-line" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + (lv ? ' style="margin-left: ' + 24 * lv + 'px;"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1"><b>PinA</b></div>' + L('PinA kid', 1) + '<div><br></div>' + L('PinB', 0) + L('PinB sub', 1));
-      refreshCards(ed); refreshTitleLines(ed); await wait(100);
+      refreshCards(ed); refreshTitleLines(ed); await window.__settle(100);
       const f = t => [...ed.children].find(l => l.textContent.trim() === t);
       const menu = async (t) => { const n = f(t), tx = n.querySelector('.check-text') || n, r = document.createRange(); r.setStart(tx.firstChild || tx, 0); r.collapse(true);
         const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); ed.focus(); rememberSelection(ed);
@@ -614,14 +616,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       const ki = [...ed.children]; for (let i = 1; i < ki.length; i++) if (isEmptyLine(ki[i]) && isEmptyLine(ki[i - 1])) { out.push('doubled blank lines after pin moves'); break; }
       // Tap the 📌 = unpin; it drops just below the pinned ones.
       { await menu('PinB'); await wait(80); const pb = f('PinB').getBoundingClientRect(), p = pins().find(x => Math.abs(x.getBoundingClientRect().top - pb.top) < 14);
-        if (!p) out.push('no 📌 on PinB to tap'); else { p.click(); await wait(120);
+        if (!p) out.push('no 📌 on PinB to tap'); else { p.click(); await window.__settle(120);
           if (f('PinB').hasAttribute('data-kpin') || top() !== 'PinA|PinA kid|PinB|PinB sub') out.push('tapping 📌 did not unpin below the pinned ones: ' + top()); } }
       const kim = document.querySelector('[data-ctab="focus"]');
       showContextMenu(document.querySelector('#todayScroll .day-editor'), 40, 40, false);
       const kb = document.querySelector('#contextMenu [data-ctx="kimPin"]'); if (kb && !kb.hidden) out.push('Pin shows outside Keep In Mind'); hideContextMenu();
       captureBeforeEdit(ed); ['PinA','PinA kid','PinB','PinB sub'].forEach(t => { const n = f(t); if (n) { const nx = n.nextElementSibling; n.remove(); if (nx && isEmptyLine(nx) && t.endsWith('kid') || t.endsWith('sub')) nx && isEmptyLine(nx) && nx.remove(); } });
       if (ed.firstElementChild && isEmptyLine(ed.firstElementChild)) ed.firstElementChild.remove();
-      finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Keep In Mind pin: ' + x));
   }
@@ -631,9 +633,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
       const bar = document.getElementById('toolbar'), ws = document.getElementById('workspace'), y0 = ws.getBoundingClientRect().top;
       const hold = async (el, ms) => { const r = el.getBoundingClientRect(), o = { bubbles: true, pointerId: 9, pointerType: 'touch', clientX: r.left + 2, clientY: r.top + r.height / 2 };
-        el.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(ms); el.dispatchEvent(new PointerEvent('pointerup', o)); await wait(150); };
+        el.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(ms); el.dispatchEvent(new PointerEvent('pointerup', o)); await window.__settle(150); };
       await hold(bar.querySelector('button'), fwHoldMs() + 150);
-      if (document.body.classList.contains('tb-hidden')) { out.push('holding a button hid the row'); fwToolbarHide.set(false); await wait(150); }
+      if (document.body.classList.contains('tb-hidden')) { out.push('holding a button hid the row'); fwToolbarHide.set(false); await window.__settle(150); }
       await hold(bar, 150); if (document.body.classList.contains('tb-hidden')) out.push('a short tap hid the row');
       await hold(bar, fwHoldMs() + 150);
       if (!document.body.classList.contains('tb-hidden') || bar.getClientRects().length) out.push('holding the toolbar did not hide it');
@@ -641,9 +643,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       if (localStorage.getItem('fw.tbHidden') !== '1') out.push('hidden state not remembered');
       const strip = document.getElementById('tbStrip');
       if (!strip || !strip.getClientRects().length) out.push('no strip to bring it back');
-      else { strip.click(); await wait(150); if (document.body.classList.contains('tb-hidden') || !bar.getClientRects().length) out.push('tapping the strip did not bring the row back'); }
+      else { strip.click(); await window.__settle(150); if (document.body.classList.contains('tb-hidden') || !bar.getClientRects().length) out.push('tapping the strip did not bring the row back'); }
       if (localStorage.getItem('fw.tbHidden') !== '0') out.push('shown state not remembered');
-      fwToolbarHide.set(false); await wait(150);
+      fwToolbarHide.set(false); await window.__settle(150);
       return out; });
     k.forEach(x => errs.push('Hide top row: ' + x));
   }
@@ -651,10 +653,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // Reset; saved on the title (data-tbc), the group box + title box use it; not offered on non-title lines.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(300);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(300);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">ColT</div><div class="check-line" data-level="1" style="margin-left: 24px;"><input type="checkbox"><span class="check-text">ColT kid</span></div><div><br></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">ColLone</span></div><div><br></div><div><b>ColH</b></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">ColH kid</span></div><div><br></div>');
-      refreshCards(ed); refreshTitleLines(ed); await wait(150);
+      refreshCards(ed); refreshTitleLines(ed); await window.__settle(150);
       const f = t => [...ed.children].find(l => l.textContent.trim() === t);
       const open = t => { const n = f(t), tx = n.querySelector('.check-text') || n, r = document.createRange(); r.setStart(tx.firstChild || tx, 0); r.collapse(true);
         getSelection().removeAllRanges(); getSelection().addRange(r); ed.focus(); rememberSelection(ed); showContextMenu(ed, 60, 60, false);
@@ -664,11 +666,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       b = open('ColT');
       if (!b || b.hidden) { out.push('no 🎨 Border color when holding a title'); hideContextMenu(); }
       else {
-        b.click(); await wait(100);
+        b.click(); await window.__settle(100);
         const pop = document.querySelector('.kc-pop'); if (!pop) out.push('no color picker opened');
         else {
           if (!pop.querySelector('input[type=color]')) out.push('no full color picker (wheel)');
-          pop.querySelector('[data-c="#fdd835"]').click(); await wait(200);
+          pop.querySelector('[data-c="#fdd835"]').click(); await window.__settle(200);
           if (f('ColT').getAttribute('data-tbc') !== '#fdd835') out.push('yellow not saved on the title');
           if (!/data-tbc="#fdd835"/.test(cardCleanHtml(ed))) out.push('color dropped from the saved cell');
           if (!/fdd835/i.test(decodeURIComponent(ed.style.backgroundImage || ''))) out.push('title box not drawn in the color');
@@ -676,10 +678,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           const tr = f('ColT').getBoundingClientRect();
           const cov = [...document.querySelectorAll('#kimScroll .kg-box')].filter(x => { const r = x.getBoundingClientRect(); return r.top <= tr.top + 2 && r.bottom >= tr.bottom - 2; });
           if (cov.length !== 1 || !/fdd835/i.test(cov[0].style.getPropertyValue('--kgc'))) out.push('titled section: want one cell in the color (' + cov.length + ')');
-          b = open('ColT'); b.click(); await wait(100);
-          const inp = document.querySelector('.kc-pop input[type=color]'); inp.value = '#123abc'; inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change')); await wait(100);
+          b = open('ColT'); b.click(); await window.__settle(100);
+          const inp = document.querySelector('.kc-pop input[type=color]'); inp.value = '#123abc'; inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change')); await window.__settle(100);
           if (f('ColT').getAttribute('data-tbc') !== '#123abc') out.push('color wheel value not applied');
-          document.querySelector('.kc-pop [data-reset]').click(); await wait(100);
+          document.querySelector('.kc-pop [data-reset]').click(); await window.__settle(100);
           if (f('ColT').hasAttribute('data-tbc')) out.push('Reset left the color');
           if (document.querySelector('.kc-pop')) out.push('picker stayed open after Reset');
         }
@@ -687,24 +689,24 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       // Plain header line (2026-11-21 UI batch: "still not working"): holding its task offers 🎨 and colors the header's group.
       b = open('ColH kid');
       if (!b || b.hidden) out.push('no Border color under a plain header line');
-      else { b.click(); await wait(100); const p2 = document.querySelector('.kc-pop');
-        if (!p2) out.push('no picker for a header line'); else { p2.querySelector('[data-c="#43a047"]').click(); await wait(200);
+      else { b.click(); await window.__settle(100); const p2 = document.querySelector('.kc-pop');
+        if (!p2) out.push('no picker for a header line'); else { p2.querySelector('[data-c="#43a047"]').click(); await window.__settle(200);
           if (f('ColH').getAttribute('data-tbc') !== '#43a047') out.push('header line did not get the color');
           if (![...document.querySelectorAll('#kimScroll .kg-box')].some(x => /43a047/i.test(x.style.getPropertyValue('--kgc')))) out.push('header group box not in the color'); } }
       captureBeforeEdit(ed); ['ColT', 'ColT kid', 'ColLone', 'ColH', 'ColH kid'].forEach(t => { const n = f(t); n && n.remove(); });
       while (ed.lastElementChild && isEmptyLine(ed.lastElementChild) && ed.lastElementChild.previousElementSibling && isEmptyLine(ed.lastElementChild.previousElementSibling)) ed.lastElementChild.remove();
-      finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Keep In Mind color: ' + x));
   }
   // Title cells (2026-11-21, Julius): a title + its lines sit in one box (nested box inside), archive takes the whole box.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(400);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl) => '<div class="check-line" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('Box A', 0, true) + L('Box sub', 1, true) + L('Box x', 2) + L('Box y', 1) + '<div><br></div>');
-      refreshCards(ed); await wait(250);
+      refreshCards(ed); await window.__settle(250);
       const f = t => [...ed.querySelectorAll('.check-line')].find(l => l.textContent.trim() === t);
       const bg = ed.style.backgroundImage || '', n = (bg.match(/%3Crect/g) || []).length;
       if (n < 2) out.push('boxes drawn: ' + n);
@@ -712,20 +714,20 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       const saved = cardCleanHtml(ed);
       if (/data-tb[fl]|--tbs/.test(saved)) out.push('render-only box marks leaked into the saved cell');
       const added = [f('Box A').previousElementSibling, f('Box A'), ...titleCovered(f('Box A')), f('Box y').nextElementSibling];
-      captureBeforeEdit(ed); added.forEach(x => x.remove()); finishEditorEdit(ed); await wait(200);
+      captureBeforeEdit(ed); added.forEach(x => x.remove()); finishEditorEdit(ed); await window.__settle(200);
       if (/%3Crect/.test(ed.style.backgroundImage || '') && !ed.querySelector('[data-tl="1"]')) out.push('box left behind after delete');
       // Archive a title in Today: its whole box is archived.
       const te = document.querySelector('#todayScroll .day-editor');
       if (te) {
         te.insertAdjacentHTML('beforeend', '<div><br></div>' + L('Arch T', 0, true).replace('data-level', 'data-urg="3" data-level') + L('Arch 1', 0) + '<div><br></div>');
-        refreshCards(te); await wait(150);
+        refreshCards(te); await window.__settle(150);
         const g = t => [...te.querySelectorAll('.check-line')].find(l => l.textContent.trim() === t);
         setArchived(g('Arch T'), te, true);
         if (!g('Arch 1').dataset.arch) out.push('archive missed a line in the box');
         const rm = [g('Arch T').previousElementSibling, g('Arch T'), g('Arch 1'), g('Arch 1').nextElementSibling];
         captureBeforeEdit(te); rm.forEach(x => x.remove()); finishEditorEdit(te);
       }
-      document.querySelector('[data-ctab="notes"]').click(); await wait(200);
+      document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Title cells: ' + x));
   }
@@ -735,14 +737,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const ut = await pg.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], vis = el => !!el && el.getClientRects().length > 0;
       const b = document.querySelector('.center-tabs [data-ctab="urgent"]'); if (!b) return ['no 🔴 tab'];
-      b.click(); await wait(300);
+      b.click(); await window.__settle(300);
       const host = document.getElementById('urgTabScroll'), panel = document.getElementById('urgentPanel');
       if (!panel || panel.parentNode !== host) out.push('Next Steps panel not in the tab');
       if (!vis(host)) out.push('tab area not shown');
       const rows = [...host.querySelectorAll('.urg-row')].filter(vis).map(r => r.querySelector('.urg-text')?.textContent.trim());
       if (!rows.includes('Pay rent')) out.push('red task missing: ' + rows.join(' / '));
       if (rows.includes('Paid bill')) out.push('non-red task shown: ' + rows.join(' / '));
-      document.querySelector('.center-tabs [data-ctab="notes"]').click(); await wait(300);
+      document.querySelector('.center-tabs [data-ctab="notes"]').click(); await window.__settle(300);
       if (document.getElementById('urgentPanel').closest('#urgTabScroll')) out.push('panel not put back after leaving the tab');
       return out;
     });
@@ -763,32 +765,32 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     if (pb.width !== '13px' || pb.height !== '13px') out.push('box size changed: ' + pb.width + ' × ' + pb.height);
     want('open task has no check:', 'Pay rent', false);
     // Urgent tick = done + archived (2026-11-05); unticking it in Archive brings it back.
-    row('Pay rent').querySelector('.urg-box').click(); await wait(400);
+    row('Pay rent').querySelector('.urg-box').click(); await window.__settle(400);
     if (!line('Pay rent')?.querySelector('input').checked || !line('Pay rent').dataset.arch) out.push('Urgent tick did not finish + archive Pay rent');
     const levelRow = [...document.querySelectorAll('#urgentPanel .urg-group:not(.urg-arch) .urg-row')].some(r => r.querySelector('.urg-text')?.textContent.trim() === 'Pay rent');
     if (levelRow) out.push('archived task still in its urgency group');
     if (!document.querySelector('#urgentPanel .urg-arch .urg-row')) document.querySelector('#urgentPanel .urg-arch-head')?.click();
-    await wait(200);
-    row('Pay rent')?.querySelector('.urg-box').click(); await wait(400);
+    await window.__settle(200);
+    row('Pay rent')?.querySelector('.urg-box').click(); await window.__settle(400);
     want('untick in Archive → task open + back in Urgent:', 'Pay rent', false);
     if (line('Pay rent')?.dataset.arch) out.push('untick did not unarchive');
     // A task that lives outside today (Reference card): ticking it in Urgent copies a done line into today's History.
-    row('Renew license')?.querySelector('.urg-box').click(); await wait(500);
+    row('Renew license')?.querySelector('.urg-box').click(); await window.__settle(500);
     const copy = [...document.querySelectorAll('#todayScroll .day-editor .check-line[data-ulogof]')].find(l => /Renew license/.test(l.textContent));
     if (!copy || !copy.classList.contains('done') || !copy.dataset.dt) out.push('Reference urgent task not logged in today’s History');
     if (document.querySelector('#urgentPanel .urg-arch .urg-row') === null) document.querySelector('#urgentPanel .urg-arch-head')?.click();
-    await wait(200);
-    row('Renew license')?.querySelector('.urg-box').click(); await wait(500);
+    await window.__settle(200);
+    row('Renew license')?.querySelector('.urg-box').click(); await window.__settle(500);
     if ([...document.querySelectorAll('#todayScroll .day-editor .check-line[data-ulogof]')].some(l => /Renew license/.test(l.textContent))) out.push('untick did not remove the History copy');
-    line('Pay rent').querySelector('input').click(); await wait(400);
+    line('Pay rent').querySelector('input').click(); await window.__settle(400);
     want('tick the task → Urgent checked:', 'Pay rent', true);
-    line('Pay rent').querySelector('input').click(); await wait(400);
+    line('Pay rent').querySelector('input').click(); await window.__settle(400);
     want('untick the task → Urgent unchecked:', 'Pay rent', false);
-    row('Pick dates').querySelector('.urg-box').click(); await wait(400);
+    row('Pick dates').querySelector('.urg-box').click(); await window.__settle(400);
     want('subtask tick in Urgent:', 'Pick dates', true);
     if (!row('Book trip') || row('Book trip').classList.contains('done')) out.push('subtask tick changed its parent');
     // Saved: the last save of the day has the subtask checked (so it survives a refresh) and keeps its urgency.
-    await wait(2500);
+    await window.__settle(2500);
     const saves = (window.__calls || []).filter(c => c[0] === 'saveDay').map(c => String(c[1][1] || ''));
     const last = saves[saves.length - 1] || '';
     const m = last.match(/<div[^>]*data-level="1"[^>]*>(?:(?!<\/div>).)*Pick dates/);
@@ -800,27 +802,27 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // Urgent add box (2026-11-05): has a checkbox; Enter makes a real row and puts the caret in it; Tab indents it.
   const uadd = await pg.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    window.fwRefDrawer && fwRefDrawer.open(); await wait(250); // 4-panel (2026-11-11): Next Steps is in the drawer
+    window.fwRefDrawer && fwRefDrawer.open(); await window.__settle(250); // 4-panel (2026-11-11): Next Steps is in the drawer
     const form = document.querySelector('#urgentPanel .urg-adder[data-urg="2"]');
     if(!form) return ['no add box'];
     if(!form.querySelector('.urg-box')) return ['add box has no checkbox'];
     const ta = form.querySelector('textarea'); ta.focus(); ta.value = 'Smoke new task';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
-    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(600);
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(600);
     const a = document.activeElement;
     if(!(a && a.matches && a.matches('#urgentPanel .urg-text') && /Smoke new task/.test(a.textContent))) return ['caret not in the new row (' + (a && a.tagName + '.' + a.className) + ') rows=' + [...document.querySelectorAll('#urgentPanel .urg-text')].map(x => x.textContent + ':' + x.contentEditable).join(',') + ' backlog=' + !!backlogCell()];
     if(!a.parentElement.querySelector('.urg-box')) return ['new row has no checkbox'];
-    a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); await wait(400);
+    a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); await window.__settle(400);
     const ln = [...backlogCell().querySelectorAll('.check-line')].find(l => /Smoke new task/.test(l.textContent));
     if(!ln || ln.dataset.level !== '1') return ['Tab did not indent (level ' + (ln && ln.dataset.level) + ')'];
-    document.activeElement && document.activeElement.blur(); window.fwRefDrawer && fwRefDrawer.close(); await wait(250);
+    document.activeElement && document.activeElement.blur(); window.fwRefDrawer && fwRefDrawer.close(); await window.__settle(250);
     return [];
   });
   uadd.forEach(x => errs.push('Urgent add: ' + x));
   // Keep In Mind (2026-11-13): one shared list in ⭐, built once from yesterday's lines + the old categories as plain lines.
   const kim = await pg.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-    document.querySelector('[data-ctab="focus"]')?.click(); await wait(600);
+    document.querySelector('[data-ctab="focus"]')?.click(); await window.__settle(600);
     const ed = document.querySelector('#kimScroll .kim-editor');
     if (!ed || getComputedStyle(document.getElementById('kimScroll')).display === 'none') return ['shared list not shown in ⭐'];
     const txt = ed.textContent.replace(/\s+/g, ' ');
@@ -834,13 +836,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     // Same on every day: the list lives outside the day cells.
     if (ed.closest('.day-row')) out.push('list is inside a day');
     // 2026-11-13: each group (header + lines down to the empty line) gets a border; no stacked empty lines.
-    await wait(100);
+    await window.__settle(100);
     const boxes = document.querySelectorAll('#kimScroll > .kg-box').length;
     if (boxes < 2) out.push('group borders: ' + boxes);
     const kids = [...ed.children], bl = n => !n.classList.contains('check-line') && !n.textContent.trim();
     if (kids.some((n, i) => i && bl(n) && bl(kids[i - 1]))) out.push('stacked empty lines kept');
     if ((window.__calls || []).filter(c => c[0] === 'saveKim').some(c => /kg-box/.test(String(c[1][0])))) out.push('group border saved into the list');
-    document.querySelector('[data-ctab="notes"]')?.click(); await wait(200);
+    document.querySelector('[data-ctab="notes"]')?.click(); await window.__settle(200);
     return out;
   });
   kim.forEach(x => errs.push('Keep In Mind: ' + x));
@@ -878,17 +880,17 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const d = document.querySelector('#todayScroll .day-row[data-date="' + localToday() + '"] .day-dash');
     if (!d) return ['no count'];
     const prev = document.body.dataset.hist, seen = [];
-    for (let i = 0; i < 3; i++) { d.click(); await wait(120); seen.push(document.body.dataset.hist); }
+    for (let i = 0; i < 3; i++) { d.click(); await window.__settle(120); seen.push(document.body.dataset.hist); }
     const start = seen.indexOf('mini');
     const order = start < 0 ? seen : seen.slice(start).concat(seen.slice(0, start));
     if (order.join() !== 'mini,types,full') out.push('cycle: ' + seen.join());
-    if (document.body.dataset.hist !== 'types') { while (document.body.dataset.hist !== 'types') { d.click(); await wait(100); } }
+    if (document.body.dataset.hist !== 'types') { while (document.body.dataset.hist !== 'types') { d.click(); await window.__settle(100); } }
     if (document.querySelector('#todayScroll [data-tsec]') && !document.querySelector('#todayScroll [data-tsf="c"]')) out.push('Types left sections open');
     const b3 = document.getElementById('b3Strip');
     if (b3 && getComputedStyle(b3).display !== 'none') out.push('Big Three strip still shows');
     // back to where it was
     if (prev && window.setHistMode) window.setHistMode(prev);
-    else { const fs = document.querySelector('#histMode [data-hm="' + (prev || 'full') + '"]'); if (fs) fs.click(); await wait(100); }
+    else { const fs = document.querySelector('#histMode [data-hm="' + (prev || 'full') + '"]'); if (fs) fs.click(); await window.__settle(100); }
     return out; });
   cyc.forEach(x => errs.push('History count cycle: ' + x));
   // (2026-12-06) History column removed: its fold / short-list / group-box / zoom checks went with it.
@@ -898,56 +900,56 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // Fun tab: 🎮 shows its own list; typing + Enter adds a line and saves; ticking moves it to Done.
   const fun = await pg.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    document.querySelector('[data-ctab="fun"]')?.click(); await wait(200);
+    document.querySelector('[data-ctab="fun"]')?.click(); await window.__settle(200);
     const box = document.getElementById('funScroll');
     if(!box || getComputedStyle(box).display === 'none') return ['tab not shown'];
     if(getComputedStyle(document.getElementById('journalScroll')).display !== 'none') return ['Notes still shown'];
     const inp = document.getElementById('funInput'); inp.value = 'Play Stardew update';
-    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(900);
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(900);
     const item = [...document.querySelectorAll('#funList .fun-item .fun-t')].find(x => x.textContent === 'Play Stardew update');
     if(!item) return ['added line missing'];
     const saved = (window.__calls || []).filter(c => c[0] === 'saveFun').pop();
     if(!saved || !saved[1][0].items.some(i => i.t === 'Play Stardew update')) return ['not saved'];
-    item.closest('.fun-item').querySelector('input').click(); await wait(100);
+    item.closest('.fun-item').querySelector('input').click(); await window.__settle(100);
     if(!/Done 1/.test(document.getElementById('funList').textContent)) return ['tick did not move it to Done'];
     // Categories: make "Shows" (prompt stubbed), add an item into it → it sits under the Shows header.
     window.prompt = () => 'Shows';
     document.querySelector('#funHead .fun-newcat').click(); await wait(50);
     if(document.getElementById('funCat').selectedOptions[0].textContent !== 'Shows') return ['new category not picked'];
-    inp.value = 'Watch Severance'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(700);
+    inp.value = 'Watch Severance'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(700);
     const sec = [...document.querySelectorAll('#funList .fun-cat[data-cat]')].find(x => x.querySelector('.fun-cat-n').textContent === 'Shows');
     if(!sec || !/Watch Severance/.test(sec.textContent)) return ['item not under Shows'];
     const sv = (window.__calls || []).filter(c => c[0] === 'saveFun').pop();
     if(!sv || !(sv[1][0].cats || []).some(c => c.name === 'Shows')) return ['category not saved'];
     // On break (2026-12-02): ⏸ → "Break since M/D · 0d", saved as c.b; tap the label = off again.
     { const shows = () => [...document.querySelectorAll('#funList .fun-cat[data-cat]')].find(x => x.querySelector('.fun-cat-n').textContent === 'Shows');
-      shows().querySelector('.fun-cat-brk').click(); await wait(100);
+      shows().querySelector('.fun-cat-brk').click(); await window.__settle(100);
       const on = shows().querySelector('.fun-brk-on'), sb = (window.__calls || []).filter(c => c[0] === 'saveFun').pop();
       if(!on || !/^⏸ Break since \d{1,2}\/\d{1,2} · 0d$/.test(on.textContent) || !shows().classList.contains('fun-onbreak')) return ['break label: ' + (on && on.textContent)];
       if(!(sb && (sb[1][0].cats || []).some(c => c.name === 'Shows' && /^\d{4}-\d\d-\d\d$/.test(c.b || '')))) return ['break not saved'];
-      on.click(); await wait(100);
+      on.click(); await window.__settle(100);
       if(shows().querySelector('.fun-brk-on') || shows().classList.contains('fun-onbreak')) return ['break did not end']; }
     // 2026-11-06: date reads "NOV 5"; hold the checkbox → Move to menu; hold + drag the text onto a category header.
     const dt = sec.querySelector('.fun-date');
     if(!dt || !/^\d{1,2}\/\d{1,2}$/.test(dt.textContent)) return ['date not like 11/5: ' + (dt && dt.textContent)];
     const sel = document.getElementById('funCat'); sel.value = ''; sel.dispatchEvent(new Event('change'));
-    inp.value = 'Play Hades'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(800); // let the save's re-render land first
+    inp.value = 'Play Hades'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(800); // let the save's re-render land first
     const hades = () => [...document.querySelectorAll('#funList .fun-item')].find(x => /Play Hades/.test(x.textContent));
     const pt = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1 }));
     let cb = hades().querySelector('input'), r = cb.getBoundingClientRect();
-    pt(cb, 'pointerdown', r.left + 3, r.top + 3); await wait(600); pt(cb, 'pointerup', r.left + 3, r.top + 3); cb = hades().querySelector('input'); cb.click(); await wait(50);
+    pt(cb, 'pointerdown', r.left + 3, r.top + 3); await window.__settle(600); pt(cb, 'pointerup', r.left + 3, r.top + 3); cb = hades().querySelector('input'); cb.click(); await wait(50);
     const menu = document.querySelector('.fun-menu');
     if(!menu || !/Shows/.test(menu.textContent) || !/Remove/.test(menu.textContent)) return ['checkbox hold: no Move to menu'];
     if(cb.checked) return ['checkbox hold also ticked it'];
     menu.remove();
     const tx = hades().querySelector('.fun-t'); r = tx.getBoundingClientRect();
-    pt(tx, 'pointerdown', r.left + 5, r.top + 5); await wait(650);
+    pt(tx, 'pointerdown', r.left + 5, r.top + 5); await window.__settle(650);
     const hh = document.querySelector('#funList .fun-cat[data-cat] .fun-cat-h').getBoundingClientRect();
     pt(document, 'pointermove', hh.left + 20, hh.top + hh.height / 2); await wait(30);
-    pt(document, 'pointerup', hh.left + 20, hh.top + hh.height / 2); await wait(100);
+    pt(document, 'pointerup', hh.left + 20, hh.top + hh.height / 2); await window.__settle(100);
     const sec2 = document.querySelector('#funList .fun-cat[data-cat]');
     if(!sec2.querySelector('.fun-item') || !/Play Hades/.test(sec2.querySelector('.fun-item').textContent)) return ['drag onto Shows header did not move it to the top of Shows'];
-    document.querySelector('[data-ctab="notes"]')?.click(); await wait(100);
+    document.querySelector('[data-ctab="notes"]')?.click(); await window.__settle(100);
     return [];
   });
   fun.forEach(x => errs.push('Fun tab: ' + x));
@@ -957,15 +959,15 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     // Cleanup (2026-11-09): New things lives in the 🌴 tab now (box on top, Fun below); no ✨ button.
     const tabs = [...document.querySelectorAll('.center-tabs button')].map(b => b.dataset.ctab);
     if(tabs.includes('new')) return ['✨ tab still there: ' + tabs.join(',')];
-    document.querySelector('[data-ctab="fun"]').click(); await wait(200);
+    document.querySelector('[data-ctab="fun"]').click(); await window.__settle(200);
     const box = document.getElementById('newScroll');
     if(!box || getComputedStyle(box).display === 'none') return ['New things not shown in the 🌴 tab'];
     if(getComputedStyle(document.getElementById('funScroll')).display === 'none') return ['Fun hidden in the 🌴 tab'];
     if(getComputedStyle(document.getElementById('journalScroll')).display !== 'none') return ['Notes still shown'];
     const inp = document.getElementById('newInput'), dt = document.getElementById('newDate');
     dt.value = '2026-10-03'; inp.value = 'Tried rock climbing';
-    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(100);
-    inp.value = 'First sushi class'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(900);
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(100);
+    inp.value = 'First sushi class'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(900);
     const rows = [...document.querySelectorAll('#newList .nw-item')].map(r => r.querySelector('.nw-t').textContent + '@' + r.querySelector('.nw-d').textContent);
     if(rows[0] && !/^First sushi class@[A-Z]{3} \d{1,2}$/.test(rows[0])) return ['newest not first: ' + rows.join('|')];
     if(rows[1] !== 'Tried rock climbing@OCT 3') return ['dated item wrong: ' + rows.join('|')];
@@ -976,7 +978,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     if(!sv || !sv[1][0].items.some(i => i.t === 'Tried rock climbing' && i.w === '2026-10-03')) return ['not saved'];
     // Types (2026-11-07): pick 🎮 Game, add → chip shows 🎮 0d, By type view has a Game section; tap icon → menu.
     const sel = document.getElementById('newCat'); sel.value = 'gGame'; sel.dispatchEvent(new Event('change')); await wait(50);
-    inp.value = 'Started Hollow Knight'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(800);
+    inp.value = 'Started Hollow Knight'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(800);
     if(![...document.querySelectorAll('#newList .nw-chip')].some(c => c.textContent === '🎮 0d')) return ['no 🎮 0d chip'];
     document.querySelector('#newList [data-view="type"]').click(); await wait(50);
     const gsec = document.querySelector('#newList .nw-cat[data-cat="gGame"]');
@@ -1007,7 +1009,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const yb = document.querySelector('#dailyMatch [data-a="y"]'), nb = document.querySelector('#dailyMatch [data-a="n"]');
     const yr = yb.getBoundingClientRect(), nr = nb.getBoundingClientRect();
     if(!(nr.top >= yr.bottom - 1) || Math.abs(nr.left - yr.left) > 1 || yr.width > 34) return ['buttons not a thin stack: ' + JSON.stringify([yr.left, yr.top, yr.width, nr.left, nr.top])];
-    document.querySelector('#dailyMatch [data-a="y"]').click(); await wait(100);
+    document.querySelector('#dailyMatch [data-a="y"]').click(); await window.__settle(100);
     const cb = [...jed.querySelectorAll('.check-line')].find(l => l.textContent.replace(/\s+/g,' ').trim() === 'Morning · Stretch').querySelector('input');
     if(!cb.checked) return ['Tick did not tick the daily'];
     if(!document.getElementById('dailyMatch').hidden) return ['prompt still shown'];
@@ -1018,7 +1020,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     // Pages counter: type "| +4 · 7" after the reading daily, leave it → total 11/10 and the daily ticks itself.
     const rd = [...jed.querySelectorAll('.check-line')].find(l => /^Read 10 pages/.test(l.textContent.trim()));
     rd.querySelector('.check-text').textContent = 'Read 10 pages | +4 · 7';
-    rd.querySelector('.check-text').dispatchEvent(new FocusEvent('focusout', { bubbles: true })); await wait(100);
+    rd.querySelector('.check-text').dispatchEvent(new FocusEvent('focusout', { bubbles: true })); await window.__settle(100);
     const rt = rd.querySelector('.check-text').textContent;
     if(rt !== 'Read 10+ pages: T: 11/10 | +4 · +7') return ['pages total: ' + rt];
     if(!rd.querySelector('input').checked) return ['reading goal did not tick the daily'];
@@ -1051,7 +1053,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   dt.forEach(x => errs.push('Dailies → Track: ' + x));
   // History detail button: List = one line per item (all 50), hidden lines really hidden; Mini = counts only; back to Full.
   // Cleanup (2026-11-09): the ▤ ≡ – buttons are hidden; tapping a day's date cycles Full → List → Mini.
-  const setHM = async hm => { for (let i = 0; i < 3 && await pg.evaluate(() => document.body.dataset.hist) !== hm; i++) { await pg.evaluate(() => document.querySelector('#todayScroll .day-row[data-date="' + localToday() + '"] .day-label .day-date').click()); await pg.waitForTimeout(250); } };
+  const setHM = async hm => { for (let i = 0; i < 3 && await pg.evaluate(() => document.body.dataset.hist) !== hm; i++) { await pg.evaluate(() => document.querySelector('#todayScroll .day-row[data-date="' + localToday() + '"] .day-label .day-date').click()); await settle(250); } };
   const modes = [];
   for (const hm of ['compact', 'mini', 'full']) {
     await setHM(hm);
@@ -1119,7 +1121,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       opt.click(); await wait(80);
       const dayCb = list.querySelector('[data-ce-optbox] input[data-ce-day]');
       if (!dayCb || !dayCb.checked) out.push('⚙ has no checked 🕒 Day calendar switch');
-      else { dayCb.click(); await wait(100); }
+      else { dayCb.click(); await window.__settle(100); }
       if (list.querySelector('.ce-day')) out.push('switch off did not hide the day calendar');
       if (!list.querySelector('.ce-event[data-ce-id="e1"]')) out.push('switch off did not bring the events list back');
       if (!list.querySelector('[data-ce-showcal]')) out.push('list mode has no 📅 Show calendar button');
@@ -1144,7 +1146,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       if (!list.querySelector('.ce-list .ce-event[data-ce-id="e1"]')) out.push('✕ did not bring the event back');
       list.querySelector('[data-ce-opt-done]').click(); await wait(50);
     }
-    list.querySelector('.ce-event[data-ce-id="e1"] .ce-check').click(); await wait(200);
+    list.querySelector('.ce-event[data-ce-id="e1"] .ce-check').click(); await window.__settle(200);
     // Cats list = urgency boxes then subjects (2026-11-06): e1 was ticked above → Done box.
     if (!list.querySelector('.ce-urg-done .ce-event[data-ce-id="e1"]')) out.push('Cats list: done event not in the Done urgency box');
     // Search box on the Cal Events line (2026-11-06): filters as you type, Esc clears, fits the header.
@@ -1159,7 +1161,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     sb.focus(); if (!fits()) out.push('search box overflows while typing');
     sb.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(50);
     if (sb.value || !list.querySelector('.ce-event[data-ce-id="e1"]')) out.push('Esc did not clear the search');
-    opt.click(); await wait(80); list.querySelector('[data-ce-optbox] input[data-ce-day]').click(); await wait(100);
+    opt.click(); await wait(80); list.querySelector('[data-ce-optbox] input[data-ce-day]').click(); await window.__settle(100);
     if (!list.querySelector('.ce-day')) out.push('switch on did not bring the day calendar back');
     list.querySelector('[data-ce-opt-done]')?.click(); await wait(50);
     return out;
@@ -1172,8 +1174,8 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
     const hold = async (el, fx = .5) => { el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(), x = r.left + Math.min(r.width * fx, Math.max(8, r.width / 2)), y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
       if (hit !== el && !el.contains(hit)) return 'covered by ' + (hit && hit.className);
-      const o = { bubbles: true, clientX: x, clientY: y, button: 0 }; hit.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(1300); hit.dispatchEvent(new PointerEvent('pointerup', o)); return ''; };
-    const close = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(900); };
+      const o = { bubbles: true, clientX: x, clientY: y, button: 0 }; hit.dispatchEvent(new PointerEvent('pointerdown', o)); await window.__settle(1300); hit.dispatchEvent(new PointerEvent('pointerup', o)); return ''; };
+    const close = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await window.__settle(900); };
     // 2026-11-12 (later): Focus / Thinking at the bottom of the middle column (#blocksScroll); bottom-left = empty Timer.
     const lab = document.querySelector('#blocksScroll .od-pad-head .od-pad-lab'), top = document.querySelector('#todayScroll .od-on > .od-top');
     if (lab && top) { const h0 = top.getBoundingClientRect().height, c = await hold(lab, .1); /* the word "Focus": the split grip sits mid-label on phone */
@@ -1183,10 +1185,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     if (document.querySelector('#todayScroll .od-pad-head .od-pad-lab')) out.push('History Timer label still built'); // removed 2026-12-06
     const tab = document.querySelector('#journalPane button[data-ctab="fun"]'), c2 = await hold(tab); // 📊 removed 12/9 → 🌴
     if (c2) out.push('tab icon ' + c2); else if (!document.querySelector('#journalPane.fw-focus-target') || document.getElementById('journalPane').dataset.ctab !== 'fun') out.push('holding 🌴 did not open Fun zoomed');
-    await close(); document.querySelector('#journalPane button[data-ctab="notes"]').click(); await wait(100);
+    await close(); document.querySelector('#journalPane button[data-ctab="notes"]').click(); await window.__settle(100);
     // Urgent: fold it, hold the numbers → it opens + zooms with its rows, no create menu; + button = create menu.
-    window.fwRefDrawer && fwRefDrawer.open(); await wait(250); // 4-panel (2026-11-11): Next Steps + Reference live in the drawer
-    const uh = document.querySelector('.urg-head'); uh.click(); await wait(100);
+    window.fwRefDrawer && fwRefDrawer.open(); await window.__settle(250); // 4-panel (2026-11-11): Next Steps + Reference live in the drawer
+    const uh = document.querySelector('.urg-head'); uh.click(); await window.__settle(100);
     const c3 = await hold(document.querySelector('.urg-head .urg-counts'));
     const up = document.getElementById('urgentPanel');
     if (c3) out.push('Urgent numbers ' + c3); else if (!up.classList.contains('fw-focus-target') || !up.querySelector('.urg-row')) out.push('holding the Urgent numbers did not zoom a filled Urgent');
@@ -1196,10 +1198,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     // Reference tab icons: hold 📝 → Scratch Pad, zoomed.
     const c4 = await hold(document.querySelector('#referencePane button[data-rtab="scratch"]'));
     if (c4) out.push('📝 ' + c4); else if (!document.querySelector('#referenceScroll.fw-focus-target') || document.getElementById('referencePane').dataset.rtab !== 'scratch') out.push('holding 📝 did not open Scratch Pad zoomed');
-    await close(); document.querySelector('#referencePane button[data-rtab="reference"]').click(); await wait(100);
+    await close(); document.querySelector('#referencePane button[data-rtab="reference"]').click(); await window.__settle(100);
     if (document.querySelector('.fw-focus-target,.fw-focus-spacer')) out.push('zoom did not close cleanly');
     if (window.fwRefDrawer && !fwRefDrawer.isOpen()) out.push('Esc on a zoom also closed the drawer');
-    window.fwRefDrawer && fwRefDrawer.close(); await wait(250);
+    window.fwRefDrawer && fwRefDrawer.close(); await window.__settle(250);
     return out;
   });
   zm2.forEach(x => errs.push('Zoom: ' + x));
@@ -1232,14 +1234,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const inside = ['Next Block', 'Email'].map(n => { const c = chip(n); return c.getBoundingClientRect().right <= c._line.getBoundingClientRect().right + 0.5; });
     if (getComputedStyle(pad).display !== 'none' && inside.includes(false)) out.push('▶ outside its cell: ' + inside);
     const go = c => c.querySelector('button').click();
-    go(chip('Email')); go(chip('Email')); await wait(150);
+    go(chip('Email')); go(chip('Email')); await window.__settle(150);
     if (evs('istart').length !== 1) out.push('double tap made ' + evs('istart').length + ' starts');
     let s = fwTimer.replay();
     if (!title.dataset.tmr || !email.dataset.tmr) return out.concat('ids not set on the lines');
     if (s.cur !== title.dataset.tmr || s.blocks[s.cur].child !== email.dataset.tmr) out.push('task start did not start its block: ' + JSON.stringify(s.cur));
     if (!/^Block \d/.test(title.textContent.trim())) out.push('Next Block not renamed on start: ' + title.textContent);
     if (![...pad.querySelectorAll('[data-title]')].some(n => /^Next Block/.test(n.textContent.trim()))) out.push('no fresh Next Block after starting');
-    await wait(100);
+    await window.__settle(100);
     // Next Block hint (2026-11-05): its empty task shows the placeholder, and it's never saved.
     const ph = pad.querySelector('[data-blkph] > .check-text');
     if (!ph || !/next block/i.test(getComputedStyle(ph, '::before').content)) out.push('Next Block hint missing');
@@ -1247,7 +1249,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     email.querySelector('input').click(); await wait(150);
     s = fwTimer.replay();
     if (!evs('istop').length || s.blocks[title.dataset.tmr].child || !s.blocks[title.dataset.tmr].run) out.push('tick did not stop only the task');
-    const tap = a => bar().querySelector('[data-tact="' + a + '"]').click();
+    const tap = a => bar().querySelector('[data-tact="' + a + '"]').click();  // fixed sleeps here on purpose: timer events are timestamped (settle would bunch them)
     tap('break'); await wait(700); s = fwTimer.replay();
     if (s.blocks[title.dataset.tmr].child !== 'break') out.push('Break did not start');
     tap('block'); await wait(700); s = fwTimer.replay();
@@ -1282,9 +1284,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const labels = menu ? [...menu.querySelectorAll('button')].map(x => x.textContent).join('|') : '';
     if (!/Start|Resume/.test(labels) || !/Rename/.test(labels) || !/Remove block/.test(labels)) out.push('title menu: ' + (labels || 'missing'));
     window.confirm = () => true;
-    menu?.querySelector('[data-m="remove"]')?.click(); await wait(100);
+    menu?.querySelector('[data-m="remove"]')?.click(); await window.__settle(100);
     if (title.isConnected || email.isConnected) out.push('Remove block left the block');
-    await wait(2500);
+    await window.__settle(2500);
     const calls = window.__calls || [];
     const sentOps = calls.filter(c => c[0] === 'saveTimerEvents').flatMap(c => c[1][0].map(e => e.op));
     const mine = fwTimer.events().filter(e => !/^x-old/.test(e.op)).map(e => e.op);
@@ -1312,7 +1314,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       fwGaps.open(D); await wait(50);
       const row = document.querySelector('.gap-view [data-gi="1"]');
       if (!row) out.push('gaps view has no rows');
-      else { row.querySelector('input').value = 'Lunch'; row.querySelector('[data-gap="ok"]').click(); await wait(100);
+      else { row.querySelector('input').value = 'Lunch'; row.querySelector('[data-gap="ok"]').click(); await window.__settle(100);
         const e = fwTimer.events().find(x => x.act === 'est' && x.item === '10:00-12:00');
         if (!e || e.name !== 'Lunch' || e.value !== 2 * 3600e3) out.push('estimate not recorded: ' + JSON.stringify(e));
         if (fwTimer.replay().blocks['b-g'].ms !== ms0) out.push('estimate changed measured time');
@@ -1337,9 +1339,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     if (pp && getComputedStyle(pp).display !== 'none') out.push('Blocks still showing');
     { // 12/6: an idle pad stays still (a 180 ms class-rewrite loop broke Gboard voice typing)
       let n = 0; const mo = new MutationObserver(ms => { n += ms.length; }); mo.observe(tp, { subtree: true, attributes: true, childList: true, characterData: true });
-      await wait(1000); mo.disconnect(); if (n) out.push('Focus / Thinking pad keeps changing while idle (' + n + ' changes / s)'); }
+      await window.__settle(1000); mo.disconnect(); if (n) out.push('Focus / Thinking pad keeps changing while idle (' + n + ' changes / s)'); }
     tp.focus(); tp.innerHTML = 'free thought, no rules'; tp.dispatchEvent(new Event('input', { bubbles: true }));
-    await wait(1500);
+    await window.__settle(1500);
     // 2026-11-13: Focus / Thinking is a full editor — tasks get checkboxes + cards, and a tick saves.
     if (!tp.classList.contains('editor')) out.push('Focus / Thinking is not a full editor');
     const saves = (window.__calls || []).filter(c => c[0] === 'saveThoughtPad');
@@ -1349,7 +1351,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   });
   tho.forEach(x => errs.push('Thoughts: ' + x));
   const before = await pg.evaluate(() => window.fwTimer.events().length);
-  await pg.reload(); await pg.waitForTimeout(800);
+  await pg.reload(); await settle(800);
   const after = await pg.evaluate(() => window.fwTimer && window.fwTimer.events().length);
   if (after !== before) errs.push('Timer: events lost on reload (' + before + ' → ' + after + ')');
   // Last on purpose: it changes the column widths the earlier checks measure against.
@@ -1357,13 +1359,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   // drag test: dragging a column line must not change the column widths.
   const tk = [];
   await pg.evaluate(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); localStorage.setItem('fw.halves', '0'); dispatchEvent(new Event('resize')); });
-  await pg.waitForTimeout(200);
+  await settle(200);
   const hp = await pg.evaluate(() => { const hs = [...document.querySelectorAll('.column-resizer')].filter(h => h.offsetParent); if (!hs.length) return null; const r = hs[hs.length - 1].getBoundingClientRect(); return [r.left + r.width / 2, r.top + 30, innerWidth]; });
   if (hp) {
     const widths = () => pg.evaluate(() => [...document.querySelectorAll('#workspace > .pane')].map(p => Math.round(p.getBoundingClientRect().width)).join(','));
     const w0 = await widths();
     await pg.mouse.move(hp[0], hp[1]); await pg.mouse.down(); await pg.mouse.move(hp[0] + 60, hp[1], { steps: 3 }); await pg.mouse.move(hp[2] - 1, hp[1], { steps: 4 }); await pg.mouse.up();
-    await pg.waitForTimeout(150);
+    await settle(150);
     const w1 = await widths();
     if (w0 !== w1) tk.push('dragging a column line still resized the columns: ' + w0 + ' → ' + w1);
     const grip = await pg.evaluate(() => [...document.querySelectorAll('.column-resizer,#mobileSplitResizer[data-dir="col"]')].some(h => h.offsetParent && getComputedStyle(h, '::after').display !== 'none'));
@@ -1371,7 +1373,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
   }
   tk.forEach(x => errs.push('Columns: ' + x));
   // Reference deltas must preserve editor nodes and defer authoritative removals during local work.
-  await pg.waitForTimeout(1000);
+  await settle(1000);
   const refSync = await pg.evaluate(async () => {
     const failures = [], check = (ok,msg) => { if(!ok) failures.push(msg); };
     window.fwRefDrawer && fwRefDrawer.open(); await new Promise(r => setTimeout(r, 250));

@@ -33,7 +33,7 @@
       const ok = await pg.evaluate(([t, a]) => __cc.caret(t, a, a < 0), [tok, at]);
       if (!ok) { errs.push('Checkbox cursor: ' + nm + ': setup line missing'); continue; }
       if (act) await act();
-      await pg.waitForTimeout(220);
+      await settle(220);
       await pg.keyboard.type(typed);
       await pg.waitForTimeout(60);
       const m = await pg.evaluate(([t, w]) => __cc.where(t, w), [typed, want]);
@@ -56,7 +56,7 @@
   // frame) → 🗄 Archive card → moved to the Archive with no question; Delete is a small 🗑; the menu item is Reference-only.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      fwRefDrawer.open(); await wait(300);
+      fwRefDrawer.open(); await window.__settle(300);
       const add = (id, t) => { state.reference.push({ id, parentId: '', type: 'item', title: '', content: '<h2>' + t + '</h2><p>x</p>', expanded: true, sort: 9 }); renderReference(); };
       add('rArc', 'Arc me'); add('rArc2', 'Arc frame');
       const w = id => document.querySelector('#referenceTree .ref-cell-wrapper[data-id="' + id + '"]');
@@ -69,13 +69,13 @@
       const before = (window.__calls || []).filter(c => c[0] === 'deleteReferenceItem').length;
       ev(w('rArc').querySelector('.ref-cell')); await wait(80);
       if (!ra() || getComputedStyle(ra()).display === 'none') out.push('no Archive card in a card\'s hold menu');
-      else { ra().click(); await wait(150); if (w('rArc')) out.push('card still shows after Archive'); }
+      else { ra().click(); await window.__settle(150); if (w('rArc')) out.push('card still shows after Archive'); }
       ev(w('rArc2')); await wait(80);
       if (!ra() || getComputedStyle(ra()).display === 'none') out.push('no Archive card when holding the card frame');
-      else { ra().click(); await wait(150); if (w('rArc2')) out.push('card (frame hold) still shows after Archive'); }
+      else { ra().click(); await window.__settle(150); if (w('rArc2')) out.push('card (frame hold) still shows after Archive'); }
       const calls = (window.__calls || []).filter(c => c[0] === 'deleteReferenceItem').slice(before).map(c => c[1][0]);
       if (calls.join() !== 'rArc,rArc2') out.push('archive server calls: ' + calls.join());
-      hideContextMenu(); fwRefDrawer.close(); await wait(250);
+      hideContextMenu(); fwRefDrawer.close(); await window.__settle(250);
       return out; });
     k.forEach(x => errs.push('Reference archive: ' + x));
   }
@@ -83,15 +83,15 @@
   // as a title line + its lines (task stays a task, child card = nested title); Reference keeps the card.
   {
     const setup = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms));
-      document.querySelector('[data-ctab="focus"]').click(); await wait(300);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(300);
       state.reference.push({ id: 'rk1', parentId: '', type: 'item', title: '', content: '<h2>Drag card</h2><p>rk line</p><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">rk task</span></div>', expanded: true, sort: 0 });
       state.reference.push({ id: 'rk2', parentId: 'rk1', type: 'item', title: '', content: '<h2>Kid card</h2><p>kid line</p>', expanded: true, sort: 1 });
       renderReference();
-      document.getElementById('journalPane').scrollIntoView({ inline: 'start', block: 'nearest' }); await wait(300);
-      fwRefDrawer.open(); await wait(350);
+      document.getElementById('journalPane').scrollIntoView({ inline: 'start', block: 'nearest' }); await window.__settle(300);
+      fwRefDrawer.open(); await window.__settle(350);
       const h = document.querySelector('#referenceTree .ref-cell-wrapper[data-id="rk1"] > .ref-cell > h2');
       if (!h) return { err: 'test card did not render' };
-      h.scrollIntoView({ block: 'center' }); await wait(100);
+      h.scrollIntoView({ block: 'center' }); await window.__settle(100);
       const hr = h.getBoundingClientRect();
       const ed = document.querySelector('#kimScroll .kim-editor'), last = [...ed.children].filter(c => c.getBoundingClientRect().height > 0).pop();
       return { hx: hr.left + 20, hy: hr.top + hr.height / 2, hold: fwHoldMs() };
@@ -106,12 +106,12 @@
           await wait(hold + 120);
           const sc = document.getElementById('kimScroll').getBoundingClientRect(), tx = Math.max(sc.left, 0) + 40, ty = Math.min(sc.bottom, innerHeight) - 30;
           for (let i = 1; i <= 8; i++) { const x = hx + (tx - hx) * i / 8, y = hy + (ty - hy) * i / 8; tgt.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [T(x, y)], changedTouches: [T(x, y)] })); await wait(30); }
-          tgt.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [T(tx, ty)] })); await wait(200);
+          tgt.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [T(tx, ty)] })); await window.__settle(200);
         }, setup);
       } else {
         await pg.mouse.move(setup.hx, setup.hy); await pg.mouse.down(); await pg.waitForTimeout(setup.hold + 120);
         await pg.mouse.move(setup.hx - 30, setup.hy, { steps: 3 });
-        const t = await target(); await pg.mouse.move(t.x, t.y, { steps: 8 }); await pg.mouse.up(); await pg.waitForTimeout(200);
+        const t = await target(); await pg.mouse.move(t.x, t.y, { steps: 8 }); await pg.mouse.up(); await settle(200);
       }
       const k = await pg.evaluate(async () => { const out = [], ed = document.querySelector('#kimScroll .kim-editor');
         const all = [...ed.children], ti = all.findIndex(n => n.dataset.tl === '1' && n.textContent.trim() === 'Drag card');
@@ -139,11 +139,11 @@
   // order with their lines; Unpin moves it just below the pinned ones; the pin is saved in the cell.
   {
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
-      document.querySelector('[data-ctab="focus"]').click(); await wait(300);
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(300);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl) => '<div class="check-line" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + (lv ? ' style="margin-left: ' + 24 * lv + 'px;"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>';
       ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1"><b>PinA</b></div>' + L('PinA kid', 1) + '<div><br></div>' + L('PinB', 0) + L('PinB sub', 1));
-      refreshCards(ed); refreshTitleLines(ed); await wait(100);
+      refreshCards(ed); refreshTitleLines(ed); await window.__settle(100);
       const f = t => [...ed.children].find(l => l.textContent.trim() === t);
       const menu = async (t) => { const n = f(t), tx = n.querySelector('.check-text') || n, r = document.createRange(); r.setStart(tx.firstChild || tx, 0); r.collapse(true);
         const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); ed.focus(); rememberSelection(ed);

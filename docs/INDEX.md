@@ -299,7 +299,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/02-reference-only-padding.js.txt | 8 | 105 |
 | src/cards/03-explicit-tag-at-the.js.txt | 9 | 169 |
 | src/cards/04-card-edges-add-little.js.txt | 8 | 118 |
-| src/cards/05-main-point-in-bold.js.txt | 8 | 101 |
+| src/cards/05-main-point-in-bold.js.txt | 9 | 102 |
 | src/cards/06-title-lines.js.txt | 8 | 136 |
 | src/cards/07-adds-whichever-of-morning.js.txt | 8 | 105 |
 | src/cards/08-header-line-runs-edge.js.txt | 8 | 123 |
@@ -321,7 +321,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 3 | 20 |
+| src/css-late-batch/14-one-main-view.css.txt | 3 | 22 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 106 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -339,7 +339,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/search/05-phase.js.txt | 8 | 111 |
 | src/search/06-time-of-day-daily.js.txt | 16 | 201 |
 | src/search/07-fun-for-later.js.txt | 16 | 192 |
-| src/search/08-hourly-weather.js.txt | 9 | 138 |
+| src/search/08-hourly-weather.js.txt | 9 | 139 |
 | src/cal-view/01-zoom-guides.html.txt | 8 | 108 |
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
@@ -477,8 +477,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 160 |
-| src/smoke-main/06-urgent-tick-done-archived.js.txt | 14 | 161 |
-| src/smoke-main/07-fun-tab-shows-its.js.txt | 16 | 183 |
+| src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
+| src/smoke-main/07-fun-tab-shows-its.js.txt | 15 | 168 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
 | src/smoke-main/09-lock-proof-block-started.js.txt | 15 | 170 |
 | src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 44 |
@@ -2100,12 +2100,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - drLineHtml src/cards/05-main-point-in-bold.js.txt:2
 - collect src/cards/05-main-point-in-bold.js.txt:11
 - draw src/cards/05-main-point-in-bold.js.txt:27
-- pct src/cards/05-main-point-in-bold.js.txt:56
-- plural src/cards/05-main-point-in-bold.js.txt:57
-- summaryHtml src/cards/05-main-point-in-bold.js.txt:58
-- name src/cards/05-main-point-in-bold.js.txt:60
-- gDesc src/cards/05-main-point-in-bold.js.txt:70
-- renderDayReview src/cards/05-main-point-in-bold.js.txt:87
+- pct src/cards/05-main-point-in-bold.js.txt:57
+- plural src/cards/05-main-point-in-bold.js.txt:58
+- summaryHtml src/cards/05-main-point-in-bold.js.txt:59
+- name src/cards/05-main-point-in-bold.js.txt:61
+- gDesc src/cards/05-main-point-in-bold.js.txt:71
+- renderDayReview src/cards/05-main-point-in-bold.js.txt:88
 
 ### src/cards/06-title-lines.js.txt
 
@@ -2512,20 +2512,20 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/search/08-hourly-weather.js.txt
 
-- isWx src/search/08-hourly-weather.js.txt:9
-- icon src/search/08-hourly-weather.js.txt:10
-- hr src/search/08-hourly-weather.js.txt:12
-- load src/search/08-hourly-weather.js.txt:13
-- draw src/search/08-hourly-weather.js.txt:27
-- mb src/search/08-hourly-weather.js.txt:30
-- head src/search/08-hourly-weather.js.txt:31
-- dailyHtml src/search/08-hourly-weather.js.txt:32
-- hourlyHtml src/search/08-hourly-weather.js.txt:40
-- chip src/search/08-hourly-weather.js.txt:60
-- check src/search/08-hourly-weather.js.txt:72
-- runLayoutAction src/search/08-hourly-weather.js.txt:83
-- initLayoutButtons src/search/08-hourly-weather.js.txt:92
-- onViewportChange src/search/08-hourly-weather.js.txt:110
+- isWx src/search/08-hourly-weather.js.txt:10
+- icon src/search/08-hourly-weather.js.txt:11
+- hr src/search/08-hourly-weather.js.txt:13
+- load src/search/08-hourly-weather.js.txt:14
+- draw src/search/08-hourly-weather.js.txt:28
+- mb src/search/08-hourly-weather.js.txt:31
+- head src/search/08-hourly-weather.js.txt:32
+- dailyHtml src/search/08-hourly-weather.js.txt:33
+- hourlyHtml src/search/08-hourly-weather.js.txt:41
+- chip src/search/08-hourly-weather.js.txt:61
+- check src/search/08-hourly-weather.js.txt:73
+- runLayoutAction src/search/08-hourly-weather.js.txt:84
+- initLayoutButtons src/search/08-hourly-weather.js.txt:93
+- onViewportChange src/search/08-hourly-weather.js.txt:111
 
 ### src/cal-view/01-zoom-guides.html.txt
 

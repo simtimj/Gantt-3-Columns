@@ -2,6 +2,7 @@
      next 24 hours. Daily tab (2026-11-04, Julius): next 7 days from the same fetch. Loads when either
      tab is shown; refreshes if older than 30 min. */
   (function initWeather(){
+    return; // ☁️ Weather removed (2026-12-09, Julius; one main view): no fetches, no chip. Code goes with the old view's cleanup.
     const box = document.getElementById('weatherScroll'), pane = document.getElementById('journalPane');
     if(!box || !pane) return;
     const LAT = 38.08, LON = -122.19, PLACE = 'Vallejo';

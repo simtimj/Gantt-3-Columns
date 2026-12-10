@@ -844,36 +844,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     return out;
   });
   kim.forEach(x => errs.push('Keep In Mind: ' + x));
-  // Weather (2026-11-07): one ☁️ tab (hourly + daily merged).
-  const wxTabs = await pg.evaluate(() => document.querySelectorAll('.center-tabs [data-ctab="weather"], .center-tabs [data-ctab="wxdaily"]').length);
-  if (wxTabs !== 1) errs.push('Weather: expected one tab, found ' + wxTabs);
-  // Day Review group header (2026-11-07): name + count on one title line, New / Fixes / Tweaks under it (not two columns).
-  const drg = await pg.evaluate(async () => {
-    const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
-    ed.insertAdjacentHTML('beforeend','<div data-cgrp="Userscripts"><b><u>Userscripts</u></b></div><div class="check-line done" data-level="0" data-cid="u1" data-ltype="new"><input type="checkbox" checked><span class="check-text"><b>*EH search box</b>: summary</span></div><div class="check-line done" data-level="0" data-cid="u2" data-ltype="fix"><input type="checkbox" checked><span class="check-text"><b>*EH pipe</b>: literal</span></div>');
-    document.querySelector('[data-ctab="review"]').click(); await new Promise(r => setTimeout(r, 600));
-    const g = [...document.querySelectorAll('#dayReviewScroll .dr-group')].find(x => /Userscripts/.test(x.textContent));
-    if (!g) return ['no Userscripts group'];
-    const nm = g.querySelector('summary .dr-gname'), tc = g.querySelector('summary .dr-tcount');
-    if (!nm || !tc) return ['header parts missing'];
-    const a = nm.getBoundingClientRect(), c = tc.getBoundingClientRect();
-    const out = c.top >= a.bottom - 1 && Math.abs(c.left - a.left) < 2 ? [] : ['counts beside the name: ' + JSON.stringify([a.left, a.bottom, c.left, c.top])];
-    // Day in words (2026-11-07): folded by default; opens to sentences with the total and a share.
-    const sm = document.querySelector('#dayReviewScroll .dr-sum');
-    if (!sm) out.push('no In words box');
-    else {
-      if (sm.open) out.push('In words open by default');
-      sm.querySelector('summary').click(); await new Promise(r => setTimeout(r, 50));
-      const tx = sm.textContent;
-      const hs = [...sm.querySelectorAll('.dr-sum-h')].map(x => x.textContent).join('|');
-      if (!/^\d+ things done/.test(sm.querySelector('.dr-sum-title')?.textContent || '') || !/\d+%/.test(tx) || !/Userscripts/.test(tx)) out.push('In words text: ' + tx.slice(0, 200));
-      if (!/^Share\|Biggest/.test(hs) || /yourself|day before/.test(tx)) out.push('In words headings: ' + hs);
-      sm.querySelector('summary').click();
-    }
-    document.querySelector('[data-ctab="notes"]').click();
-    return out;
-  });
-  drg.forEach(x => errs.push('Day Review group: ' + x));
+  // One main view (2026-12-09): ☁️ Weather + 📊 Day Review removed, 📋 Dailies no longer a tab (now a Track): buttons hidden, no weather fetch.
+  const gone = await pg.evaluate(() => ['weather', 'review', 'notes'].filter(k => { const b = document.querySelector('.center-tabs [data-ctab="' + k + '"]'); return b && b.offsetParent; }).concat(window.__wxFetches ? ['weather fetched ' + window.__wxFetches] : []));
+  if (gone.length) errs.push('Old tabs still shown: ' + gone.join(', '));
   // Time section header lines (2026-11-07): 1px, the section's own color, no line above Aft / Eve.
   const secLines = await pg.evaluate(async () => {
     const ed = document.querySelector('#todayScroll .day-editor[data-date="' + localToday() + '"]');
@@ -1018,21 +991,6 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     return [];
   });
   nw.forEach(x => errs.push('New things tab: ' + x));
-  // Day Review − / + levels (2026-11-05): categories only → + groups → all open.
-  const drl = await pg.evaluate(async () => {
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-    document.querySelector('[data-ctab="review"]')?.click(); await wait(500);
-    const box = document.getElementById('dayReviewScroll');
-    const minus = () => box.querySelector('[data-drlv="-1"]'), plus = () => box.querySelector('[data-drlv="1"]');
-    if(!minus() || !plus()) return ['no − / + buttons'];
-    if(!box.querySelector('.dr-cat')) { document.querySelector('[data-ctab="notes"]')?.click(); return []; } // nothing done in the sample day
-    minus().click(); minus()?.click(); await wait(50);
-    const st = () => [box.querySelectorAll('.dr-cat[open]').length, box.querySelectorAll('.dr-group[open]').length];
-    const a = st(); plus().click(); await wait(50); const b = st(); plus().click(); await wait(50); const c = st();
-    document.querySelector('[data-ctab="notes"]')?.click();
-    return a[0] === 0 && b[0] > 0 && b[1] === 0 && c[1] > 0 ? [] : ['levels ' + JSON.stringify([a,b,c])];
-  });
-  drl.forEach(x => errs.push('Day Review: ' + x));
   // Done → Dailies match (2026-11-05): a done "Morning stretch 10 min" suggests the "Stretching" daily; Tick ticks it.
   const dm = await pg.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -1223,8 +1181,8 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       else if (Math.abs(top.getBoundingClientRect().height - h0) > 2) out.push('History changed height behind zoomed Focus');
       await close(); } else out.push('no Focus label in the middle column');
     if (document.querySelector('#todayScroll .od-pad-head .od-pad-lab')) out.push('History Timer label still built'); // removed 2026-12-06
-    const tab = document.querySelector('#journalPane button[data-ctab="review"]'), c2 = await hold(tab);
-    if (c2) out.push('tab icon ' + c2); else if (!document.querySelector('#journalPane.fw-focus-target') || document.getElementById('journalPane').dataset.ctab !== 'review') out.push('holding 📊 did not open Day Review zoomed');
+    const tab = document.querySelector('#journalPane button[data-ctab="fun"]'), c2 = await hold(tab); // 📊 removed 12/9 → 🌴
+    if (c2) out.push('tab icon ' + c2); else if (!document.querySelector('#journalPane.fw-focus-target') || document.getElementById('journalPane').dataset.ctab !== 'fun') out.push('holding 🌴 did not open Fun zoomed');
     await close(); document.querySelector('#journalPane button[data-ctab="notes"]').click(); await wait(100);
     // Urgent: fold it, hold the numbers → it opens + zooms with its rows, no create menu; + button = create menu.
     window.fwRefDrawer && fwRefDrawer.open(); await wait(250); // 4-panel (2026-11-11): Next Steps + Reference live in the drawer

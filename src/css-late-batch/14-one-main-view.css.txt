@@ -16,4 +16,6 @@
   #calPanel .cp-mvv > #referenceScroll > #refOptions{display:none!important;}
   #calPanel .cp-mvv .ref-cell-wrapper.ref-collapsed > .ref-cell{cursor:pointer;}
   html:not([data-theme=light]) #calPanel .cp-mvv :is(#funScroll,#newScroll,#urgTabScroll,#referenceScroll,#urgentPanel,.ref-toolbar){background-color:transparent!important;}
+  /* Old view tabs taken out (12/9): ☁️ Weather, 📊 Day Review, 📋 Dailies (now a Track) */
+  #journalPane .center-tabs > button[hidden]{display:none!important;}
 </style>

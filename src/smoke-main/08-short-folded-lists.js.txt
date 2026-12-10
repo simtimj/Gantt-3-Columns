@@ -117,8 +117,8 @@
       else if (Math.abs(top.getBoundingClientRect().height - h0) > 2) out.push('History changed height behind zoomed Focus');
       await close(); } else out.push('no Focus label in the middle column');
     if (document.querySelector('#todayScroll .od-pad-head .od-pad-lab')) out.push('History Timer label still built'); // removed 2026-12-06
-    const tab = document.querySelector('#journalPane button[data-ctab="review"]'), c2 = await hold(tab);
-    if (c2) out.push('tab icon ' + c2); else if (!document.querySelector('#journalPane.fw-focus-target') || document.getElementById('journalPane').dataset.ctab !== 'review') out.push('holding 📊 did not open Day Review zoomed');
+    const tab = document.querySelector('#journalPane button[data-ctab="fun"]'), c2 = await hold(tab); // 📊 removed 12/9 → 🌴
+    if (c2) out.push('tab icon ' + c2); else if (!document.querySelector('#journalPane.fw-focus-target') || document.getElementById('journalPane').dataset.ctab !== 'fun') out.push('holding 🌴 did not open Fun zoomed');
     await close(); document.querySelector('#journalPane button[data-ctab="notes"]').click(); await wait(100);
     // Urgent: fold it, hold the numbers → it opens + zooms with its rows, no create menu; + button = create menu.
     window.fwRefDrawer && fwRefDrawer.open(); await wait(250); // 4-panel (2026-11-11): Next Steps + Reference live in the drawer

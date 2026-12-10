@@ -564,6 +564,7 @@
       return {cats:[...cats.values()].sort((a,b) => b.n - a.n),total};
     }
     function draw(){
+      return; // 📊 Day Review removed (2026-12-09, Julius; one main view). Code goes with the old view's cleanup.
       if(pane.dataset.ctab !== 'review') return;
       const date = reviewDate();
       const ed = document.querySelector(`#todayScroll .day-editor[data-date="${CSS.escape(date)}"]`);

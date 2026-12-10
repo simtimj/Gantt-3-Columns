@@ -1036,4 +1036,16 @@
      grip stays centered in the gap. ("tabs" = Julius's word for the bottom-left box, was "task log".) */
   #calPanel.cp-full .cp-body.bl-open .cp-bl{top:calc(var(--fad-h) + 8px)!important;}
   #calPanel.cp-full .cp-body.bl-open .cp-fadgrip{top:calc(var(--fad-h) - 3px);}
+  /* Tracks (2026-12-09 21:27, Julius): no thread lines; indent 12 → 15 px a level (same step every level); checkbox 15 → 13 px
+     so a task's and its subtask's boxes don't look crowded. The line's ::before stays the fold ▾ (only the line art goes). */
+  #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"])::before,
+  #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{background:none!important;}
+  #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{content:none!important;}
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:15px!important;--thw:15px;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:30px!important;--thw:30px;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:45px!important;--thw:45px;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:60px!important;--thw:60px;}
+  #kimScroll .kim-editor > [data-level="5"]{margin-left:75px!important;--thw:75px;}
+  #kimScroll .kim-editor > [data-level="6"]{margin-left:90px!important;--thw:90px;}
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{width:13px!important;height:13px!important;min-width:13px!important;flex:0 0 13px!important;--cb-sz:13px;}
 </style>

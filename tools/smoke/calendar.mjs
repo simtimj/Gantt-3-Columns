@@ -1275,11 +1275,14 @@ let fails = 0;
           document.querySelector('[data-ctab="focus"]')?.click(); await wait(600);
           const kimEd = document.querySelector('#kimScroll .kim-editor');
           if (!kimEd) return ['no Keep In Mind editor'];
-          { // Tracks indent 9 / +9 + Reddit-style thread lines (2026-12-06): level 2 = 18 px, ::before spans the indent.
+          { // Tracks indent (12/9: 15 px a level, no thread lines, 13 px checkbox)
             kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="2" data-smk-th><input type="checkbox"><span class="check-text">Thread sub</span></div>');
             const th = kimEd.querySelector('[data-smk-th]'), cs = getComputedStyle(th), bf = getComputedStyle(th.querySelector('.check-text'), '::before'); // 12/6 13:40: check lines draw them on .check-text
-            if (parseFloat(cs.marginLeft) !== 24) out.push('Tracks level 2 indent is ' + cs.marginLeft + ' (want 24px, 12/8 19:19)');
-            if (bf.content === 'none' || parseFloat(bf.width) !== 24 || !/gradient/.test(bf.backgroundImage)) out.push('Tracks thread lines missing (' + bf.content + ' ' + bf.width + ')');
+            // 12/9 21:27 (Julius): thread lines removed, indent 15 px a level (level 2 = 30), checkbox 13 px
+            if (parseFloat(cs.marginLeft) !== 30) out.push('Tracks level 2 indent is ' + cs.marginLeft + ' (want 30px, 12/9 21:27)');
+            if (bf.content !== 'none' && /gradient/.test(bf.backgroundImage)) out.push('Tracks thread lines still drawn');
+            { const lbf = getComputedStyle(th, '::before'); if (/gradient/.test(lbf.backgroundImage)) out.push('Tracks line ::before still draws thread lines'); }
+            { const cb = th.querySelector('input').getBoundingClientRect(); if (Math.round(cb.width) !== 13) out.push('Tracks checkbox is ' + Math.round(cb.width) + ' px (want 13)'); }
             th.remove(); }
           kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Wax board</span></div>');
           const src = [...kimEd.querySelectorAll('.check-line')].find(l => l.textContent.trim() === 'Wax board');

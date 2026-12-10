@@ -1283,6 +1283,12 @@ let fails = 0;
             if (bf.content !== 'none' && /gradient/.test(bf.backgroundImage)) out.push('Tracks thread lines still drawn');
             { const lbf = getComputedStyle(th, '::before'); if (/gradient/.test(lbf.backgroundImage)) out.push('Tracks line ::before still draws thread lines'); }
             { const cb = th.querySelector('input').getBoundingClientRect(); if (Math.round(cb.width) !== 13) out.push('Tracks checkbox is ' + Math.round(cb.width) + ' px (want 13)'); }
+            { // 12/9 21:36: box centered on the first text line (task + subtask, short + wrapped)
+              kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smk-al><input type="checkbox"><span class="check-text">Align task</span></div><div class="check-line" data-level="1" data-smk-al><input type="checkbox"><span class="check-text">Align sub ' + 'long words '.repeat(30) + '</span></div>');
+              kimEd.querySelectorAll('[data-smk-al]').forEach(l => { const cb = l.querySelector('input').getBoundingClientRect(), t = l.querySelector('.check-text'), r = document.createRange();
+                r.setStart(t.firstChild, 0); r.setEnd(t.firstChild, 1); const f = r.getClientRects()[0], tc = f.top + f.height / 2, cc = cb.top + cb.height / 2;
+                if (Math.abs(tc - cc) > 1.5) out.push('Tracks box off its text line by ' + Math.round((cc - tc) * 10) / 10 + ' px (level ' + l.dataset.level + ', ' + getComputedStyle(l).display + ' ' + getComputedStyle(l).lineHeight + '/' + getComputedStyle(t).lineHeight + ')'); });
+              kimEd.querySelectorAll('[data-smk-al]').forEach(l => l.remove()); }
             th.remove(); }
           kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Wax board</span></div>');
           const src = [...kimEd.querySelectorAll('.check-line')].find(l => l.textContent.trim() === 'Wax board');

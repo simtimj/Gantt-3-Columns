@@ -41,4 +41,10 @@
   #kimScroll .kim-editor > [data-level="5"]{margin-left:75px!important;--thw:75px;}
   #kimScroll .kim-editor > [data-level="6"]{margin-left:90px!important;--thw:90px;}
   #kimScroll .kim-editor .check-line > input[type=checkbox]{width:13px!important;height:13px!important;min-width:13px!important;flex:0 0 13px!important;--cb-sz:13px;}
+  /* Tracks checkboxes centered on the first text line (12/9 21:36, Julius: subtask boxes sat top-left / off the text after
+     the 13 px change). The box takes the line's line-height (1lh) and sits half the spare height down; wrapped tasks keep it
+     on line 1. */
+  #kimScroll .kim-editor > .check-line{align-items:flex-start!important;}
+  #kimScroll .kim-editor > .check-line > input[type=checkbox]{align-self:flex-start!important;vertical-align:top!important;font-size:inherit!important;line-height:inherit!important;margin-top:calc((1lh - 13px) / 2)!important;margin-bottom:0!important;}
+  #kimScroll .kim-editor > .check-line > .check-text{line-height:inherit!important;}
 </style>

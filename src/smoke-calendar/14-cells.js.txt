@@ -39,19 +39,25 @@
                       g2.querySelector('.cp-prevg').click(); await w(80); } } }
                 // Upcoming + Earlier (12/8): today first in Upcoming, + 7 more days / Fewer, drag a row to another day moves it there.
                 { const secs = [...p.querySelectorAll('.cp-prevv > [data-prev-sec]')].map(x => x.dataset.prevSec);
-                  if (secs.join() !== 'up,past') out.push('Prev sections: ' + secs.join());
-                  const t0 = luxon.DateTime.now().setZone('America/Los_Angeles').toISODate(), upDays = () => [...p.querySelectorAll('[data-prev-sec="up"] [data-prev-day]')].map(x => x.dataset.prevDay);
+                  if (secs.join() !== 'up,today,past') out.push('Prev sections: ' + secs.join());
+                  const t0 = luxon.DateTime.now().setZone('America/Los_Angeles').toISODate(), upDays = () => [...p.querySelectorAll('[data-prev-sec="up"] [data-prev-day], [data-prev-sec="today"] [data-prev-day]')].map(x => x.dataset.prevDay);
                   const pastDays = [...p.querySelectorAll('[data-prev-sec="past"] [data-prev-day]')].map(x => x.dataset.prevDay);
-                  if (upDays()[0] !== t0 || upDays().length !== 7) out.push('Prev Upcoming days: ' + upDays().join());
+                  // One direction (12/11): newest on top all the way down = Later (furthest first) · Today · Earlier.
+                  { const all = [...p.querySelectorAll('.cp-prevv [data-prev-day]')].map(x => x.dataset.prevDay);
+                    if (all.some((d, k) => k && d >= all[k - 1])) out.push('Prev: days not newest-first top to bottom: ' + all.join()); }
+                  if (upDays()[upDays().length - 1] !== t0 || upDays().length !== 7) out.push('Prev Later + Today days: ' + upDays().join());
+                  if (p.querySelectorAll('[data-prev-sec="today"] [data-prev-day]').length !== 1) out.push('Prev: Today section is not one day');
                   if (pastDays.length !== 7 || pastDays.some(d => d >= t0)) out.push('Prev Earlier days: ' + pastDays.join());
-                  if (!p.querySelector('[data-prev-sec="up"] .cp-prevtoday')) out.push('Prev: no Today tag');
+                  if (!p.querySelector('[data-prev-sec="today"] .cp-prevtoday')) out.push('Prev: no Today tag');
                   const mb = p.querySelector('[data-prev-more="1"]'); if (!mb) out.push('Prev: no + 7 more days');
                   else { mb.click(); await window.__settle(150); if (upDays().length !== 14) out.push('Prev + 7 more: ' + upDays().length + ' days');
                     const fb = p.querySelector('[data-prev-more="-1"]'); if (!fb) out.push('Prev: no Fewer'); else { fb.click(); await window.__settle(150); if (upDays().length !== 7) out.push('Prev Fewer: ' + upDays().length); } }
                   const r = p.querySelector('.cp-prevr[data-prev-drag]');
-                  if (r && window.fwPrevDrop) { const id = r.dataset.prevId, from = r.closest('[data-prev-day]').dataset.prevDay, to = upDays().find(d => d !== from);
+                  if (r && window.fwPrevDrop) { const id = r.dataset.prevId, from = r.closest('[data-prev-day]').dataset.prevDay, to = [...upDays()].reverse().find(d => d !== from); // nearest to Today (in view after the jump)
                     const hb = p.querySelector('[data-prev-day="' + to + '"] .cp-prevh').getBoundingClientRect();
                     if (window.fwPrevDrop.at(hb.left + 4, hb.top + hb.height / 2) !== to) out.push('Prev drop target: day under the point not found');
+                    window.fwPrevDrop.mark(to); if (!p.querySelector('[data-prev-day="' + to + '"]').classList.contains('cp-prevdrop')) out.push('Prev drag: target day not lit');
+                    window.fwPrevDrop.mark(''); if (p.querySelector('.cp-prevdrop')) out.push('Prev drag: lit day not cleared');
                     window.__sendCap = []; window.fwPrevDrop.drop(id, to); await window.__settle(200);
                     const mv = window.__sendCap[0]; if (!mv || !mv.allDay || mv.start !== to) out.push('Prev drag between days: move not saved for ' + to + ': ' + JSON.stringify(mv));
                     await window.__settle(1200); }

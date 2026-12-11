@@ -80,7 +80,7 @@
     if(t === 'focus') focRender(); else focDetach();
     if(t === 'buy') buyRender(); else buyDetach();
     if(t === 'tmr' && window.fwSwPaint) window.fwSwPaint(); // list drawn by the Stopwatch script (Index_Extras) into .cp-tmrv
-    if(t === 'prev') prevLoad();
+    if(t === 'prev'){ prevJump = true; prevLoad(); }
     if(t === 'bl') blRender(); // 12/2 23:18 (Julius: tapping BL after Prev sometimes looked minimized): redraw the list on switch
     if(t === 'ai') window.fwAiDock(aiView); else aiDetach();
     if(MV_TABS[t]) mvRender(t);
@@ -532,7 +532,7 @@
       .sort((a, b) => String(b.start || '').slice(0, 10).localeCompare(String(a.start || '').slice(0, 10)) || (urgRank(a) - urgRank(b)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
   const prevTitle = x => String(x.title || '(no title)').replace(/^↪\s*/, '').replace(/^\[x\]\s*/i, '');
-  let prevBusy = false, prevSoonT = 0;
+  let prevBusy = false, prevSoonT = 0, prevJump = true; // prevJump: next drawn list scrolls to Today (tab opened)
   const prevHide = new Set(); // rows waiting on a 10 s Undo (sent to the day / ticked), 2026-12-01
   function prevLoad(){
     const d = prevFrom(), d1 = prevTo();
@@ -550,7 +550,9 @@
     if(!all.length && !covered(d0, d1)){ prevView.innerHTML = '<div class="cp-blmsg">Loading…</div>'; return; }
     // Every day in the window, newest first; a day with nothing says so on its header line (12/2 23:21, Julius).
     const days = []; for(let d = prevDay(); d >= d0; d = addDays(d, -1)) days.push(d);
-    const ahead = []; for(let d = t0; d < d1; d = addDays(d, 1)) ahead.push(d);
+    // One direction (12/11, Julius: "new day appears from the top… earlier, later and today the same direction"):
+    // the whole list is newest on top: Later (furthest first) · Today · Earlier (yesterday first).
+    const ahead = []; for(let d = addDays(d1, -1); d > t0; d = addDays(d, -1)) ahead.push(d);
     // div, not label (2026-12-01): a tap on an open task's text sends it to the day on screen; only the box ticks it.
     // Weekday colors (2026-12-01 21:55, Julius: "color code the font of the tasks for that day… Sunday yellow, the colors
     // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
@@ -573,12 +575,15 @@
         + grp('open', 'Not done', o) + grp('done', '✓ Done', dn) + '</div>';
     };
     // Sections (12/8): fold like days (s:up / s:past in fw.prevFold); data-prev-day on each day = drop target (drag between days).
-    const sec = (k, label, list, tail) => { const f = pf.has('s:' + k);
+    const sec = (k, label, list, head) => { const f = pf.has('s:' + k);
       return '<div class="cp-prevsecw' + (f ? ' cp-fold' : '') + '" data-prev-sec="' + k + '"><div class="cp-prevsec" data-prev-fold="s:' + k + '">' + (f ? '▸ ' : '▾ ') + label + '</div>'
-        + list.map(dayHtml).join('') + (tail || '') + '</div>'; };
-    const more = '<div class="cp-prevmore">' + (ahead.length < PREV_AHEAD_MAX ? '<button type="button" data-prev-more="1">+ 7 more days</button>' : '')
-      + (ahead.length > PREV_AHEAD0 ? '<button type="button" data-prev-more="-1">Fewer</button>' : '') + '</div>';
-    prevView.innerHTML = sec('up', 'Upcoming', ahead, more) + sec('past', 'Earlier', days);
+        + (head || '') + list.map(dayHtml).join('') + '</div>'; };
+    const more = '<div class="cp-prevmore">' + (ahead.length + 1 < PREV_AHEAD_MAX ? '<button type="button" data-prev-more="1">+ 7 more days</button>' : '')
+      + (ahead.length + 1 > PREV_AHEAD0 ? '<button type="button" data-prev-more="-1">Fewer</button>' : '') + '</div>';
+    // Today stays put on the screen across redraws (more days added above it, rows moved); a fresh tab open jumps to it.
+    const vt = prevView.getBoundingClientRect().top, tsec = () => prevView.querySelector('[data-prev-sec="today"]'), ts0 = tsec(), keep = ts0 && !prevJump ? ts0.getBoundingClientRect().top - vt : null;
+    prevView.innerHTML = sec('up', 'Later', ahead, more) + sec('today', 'Today', [t0]) + sec('past', 'Earlier', days);
+    const ts1 = tsec(); if(ts1 && (prevJump || keep !== null)){ prevView.scrollTop += ts1.getBoundingClientRect().top - vt - (prevJump ? 0 : keep); prevJump = false; }
   }
   let prevDownAt = 0;
   prevView.addEventListener('pointerdown', () => { prevDownAt = Date.now(); }, true);
@@ -640,8 +645,12 @@
   const peStart = (x, y, t, touch) => { const r = t && t.closest && t.closest('[data-prev-drag]'); peCur = r && prevView.contains(r) ? {x0: x, y0: y, y, at: Date.now(), touch, on: false} : null; };
   const peMove = (x, y) => { const c = peCur; if(!c) return; c.y = y;
     if(!c.on && Math.hypot(x - c.x0, y - c.y0) > 10){ if(!c.touch || Date.now() - c.at >= window.fwHoldMs()) c.on = true; else peCur = null; }
-    if(c.on && !peRaf && peSpeed(y)) peRaf = requestAnimationFrame(peTick); };
-  const peEnd = () => { peCur = null; if(peRaf){ cancelAnimationFrame(peRaf); peRaf = 0; } };
+    if(c.on && !peRaf && peSpeed(y)) peRaf = requestAnimationFrame(peTick);
+    if(c.on) peMark(prevDayAt(x, y)); };
+  /* Drop target lit while dragging (12/11): the day under the finger gets .cp-prevdrop, so it's clear where it lands. */
+  const peMark = day => { prevView.querySelectorAll('.cp-prevdrop').forEach(n => { if(n.dataset.prevDay !== day) n.classList.remove('cp-prevdrop'); });
+    const d = day && prevView.querySelector('[data-prev-day="' + day + '"]'); if(d) d.classList.add('cp-prevdrop'); };
+  const peEnd = () => { peMark(''); peCur = null; if(peRaf){ cancelAnimationFrame(peRaf); peRaf = 0; } };
   prevView.addEventListener('mousedown', e => { if(e.button === 0) peStart(e.clientX, e.clientY, e.target, false); }, true);
   prevView.addEventListener('touchstart', e => { const t = e.touches[0]; if(e.touches.length === 1) peStart(t.clientX, t.clientY, e.target, true); else peEnd(); }, {capture: true, passive: true});
   document.addEventListener('mousemove', e => peMove(e.clientX, e.clientY), true);
@@ -649,7 +658,7 @@
   document.addEventListener('mouseup', peEnd, true);
   document.addEventListener('touchend', peEnd, {capture: true, passive: true});
   document.addEventListener('touchcancel', peEnd, {capture: true, passive: true});
-  window.fwPrevDrop = {at: prevDayAt, edge: peSpeed, drop: (id, day) => prevDropDay(prevView.querySelector('[data-prev-id="' + CSS.escape(id) + '"]'), day)}; // smoke hook
+  window.fwPrevDrop = {at: prevDayAt, edge: peSpeed, mark: peMark, drop: (id, day) => prevDropDay(prevView.querySelector('[data-prev-id="' + CSS.escape(id) + '"]'), day)}; // smoke hook
   window.fwSendToDay.prev = id => { const x = evById.get(id); if(x) prevSend(x); };
   const blWidth = () => blCol ? (blCol.getBoundingClientRect().width || 260) : 260;
   function blMode(){

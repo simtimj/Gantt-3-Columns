@@ -49,6 +49,12 @@
     const days = []; let d = luxon.DateTime.fromISO(viewStart, {zone: 'UTC'}); const end = luxon.DateTime.fromISO(viewEnd, {zone: 'UTC'});
     for(let i = 0; d < end && i < 14; i++, d = d.plus({days: 1})) days.push(d.toISODate());
     const today = luxon.DateTime.now().setZone(TZ).toISODate();
+    /* Today button state + day offset (2026-12-11 08:31, Julius: "when I'm on the current day, make that Today… white, and when
+       it isn't… gray… to the right… +1, +2… before, -1"): offset of the first shown day from today. */
+    { const tb = fadEl.querySelector('[data-fad-today]'), ob = fadEl.querySelector('[data-fad-off]');
+      const off = days.length ? Math.round(luxon.DateTime.fromISO(days[0], {zone: 'UTC'}).diff(luxon.DateTime.fromISO(today, {zone: 'UTC'}), 'days').days) : 0;
+      if(tb) tb.classList.toggle('cp-fadtoday-on', off === 0);
+      if(ob){ ob.hidden = off === 0; ob.textContent = off > 0 ? '+' + off : off < 0 ? '−' + (-off) : ''; } }
     const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
     const ord = adCmp;
     fadList = []; fadDoneBy = {}; let h = '', total = 0; const doneFold = lsGet('fw.calFadDoneFold') === '1';

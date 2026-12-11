@@ -104,7 +104,7 @@
   }, {passive: false});
   // ── Full screen: all-day tasks in the left column (2026-11-14, Julius) ──
   const fadEl = document.createElement('div'); fadEl.className = 'cp-fad'; fadEl.setAttribute('aria-label', 'All-day tasks');
-  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadref" data-app-refresh title="Refresh the whole app (saves first, picks up updates)" aria-label="Refresh the app">↻</button><button type="button" class="cp-fadref cp-fadtoday" data-fad-today title="Go to today" aria-label="Go to today">Today</button><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
+  fadEl.innerHTML = '<div class="cp-fadh"><span class="cp-fadlbl">All day</span> <span class="cp-fadn" data-fad-n></span><span class="cp-faddate" data-fad-date></span><button type="button" class="cp-fadref" data-app-refresh title="Refresh the whole app (saves first, picks up updates)" aria-label="Refresh the app">↻</button><button type="button" class="cp-fadref cp-fadtoday" data-fad-today title="Go to today" aria-label="Go to today">Today</button><span class="cp-fadoff" data-fad-off hidden></span><button type="button" class="cp-fadadd" data-fad-add title="New all-day task" aria-label="New all-day task">+</button></div><div class="cp-fadnew" data-fad-new hidden></div><div class="cp-fadb" data-fad-body></div>';
   const fadGrip = document.createElement('div'); fadGrip.className = 'cp-fadgrip'; fadGrip.title = 'Drag to share the column between all-day tasks and the backlog (double-tap = default)';
   cpBodyEl.insertBefore(fadEl, cpBodyEl.firstChild); cpBodyEl.insertBefore(fadGrip, fadEl.nextSibling);
   // Left column ⇆ calendar line (2026-11-14, Julius: "half left, half right — let's resize it"): drag it; remembered
@@ -262,6 +262,12 @@
     const days = []; let d = luxon.DateTime.fromISO(viewStart, {zone: 'UTC'}); const end = luxon.DateTime.fromISO(viewEnd, {zone: 'UTC'});
     for(let i = 0; d < end && i < 14; i++, d = d.plus({days: 1})) days.push(d.toISODate());
     const today = luxon.DateTime.now().setZone(TZ).toISODate();
+    /* Today button state + day offset (2026-12-11 08:31, Julius: "when I'm on the current day, make that Today… white, and when
+       it isn't… gray… to the right… +1, +2… before, -1"): offset of the first shown day from today. */
+    { const tb = fadEl.querySelector('[data-fad-today]'), ob = fadEl.querySelector('[data-fad-off]');
+      const off = days.length ? Math.round(luxon.DateTime.fromISO(days[0], {zone: 'UTC'}).diff(luxon.DateTime.fromISO(today, {zone: 'UTC'}), 'days').days) : 0;
+      if(tb) tb.classList.toggle('cp-fadtoday-on', off === 0);
+      if(ob){ ob.hidden = off === 0; ob.textContent = off > 0 ? '+' + off : off < 0 ? '−' + (-off) : ''; } }
     const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
     const ord = adCmp;
     fadList = []; fadDoneBy = {}; let h = '', total = 0; const doneFold = lsGet('fw.calFadDoneFold') === '1';

@@ -1146,5 +1146,9 @@
   #calPanel .cp-focnowtag{margin-left:var(--g-gap-3);color:#fff;font-weight:700;}
   html[data-theme=light] #calPanel .cp-focnowtag{color:var(--g-grey-900);}
   /* Today's "Goals for Today" the same small subtitle as the earlier days' (2026-12-11 10:11, Julius: "it's bigger… make it all uniform"). */
-  #calPanel#calPanel .cp-focv > .thought-editor > [data-foc-goals="1"]:not(.check-line){font-size:var(--g-fs-sm)!important;line-height:1.3!important;font-weight:400!important;}
+  /* Focus day headers + "Goals for Today" = the task text size (2026-12-11 10:29, Julius: "a little bit bigger… match the font of the contents"). */
+  #calPanel#calPanel .cp-focv > .thought-editor > [data-foc-goals="1"]:not(.check-line),
+  #calPanel#calPanel .cp-focv .cp-focold [data-foc-goals="1"]{font-size:var(--paragraph-size)!important;line-height:1.3!important;font-weight:400!important;}
+  #calPanel#calPanel .cp-focv :is(.cp-focnow,.cp-focday > .cp-prevh){font-size:var(--paragraph-size)!important;}
+  #calPanel#calPanel .cp-focv .cp-focday > .cp-prevh .cp-prevc{font-size:var(--g-fs)!important;}
 </style>

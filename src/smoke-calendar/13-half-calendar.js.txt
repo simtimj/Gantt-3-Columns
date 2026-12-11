@@ -190,7 +190,7 @@
                 if (wrap.querySelector(':scope > .ref-cell') !== ed0 || ed0.closest('#calPanel')) out.push('Buy card editor did not go back to its Reference card');
                 wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); } }
             { // One main view (12/9, Julius): 🌴 Fun · 🔴 Urgent · 📁 Ref move the old view's real boxes in; they go home on switch.
-              const homes = { fun: ['newScroll', 'funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll'] };
+              const homes = { fun: ['funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll'] };
               const before = {}; Object.values(homes).flat().forEach(id => { const el = document.getElementById(id); before[id] = el && el.parentNode; });
               for (const k of ['fun', 'urg', 'ref']) {
                 const tb = p.querySelector('[data-bl-tab="' + k + '"]');

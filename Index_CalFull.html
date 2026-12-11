@@ -780,7 +780,7 @@
      the one before (~1.5 s each). Drops within DROP_GAP of each other now go as ONE calPanelCreateMany (one database
      write); one drop alone = calPanelCreateEvent as before. The stand-ins show at once either way. A failed batch
      (old server, network) sends each one alone; the opIds keep that from making doubles. */
-  const DROP_GAP = 600;
+  const DROP_GAP = 1000; // Julius 12/11: "wait a full second"
   let dropQ = [], dropQT = 0;
   function dropDone(d, out){ if(out && out.id && !out.repeat) lkSoon(50); placeReal(d.tmp, out, d.title, d.day); }
   function dropBad(d, err){ if(d.tmp) try { d.tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); }

@@ -53,7 +53,7 @@
           { const n1 = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length, nm = window.__calls.filter(c => c[0] === 'calPanelCreateMany').length;
             kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch one</span></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch two</span></div>');
             const bl = [...kimEd.querySelectorAll('.check-line')].filter(l => /^Batch (one|two)$/.test(l.textContent.trim()));
-            bl.forEach(l => window.fwCalTaskDrop(l, ed, t2)); await window.__settle(1200);
+            bl.forEach(l => window.fwCalTaskDrop(l, ed, t2)); await window.__settle(1600);
             const made = Object.values(window.__cal.ev).filter(e => /^Batch (one|two)$/.test(e.title));
             const many = window.__calls.filter(c => c[0] === 'calPanelCreateMany').slice(nm);
             if (many.length !== 1 || (many[0][1][0] || []).length !== 2 || made.length !== 2 || window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length !== n1)

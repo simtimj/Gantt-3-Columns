@@ -340,7 +340,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 10 | 75 |
+| src/css-late-batch/14-one-main-view.css.txt | 11 | 84 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -806,6 +806,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 622 One main view: move the old view's tabs in (2026-12-09 13:33, Julius; decided, not built — own session)
 - 636 One main view: built (2026-12-09 evening, Claude, unattended) + removal list
 - 664 Tracks outlines + number moves the track (2026-12-11, Julius: "get rid of the individual cell showing unless i
+- 675 Calendar messages float bottom-right (2026-12-11 08:22, Julius: "when there's a change in the app and it's sav
 
 ## Functions (one per line: name file:line)
 

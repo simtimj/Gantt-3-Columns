@@ -34,7 +34,7 @@ for (const [name, view] of (only('resume') ? [['phone', { width: 412, height: 91
       const names = batch ? batch[0][1][0].map(c => c[0]) : [];
       if (!batch || batch[1] > 150) out.push('no batchCalls at once: ' + JSON.stringify(seen.map(s => [s[0][0], s[1]])));
       if (names[0] !== 'getSyncState') out.push('sync not first in the batch: ' + names.join(','));
-      ['getMainCalendarEvents','getTimerEvents','getPlan','getFocus','getNewThings','getFun'].forEach(n => { if (!names.includes(n)) out.push(n + ' not batched'); });
+      ['getMainCalendarEvents','getTimerEvents','getPlan','getFocus','getFun'].forEach(n => { if (!names.includes(n)) out.push(n + ' not batched'); });
       const loose = seen.filter(s => s[1] < 400 && /^get/.test(s[0][0]) && s[0][0] !== 'getKim' && s[0][0] !== 'getCalendarRange');
       if (loose.length) out.push('reads sent outside the batch: ' + loose.map(s => s[0][0]).join(','));
       if (r.batched !== names.length) out.push('Speed Log batched count ' + r.batched + ' vs ' + names.length);

@@ -59,7 +59,7 @@
   let kimLines = [], kimLayT = 0, kimObs = null;
   let kimHome = null;
   // Move-in tabs 🌴 🔴 📁 (2026-12-09): see mvRender below.
-  const MV_TABS = {fun: ['newScroll', 'funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll']};
+  const MV_TABS = {fun: ['funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll']};
   const mvView = document.createElement('div'); mvView.className = 'cp-mvv'; mvView.setAttribute('data-bl-mv', '');
   if(blEl && blBody) blBody.after(mvView);
   let mvHomes = [], mvKey = '';
@@ -91,7 +91,7 @@
   /* Move-in tabs (2026-12-09, Julius: "one main view"). Same idea as Buy / Tracks: the REAL old-view boxes (their
      listeners, saving and live redraws stay theirs) move into the task log while the tab is open; a comment marks each
      one's home and they go back when the tab changes or the full calendar closes.
-       🌴 fun = New things (#newScroll, on top) + Fun list (#funScroll) · 🔴 urg = #urgTabScroll (#urgentPanel follows it,
+       🌴 fun = Fun list (#funScroll; New things removed 12/11) · 🔴 urg = #urgTabScroll (#urgentPanel follows it,
        red only; urgTabSync sees data-mvtab="urg") · 📁 ref = #referenceScroll (search + cards; cards show collapsed in here,
        tap a card to open it — render-only, the saved collapse state is untouched). */
   function mvRefFold(){ // 📁: every card collapsed (render-only) unless opened here or matched by the search

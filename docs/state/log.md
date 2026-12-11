@@ -92,3 +92,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-11 · Prev: Later · Today · Earlier all newest-on-top, jump to Today, lit drop day while dragging · 🧪 · notes "Prev: one direction + lit drop day"
 - 2026-12-11 · Today button white on today / gray otherwise + ±N day cell; timeline label gap; Tracks open tasks whiter, done gray · 🧪 · notes "Today button state + day offset…"
 - 2026-12-11 · Focus top day: no box, white Today tag, "Fri, Dec 11" headers; top-left date "Dec 11, 2026 Fri" · 🧪 · notes "Focus top day uniform + date commas"
+- 2026-12-11 · Fun tab minimal: New things + Fun header removed, day stamp "12/9 Wed" · 🧪 · notes "Fun tab minimal"

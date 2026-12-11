@@ -3,7 +3,6 @@
   (function initFun(){
     const list = document.getElementById('funList'), inp = document.getElementById('funInput');
     if(!list || !inp) return;
-    const head = document.getElementById('funHead');
     const KEY = 'fw.fun.v1';
     const h = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     let data = {v:1, items:[], cats:[]}, saveT = null, doneOpen = false;
@@ -13,7 +12,8 @@
     const merge = srv => { data = {v:1, items:mergeL(data.items, srv && srv.items), cats:mergeL(data.cats, srv && srv.cats)}; };
     const catSel = document.getElementById('funCat');
     // Date added as "NOV 5" (2026-11-06, Julius: month name, not 11/5).
-    const funDate = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate(); }; // short M/D (2026-11-24, Julius: date column too wide)
+    // Day added, "12/9 Fri" (2026-12-11, Julius: M/D + weekday, one narrow line; stamped automatically on add).
+    const funDate = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.toLocaleDateString('en-US', {weekday:'short'}); };
     // Order: dragged items get o (lower = higher up); the rest keep newest first.
     const okey = i => i.o != null ? i.o : -(i.c || 0);
     const fid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
@@ -22,7 +22,7 @@
     function fillSel(){
       const cs = liveCats();
       if(lastCat && !cs.some(c => c.id === lastCat)) lastCat = '';
-      catSel.innerHTML = '<option value="">No category</option>' + cs.map(c => '<option value="' + h(c.id) + '">' + h(c.name) + '</option>').join('') + '<option value="+">+ New category…</option>';
+      catSel.innerHTML = '<option value="">Category</option>' + cs.map(c => '<option value="' + h(c.id) + '">' + h(c.name) + '</option>').join('') + '<option value="+">+ New category…</option>';
       catSel.value = lastCat;
     }
     function newCat(){
@@ -58,9 +58,8 @@
       const body = groups.filter(gr => gr.c || gr.items.length).map(gr => gr.c
         ? '<div class="fun-cat' + (gr.c.b ? ' fun-onbreak' : '') + '" data-cat="' + h(gr.c.id) + '"><div class="fun-cat-h"><span class="fun-cat-n" contenteditable="true" spellcheck="false" title="Tap to rename">' + h(gr.c.name) + '</span><small>' + gr.items.length + '</small>' + brk(gr.c) + '<button type="button" class="fun-cat-add" title="Add to ' + h(gr.c.name) + '">+</button><button type="button" class="fun-cat-x" title="Delete category (items stay)">✕</button></div>' + gr.items.map(row).join('') + '</div>'
         : (cs.length ? '<div class="fun-cat fun-cat-none"><div class="fun-cat-h"><span>No category</span><small>' + gr.items.length + '</small></div>' : '<div>') + gr.items.map(row).join('') + '</div>').join('');
-      // Header on top of the Fun section, above the add row (2026-11-29, Julius).
-      if(head) head.innerHTML = '<div class="fun-head">🌴 Fun · ' + open.length + '<button type="button" class="fun-newcat" title="New category">+ Category</button></div>';
-      list.innerHTML = (open.length || cs.length ? body : '<div class="center-placeholder">Nothing yet. When something fun pops into your head while working, drop it here.</div>')
+      // Header (🌴 Fun · n, + Category) removed 2026-12-11 (Julius: minimal; "+ New category…" is in the picker).
+      list.innerHTML = (open.length || cs.length ? body : '<div class="center-placeholder">Nothing yet.</div>')
         + (done.length ? '<div class="fun-done-head" data-fun-done>' + (doneOpen ? '▾' : '▸') + ' Done ' + done.length + '</div>' + (doneOpen ? done.map(row).join('') : '') : '');
     }
     const byId = id => data.items.find(i => i.id === id);
@@ -149,11 +148,9 @@
       });
       setTimeout(() => { const off = e => { if(!m.contains(e.target)){ m.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
     }
-    if(head) head.addEventListener('click', e => { if(e.target.closest('.fun-newcat')){ const id = newCat(); if(id){ lastCat = id; try{ localStorage.setItem('fw.funCat', id); }catch(err){} } render(); } });
     list.addEventListener('click', e => {
       if(held){ held = false; e.preventDefault(); return; }
       if(e.target.closest('[data-fun-done]')){ doneOpen = !doneOpen; render(); return; }
-      if(e.target.closest('.fun-newcat')){ const id = newCat(); if(id){ lastCat = id; try{ localStorage.setItem('fw.funCat', id); }catch(err){} } render(); return; }
       const ch = e.target.closest('.fun-cat[data-cat]');
       if(ch && e.target.closest('.fun-cat-add')){ lastCat = ch.dataset.cat; try{ localStorage.setItem('fw.funCat', lastCat); }catch(err){} fillSel(); inp.focus(); return; }
       if(ch && e.target.closest('.fun-cat-brk, .fun-brk-on')){

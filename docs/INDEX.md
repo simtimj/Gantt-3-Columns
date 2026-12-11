@@ -275,7 +275,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 36 | 435 |
-| Index_CalTaskLog.html | 60 | 694 |
+| Index_CalTaskLog.html | 61 | 703 |
 | Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 449 |
 | Index_CardsPanes.html | 36 | 614 |
@@ -340,7 +340,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 11 | 84 |
+| src/css-late-batch/14-one-main-view.css.txt | 11 | 86 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -484,7 +484,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
 | src/smoke-calendar/13-half-calendar.js.txt | 47 | 384 |
-| src/smoke-calendar/14-cells.js.txt | 15 | 123 |
+| src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 14 | 122 |
 | src/smoke-calendar/16-restore.js.txt | 16 | 138 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
@@ -807,6 +807,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 636 One main view: built (2026-12-09 evening, Claude, unattended) + removal list
 - 664 Tracks outlines + number moves the track (2026-12-11, Julius: "get rid of the individual cell showing unless i
 - 675 Calendar messages float bottom-right (2026-12-11 08:22, Julius: "when there's a change in the app and it's sav
+- 678 Prev: one direction + lit drop day (2026-12-11 16:24, Julius: "keep the sorting the same way… a new day appear
 
 ## Functions (one per line: name file:line)
 
@@ -1099,23 +1100,24 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - prevLoad Index_CalTaskLog.html:537
 - prevSoon Index_CalTaskLog.html:545
 - prevRender Index_CalTaskLog.html:546
-- dowOf Index_CalTaskLog.html:557
-- row Index_CalTaskLog.html:558
-- dayHtml Index_CalTaskLog.html:564
-- sec Index_CalTaskLog.html:576
-- set Index_CalTaskLog.html:603
-- prevSend Index_CalTaskLog.html:611
-- prevDayAt Index_CalTaskLog.html:623
-- prevDropDay Index_CalTaskLog.html:625
-- peSpeed Index_CalTaskLog.html:634
-- peTick Index_CalTaskLog.html:638
-- peStart Index_CalTaskLog.html:640
-- peMove Index_CalTaskLog.html:641
-- peEnd Index_CalTaskLog.html:644
-- fwPrevDrop Index_CalTaskLog.html:652
-- blWidth Index_CalTaskLog.html:654
-- blMode Index_CalTaskLog.html:655
-- blPlace Index_CalTaskLog.html:667
+- dowOf Index_CalTaskLog.html:559
+- row Index_CalTaskLog.html:560
+- dayHtml Index_CalTaskLog.html:566
+- sec Index_CalTaskLog.html:578
+- set Index_CalTaskLog.html:608
+- prevSend Index_CalTaskLog.html:616
+- prevDayAt Index_CalTaskLog.html:628
+- prevDropDay Index_CalTaskLog.html:630
+- peSpeed Index_CalTaskLog.html:639
+- peTick Index_CalTaskLog.html:643
+- peStart Index_CalTaskLog.html:645
+- peMove Index_CalTaskLog.html:646
+- peMark Index_CalTaskLog.html:651
+- peEnd Index_CalTaskLog.html:653
+- fwPrevDrop Index_CalTaskLog.html:661
+- blWidth Index_CalTaskLog.html:663
+- blMode Index_CalTaskLog.html:664
+- blPlace Index_CalTaskLog.html:676
 
 ### Index_Calendar.html
 

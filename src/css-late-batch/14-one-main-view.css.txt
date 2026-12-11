@@ -71,4 +71,13 @@
   #calPanel .cp-kimgo-col > .cp-kimgo{right:var(--g-gap-4);} /* ↑ inside the track outline + the tapped-task box (was 3 px from the edge) */
   /* Checkbox menu urgency buttons smaller (2026-12-11, Julius: "those are too big"): 34 → 24 px. */
   .urg-picker .urg-pick{width:24px;height:24px;padding:0;border-width:1.5px;border-radius:var(--g-radius);font-size:var(--g-fs);line-height:1;}
+  /* Calendar messages (Saved / Added / errors, .cp-state) float bottom-right over the calendar, just above the save pill
+     (#status, bottom 58 px), instead of a strip at the top that pushed everything down (2026-12-11 08:22, Julius). */
+  #calPanel#calPanel .cp-state{position:fixed;top:auto;left:auto;right:calc(var(--g-gap-4) + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));
+    z-index:2147481000;margin:0;max-width:min(70vw,360px);padding:3px 10px;border:0;border-radius:var(--g-pill);font-size:var(--g-fs-sm);line-height:1.35;
+    background:rgba(40,42,48,.88);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;}
+  #calPanel#calPanel .cp-state > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #calPanel#calPanel .cp-state.ok{background:rgba(24,128,56,.92);color:#fff;}
+  #calPanel#calPanel .cp-state.err{background:rgba(197,34,31,.92);color:#fff;pointer-events:auto;}
+  #calPanel#calPanel .cp-state button{pointer-events:auto;padding:1px 10px;}
 </style>

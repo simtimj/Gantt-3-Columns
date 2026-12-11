@@ -131,6 +131,25 @@
     let dailiesT = 0;
     function dailiesSoon(){ clearTimeout(dailiesT); dailiesT = setTimeout(dailiesToTrack, 1500); }
     window.fwDailiesToTrack = dailiesToTrack;
+    /* Every list is a track (2026-12-11, Julius: Career had no number and its count sat at the far right): a list headed by a
+       plain top-level task with subtasks (no title line) becomes a track title (data-tl, its text, no checkbox), open, at load. */
+    function kimTrackHeads(){
+      let changed = false, t = Date.now();
+      const lv = n => Number(n.getAttribute('data-level')) || 0;
+      [...ed.children].forEach(n => {
+        const pv = n.previousElementSibling, nx = n.nextElementSibling;
+        if(!n.classList.contains('check-line') || n.hasAttribute('data-tl') || lv(n) !== 0 || (pv && !isBlankK(pv))) return;
+        if(['data-kpin','data-kfocus','data-karch','data-render-kd','data-kopen'].some(a => n.hasAttribute(a))) return;
+        if(!nx || !nx.classList.contains('check-line') || lv(nx) < 1) return;
+        const tx = n.querySelector(':scope > .check-text'); if(!tx || !(tx.textContent || '').trim()) return;
+        const h = document.createElement('div'); h.setAttribute('data-tl', '1'); h.setAttribute('data-tcr', String(t++)); h.innerHTML = tx.innerHTML;
+        if(n.getAttribute('data-tbc')) h.setAttribute('data-tbc', n.getAttribute('data-tbc'));
+        n.replaceWith(h); changed = true;
+        try { const st = kcOpen(); st.add(h.getAttribute('data-tcr')); kcSave(st); } catch (e) {}
+      });
+      return changed;
+    }
+    window.fwKimTrackHeads = kimTrackHeads;
     function load(first){
       if(inFlight || pending || dictating) return;
       google.script.run.withSuccessHandler(r => {
@@ -141,6 +160,7 @@
           if(r.fresh){ migrate(); return; }
           ed.innerHTML = storedToHtml(r.html || ''); if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed); wireBoxes(); loaded = true;
           if(squeezeBlanks()) schedule();
+          if(kimTrackHeads()) schedule();
           repaint(); dailiesSoon(); return;
         }
         if(!loaded || r.h === base.h || inFlight || pending) return;
@@ -190,6 +210,41 @@
     // Group borders: one box per run of non-empty top-level lines (a header + its tasks, down to the empty line).
     const scroller = document.getElementById('kimScroll');
     let kgRaf = 0;
+    const KG_COLORS = ['#fdd835','#43a047','#1e88e5','#fb8c00','#8e24aa','#00acc1','#ec407a','#e53935']; // the hold = color swatches, yellow first
+    // Move a track (title + its lines) to spot k among the open tracks; Undo like Delete / Archive.
+    function kimTrackNodes(head){ const out = [head]; for(let n = head.nextElementSibling; n && !isBlankK(n); n = n.nextElementSibling) out.push(n); return out; }
+    function kimMoveTrack(head, tops, k){
+      const from = tops.indexOf(head), to = Math.max(0, Math.min(tops.length - 1, k));
+      if(from < 0 || from === to) return;
+      const snap = ed.innerHTML, name = (head.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      const nodes = kimTrackNodes(head), gap = nodes[nodes.length - 1].nextElementSibling;
+      nodes.forEach(n => n.remove()); if(gap && isBlankK(gap)) gap.remove();
+      const blank = () => { const d = document.createElement('div'); d.innerHTML = '<br>'; return d; };
+      const tgt = tops[to];
+      if(to < from) tgt.before(...nodes, blank());
+      else { const tn = kimTrackNodes(tgt), end = tn[tn.length - 1]; end.after(blank(), ...nodes); const nx = nodes[nodes.length - 1].nextElementSibling; if(nx && !isBlankK(nx)) nodes[nodes.length - 1].after(blank()); }
+      kAfterEdit();
+      kUndo('kim-track-move', '↕ Moved' + (name ? ' · ' + name : '') + ' to ' + (to + 1), snap);
+    }
+    function kimMoveMenu(head, tops, x, y){
+      if(typeof hideUrgencyPicker === 'function') hideUrgencyPicker();
+      document.querySelectorAll('.kd-menu').forEach(m => m.remove());
+      const m = document.createElement('div'); m.className = 'urg-picker fx-menu kd-menu kim-move-menu'; m.setAttribute('data-kim-move-menu', '');
+      const at = tops.indexOf(head);
+      tops.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto' + (i === at ? ' on' : '');
+        b.textContent = (i + 1) + ' · ' + ((t.querySelector(':scope > .check-text') || t).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        b.dataset.kimMoveTo = String(i); if(i === at) b.disabled = true;
+        b.addEventListener('pointerdown', e => e.preventDefault());
+        b.addEventListener('click', e => { e.stopPropagation(); m.remove(); try { if(urgPicker === m) urgPicker = null; } catch (err) {} kimMoveTrack(head, tops, i); });
+        m.appendChild(b); });
+      document.body.appendChild(m);
+      m.style.position = 'fixed'; m.style.zIndex = 100001;
+      if(typeof placeUrgPicker === 'function') placeUrgPicker(m, x, y);
+      else { m.style.left = Math.max(6, Math.min(innerWidth - (m.offsetWidth || 180) - 6, x - 10)) + 'px'; m.style.top = Math.max(6, y + 8) + 'px'; }
+      try { urgPicker = m; } catch (err) {}
+    }
+    window.fwKimMoveTrack = (head, k) => { const tops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0') && getComputedStyle(n).display !== 'none'); kimMoveTrack(head, tops, k); };
     function paintGroups(){
       kgRaf = 0;
       if(!scroller || scroller.offsetParent === null) return;
@@ -223,6 +278,15 @@
       // Category numbers (12/5): same rule as the CSS counter kcn in Index_LateCss (top-level titles, not pinned / chip-hidden / subtask heads).
       const kcTops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0') && getComputedStyle(n).display !== 'none');
       const kcNumOf = n => kcTops.indexOf(n) + 1;
+      /* A color per track (2026-12-11, Julius: "for weekend, all of that is encased in, let's say, a yellow border, and then for
+         career it's encased in a green border"): a track with no saved color (data-tbc) gets the first swatch no other track
+         uses, saved like a hold = color pick (Reset there = it gets the next free one). */
+      { const used = new Set([...ed.querySelectorAll(':scope > [data-tl="1"][data-tbc]')].map(n => n.getAttribute('data-tbc').toLowerCase()));
+        let gave = false;
+        kcTops.forEach(n => { if(/^#[0-9a-f]{6}$/i.test(n.getAttribute('data-tbc') || '')) return;
+          const c = KG_COLORS.find(x => !used.has(x)) || KG_COLORS[(kcNumOf(n) - 1) % KG_COLORS.length];
+          n.setAttribute('data-tbc', c); used.add(c); gave = true; });
+        if(gave) schedule(); }
       const kgMeas = document.body.appendChild(Object.assign(document.createElement('span'), {className: 'kg-meas'})); kgMeas.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-999px;top:0;';
       groups.forEach(([a]) => {
         if(a.hasAttribute('data-karch') || a.hasAttribute('data-render-kd') || (a.classList.contains('check-line') && !a.hasAttribute('data-tl'))) return;
@@ -262,7 +326,12 @@
         { const num = kcNumOf(a);
           if(num){ const nb = document.createElement('span'); nb.className = 'kg-num kg-num-r'; nb.textContent = String(num);
             nb.style.left = (parseFloat(add.style.left) + 20 + 10) + 'px';
-            nb.style.top = (tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop) + 'px'; scroller.appendChild(nb); } }
+            nb.style.top = (tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop) + 'px';
+            // Tap the number = move the track (2026-12-11, Julius: "adjust the index of it… by clicking the number").
+            nb.setAttribute('role', 'button'); nb.title = 'Move this track'; nb.setAttribute('data-kim-move', '');
+            nb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+            nb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); kimMoveMenu(a, kcTops, e.clientX, e.clientY); });
+            scroller.appendChild(nb); } }
       });
       kgMeas.remove();
       groups.forEach(([a,b]) => {
@@ -832,9 +901,11 @@
       if(!box || !box.isConnected){ box = document.createElement('div'); box.className = 'kim-tcell'; }
       if(box.parentNode !== sc) sc.appendChild(box);
       const sr = sc.getBoundingClientRect(), er = ed.getBoundingClientRect(), a = ln.getBoundingClientRect(), b = last.getBoundingClientRect();
-      const left = Math.max(er.left, a.left - 4);
+      // 2026-12-11 (Julius: one border, fitting rows with the ↑ and Completed rows without it): same right edge for every row,
+      // 3 px inside the track outline (.kg-box = the editor's width), so the ↑ column sits inside the box.
+      const left = Math.max(er.left + 3, a.left - 4);
       box.style.left = (left - sr.left + sc.scrollLeft) + 'px';
-      box.style.width = Math.max(10, er.right - 2 - left) + 'px';
+      box.style.width = Math.max(10, er.right - 3 - left) + 'px';
       box.style.top = (a.top - sr.top + sc.scrollTop - 2) + 'px';
       box.style.height = (b.bottom - a.top + 4) + 'px';
       window.__fwKimCell = { first: ln, last: last };

@@ -12,7 +12,7 @@
                   { const want = [...document.querySelectorAll('#kimScroll .kim-editor .check-line')].filter(l => !l.matches('[data-tl]') && !l.querySelector(':scope > input').checked && (l.textContent || '').trim() && l.getClientRects().length).length;
                     if (p.querySelectorAll('.cp-kimgo-col > [data-kim-go]').length !== want) out.push('Tracks ↑ column: ' + p.querySelectorAll('.cp-kimgo-col > [data-kim-go]').length + ' buttons for ' + want + ' open lines');
                     const kv = p.querySelector('.cp-kimv').getBoundingClientRect();
-                    if (go && Math.abs(kv.right - go.getBoundingClientRect().right - 3) > 2) out.push('Tracks ↑ column: right edge ' + Math.round(kv.right - go.getBoundingClientRect().right) + ' px from the box (want 3)'); }
+                    if (go && Math.abs(kv.right - go.getBoundingClientRect().right - 8) > 2) out.push('Tracks ↑ column: right edge ' + Math.round(kv.right - go.getBoundingClientRect().right) + ' px from the box (want 8, inside the track outline 12/11)'); }
                   if (!go || go.hidden) out.push('KIM ➜: button not shown on the line');
                   else { const gr = go.getBoundingClientRect(), lr = ln.getBoundingClientRect();
                     if (gr.top > lr.bottom || gr.bottom < lr.top) out.push('KIM ➜: button not on its line');

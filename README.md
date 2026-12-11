@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -64,6 +64,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 ## 🧪 To be confirmed (2026-12-06)
 
 - 🧪 **Plan rows follow ticks made elsewhere** (2026-12-10): ticking / unticking a task in Today (or any list) repaints its row in the calendar's daily plan right away; before, an untick in Today left the plan row ticked until something else redrew it.
+- 🧪 **Tracks: one outline per track, number moves it** (2026-12-11): each track sits in its own colored outline (yellow, green, blue… given once and saved; hold its cell below to pick another); task lines have no boxes (subject card borders are off in Tracks), only the task you tap gets one box, the same width with or without the ↑; a list headed by a plain task with subtasks becomes a track title at load (number, count, ＋ like the rest); tap a track's number = move it to another spot (Undo); right-click / hold a checkbox = ← Outdent / Indent → on top, smaller urgency buttons; subtask checkboxes line up.
 - 🧪 **Tracks: hold + drag sideways = indent** (2026-12-10): hold a task line, slide right to indent / left to outdent (~28 px a level, subtasks come along); a mostly sideways slide keeps the line in place (Keep-style); works on the line you're typing in too. The hold menu's → Indent / ← Outdent stay.
 - 🧪 **Tracks ＋ adds at the top** (2026-12-09 23:21): the ＋ beside a list title makes the new task right under the title (was the bottom of the list).
 - 🧪 **Tracks: bigger text, fold on the right, plain white titles** (2026-12-09 22:23): Tracks text a little bigger; a task's subtask fold ▾ / ▸ sits at the line's very right, just left of the ↑ (tap there to fold); the title line has no shaded band, and titles are white in dark mode.

@@ -33,11 +33,25 @@
           getSelection().removeAllRanges(); getSelection().addRange(r); window.fwKimCellPaint();
           const c = sc.querySelector('.kim-tcell'), k = window.__fwKimCell;
           { const on = [...sc.querySelectorAll('.kg-box.kg-on')]; if (on.length !== 1 || on[0]._a !== ha) out.push('Tracks categories: active list has no border (' + on.length + ')');
-            const off = [...sc.querySelectorAll('.kg-box:not(.kg-on)')].find(b => b.offsetParent); if (off && parseFloat(getComputedStyle(off).borderTopWidth) && getComputedStyle(off).borderTopColor !== 'rgba(0, 0, 0, 0)') out.push('Tracks categories: an inactive list has a border'); }
+            // 12/11 (Julius): every track = one outline in its own color (data-tbc given once), not only the active one.
+            const vis = [...sc.querySelectorAll('.kg-box')].filter(b => b.offsetParent && b._a && b._a.getAttribute('data-tl') === '1');
+            if (vis.some(b => !b.hasAttribute('data-col') || !(parseFloat(getComputedStyle(b).borderTopWidth) > 0) || getComputedStyle(b).borderTopColor === 'rgba(0, 0, 0, 0)')) out.push('Tracks outline: a track has no colored outline (12/11)');
+            { const cs = vis.map(b => b._a.getAttribute('data-tbc')); if (new Set(cs).size !== cs.length) out.push('Tracks outline: two tracks share a color (' + cs + ')'); }
+            // No per-task card boxes in Tracks (12/11): subject card lines draw no border / ring.
+            { const tl = [...ed.querySelectorAll(':scope > .check-line[data-tc]')].find(l => l.offsetParent); if (tl && (parseFloat(getComputedStyle(tl).borderLeftWidth) > 0 || getComputedStyle(tl).boxShadow !== 'none')) out.push('Tracks cells: a task line still has a card border (12/11)'); }
+            // Number = a button that moves the track (12/11).
+            { const nr = [...sc.querySelectorAll('.kg-num-r')].find(n => n.textContent); if (!nr || getComputedStyle(nr).pointerEvents === 'none' || typeof window.fwKimMoveTrack !== 'function') out.push('Tracks number: not tappable to move the track (12/11)'); } }
           if (!c || !c.offsetHeight) out.push('Tracks cells: no box on the tapped task');
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }
           ed.blur(); window.fwKimCellPaint(); if (sc.querySelector('.kim-tcell')) out.push('Tracks cells: box stays after leaving Tracks'); }
+        // Checkbox menu in Tracks (12/11, Julius): ← Outdent / Indent → on top; urgency buttons 24 px (were 34).
+        { const cb = ha.nextElementSibling && ha.nextElementSibling.querySelector(':scope > input[type=checkbox]');
+          if (cb && typeof showUrgencyPicker === 'function') { const r = cb.getBoundingClientRect(); showUrgencyPicker(cb, r.left, r.bottom); await wait(60);
+            const p = document.querySelector('.urg-picker'), pk = p && p.querySelector('.urg-pick');
+            if (!p || !p.querySelector('[data-foc-struct="in"]')) out.push('Tracks checkbox menu: no Indent → (12/11)');
+            if (pk && pk.getBoundingClientRect().width > 26) out.push('Tracks checkbox menu: urgency buttons ' + Math.round(pk.getBoundingClientRect().width) + ' px (want ≤ 26)');
+            if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
         // 12/8: an open list keeps its cell, lit, with its number.
         { const on = row.querySelector('[data-kc-key="7"][data-on]'); if (!on || !on.querySelector('.kim-chip-n')) out.push('chips: open list has no lit cell with a number'); }
         // 12/5 21:24: chips row under the lists; an open list's title shows its number (CSS counter, not saved).

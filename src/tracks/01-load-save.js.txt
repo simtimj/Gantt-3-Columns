@@ -131,6 +131,25 @@
     let dailiesT = 0;
     function dailiesSoon(){ clearTimeout(dailiesT); dailiesT = setTimeout(dailiesToTrack, 1500); }
     window.fwDailiesToTrack = dailiesToTrack;
+    /* Every list is a track (2026-12-11, Julius: Career had no number and its count sat at the far right): a list headed by a
+       plain top-level task with subtasks (no title line) becomes a track title (data-tl, its text, no checkbox), open, at load. */
+    function kimTrackHeads(){
+      let changed = false, t = Date.now();
+      const lv = n => Number(n.getAttribute('data-level')) || 0;
+      [...ed.children].forEach(n => {
+        const pv = n.previousElementSibling, nx = n.nextElementSibling;
+        if(!n.classList.contains('check-line') || n.hasAttribute('data-tl') || lv(n) !== 0 || (pv && !isBlankK(pv))) return;
+        if(['data-kpin','data-kfocus','data-karch','data-render-kd','data-kopen'].some(a => n.hasAttribute(a))) return;
+        if(!nx || !nx.classList.contains('check-line') || lv(nx) < 1) return;
+        const tx = n.querySelector(':scope > .check-text'); if(!tx || !(tx.textContent || '').trim()) return;
+        const h = document.createElement('div'); h.setAttribute('data-tl', '1'); h.setAttribute('data-tcr', String(t++)); h.innerHTML = tx.innerHTML;
+        if(n.getAttribute('data-tbc')) h.setAttribute('data-tbc', n.getAttribute('data-tbc'));
+        n.replaceWith(h); changed = true;
+        try { const st = kcOpen(); st.add(h.getAttribute('data-tcr')); kcSave(st); } catch (e) {}
+      });
+      return changed;
+    }
+    window.fwKimTrackHeads = kimTrackHeads;
     function load(first){
       if(inFlight || pending || dictating) return;
       google.script.run.withSuccessHandler(r => {
@@ -141,6 +160,7 @@
           if(r.fresh){ migrate(); return; }
           ed.innerHTML = storedToHtml(r.html || ''); if(typeof normalizeEditorTasks === 'function') normalizeEditorTasks(ed); wireBoxes(); loaded = true;
           if(squeezeBlanks()) schedule();
+          if(kimTrackHeads()) schedule();
           repaint(); dailiesSoon(); return;
         }
         if(!loaded || r.h === base.h || inFlight || pending) return;

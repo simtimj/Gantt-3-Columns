@@ -458,10 +458,12 @@
     }
     // Focus / Thinking (12/5 15:08, Julius: "create subtasks and indent by hold clicking the checkbox in the focus area"):
     // + Subtask / ← Outdent / Indent → on top of the checkbox hold menu; the task moves with its subtasks.
-    if(!isCal && owner && owner.matches('.thought-editor') && line){
+    // Tracks too (2026-12-11, Julius: "when I right-click any of the checkboxes in Tracks, I should have an indent option"): ← Outdent / Indent →.
+    const inKim = !!(owner && owner.matches('#kimScroll .kim-editor'));
+    if(!isCal && owner && (owner.matches('.thought-editor') || inKim) && line){
       const sr = document.createElement('div'); sr.className = 'urg-struct-row'; sr.setAttribute('data-foc-struct','');
       const lv = Number(line.dataset.level) || 0;
-      [['+ Subtask','sub',() => urgAddLine(line,owner,'subtask',false)],
+      [['+ Subtask','sub',inKim ? null : () => urgAddLine(line,owner,'subtask',false)],
        ['← Outdent','out',lv > 0 ? () => urgIndent(line,owner,-1) : null],
        ['Indent →','in',lv < 6 ? () => urgIndent(line,owner,1) : null]].forEach(([label,k,fn]) => {
         if(!fn) return;
@@ -471,7 +473,7 @@
         b.addEventListener('click',() => { hideUrgencyPicker(); fn(); });
         sr.appendChild(b);
       });
-      p.insertBefore(sr, p.firstChild);
+      { const td0 = inKim && p.firstElementChild && p.firstElementChild.matches('[data-kim-today]') ? p.firstElementChild : null; p.insertBefore(sr, td0 ? td0.nextSibling : p.firstChild); } // Tracks: 📌 Today stays first
     }
     // Not in Tracks (12/5, Julius: "I don't want to see the Big 3 or Waiting list in that menu").
     if(!isCal && owner && !owner.matches('.kim-editor') && window.fwBig && window.fwTasks){

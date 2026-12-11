@@ -66,7 +66,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:241 · src/editors/04-title-enter-indent.js.txt:154 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:60 |
-|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:35 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:96 · +8 |
+|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:38 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:96 · +8 |
 | hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:214 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:36 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
@@ -88,7 +88,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/tracks/03-paint-groups.js.txt ×3: paintGroups kcNumOf
   - src/tracks/08-chips-setup.js.txt ×3: kcSave
   - src/tracks/10-chips-layout.js.txt ×11: kcLayout kcHoldOff fwKimChipColor fwKimMinimize fwKimChipLayout
-  - src/tracks/12-tapped-cell.js.txt ×7: paint soon
+  - src/tracks/12-tapped-cell.js.txt ×8: paint soon
   - src/cards/03-explicit-tag-at-the.js.txt ×2: cardEditors refreshCards
   - src/cards/06-title-lines.js.txt ×1: plainBox
   - src/cards/10-title-folds.js.txt ×2: refreshTitleLines
@@ -105,12 +105,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×17
+  - src/css-late-batch/14-one-main-view.css.txt ×25
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
   - src/sync/03-auto-restore.js.txt ×3: pickMode hitAt
   - src/sync/04-belt-and-braces.js.txt ×1: rootOf
-  - src/ref-options/03-task-line-plus-the.js.txt ×1: submit
+  - src/ref-options/03-task-line-plus-the.js.txt ×2: submit
   - src/ref-options/04-not-in-tracks.js.txt ×1
   - src/ref-options/06-clears-highlight-left-by.js.txt ×1: kimTodayOk
   - src/main/01-script.html.txt ×1: applyTypographySettings
@@ -302,9 +302,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
-| src/tracks/01-load-save.js.txt | 10 | 157 |
+| src/tracks/01-load-save.js.txt | 11 | 177 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
-| src/tracks/03-paint-groups.js.txt | 9 | 96 |
+| src/tracks/03-paint-groups.js.txt | 14 | 145 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 2 | 19 |
 | src/tracks/06-item-menu.js.txt | 10 | 134 |
@@ -313,7 +313,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
 | src/tracks/10-chips-layout.js.txt | 9 | 99 |
 | src/tracks/11-new-track-wiring.js.txt | 3 | 49 |
-| src/tracks/12-tapped-cell.js.txt | 3 | 44 |
+| src/tracks/12-tapped-cell.js.txt | 3 | 46 |
 | src/cards/01-script.html.txt | 8 | 151 |
 | src/cards/02-reference-only-padding.js.txt | 8 | 105 |
 | src/cards/03-explicit-tag-at-the.js.txt | 9 | 169 |
@@ -340,7 +340,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 7 | 58 |
+| src/css-late-batch/14-one-main-view.css.txt | 9 | 73 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -394,7 +394,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/sync/08-live-updates-while-the.js.txt | 5 | 73 |
 | src/ref-options/01-script.html.txt | 11 | 196 |
 | src/ref-options/02-right-under-claude-suggested.js.txt | 8 | 145 |
-| src/ref-options/03-task-line-plus-the.js.txt | 8 | 137 |
+| src/ref-options/03-task-line-plus-the.js.txt | 8 | 139 |
 | src/ref-options/04-not-in-tracks.js.txt | 8 | 140 |
 | src/ref-options/05-list-look.js.txt | 9 | 146 |
 | src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 156 |
@@ -492,10 +492,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
-| src/smoke-main/02-each-chip-shows-done.js.txt | 16 | 129 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 18 | 143 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
-| src/smoke-main/05-pin.js.txt | 15 | 160 |
+| src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
 | src/smoke-main/07-fun-tab-shows-its.js.txt | 15 | 168 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
@@ -805,6 +805,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 617 Dev speed F / G / H (2026-12-09 ~13:10, Julius: "do all of those"; implemented, ✅)
 - 622 One main view: move the old view's tabs in (2026-12-09 13:33, Julius; decided, not built — own session)
 - 636 One main view: built (2026-12-09 evening, Claude, unattended) + removal list
+- 664 Tracks outlines + number moves the track (2026-12-11, Julius: "get rid of the individual cell showing unless i
 
 ## Functions (one per line: name file:line)
 
@@ -1950,7 +1951,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - dailiesToTrack src/tracks/01-load-save.js.txt:114
 - dailiesSoon src/tracks/01-load-save.js.txt:132
 - fwDailiesToTrack src/tracks/01-load-save.js.txt:133
-- load src/tracks/01-load-save.js.txt:134
+- kimTrackHeads src/tracks/01-load-save.js.txt:136
+- lv src/tracks/01-load-save.js.txt:138
+- fwKimTrackHeads src/tracks/01-load-save.js.txt:152
+- load src/tracks/01-load-save.js.txt:153
 
 ### src/tracks/02-undo.js.txt
 
@@ -1960,9 +1964,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/tracks/03-paint-groups.js.txt
 
-- paintGroups src/tracks/03-paint-groups.js.txt:4
-- blank src/tracks/03-paint-groups.js.txt:8
-- kcNumOf src/tracks/03-paint-groups.js.txt:36
+- kimTrackNodes src/tracks/03-paint-groups.js.txt:6
+- kimMoveTrack src/tracks/03-paint-groups.js.txt:7
+- blank src/tracks/03-paint-groups.js.txt:14
+- kimMoveMenu src/tracks/03-paint-groups.js.txt:21
+- fwKimMoveTrack src/tracks/03-paint-groups.js.txt:38
+- paintGroups src/tracks/03-paint-groups.js.txt:39
+- blank src/tracks/03-paint-groups.js.txt:43
+- kcNumOf src/tracks/03-paint-groups.js.txt:71
 
 ### src/tracks/04-completed.js.txt
 
@@ -2058,9 +2067,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - lvl src/tracks/12-tapped-cell.js.txt:6
 - lineAt src/tracks/12-tapped-cell.js.txt:8
 - paint src/tracks/12-tapped-cell.js.txt:14
-- __fwKimCell src/tracks/12-tapped-cell.js.txt:35
-- soon src/tracks/12-tapped-cell.js.txt:37
-- fwKimCellPaint src/tracks/12-tapped-cell.js.txt:42
+- __fwKimCell src/tracks/12-tapped-cell.js.txt:37
+- soon src/tracks/12-tapped-cell.js.txt:39
+- fwKimCellPaint src/tracks/12-tapped-cell.js.txt:44
 
 ### src/cards/01-script.html.txt
 

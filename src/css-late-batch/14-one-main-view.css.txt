@@ -54,4 +54,19 @@
   #kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]::before{order:99!important;margin-left:auto!important;padding:0 2px 0 var(--g-gap-3)!important;align-self:flex-start!important;line-height:inherit!important;}
   html:not([data-theme=light]) #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl]:not(.check-line),
   html:not([data-theme=light]) #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl].check-line > .check-text{color:var(--g-trk-title)!important;}
+  /* Tracks borders (2026-12-11, Julius: "the individual cells should not have any surrounding borders unless it's clicked on…
+     the only surrounding border is if I click on a specific task and around the category itself"). Subject task cards
+     (data-tc / data-tccat: tint, Border only, Subtle line) draw no box in Tracks; the tapped task keeps its one .kim-tcell box.
+     Every track = one outline in its color (--kgc = data-tbc, paintGroups gives each track one); the list with the caret is a
+     little thicker. The number is a button (tap = move the track). */
+  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tc],
+  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tccat]{border:0!important;box-shadow:none!important;background:none!important;border-radius:0!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tcfocus]:not([data-tlon])::before{border:0!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box[data-col]{border:1.5px solid color-mix(in srgb,var(--kgc) 80%,transparent)!important;background:color-mix(in srgb,var(--kgc) 6%,transparent)!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box.kg-on[data-col]{border-width:2px!important;border-color:var(--kgc)!important;}
+  #kimScroll#kimScroll .kg-num.kg-num-r{pointer-events:auto;cursor:pointer;}
+  #kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]::before{margin-right:var(--g-gap-3)!important;} /* the subtask fold ▾ stays clear of the ↑ */
+  #calPanel .cp-kimgo-col > .cp-kimgo{right:var(--g-gap-4);} /* ↑ inside the track outline + the tapped-task box (was 3 px from the edge) */
+  /* Checkbox menu urgency buttons smaller (2026-12-11, Julius: "those are too big"): 34 → 24 px. */
+  .urg-picker .urg-pick{width:24px;height:24px;padding:0;border-width:1.5px;border-radius:var(--g-radius);font-size:var(--g-fs);line-height:1;}
 </style>

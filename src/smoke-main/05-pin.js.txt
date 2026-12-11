@@ -75,7 +75,8 @@
           const inp = document.querySelector('.kc-pop input[type=color]'); inp.value = '#123abc'; inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change')); await window.__settle(100);
           if (f('ColT').getAttribute('data-tbc') !== '#123abc') out.push('color wheel value not applied');
           document.querySelector('.kc-pop [data-reset]').click(); await window.__settle(100);
-          if (f('ColT').hasAttribute('data-tbc')) out.push('Reset left the color');
+          // 12/11: every track has a color; Reset = back to an automatic swatch (the first one no other track uses).
+          { const c = f('ColT').getAttribute('data-tbc') || ''; if (c === '#123abc' || (c && !/^#(fdd835|43a047|1e88e5|fb8c00|8e24aa|00acc1|ec407a|e53935)$/i.test(c))) out.push('Reset left the color (' + c + ')'); }
           if (document.querySelector('.kc-pop')) out.push('picker stayed open after Reset');
         }
       }

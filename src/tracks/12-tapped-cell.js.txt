@@ -27,9 +27,11 @@
       if(!box || !box.isConnected){ box = document.createElement('div'); box.className = 'kim-tcell'; }
       if(box.parentNode !== sc) sc.appendChild(box);
       const sr = sc.getBoundingClientRect(), er = ed.getBoundingClientRect(), a = ln.getBoundingClientRect(), b = last.getBoundingClientRect();
-      const left = Math.max(er.left, a.left - 4);
+      // 2026-12-11 (Julius: one border, fitting rows with the ↑ and Completed rows without it): same right edge for every row,
+      // 3 px inside the track outline (.kg-box = the editor's width), so the ↑ column sits inside the box.
+      const left = Math.max(er.left + 3, a.left - 4);
       box.style.left = (left - sr.left + sc.scrollLeft) + 'px';
-      box.style.width = Math.max(10, er.right - 2 - left) + 'px';
+      box.style.width = Math.max(10, er.right - 3 - left) + 'px';
       box.style.top = (a.top - sr.top + sc.scrollTop - 2) + 'px';
       box.style.height = (b.bottom - a.top + 4) + 'px';
       window.__fwKimCell = { first: ln, last: last };

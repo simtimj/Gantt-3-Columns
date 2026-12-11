@@ -343,15 +343,23 @@
     holdMenuClose(); closeCard();
     const a0 = x.segs[0][0], b0 = x.segs[x.segs.length - 1][1];
     const el = document.createElement('div'); el.className = 'tm-cardwrap';
-    el.innerHTML = '<div class="tm-card-bg" data-tc="cancel"></div><div class="tm-card" role="dialog" aria-modal="true" aria-label="Edit timer entry">' +
-      '<div class="tm-c-top"><span class="tm-c-h">Edit entry</span>' + (x.run ? '<span class="tm-c-run">● Running</span>' : '') + '</div>' +
-      '<input class="tm-c-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Name" placeholder="What were you doing?">' +
-      '<div class="tm-c-r1"><label class="tm-c-dl"><span>Duration</span><input class="tm-c-d" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Duration"></label>' +
-      '<label class="tm-c-dt"><span>Date</span><input class="tm-c-date" type="date" aria-label="Date"></label></div>' +
-      '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time"></label><label><span>End</span>' +
+    /* Details card, Toggl Track style (12/11, Julius: tap a timer entry on the calendar, running or done → details,
+       edit title / time / length there): date + state on top with ×, big title, big duration, Start → End tiles,
+       sessions line when paused, actions 🗑 · ■ Stop (running) or ▶ Continue (done) · Save (× / backdrop / Esc = cancel). Same fields as 12/7. */
+    const nSeg = x.segs.length, segMs = x.segs.reduce((n, g) => n + ((g[1] == null ? now : g[1]) - g[0]), 0);
+    const meta = (x.blk ? 'Block item' : '') + (nSeg > 1 ? (x.blk ? ' · ' : '') + nSeg + ' sessions · paused ' + fmt(Math.max(0, (x.run ? now : b0) - a0 - segMs)) : '');
+    el.innerHTML = '<div class="tm-card-bg" data-tc="cancel"></div><div class="tm-card' + (x.run ? ' run' : '') + '" role="dialog" aria-modal="true" aria-label="Timer entry details">' +
+      '<div class="tm-c-top"><input class="tm-c-date" type="date" aria-label="Date">' + (x.run ? '<span class="tm-c-run">● Running</span>' : '') + '<span class="tm-c-sp"></span>' +
+      '<button type="button" class="tm-c-x" data-tc="cancel" aria-label="Close" title="Close">×</button></div>' +
+      '<input class="tm-c-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Title" placeholder="What were you doing?">' +
+      '<input class="tm-c-d" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Duration" title="Length: 25 · 1:30:00 · 1h 30m">' +
+      '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time"></label><span class="tm-c-arr" aria-hidden="true">→</span><label><span>End</span>' +
       (x.run ? '<input class="tm-c-b" type="text" value="now" disabled aria-label="End">' : '<input class="tm-c-b" type="time">') + '</label></div>' +
+      (meta ? '<div class="tm-c-meta">' + esc(meta) + '</div>' : '') +
       '<div class="tm-c-msg" role="alert"></div>' +
-      '<div class="tm-c-ac"><button type="button" class="tm-c-btn del" data-tc="del">🗑 Delete</button><span></span><button type="button" class="tm-c-btn" data-tc="cancel">Cancel</button><button type="button" class="tm-c-btn save" data-tc="save">Save</button></div></div>';
+      '<div class="tm-c-ac"><button type="button" class="tm-c-btn del" data-tc="del" aria-label="Delete" title="Delete">🗑</button>' +
+      (x.run ? '<button type="button" class="tm-c-btn stop" data-tc="stop">■ Stop</button>' : '<button type="button" class="tm-c-btn cont" data-tc="cont" title="Start a new entry with this title">▶ Continue</button>') +
+      '<span></span><button type="button" class="tm-c-btn save" data-tc="save">Save</button></div></div>';
     document.body.appendChild(el);
     card = {id, el, run: x.run, a0, b0, n0: x.name, A: a0, B: x.run ? null : b0};
     const q = s => el.querySelector(s);
@@ -362,6 +370,8 @@
       e.stopPropagation(); const b = e.target.closest('[data-tc]'); if(!b) return; const t = b.dataset.tc;
       if(t === 'cancel') closeCard(); else if(t === 'save') cardSave();
       else if(t === 'del'){ const i = card.id; closeCard(); delEntry(i); }
+      else if(t === 'stop'){ cardSave(); fwTimer.swStop(); paint(); }
+      else if(t === 'cont'){ const n = card.el.querySelector('.tm-c-name').value.replace(/\s+/g,' ').trim() || (card.n0 === '(no name)' ? '' : card.n0); cardSave(); fwTimer.swStart(n); paint(); }
     });
     el.addEventListener('change', e => cardChange(e.target));
     el.addEventListener('keydown', e => {
@@ -417,7 +427,8 @@
     if(!card) return; const x = list.find(q => q.id === card.id); if(!x){ closeCard(); return; }
     if(card.run && !x.run){ const b = x.segs[x.segs.length - 1][1]; card.run = false; card.B = b; card.b0 = b;
       const o = card.el.querySelector('.tm-c-b'); if(o){ const i = document.createElement('input'); i.className = 'tm-c-b'; i.type = 'time'; o.replaceWith(i); }
-      const r = card.el.querySelector('.tm-c-run'); if(r) r.remove(); cardFill(); }
+      const r = card.el.querySelector('.tm-c-run'); if(r) r.remove(); card.el.querySelector('.tm-card').classList.remove('run');
+      const sb = card.el.querySelector('[data-tc="stop"]'); if(sb){ sb.dataset.tc = 'cont'; sb.className = 'tm-c-btn cont'; sb.textContent = '▶ Continue'; } cardFill(); }
     else if(card.run) cardFill();
   }
   let focusIid = ''; // block item to focus after the next redraw (Enter / + made it)

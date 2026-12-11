@@ -87,3 +87,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-10 · faster checks round 3: plan rows follow outside ticks (app fix 🧪); fast clock in main + 12 suites (main 54 → 31 s, rest 177 → ~75 s); calendar phone profiled (real work left) · 🧪 · OPTIMIZATION_PLAN §5
 - 2026-12-11 · Tracks: colored outline per track, no task card borders (one tapped box), plain-task heads → titles (Career number), tap number = move track, checkbox menu Indent + smaller urgency, subtask boxes aligned · 🧪 · notes "Tracks outlines + number moves the track"
 - 2026-12-11 · Tracks default outline soft white (was gray), active list whiter · 🧪 · notes "Tracks outlines + number moves the track"
+- 2026-12-11 · Tracks: tap title = outline color, no tint inside tracks, new task under a title not indented · 🧪 · notes "Tracks outlines + number moves the track"

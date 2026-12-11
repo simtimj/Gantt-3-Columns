@@ -1069,8 +1069,9 @@
   #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tc],
   #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tccat]{border:0!important;box-shadow:none!important;background:none!important;border-radius:0!important;}
   #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tcfocus]:not([data-tlon])::before{border:0!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box,html[data-theme=light] #kimScroll#kimScroll#kimScroll .kg-box{background:transparent!important;} /* no tint inside a track: the plain background (12/11 23:27, Julius) */
   html:not([data-theme=light]) #kimScroll#kimScroll#kimScroll .kg-box:not([data-col]){border:1.5px solid var(--g-trk-line)!important;} /* a track with no color yet: soft white, not gray (12/11 22:16) */
-  #kimScroll#kimScroll#kimScroll .kg-box[data-col]{border:1.5px solid color-mix(in srgb,var(--kgc) 80%,transparent)!important;background:color-mix(in srgb,var(--kgc) 6%,transparent)!important;}
+  #kimScroll#kimScroll#kimScroll .kg-box[data-col]{border:1.5px solid color-mix(in srgb,var(--kgc) 80%,transparent)!important;background:transparent!important;}
   #kimScroll#kimScroll#kimScroll .kg-box.kg-on[data-col]{border-width:2px!important;border-color:var(--kgc)!important;}
   #kimScroll#kimScroll .kg-num.kg-num-r{pointer-events:auto;cursor:pointer;}
   #kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]::before{margin-right:var(--g-gap-3)!important;} /* the subtask fold ▾ stays clear of the ↑ */

@@ -131,3 +131,22 @@
       if(e.clientX - r.left > pl + 22) return;
       e.preventDefault(); e.stopPropagation(); recurReset(line);
     });
+
+    /* Tap a track title = its outline color (2026-12-11 23:27, Julius: "when I click the title, I want to be able to change the
+       color of the outline border"). Only on the title text, and only when the caret wasn't already in that title (a second
+       tap = normal title editing); the fold / count / ＋ / number keep their own taps. */
+    let kTitleCaret = null;
+    ed.addEventListener('pointerdown', e => {
+      const t = e.target && e.target.closest ? e.target.closest('[data-tl="1"]') : null; kTitleCaret = null;
+      if(!t || t.parentElement !== ed) return;
+      const s = getSelection(); kTitleCaret = {t, had: !!(s && s.rangeCount && document.activeElement === ed && t.contains(s.anchorNode))};
+    }, true);
+    ed.addEventListener('click', e => {
+      const k = kTitleCaret; kTitleCaret = null;
+      if(!k || k.had || !window.fwKimColor) return;
+      const t = k.t; if(!ed.contains(t) || t.hasAttribute('data-karch') || t.hasAttribute('data-kpin') || t.hasAttribute('data-render-kd') || (t.dataset.level && t.dataset.level !== '0')) return;
+      if(e.target && e.target.closest && e.target.closest('input')) return;
+      let tr = null; try { const tx = t.querySelector(':scope > .check-text'); if(tx) tr = tx.getBoundingClientRect(); else { const rg = document.createRange(); rg.selectNodeContents(t); tr = rg.getBoundingClientRect(); } } catch (err) {}
+      if(!tr || !tr.width || e.clientX < tr.left - 2 || e.clientX > tr.right + 2 || !(t.textContent || '').trim()) return;
+      setTimeout(() => { try { window.fwKimColor(ed, t, {x: e.clientX - 20, y: tr.bottom + 6}); } catch (err) {} }, 0);
+    });

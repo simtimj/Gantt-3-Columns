@@ -173,7 +173,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           if (getComputedStyle(tx, '::before').display !== 'none') out.push('Tracks number: still before the title text'); }
         // Tracks cells (12/8 12:44): one container, no per-list boxes; caret in a task → one box over it + its subtasks.
         { const sc = document.getElementById('kimScroll');
-          if (!sc.querySelector('.kg-box') || ![...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)')) out.push('Tracks categories: no tinted cell per list (12/8 21:31)');
+          // 12/11 23:27 (Julius): a box per list, no tint inside (the plain background).
+          if (!sc.querySelector('.kg-box') || [...sc.querySelectorAll('.kg-box')].some(b => b.offsetParent && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)')) out.push('Tracks categories: no box per list, or a tint inside (12/11)');
+          // Tap a track title = its outline color pop (12/11 23:27).
+          { document.activeElement && document.activeElement.blur && document.activeElement.blur(); getSelection().removeAllRanges();
+            const tx = ha.querySelector('.check-text') || ha, r0 = tx.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r0.left + 3, clientY: r0.top + r0.height / 2};
+            tx.dispatchEvent(new PointerEvent('pointerdown', o)); tx.dispatchEvent(new MouseEvent('click', o)); await wait(40);
+            if (!document.querySelector('.kc-pop')) out.push('Tracks title tap: no outline color picker (12/11)');
+            document.querySelectorAll('.kc-pop').forEach(p => p.remove()); }
           { const tc = ha.querySelector('.check-text'), nb = getComputedStyle(ha, '::before').content; if (!/▾/.test(nb)) out.push('Tracks count: no ▾ open arrow (' + nb + ')'); }
           if (getComputedStyle(ed).backgroundImage !== 'none') out.push('Tracks cells: title boxes still drawn');
           if (parseFloat(getComputedStyle(ed).borderTopWidth) > 0) out.push('Tracks cells: container border shows while nothing is tapped (12/8 19:19: none)');
@@ -216,7 +223,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
             else { nt.textContent = 'Smoke track'; const r = document.createRange(); r.selectNodeContents(nt); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
               ed.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await wait(60);
               const nx = nt.nextElementSibling;
-              if (!nx || !nx.classList.contains('check-line') || nx.hasAttribute('data-tl') || nx.getAttribute('data-tcr') || nx.dataset.level !== '1') out.push('title Enter: not a fresh task line (' + (nx && nx.outerHTML.slice(0, 90)) + ')');
+              if (!nx || !nx.classList.contains('check-line') || nx.hasAttribute('data-tl') || nx.getAttribute('data-tcr') || nx.dataset.level !== '0') out.push('title Enter: not a fresh task line in line with the title, 12/11 (' + (nx && nx.outerHTML.slice(0, 90)) + ')');
               else { const tx = nx.querySelector('.check-text'); tx.textContent = 'x'; const r2 = document.createRange(); r2.selectNodeContents(tx); r2.collapse(false); sl.removeAllRanges(); sl.addRange(r2); ed.focus();
                 tx.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: 2, pointerType: 'mouse'}));
                 const ok = tx.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 20, clientY: 20})); await wait(40);

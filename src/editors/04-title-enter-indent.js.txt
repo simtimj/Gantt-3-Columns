@@ -100,7 +100,10 @@
     if(sel && sel.rangeCount && sel.isCollapsed){ const r = document.createRange(); r.selectNodeContents(line); try{ r.setStart(sel.anchorNode, sel.anchorOffset); atEnd = !r.toString().trim(); }catch(err){} }
     if(atEnd && el.classList.contains('kim-editor') && (line.textContent || '').trim()){
       captureBeforeEdit(el);
-      const n = createCheckboxLine(Math.min(6, (Number(line.dataset.level) || 0) + 1));
+      // 2026-12-11 23:27 (Julius: "when I create a task under the title, it should be properly in place, not indented"): the
+      // new task takes the level of the track's tasks below, else the title's own level (was title + 1).
+      const nx0 = line.nextElementSibling, tl0 = Number(line.dataset.level) || 0;
+      const n = createCheckboxLine(nx0 && nx0.classList.contains('check-line') && !nx0.hasAttribute('data-kopen') ? (Number(nx0.dataset.level) || 0) : tl0);
       line.insertAdjacentElement('afterend', n);
       el.focus({preventScroll:true});
       placeCaretInsideCheckbox(n.querySelector('.check-text'));

@@ -63,7 +63,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:102 · src/editors/08-text-mode-right-click.js.txt:31 ×2 |
 |  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:93 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:44 ×2 |
-| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:241 · src/editors/04-title-enter-indent.js.txt:154 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
+| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:241 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:60 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:38 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:96 · +8 |
@@ -105,7 +105,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×26
+  - src/css-late-batch/14-one-main-view.css.txt ×27
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
   - src/sync/03-auto-restore.js.txt ×3: pickMode hitAt
@@ -307,7 +307,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/03-paint-groups.js.txt | 14 | 145 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 2 | 19 |
-| src/tracks/06-item-menu.js.txt | 10 | 134 |
+| src/tracks/06-item-menu.js.txt | 12 | 153 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
@@ -340,7 +340,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 9 | 74 |
+| src/css-late-batch/14-one-main-view.css.txt | 10 | 75 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 101 |
@@ -370,7 +370,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/editors/01-script.html.txt | 11 | 269 |
 | src/editors/02-fresh-editor-may-contain.js.txt | 8 | 182 |
 | src/editors/03-parse-in-an-inert.js.txt | 11 | 259 |
-| src/editors/04-title-enter-indent.js.txt | 9 | 275 |
+| src/editors/04-title-enter-indent.js.txt | 10 | 278 |
 | src/editors/05-checkbox-lines.js.txt | 10 | 324 |
 | src/editors/06-remove-the-old-persisted.js.txt | 11 | 216 |
 | src/editors/07-insert-line-above-below.js.txt | 9 | 195 |
@@ -492,7 +492,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
-| src/smoke-main/02-each-chip-shows-done.js.txt | 18 | 143 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 19 | 150 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
@@ -2719,12 +2719,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/editors/04-title-enter-indent.js.txt
 
 - titleEnter src/editors/04-title-enter-indent.js.txt:94
-- empty src/editors/04-title-enter-indent.js.txt:116
-- getCurrentLine src/editors/04-title-enter-indent.js.txt:126
-- selectionAtStartOfCheckboxText src/editors/04-title-enter-indent.js.txt:143
-- changeIndent src/editors/04-title-enter-indent.js.txt:154
-- saveEditorOwner src/editors/04-title-enter-indent.js.txt:184
-- autoFormat src/editors/04-title-enter-indent.js.txt:213
+- empty src/editors/04-title-enter-indent.js.txt:119
+- getCurrentLine src/editors/04-title-enter-indent.js.txt:129
+- selectionAtStartOfCheckboxText src/editors/04-title-enter-indent.js.txt:146
+- changeIndent src/editors/04-title-enter-indent.js.txt:157
+- saveEditorOwner src/editors/04-title-enter-indent.js.txt:187
+- autoFormat src/editors/04-title-enter-indent.js.txt:216
 
 ### src/editors/05-checkbox-lines.js.txt
 

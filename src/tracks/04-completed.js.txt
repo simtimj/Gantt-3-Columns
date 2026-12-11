@@ -42,7 +42,7 @@
           const real = open.slice(1).filter(n => isOpenTask(n) && !n.hasAttribute('data-kopen')), ph = open.filter(n => n.hasAttribute('data-kopen'));
           if(real.length) ph.forEach(n => { if(!caretIn(n)){ n.remove(); open.splice(open.indexOf(n), 1); changed = true; } });
           else if(!ph.length){
-            const lvl = tasks.length ? base : Math.min(6, lv(g[0]) + 1);
+            const lvl = tasks.length ? base : lv(g[0]); // empty track: in line with the title, not indented (12/11 23:27, Julius)
             const p = document.createElement('div'); p.className = 'check-line'; p.dataset.level = String(lvl); if(lvl) p.style.marginLeft = (lvl * 24) + 'px';
             p.setAttribute('data-kopen', ''); p.innerHTML = '<input type="checkbox"><span class="check-text"><br></span>';
             open[open.length - 1].after(p); open.push(p); changed = true;

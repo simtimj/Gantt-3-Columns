@@ -47,6 +47,7 @@ let fails = 0;
       const r=a[0]||{},shape=e=>{e.title=r.title;e.allDay=!!r.allDay;e.start=r.allDay?r.start:iso(r.start);e.end=r.allDay?r.end:iso(r.end);e.startMs=ms(e.start);return e;};
       if(m==='calPanelCreateEvent'){ if(S.ops[r.opId])return Object.assign({repeat:true},S.ev[S.ops[r.opId]]);
         const e=put(shape({eventId:'n'+(++S.n),color:'#039be5',colorId:'',cal:'Main',calId:'main',editable:true,reminders:0}));if(r.allDay)e.ord=r.ord||Date.now();if(r.tid){e.tid=r.tid;e.tt=e.title;}S.ops[r.opId]=e.eventId;return e;}
+      if(m==='calPanelCreateMany'){const rs=(a[0]||[]).map(q=>{try{return {ok:true,r:window.__calSrv('calPanelCreateEvent',[q])};}catch(e){return {ok:false,e:String(e.message||e)};}});return {ok:rs.every(x=>x.ok),results:rs};}
       if(m==='calRetitleLinked'){(a[0]||[]).forEach(x=>{const e=S.ev[x.eventId];if(e){e.title=x.title;e.tt=x.title;}});return {ok:true,failed:[]};}
       if(m==='calPanelSetOrder'){(a[0]||[]).forEach(x=>{if(S.ev[x.eventId])S.ev[x.eventId].ord=x.ord;});return {ok:true,failed:[]};}
       if(m==='calPanelUpdateEvent'){const e=S.ev[r.eventId];if(!e)throw new Error('Event not found');if(e.recurring||!e.editable)throw new Error('Repeating events are read-only here');delete S.ev[r.eventId];return put(shape(e));}
@@ -1325,6 +1326,16 @@ let fails = 0;
           window.fwCalTaskDrop(src, ed, t2); await window.__settle(900);
           if (mine().length !== 2 || !mine().some(e => e.allDay)) out.push('second drop: ' + mine().length);
           if (src.dataset.tid !== tid || !src.isConnected || src.textContent.trim() !== name0) out.push('source line changed by the drop');
+          // Batched ↑ (2026-12-11): two drops close together = ONE calPanelCreateMany, both events made, no single creates.
+          { const n1 = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length, nm = window.__calls.filter(c => c[0] === 'calPanelCreateMany').length;
+            kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch one</span></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch two</span></div>');
+            const bl = [...kimEd.querySelectorAll('.check-line')].filter(l => /^Batch (one|two)$/.test(l.textContent.trim()));
+            bl.forEach(l => window.fwCalTaskDrop(l, ed, t2)); await window.__settle(1200);
+            const made = Object.values(window.__cal.ev).filter(e => /^Batch (one|two)$/.test(e.title));
+            const many = window.__calls.filter(c => c[0] === 'calPanelCreateMany').slice(nm);
+            if (many.length !== 1 || (many[0][1][0] || []).length !== 2 || made.length !== 2 || window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length !== n1)
+              out.push('batched drops: ' + JSON.stringify({ many: many.length, made: made.length, singles: window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length - n1 }));
+            bl.forEach(l => l.remove()); }
           window.fwLinkRefresh(); await window.__settle(300);
           const css = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!css.includes('"' + tid + '"') || !/0\/2/.test(css)) out.push('badge: ' + css.slice(0, 160));
@@ -2263,6 +2274,17 @@ let fails = 0;
                         window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));
                         if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
+                    // Bulk ↑ (2026-12-11): taps in a row = one Undo group ("Sent 2"), saved together; Undo takes back the last only.
+                    { const gs = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].filter(b => !b.hidden).slice(0, 2);
+                      if (gs.length === 2) { const sent = []; window.fwCalTaskDrop = (l, src, tg) => { sent.push(l); return true; };
+                        gs[0].click(); await window.__settle(80); gs[1].click(); await window.__settle(120);
+                        if (!/Sent 2 to/.test(toast()) || sent.length) out.push('bulk ↑: ' + JSON.stringify({ t: toast(), sent: sent.length }));
+                        window.fwUndo.flush(); await window.__settle(100);
+                        if (sent.length !== 2) out.push('bulk ↑: flush sent ' + sent.length + ' (want 2)');
+                        sent.length = 0; gs[0].click(); await window.__settle(80); gs[1].click(); await window.__settle(120);
+                        window.fwUndo.undo(); await window.__settle(100);
+                        if (sent.length !== 1) out.push('bulk ↑: Undo should keep the first (sent ' + sent.length + ')');
+                        if (waits()) out.push('bulk ↑: stand-ins stay after Undo'); } }
                     window.fwCalTaskDrop = real; }
                   sel.removeAllRanges(); }
                 pt.click(); await w(80);

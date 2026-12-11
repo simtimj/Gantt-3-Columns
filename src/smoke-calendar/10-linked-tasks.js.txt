@@ -49,6 +49,16 @@
           window.fwCalTaskDrop(src, ed, t2); await window.__settle(900);
           if (mine().length !== 2 || !mine().some(e => e.allDay)) out.push('second drop: ' + mine().length);
           if (src.dataset.tid !== tid || !src.isConnected || src.textContent.trim() !== name0) out.push('source line changed by the drop');
+          // Batched ↑ (2026-12-11): two drops close together = ONE calPanelCreateMany, both events made, no single creates.
+          { const n1 = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length, nm = window.__calls.filter(c => c[0] === 'calPanelCreateMany').length;
+            kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch one</span></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch two</span></div>');
+            const bl = [...kimEd.querySelectorAll('.check-line')].filter(l => /^Batch (one|two)$/.test(l.textContent.trim()));
+            bl.forEach(l => window.fwCalTaskDrop(l, ed, t2)); await window.__settle(1200);
+            const made = Object.values(window.__cal.ev).filter(e => /^Batch (one|two)$/.test(e.title));
+            const many = window.__calls.filter(c => c[0] === 'calPanelCreateMany').slice(nm);
+            if (many.length !== 1 || (many[0][1][0] || []).length !== 2 || made.length !== 2 || window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length !== n1)
+              out.push('batched drops: ' + JSON.stringify({ many: many.length, made: made.length, singles: window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length - n1 }));
+            bl.forEach(l => l.remove()); }
           window.fwLinkRefresh(); await window.__settle(300);
           const css = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!css.includes('"' + tid + '"') || !/0\/2/.test(css)) out.push('badge: ' + css.slice(0, 160));

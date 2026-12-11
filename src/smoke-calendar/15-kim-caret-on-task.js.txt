@@ -51,6 +51,17 @@
                         window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));
                         if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
+                    // Bulk ↑ (2026-12-11): taps in a row = one Undo group ("Sent 2"), saved together; Undo takes back the last only.
+                    { const gs = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].filter(b => !b.hidden).slice(0, 2);
+                      if (gs.length === 2) { const sent = []; window.fwCalTaskDrop = (l, src, tg) => { sent.push(l); return true; };
+                        gs[0].click(); await window.__settle(80); gs[1].click(); await window.__settle(120);
+                        if (!/Sent 2 to/.test(toast()) || sent.length) out.push('bulk ↑: ' + JSON.stringify({ t: toast(), sent: sent.length }));
+                        window.fwUndo.flush(); await window.__settle(100);
+                        if (sent.length !== 2) out.push('bulk ↑: flush sent ' + sent.length + ' (want 2)');
+                        sent.length = 0; gs[0].click(); await window.__settle(80); gs[1].click(); await window.__settle(120);
+                        window.fwUndo.undo(); await window.__settle(100);
+                        if (sent.length !== 1) out.push('bulk ↑: Undo should keep the first (sent ' + sent.length + ')');
+                        if (waits()) out.push('bulk ↑: stand-ins stay after Undo'); } }
                     window.fwCalTaskDrop = real; }
                   sel.removeAllRanges(); }
                 pt.click(); await w(80);

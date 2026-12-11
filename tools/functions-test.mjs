@@ -101,6 +101,20 @@ const copyEv = (db, m) => JSON.parse(db.D['ganttCal/' + (m || month)].ev);
   await assert.rejects(cal.OPS.calPanelCreateEvent({ title: '', allDay: true, start: '2026-11-29', end: '2026-11-30' }), /Title is empty/);
   await assert.rejects(cal.OPS.calPanelCreateEvent({ title: 'x', calId: 'other@cal' , allDay: true, start: '2026-11-29', end: '2026-11-30' }), e => e.fallback === true);
 }
+// ---- create many (Tracks ↑ taps batched, 2026-12-11): every event made, ONE copy write per month, bad one reported, opId repeat
+{
+  const { S, db, cal } = setup();
+  let tx = 0; const rt = db.runTransaction; db.runTransaction = f => { tx++; return rt(f); };
+  const reqs = ['A', 'B', '', 'C'].map((t, k) => ({ title: t, allDay: true, start: '2026-11-2' + (4 + k), end: '2026-11-2' + (5 + k), opId: 'm' + k, tid: 'tid' + k }));
+  const r = await cal.OPS.calPanelCreateMany(reqs);
+  assert.equal(r.ok, false); assert.equal(r.results.length, 4); assert.ok(r.copyAt);
+  assert.deepEqual(r.results.map(x => x.ok), [true, true, false, true]); assert.match(r.results[2].e, /Title is empty/);
+  assert.deepEqual(r.results.filter(x => x.ok).map(x => x.r.title), ['A', 'B', 'C']); assert.equal(r.results[3].r.tid, 'tid3');
+  assert.equal(copyEv(db).length, 3); assert.equal(tx, 1, 'one month-doc write for the batch');
+  const again = await cal.OPS.calPanelCreateMany([reqs[0], { title: 'D', allDay: true, start: '2026-11-29', end: '2026-11-30', opId: 'm9' }]);
+  assert.equal(again.results[0].r.repeat, true); assert.equal(S.calls.filter(c => c === 'insert').length, 4); assert.equal(copyEv(db).length, 4);
+  await assert.rejects(cal.OPS.calPanelCreateMany([{ title: 'x', calId: 'other@cal', allDay: true, start: '2026-11-29', end: '2026-11-30' }]), e => e.fallback === true);
+}
 // ---- move: all-day → timed tags Scheduled, back to all-day drops it + bottom order; saved meta carried; done refused
 {
   const { S, db, cal } = setup();

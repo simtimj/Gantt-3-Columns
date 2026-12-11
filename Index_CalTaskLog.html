@@ -236,13 +236,24 @@
     const sc = document.getElementById('kimScroll'), ed = sc && sc.querySelector('.kim-editor');
     if(!line || !ed || !ed.contains(line) || typeof window.fwCalTaskDrop !== 'function') return;
     if(!canRun()){ moveFail('Not connected — try again in a moment.'); return; }
-    if(undoJob) undoCommit(undoJob);
     const day = dayIn || sendDay(), tx = line.querySelector(':scope > .check-text') || line;
     const tmp = time ? null : waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
     line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
     const at = time ? ' ' + (Number(time.slice(0, 2)) % 12 || 12) + (Number(time.slice(0, 2)) < 12 ? ' am' : ' pm') : '';
-    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day) + at, revert: () => { if(tmp) dropCard(tmp); },
+    sendGroupStart('📌 Sent to ' + dayLbl(day) + at, day, {revert: () => { if(tmp) dropCard(tmp); },
       commit: () => { if(tmp) dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, ed, time ? {calDrop: true, allDay: false, date: day, time, life: false} : {calDrop: true, allDay: true, date: day, life: false}); }});
+  }
+  /* Bulk ↑ (2026-12-11, Julius: "5 seconds sometimes if I'm trying to bulk add a bunch… up arrow on a couple tasks"):
+     ↑ taps in a row (Tracks / Focus) join ONE Undo job instead of each new tap saving the one before on its own. The
+     whole group saves together (10 s after the last tap, or on any other action / leaving), so fwCalTaskDrop sends it
+     as one server call with one database write. Undo takes back the LAST tap only; the earlier ones save right then. */
+  function sendGroupStart(label, day, one){
+    const prev = undoJob && !undoJob.sent && undoJob.sendGroup ? undoJob : null;
+    if(prev){ clearTimeout(prev.t); prev.sent = true; undoJob = null; }
+    const group = (prev ? prev.sendGroup : []).concat([one]), n = group.length;
+    undoStart({kind: 'send', sendGroup: group, label: n > 1 ? '📌 Sent ' + n + ' to ' + dayLbl(day) + ' · Undo = last' : label,
+      revert: () => { one.revert(); group.slice(0, -1).forEach(g => g.commit()); },
+      commit: () => group.forEach(g => g.commit())});
   }
   window.fwSendToDay.kim = kimSend;
   /* Hold a Tracks checkbox = send to TODAY (2026-12-05, Julius: "hold-click the checkbox to send it / make it an event
@@ -440,12 +451,11 @@
     const p = focPadEl;
     if(!line || !p || !p.contains(line) || typeof window.fwCalTaskDrop !== 'function') return;
     if(!canRun()){ moveFail('Not connected — try again in a moment.'); return; }
-    if(undoJob) undoCommit(undoJob);
     const day = sendDay(), tx = line.querySelector(':scope > .check-text') || line;
     const tmp = time ? null : waitCard((tx.textContent || '').replace(/\s+/g, ' ').trim(), day, '');
     line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
     const at = time ? ' ' + (Number(time.slice(0, 2)) % 12 || 12) + (Number(time.slice(0, 2)) < 12 ? ' am' : ' pm') : '';
-    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day) + at, revert: () => { if(tmp) dropCard(tmp); },
+    sendGroupStart('📌 Sent to ' + dayLbl(day) + at, day, {revert: () => { if(tmp) dropCard(tmp); },
       commit: () => { if(tmp) dropCard(tmp); if(line.isConnected) window.fwCalTaskDrop(line, line.closest('.thought-editor') || p, time ? {calDrop: true, allDay: false, date: day, time, life: false} : {calDrop: true, allDay: true, date: day, life: false}); }});
   }
   window.fwSendToDay.focus = focSend;

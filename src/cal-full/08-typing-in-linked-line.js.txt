@@ -67,13 +67,33 @@
     flash('Scheduled · linked ✓');
     line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
     window.__fwLinkDrops = (window.__fwLinkDrops || 0) + 1;
-    google.script.run.withSuccessHandler(out => {
-      if(out && out.id && !out.repeat) lkSoon(50);
-      placeReal(tmp, out, title, t.date);
-    }).withFailureHandler(err => { if(tmp) try { tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); })
-      .calPanelCreateEvent(req);
+    dropQ.push({req, tmp, title, day: t.date});
+    clearTimeout(dropQT); dropQT = setTimeout(dropFlush, DROP_GAP);
     return true;
   };
+  /* Batched sends (2026-12-11, Julius: "5 seconds sometimes if I'm trying to bulk add a bunch… up arrow on a couple
+     tasks"): each ↑ / drop used to be its own server call, and each call's write to the same month record waited for
+     the one before (~1.5 s each). Drops within DROP_GAP of each other now go as ONE calPanelCreateMany (one database
+     write); one drop alone = calPanelCreateEvent as before. The stand-ins show at once either way. A failed batch
+     (old server, network) sends each one alone; the opIds keep that from making doubles. */
+  const DROP_GAP = 600;
+  let dropQ = [], dropQT = 0;
+  function dropDone(d, out){ if(out && out.id && !out.repeat) lkSoon(50); placeReal(d.tmp, out, d.title, d.day); }
+  function dropBad(d, err){ if(d.tmp) try { d.tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); }
+  function dropOne(d){ google.script.run.withSuccessHandler(out => dropDone(d, out)).withFailureHandler(err => dropBad(d, err)).calPanelCreateEvent(d.req); }
+  function dropFlush(){
+    clearTimeout(dropQT); const list = dropQ; dropQ = [];
+    if(!list.length) return;
+    if(list.length === 1) return dropOne(list[0]);
+    window.__fwLinkBatches = (window.__fwLinkBatches || 0) + 1;
+    google.script.run.withSuccessHandler(res => {
+      const rs = res && Array.isArray(res.results) ? res.results : null;
+      if(!rs) return list.forEach(dropOne);
+      list.forEach((d, k) => { const o = rs[k]; if(o && o.ok) dropDone(d, o.r); else dropBad(d, (o && o.e) || 'No answer'); });
+    }).withFailureHandler(() => list.forEach(dropOne)).calPanelCreateMany(list.map(d => d.req));
+  }
+  window.addEventListener('pagehide', dropFlush);
+  document.addEventListener('visibilitychange', () => { if(document.hidden) dropFlush(); });
   setTimeout(() => lkSoon(50), 2500); // badges from the device's cached copy, once the cells are drawn
   /* Fill gaps (2026-11-24, Julius): ⇕ in the calendar header → tap a start and an end on the timeline. Inside that range,
      main-calendar timed events keep their starts and each one's end stretches to the next main event's start (never

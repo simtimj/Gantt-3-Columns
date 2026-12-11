@@ -322,3 +322,7 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 
 ## D14 design tokens (2026-12-09, implemented + tested in smoke)
 - Dev-speed only (no runtime change): repeated CSS literals → `--g-*` tokens (top of Index_Css.html); a look tweak (corners, urgency color, text size) is one token edit instead of a grep across 6 CSS parts + a new override. check.mjs token guard keeps new CSS on the tokens. Notes "D14 design tokens".
+
+## Bulk ↑ batched (2026-12-11, implemented + tested in functions-test / smoke, not yet tested live)
+- Several Tracks / Focus ↑ taps (or drops within 0.6 s) = one `calPanelCreateMany` call and one month-doc write instead of one call + one queued transaction each (Julius saw ~5 s for a few). Re-check: Julius taps ↑ on 3–4 tasks; real events should land ~1–2 s after the group saves. Notes 2026-12 "Bulk ↑ batched".
+

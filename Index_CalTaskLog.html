@@ -281,14 +281,17 @@
   function focPrevRender(){
     const p = focPadEl; if(!p) { focPrev.replaceChildren(); return; }
     const base = p.dataset.date || todayLA(), ff = foldGet('fw.focFold'), out = document.createDocumentFragment();
-    focHead.dataset.dow = focDow(base); focHead.textContent = fmtDay(base);
+    // 12/11 08:35 (Julius): "Fri, Dec 11" + a white Today tag on the top day (comma after the weekday in Focus).
+    const focFmt = d => fmtDay(d).replace(/^(\w{3}) /, '$1, ');
+    focHead.dataset.dow = focDow(base); focHead.textContent = focFmt(base);
+    if(base === todayLA()) focHead.insertAdjacentHTML('beforeend', ' <b class="cp-focnowtag">Today</b>');
     for(let i = 1; i <= FOC_DAYS; i++){
       const day = addDays(base, -i), src = focPadOf(day), k = 'd:' + day, f = ff.has(k);
       const has = !!(src && ((src.textContent || '').trim() || src.querySelector('img,hr')));
       const wrap = document.createElement('div'); wrap.className = 'cp-focday' + (has ? '' : ' cp-focnone') + (f ? ' cp-fold' : '');
       const h = document.createElement('div'); h.className = 'cp-prevh'; h.dataset.dow = focDow(day);
-      if(has){ h.dataset.focFold = k; h.textContent = (f ? '▸ ' : '▾ ') + fmtDay(day); }
-      else { h.textContent = fmtDay(day); h.insertAdjacentHTML('beforeend', '<span class="cp-prevc"><i>' + (src ? 'nothing written' : 'not loaded') + '</i></span>'); }
+      if(has){ h.dataset.focFold = k; h.textContent = (f ? '▸ ' : '▾ ') + focFmt(day); }
+      else { h.textContent = focFmt(day); h.insertAdjacentHTML('beforeend', '<span class="cp-prevc"><i>' + (src ? 'nothing written' : 'not loaded') + '</i></span>'); }
       wrap.appendChild(h);
       if(has && !f){
         const c = document.createElement('div'); c.className = 'cp-focold'; c.dataset.date = day;

@@ -596,7 +596,7 @@
       buttonHints: { today: 'Today' },
       buttonIcons: { prev: 'chevron-left', next: 'chevron-right' },
       // Day title with the weekday after it (2026-11-15, Julius): "Nov 15, Sun" (wide: "Nov 15, 2026, Sun").
-      views: { timeGrid3: { type: 'timeGrid', duration: {days: 3}, dateIncrement: {days: 1}, buttonText: '3D' }, timeGridDay: { titleFormat: a => { const d = a.date, D = luxon.DateTime.fromObject({year: d.year, month: d.month + 1, day: d.day}); return D.toFormat(phone ? 'MMM d, ccc' : 'MMM d, yyyy, ccc'); } } },
+      views: { timeGrid3: { type: 'timeGrid', duration: {days: 3}, dateIncrement: {days: 1}, buttonText: '3D' }, timeGridDay: { titleFormat: a => { const d = a.date, D = luxon.DateTime.fromObject({year: d.year, month: d.month + 1, day: d.day}); return D.toFormat(phone ? 'MMM d, ccc' : 'MMM d, yyyy ccc'); } } },
       titleFormat: { month: 'short', year: 'numeric' },
       titleRangeSeparator: ' – ',
       allDayText: '',

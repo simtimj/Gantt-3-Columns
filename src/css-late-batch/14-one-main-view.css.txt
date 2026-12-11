@@ -93,4 +93,10 @@
   /* Tracks text (2026-12-11 08:32, Julius): open tasks a little whiter for contrast; done tasks keep the old gray (with the ✓). */
   html:not([data-theme=light]) #kimScroll#kimScroll .kim-editor > .check-line:not(.done):not([data-tl]) > .check-text{color:var(--g-trk-open)!important;}
   html:not([data-theme=light]) #kimScroll#kimScroll .kim-editor > .check-line.done > .check-text{color:var(--g-text-dim)!important;opacity:1!important;}
+  /* Focus top day like the earlier days (2026-12-11 08:35, Julius: "get rid of that border… around goals for today… uniform"):
+     no title box on the pad, no extra height; a white "Today" tag on its header. */
+  #calPanel#calPanel .cp-focv > .thought-pad{background-image:none!important;min-height:0!important;padding-bottom:4px!important;}
+  #calPanel .cp-focv > .cp-focprev:not(:empty){margin-top:6px;border-top:1px solid var(--cp-line,var(--border));padding-top:5px;}
+  #calPanel .cp-focnowtag{margin-left:var(--g-gap-3);color:#fff;font-weight:700;}
+  html[data-theme=light] #calPanel .cp-focnowtag{color:var(--g-grey-900);}
 </style>

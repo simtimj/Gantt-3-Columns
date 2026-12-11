@@ -89,4 +89,5 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-11 · Tracks default outline soft white (was gray), active list whiter · 🧪 · notes "Tracks outlines + number moves the track"
 - 2026-12-11 · Tracks: tap title = outline color, no tint inside tracks, new task under a title not indented · 🧪 · notes "Tracks outlines + number moves the track"
 - 2026-12-11 · calendar Saved / Added / error messages = floating pill bottom-right (no top strip pushing things down) · 🧪 · notes "Calendar messages float bottom-right"
+- 2026-12-11 · Prev: Later · Today · Earlier all newest-on-top, jump to Today, lit drop day while dragging · 🧪 · notes "Prev: one direction + lit drop day"
 - 2026-12-11 · Bulk ↑ from Tracks / Focus: taps in a row = one Undo group, saved as one server call + one database write (calPanelCreateMany) · 🧪 · notes "Bulk ↑ batched"

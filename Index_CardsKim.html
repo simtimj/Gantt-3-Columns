@@ -252,7 +252,10 @@
       const blank = n => !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
       const groups = []; let cur = null;
       [...ed.children].forEach(n => {
-        if(blank(n) || getComputedStyle(n).display === 'none'){ cur = null; return; }
+        // A hidden line (folded subtask, chip-hidden list) is skipped, not a break (2026-12-11 11:11, Julius: "a lot of other
+        // overlapping borders under your career"): folding a line inside a track used to split it into several boxes.
+        if(getComputedStyle(n).display === 'none') return;
+        if(blank(n)){ cur = null; return; }
         if(!cur){ cur = [n,n]; groups.push(cur); } else cur[1] = n;
       });
       const sr = scroller.getBoundingClientRect(), er = ed.getBoundingClientRect();
@@ -291,6 +294,7 @@
       groups.forEach(([a]) => {
         if(a.hasAttribute('data-karch') || a.hasAttribute('data-render-kd') || (a.classList.contains('check-line') && !a.hasAttribute('data-tl'))) return;
         if(!(a.textContent || '').trim()) return;
+        if(a.getAttribute('data-tl') !== '1' && groups.some(([g]) => g === a ? false : g.getAttribute('data-tl') === '1' && (g.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING))) return; // a section inside a track (12/11 11:11): no ＋ of its own
         let tr = null, wrapped = false; try { const ct = a.querySelector(':scope > .check-text'); if(ct) tr = ct.getBoundingClientRect(); else { const rg = document.createRange(); rg.selectNodeContents(a); tr = rg.getBoundingClientRect(); const ls = new Set([...rg.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))); wrapped = ls.size > 1; } } catch (err) {} // whole text block (12/5): a wrapped title's pill sits right of the block, not its last line
         const r = a.getBoundingClientRect(); if(!tr || !tr.width) tr = r;
         const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
@@ -334,7 +338,12 @@
             scroller.appendChild(nb); } }
       });
       kgMeas.remove();
+      // A section under a track after a blank line (no title of its own) belongs to the track above it: one outline (12/11 11:11).
+      let lastBox = null;
       groups.forEach(([a,b]) => {
+        if(lastBox && a.getAttribute('data-tl') !== '1' && !a.hasAttribute('data-kpin') && !a.hasAttribute('data-karch')){
+          const ra0 = lastBox._a.getBoundingClientRect(), rb0 = b.getBoundingClientRect();
+          lastBox.style.height = (rb0.bottom - ra0.top + 8) + 'px'; lastBox._b = b; return; }
         // One border per section (2026-11-22, Julius: "looks doubled"): a section headed by a boxed title already has
         // the title cell's box, so no second group box on top of it.
         if(window.tboxTitle && window.tboxTitle(a) && getComputedStyle(ed).backgroundImage !== 'none') return; // title cells are off since 12/8 12:44 → every list gets its box (21:31)
@@ -346,7 +355,7 @@
         box.style.width = er.width + 'px';
         box.style.top = (ra.top - sr.top + scroller.scrollTop - 4) + 'px';
         box.style.height = (rb.bottom - ra.top + 8) + 'px'; // 4 px inside each edge (12/8 21:31: categories as cells)
-        box._a = a; box._b = b; // the active one (caret inside) gets its border (fwKimCellPaint, 12/8 21:40)
+        box._a = a; box._b = b; if(a.getAttribute('data-tl') === '1') lastBox = box; else lastBox = null; // the active one (caret inside) gets its border (fwKimCellPaint, 12/8 21:40)
         scroller.appendChild(box);
       });
       if(window.fwKimCellPaint) try { window.fwKimCellPaint(); } catch (e) {}

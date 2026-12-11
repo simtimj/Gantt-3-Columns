@@ -304,7 +304,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/Server.gs | 4 | 96 |
 | src/tracks/01-load-save.js.txt | 11 | 177 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
-| src/tracks/03-paint-groups.js.txt | 14 | 145 |
+| src/tracks/03-paint-groups.js.txt | 15 | 154 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 2 | 19 |
 | src/tracks/06-item-menu.js.txt | 12 | 153 |
@@ -1992,7 +1992,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwKimMoveTrack src/tracks/03-paint-groups.js.txt:38
 - paintGroups src/tracks/03-paint-groups.js.txt:39
 - blank src/tracks/03-paint-groups.js.txt:43
-- kcNumOf src/tracks/03-paint-groups.js.txt:71
+- kcNumOf src/tracks/03-paint-groups.js.txt:74
 
 ### src/tracks/04-completed.js.txt
 

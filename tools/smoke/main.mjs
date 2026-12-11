@@ -200,6 +200,19 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }
           ed.blur(); window.fwKimCellPaint(); if (sc.querySelector('.kim-tcell')) out.push('Tracks cells: box stays after leaving Tracks'); }
+        // Tab / Shift+Tab in Tracks carry the subtasks (12/11 10:50, Julius).
+        { const L = (t, lv) => '<div class="check-line" data-level="' + lv + '" data-tab-q><input type="checkbox"><span class="check-text">' + t + '</span></div>';
+          ed.insertAdjacentHTML('beforeend', '<div data-tab-q><br></div>' + L('Tab parent', 1) + L('Tab kid', 2) + L('Tab next', 1));
+          const [pa, kid, nx] = [...ed.querySelectorAll('.check-line[data-tab-q]')];
+          ed.focus(); const r = document.createRange(); r.selectNodeContents(pa.querySelector('.check-text')); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r);
+          ed.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true, cancelable: true})); await wait(30);
+          if (pa.dataset.level !== '2' || kid.dataset.level !== '3' || nx.dataset.level !== '1') out.push('Tracks Tab: subtasks did not move with the task (' + [pa, kid, nx].map(n => n.dataset.level) + ')');
+          ed.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey: true, bubbles: true, cancelable: true})); await wait(30);
+          if (pa.dataset.level !== '1' || kid.dataset.level !== '2') out.push('Tracks Shift+Tab: subtasks did not move back (' + [pa, kid].map(n => n.dataset.level) + ')');
+          // A plain (no checkbox) line with deeper lines folds too (12/11 10:51, Julius: "IT section… can't collapse it").
+          { pa.insertAdjacentHTML('beforebegin', '<div data-level="1" data-tab-q>IT plain head</div>'); const ph = pa.previousElementSibling; pa.dataset.level = '2'; kid.dataset.level = '3';
+            refreshCards(ed); await wait(60); if (!ph.hasAttribute('data-tlsub') || !ph.hasAttribute('data-tlon')) out.push('Tracks: a plain line with subtasks has no fold (12/11)'); }
+          ed.querySelectorAll('[data-tab-q]').forEach(n => n.remove()); ed.blur(); }
         // Checkbox menu in Tracks (12/11, Julius): ← Outdent / Indent → on top; urgency buttons 24 px (were 34).
         { const cb = ha.nextElementSibling && ha.nextElementSibling.querySelector(':scope > input[type=checkbox]');
           if (cb && typeof showUrgencyPicker === 'function') { const r = cb.getBoundingClientRect(); showUrgencyPicker(cb, r.left, r.bottom); await wait(60);

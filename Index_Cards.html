@@ -1228,7 +1228,11 @@
     for(const n of ed.children){
       // Any task with subtasks folds them too (2026-11-25, Julius: "collapse / expand subtasks on any task"): same − / +
       // and saved data-fold as a title line; titleCovered gives just its deeper lines.
-      const sub = !isTitleLine(n) && isParentTask(n);
+      // Tracks (2026-12-11 10:51, Julius: "an IT section and things underneath it, but I can't collapse it… anything with a
+      // hierarchy below it"): a plain (no checkbox) line with deeper lines under it folds too.
+      const plainHead = () => ed.classList.contains('kim-editor') && n.tagName === 'DIV' && !n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.dataset.sec && !n.dataset.tsec && !n.dataset.study && (n.textContent || '').trim()
+        && (nx => !!(nx && !isEmptyLine(nx) && (Number(nx.dataset && nx.dataset.level) || 0) > (Number(n.dataset.level) || 0)))(n.nextElementSibling);
+      const sub = !isTitleLine(n) && (isParentTask(n) || plainHead());
       if(setAttr(n,'data-tlsub',sub ? '1' : '')) changed = true;
       if(!isTitleLine(n) && !sub) continue;
       const cov = titleCovered(n);

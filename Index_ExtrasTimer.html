@@ -250,9 +250,9 @@
   /* ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
      Each entry = a narrow box from start to end (name + time inside), overlapping ones side by side. */
   /* 12/11 Julius: "make the area of the timer a little bigger… they go on the same calendar, stick to the left side, and
-     the events default to the right": boxes 38 → 52 px, and only events that overlap a timer entry in time move right
+     the events default to the right": boxes 38 → 52 px (12/11 10:57 Julius "double that size" → 104), and only events that overlap a timer entry in time move right
      (by the lane width of that day); the rest of the day keeps the full column. Was: the whole column shifted (12/6). */
-  const BOX = 52, laneW = n => 2 + (BOX + 2) * n;
+  const BOX = 104;
   let pushIv = {}; // date → [[y0, y1]] of the drawn timer units (frame px), lane width in .w
   function pushApply(){
     document.querySelectorAll('#calPanel td.fc-timegrid-col[data-date]').forEach(col => {
@@ -309,7 +309,10 @@
           return {us, y0: us[0].y0, y1: Math.max(...us.map(g => g.y0 + g.h))}; });
         const ends = []; units.sort((p, q) => p.y0 - q.y0).forEach(u => {
           let c = ends.findIndex(e => e <= u.y0 + .5); if(c < 0) c = ends.length; ends[c] = u.y1 + 1; u.us.forEach(g => g.c = c); });
-        days[date] = Math.max(1, ends.length); layer.style.width = laneW(days[date]) + 'px';
+        days[date] = Math.max(1, ends.length);
+        // narrow columns (week view, side by side entries): boxes shrink so the lane never takes more than half the day (min 38 px)
+        const bw = Math.max(38, Math.min(BOX, Math.floor((col.getBoundingClientRect().width * .5 - 2) / days[date]) - 2)), lw = 2 + (bw + 2) * days[date];
+        layer.style.width = lw + 'px';
         /* 12/11 Julius: "you're timing the individual sections of the block… just make it so it's all one": a block's
            parts on a day = one box (first start → last end, block name + total); tap = the block card with the parts. */
         const draw = []; units.forEach(u => {
@@ -319,7 +322,7 @@
           draw.push({bk, y0, h: y1 - y0, c: u.us[0].c, sm: y1 - y0 < LAB_H, tip: u.us.some(g => g.s.tip)});
         });
         draw.sort((p, q) => p.y0 - q.y0);
-        pushIv[date] = units.map(u => [u.y0, u.y1]); pushIv[date].w = laneW(days[date]);
+        pushIv[date] = units.map(u => [u.y0, u.y1]); pushIv[date].w = lw;
         const key = draw.map(g => g.bk ? 'B' + g.bk.id + (g.tip ? '*' : '') + g.c + (g.sm ? 's' : '') + g.bk.name : g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.c + (g.sm ? 's' : '') + (g.s.x.blk ? 'b' : '') + g.s.x.name).join('|');
         if(layer.dataset.k !== key){ // rebuild only when entries change, so the tip's pulse keeps running
           layer.dataset.k = key;
@@ -330,7 +333,7 @@
         }
         [...layer.children].forEach((el, i) => {
           const g = draw[i]; if(!g) return;
-          el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px'; el.style.left = (2 + (BOX + 2) * g.c) + 'px'; el.style.width = BOX + 'px';
+          el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px'; el.style.left = (2 + (bw + 2) * g.c) + 'px'; el.style.width = bw + 'px';
           const t = el.querySelector('.cp-swl-t'); if(t) t.textContent = fmt(g.bk ? g.bk.ms : g.s.x.ms);
         });
       });

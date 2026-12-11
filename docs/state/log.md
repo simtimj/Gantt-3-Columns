@@ -99,5 +99,6 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-11 · Timer blocks = one entry: one lane box + one Timer tab line (tap = parts with their own times; block card on the calendar) · 🧪 · notes "Timer blocks = one entry"
 - 2026-12-11 · Focus: day headers + Goals for Today at task text size · 🧪 · notes "Focus top day uniform + date commas"
 - 2026-12-11 · Tracks: Tab / Shift+Tab carry subtasks; plain lines with subtasks fold · 🧪 · notes "Tracks outlines + number moves the track"
+- 2026-12-11 · Timer lane boxes 52 → 104 px ("double that size") · 🧪 · notes "Timer lane: wider boxes…"
 - 2026-12-11 · Bulk ↑ from Tracks / Focus: taps in a row = one Undo group, saved as one server call + one database write (calPanelCreateMany) · 🧪 · notes "Bulk ↑ batched"
 - 2026-12-11 · ↑ from Tracks / Focus saves on the tap (Undo deletes it), lone tap at once, taps within 1 s batched · 🧪 · notes "Bulk ↑ batched"

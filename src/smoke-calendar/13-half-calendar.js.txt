@@ -330,6 +330,10 @@
                       const top = () => (v.querySelector('.cp-tm-rn') || {}).value;
                       if (n !== 3 || !bk()) out.push('timer block: not made (' + n + ')');
                       else { let I = its();
+                        // 12/11: a block = one line (closed); tap the line → its parts
+                        if (I.length) out.push('timer block: parts shown before tapping the block (' + I.length + ')');
+                        if (!/\d+:\d\d/.test((bk().querySelector('[data-tmb]') || {}).textContent || '')) out.push('timer block: closed line has no total');
+                        bk().querySelector('.cp-tm-bh').click(); await window.__settle(150); I = its();
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
                         bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
@@ -341,9 +345,17 @@
                         bk().querySelector('[data-tm="badd"]').click(); await window.__settle(250); I = its();
                         if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
                         else { document.activeElement.blur(); await window.__settle(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        // 12/11: the block's parts = one lane box; tap → block card with the parts; tap a part → its details card
                         const bars = [...p.querySelectorAll('.cp-swl-bar.blk')];
-                        if (bars.length < 2) out.push('timer block: lane boxes not drawn (' + bars.length + ')');
-                        else if (new Set(bars.map(b => b.style.left)).size !== 1) out.push('timer block: lane boxes not in one column');
+                        if (bars.length !== 1 || !bars[0].dataset.bid) out.push('timer block: not one lane box (' + bars.length + ')');
+                        else { const bb = bars[0], r = bb.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 2, clientY: r.top + 3, pointerId: 1, isPrimary: true};
+                          bb.dispatchEvent(new PointerEvent('pointerdown', o)); await w(60); bb.dispatchEvent(new PointerEvent('pointerup', o)); bb.dispatchEvent(new MouseEvent('click', o)); await window.__settle(150);
+                          const bc = document.querySelector('.tm-cardwrap .tm-bcard');
+                          if (!bc || bc.querySelectorAll('.tm-c-part').length !== 4 || !/\d+:\d\d/.test((bc.querySelector('.tm-c-tot') || {}).textContent || '')) out.push('timer block: lane tap did not open the block card with its parts + total');
+                          else { bc.querySelector('.tm-c-part[data-pid]').click(); await window.__settle(150);
+                            const ec = document.querySelector('.tm-cardwrap .tm-card:not(.tm-bcard)');
+                            if (!ec || !/Smoke blk A/.test((ec.querySelector('.tm-c-name') || {}).value || '')) out.push('timer block: tapping a part did not open its details card');
+                            const x = document.querySelector('.tm-cardwrap [data-tc="cancel"]'); if (x) x.click(); await window.__settle(100); } }
                         bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100);
                         if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
                         window.fwTimer.swStop(); await window.__settle(200);

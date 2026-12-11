@@ -237,7 +237,17 @@
       rememberSelection(el);
       const line =
         getCurrentLine(el);
-      if(line){
+      if(line && el.classList.contains('kim-editor') && line.classList.contains('check-line')){
+        // Tracks (2026-12-11 10:50, Julius: "everything underneath it… should also move with it… tab or shift tab"):
+        // the task's subtasks move with it, like the right-click / hold Indent.
+        const lv = n => Number(n.dataset.level) || 0, base = lv(line), d = e.shiftKey ? -1 : 1;
+        if(d < 0 && base < 1) return;
+        const tree = [line];
+        for(let n = line.nextElementSibling; n && n.classList.contains('check-line') && lv(n) > base; n = n.nextElementSibling) tree.push(n);
+        if(typeof captureBeforeEdit === 'function') captureBeforeEdit(el);
+        tree.forEach(n => changeIndent(n, d));
+        if(typeof finishEditorEdit === 'function') finishEditorEdit(el);
+      } else if(line){
         changeIndent(
           line,
           e.shiftKey ? -1 : 1

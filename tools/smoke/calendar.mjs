@@ -47,6 +47,7 @@ let fails = 0;
       const r=a[0]||{},shape=e=>{e.title=r.title;e.allDay=!!r.allDay;e.start=r.allDay?r.start:iso(r.start);e.end=r.allDay?r.end:iso(r.end);e.startMs=ms(e.start);return e;};
       if(m==='calPanelCreateEvent'){ if(S.ops[r.opId])return Object.assign({repeat:true},S.ev[S.ops[r.opId]]);
         const e=put(shape({eventId:'n'+(++S.n),color:'#039be5',colorId:'',cal:'Main',calId:'main',editable:true,reminders:0}));if(r.allDay)e.ord=r.ord||Date.now();if(r.tid){e.tid=r.tid;e.tt=e.title;}S.ops[r.opId]=e.eventId;return e;}
+      if(m==='calPanelCreateMany'){const rs=(a[0]||[]).map(q=>{try{return {ok:true,r:window.__calSrv('calPanelCreateEvent',[q])};}catch(e){return {ok:false,e:String(e.message||e)};}});return {ok:rs.every(x=>x.ok),results:rs};}
       if(m==='calRetitleLinked'){(a[0]||[]).forEach(x=>{const e=S.ev[x.eventId];if(e){e.title=x.title;e.tt=x.title;}});return {ok:true,failed:[]};}
       if(m==='calPanelSetOrder'){(a[0]||[]).forEach(x=>{if(S.ev[x.eventId])S.ev[x.eventId].ord=x.ord;});return {ok:true,failed:[]};}
       if(m==='calPanelUpdateEvent'){const e=S.ev[r.eventId];if(!e)throw new Error('Event not found');if(e.recurring||!e.editable)throw new Error('Repeating events are read-only here');delete S.ev[r.eventId];return put(shape(e));}
@@ -1340,6 +1341,22 @@ let fails = 0;
           window.fwCalTaskDrop(src, ed, t2); await window.__settle(900);
           if (mine().length !== 2 || !mine().some(e => e.allDay)) out.push('second drop: ' + mine().length);
           if (src.dataset.tid !== tid || !src.isConnected || src.textContent.trim() !== name0) out.push('source line changed by the drop');
+          // Batched ↑ (2026-12-11): the first drop goes at once (alone), the next ones within 1 s = ONE calPanelCreateMany.
+          { await window.__settle(1100); const n1 = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length, nm = window.__calls.filter(c => c[0] === 'calPanelCreateMany').length;
+            kimEd.insertAdjacentHTML('beforeend', ['one', 'two', 'three'].map(x => '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch ' + x + '</span></div>').join(''));
+            const bl = [...kimEd.querySelectorAll('.check-line')].filter(l => /^Batch (one|two|three)$/.test(l.textContent.trim()));
+            bl.forEach(l => window.fwCalTaskDrop(l, ed, t2));
+            const first = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length - n1; await window.__settle(1600);
+            const made = Object.values(window.__cal.ev).filter(e => /^Batch (one|two|three)$/.test(e.title));
+            const many = window.__calls.filter(c => c[0] === 'calPanelCreateMany').slice(nm), singles = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length - n1;
+            if (first !== 1 || singles !== 1 || many.length !== 1 || (many[0][1][0] || []).length !== 2 || made.length !== 3)
+              out.push('batched drops: ' + JSON.stringify({ first, singles, many: many.length, made: made.length }));
+            // Undo after the save landed = the new event is deleted.
+            const ones = () => Object.values(window.__cal.ev).filter(e => e.title === 'Batch one').length, n4 = ones();
+            const d4 = window.fwCalTaskDrop(bl[0], ed, t2); await window.__settle(1400);
+            const n5 = ones(); window.fwCalTaskUndo(d4); await window.__settle(600);
+            if (n5 !== n4 + 1 || ones() !== n4) out.push('undo after save: ' + JSON.stringify({ before: n4, made: n5, after: ones() }));
+            bl.forEach(l => l.remove()); }
           window.fwLinkRefresh(); await window.__settle(300);
           const css = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!css.includes('"' + tid + '"') || !/0\/2/.test(css)) out.push('badge: ' + css.slice(0, 160));
@@ -2262,11 +2279,11 @@ let fails = 0;
                   else { const gr = go.getBoundingClientRect(), lr = ln.getBoundingClientRect();
                     if (gr.top > lr.bottom || gr.bottom < lr.top) out.push('KIM ➜: button not on its line');
                     const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = { l, tg }; return true; };
-                    go.click(); await window.__settle(150);
-                    if (!/Sent to/.test(toast()) || !waits()) out.push('KIM ➜: ' + JSON.stringify({ t: toast(), w: waits() }));
+                    go.click(); await window.__settle(150); // 12/11: sent on the tap (no wait for the Undo to run out)
+                    if (!/Sent to/.test(toast())) out.push('KIM ➜: toast ' + JSON.stringify(toast()));
+                    if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent at once for ' + day + ': ' + JSON.stringify(got && got.tg));
                     window.fwUndo.flush(); await window.__settle(100);
-                    if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent for ' + day + ': ' + JSON.stringify(got && got.tg));
-                    if (waits()) out.push('KIM ➜: stand-in stays after the save');
+                    if (waits()) out.push('KIM ➜: a waiting stand-in was added');
                     // Hold ➜ = hour picker (12/1 night): All day + whole hours; an hour → a timed linked drop.
                     { kimGoPlaceAgain: { document.dispatchEvent(new Event('selectionchange')); await w(80); }
                       got = null; const g2 = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].find(onLn) || go, b2 = g2.getBoundingClientRect(), o = { bubbles: true, clientX: b2.left + 5, clientY: b2.top + 5, pointerId: 7 };
@@ -2296,6 +2313,10 @@ let fails = 0;
                         window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));
                         if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
+                    // ↑ then Undo (2026-12-11): the send already went, so Undo hands it to fwCalTaskUndo (cancel / delete).
+                    { const ru = window.fwCalTaskUndo, h = {}; let undone = null; window.fwCalTaskDrop = () => h; window.fwCalTaskUndo = d => { undone = d; };
+                      go.click(); await window.__settle(80); window.fwUndo.undo(); await window.__settle(80);
+                      window.fwCalTaskUndo = ru; if (undone !== h) out.push('KIM ➜ Undo: the sent drop was not taken back'); }
                     window.fwCalTaskDrop = real; }
                   sel.removeAllRanges(); }
                 pt.click(); await w(80);

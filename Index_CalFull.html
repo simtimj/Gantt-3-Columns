@@ -777,13 +777,52 @@
     flash('Scheduled · linked ✓');
     line.classList.add('urg-flash'); setTimeout(() => line.classList.remove('urg-flash'), 1400);
     window.__fwLinkDrops = (window.__fwLinkDrops || 0) + 1;
-    google.script.run.withSuccessHandler(out => {
-      if(out && out.id && !out.repeat) lkSoon(50);
-      placeReal(tmp, out, title, t.date);
-    }).withFailureHandler(err => { if(tmp) try { tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); })
-      .calPanelCreateEvent(req);
-    return true;
+    const d = {req, tmp, title, day: t.date};
+    dropQ.push(d);
+    // Leading edge (12/11, Julius: a single ↑ "still takes quite a while"): a lone drop goes out at once; drops that
+    // follow within DROP_GAP wait and go together, DROP_GAP after the last one.
+    clearTimeout(dropQT);
+    if(dropQ.length === 1 && Date.now() - dropLast > DROP_GAP) dropFlush(); else dropQT = setTimeout(dropFlush, DROP_GAP);
+    dropLast = Date.now();
+    return d;
   };
+  // Undo of a send that already went (Tracks / Focus ↑ send at once since 12/11): still queued → never sent; answer
+  // in → the new event is deleted; answer pending → deleted when it lands.
+  window.fwCalTaskUndo = function(d){
+    if(!d || d.undo) return; d.undo = true;
+    const i = dropQ.indexOf(d); if(i >= 0){ dropQ.splice(i, 1); if(d.tmp) try { d.tmp.remove(); } catch (e) {} return; }
+    if(d.out) dropUnmake(d);
+  };
+  function dropUnmake(d){
+    const o = d.out; if(d.tmp) try { d.tmp.remove(); } catch (e) {}
+    try { const ev = cal && o.id && cal.getEventById(o.id); if(ev) ev.remove(); } catch (e) {}
+    if(!o.eventId || o.repeat){ refetchFresh(); return; }
+    google.script.run.withSuccessHandler(() => refetchFresh()).withFailureHandler(err => { refetchFresh(); moveFail('Couldn’t undo — ' + errText(err)); })
+      .calPanelDeleteEvent({eventId: o.eventId, startMs: o.startMs, calId: o.calId, scope: 'one'});
+  }
+  /* Batched sends (2026-12-11, Julius: "5 seconds sometimes if I'm trying to bulk add a bunch… up arrow on a couple
+     tasks"): each ↑ / drop used to be its own server call, and each call's write to the same month record waited for
+     the one before (~1.5 s each). The first drop goes at once; drops within DROP_GAP after it go as ONE
+     calPanelCreateMany (one database write); a batch of one = calPanelCreateEvent as before. The stand-ins show at once either way. A failed batch
+     (old server, network) sends each one alone; the opIds keep that from making doubles. */
+  const DROP_GAP = 1000; // Julius 12/11: "wait a full second"
+  let dropQ = [], dropQT = 0, dropLast = 0;
+  function dropDone(d, out){ d.out = out || {}; if(d.undo) return dropUnmake(d); if(out && out.id && !out.repeat) lkSoon(50); placeReal(d.tmp, out, d.title, d.day); }
+  function dropBad(d, err){ if(d.tmp) try { d.tmp.remove(); } catch (e) {} moveFail('Couldn’t schedule — nothing changed. ' + errText(err)); }
+  function dropOne(d){ google.script.run.withSuccessHandler(out => dropDone(d, out)).withFailureHandler(err => dropBad(d, err)).calPanelCreateEvent(d.req); }
+  function dropFlush(){
+    clearTimeout(dropQT); const list = dropQ; dropQ = [];
+    if(!list.length) return;
+    if(list.length === 1) return dropOne(list[0]);
+    window.__fwLinkBatches = (window.__fwLinkBatches || 0) + 1;
+    google.script.run.withSuccessHandler(res => {
+      const rs = res && Array.isArray(res.results) ? res.results : null;
+      if(!rs) return list.forEach(dropOne);
+      list.forEach((d, k) => { const o = rs[k]; if(o && o.ok) dropDone(d, o.r); else dropBad(d, (o && o.e) || 'No answer'); });
+    }).withFailureHandler(() => list.forEach(dropOne)).calPanelCreateMany(list.map(d => d.req));
+  }
+  window.addEventListener('pagehide', dropFlush);
+  document.addEventListener('visibilitychange', () => { if(document.hidden) dropFlush(); });
   setTimeout(() => lkSoon(50), 2500); // badges from the device's cached copy, once the cells are drawn
   /* Fill gaps (2026-11-24, Julius): ⇕ in the calendar header → tap a start and an end on the timeline. Inside that range,
      main-calendar timed events keep their starts and each one's end stretches to the next main event's start (never

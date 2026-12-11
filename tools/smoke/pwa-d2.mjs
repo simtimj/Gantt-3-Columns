@@ -225,6 +225,9 @@ if (only('pwa-d2')) {
   fnMode = 'down'; calls.length = 0; fnCalls.length = 0;
   const fd = await run('calPanelCreateEvent', { title: 'y', allDay: true, start: today, end: today, opId: 'o2' }).catch(e => 'ERR ' + e);
   if (!/Not sure the event was created/.test(String(fd)) || calls.includes('calPanelCreateEvent') || fnCalls.length !== 2) errs.push('fn create while down: ' + fd + ' fn ' + fnCalls.length + ' srv ' + calls.join());
+  calls.length = 0; fnCalls.length = 0; // 2026-12-11: the batched ↑ create retries the function too, never Apps Script
+  { const fm = await run('calPanelCreateMany', [{ title: 'y', allDay: true, start: today, end: today, opId: 'o3' }]).catch(e => 'ERR ' + e);
+    if (!/Not sure the event was created/.test(String(fm)) || calls.includes('calPanelCreateMany') || fnCalls.length !== 2) errs.push('fn create-many while down: ' + fm + ' fn ' + fnCalls.length + ' srv ' + calls.join()); }
   calls.length = 0;
   await run('calPanelDeleteEvent', { eventId: 'e1@google.com', startMs: 5 });
   if (!calls.includes('calPanelDeleteEvent')) errs.push('fn down: delete did not go to Apps Script');
@@ -235,7 +238,7 @@ if (only('pwa-d2')) {
     if (ops.length < 15) errs.push('drill: function op list not found (' + ops.length + ')');
     await pg.evaluate(() => { window.__fwNoLocalFirst = true; }); // the drill checks the direct path
     for (const mode of ['fallback', 'down']) { fnMode = mode;
-      for (const op of ops) { if (mode === 'down' && op === 'calPanelCreateEvent') continue; calls.length = 0;
+      for (const op of ops) { if (mode === 'down' && (op === 'calPanelCreateEvent' || op === 'calPanelCreateMany')) continue; // creates retry the function (opIds) calls.length = 0;
         await run(op, { eventId: 'e1@google.com', startMs: 5, id: 'u1|' + today, date: today, title: 'x', allDay: true, start: today, end: today, ref: 'tid:t1' }).catch(() => {});
         if (!calls.includes(op)) errs.push('drill ' + mode + ': ' + op + ' did not reach Apps Script'); } } }
   fnMode = 'ok'; await pg.evaluate(() => { delete window.__fwNoLocalFirst; });

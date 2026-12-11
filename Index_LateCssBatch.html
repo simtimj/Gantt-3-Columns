@@ -813,6 +813,21 @@
   .tm-c-row input{width:6.4em;min-width:0;height:28px;padding:0 2px;border-color:transparent;background:transparent;font-weight:500;}
   .tm-c-arr{align-self:center;padding-top:12px;color:var(--g-grey-500);}
   .tm-c-meta{font-size:var(--g-fs);color:var(--g-grey-500);text-align:center;}
+  /* 12/11 Julius: block = one entry; its card lists the parts (tap a part = its own details card). */
+  .tm-c-dts{font-size:var(--g-fs-md);color:var(--g-grey-500);padding:0 2px;}
+  .tm-c-bt{padding:0 4px;font-size:18px;font-weight:600;line-height:1.25;max-width:17em;overflow-wrap:anywhere;}
+  .tm-c-tot{text-align:center;font-size:30px;font-weight:600;line-height:40px;font-variant-numeric:tabular-nums;}
+  .tm-card.run .tm-c-tot{color:#ffb27a;}
+  .tm-c-parts{display:flex;flex-direction:column;min-width:15em;border-top:1px solid var(--g-grey-800);}
+  .tm-c-part{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:var(--g-gap-3);padding:5px 4px;border-bottom:1px solid var(--g-grey-800);font-size:var(--g-fs-md);}
+  .tm-c-part:hover{background:rgba(255,255,255,.05);}
+  .tm-c-part:disabled{cursor:default;color:var(--g-grey-500);}
+  .tm-c-pk{flex:0 0 12px;text-align:center;font-size:var(--g-fs-sm);color:var(--g-grey-500);}
+  .tm-c-part.done .tm-c-pk{color:#81c995;}
+  .tm-c-part.run .tm-c-pk{color:#ffb27a;}
+  .tm-c-pn{flex:1 1 auto;min-width:0;}
+  .tm-c-pw,.tm-c-pd{flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--g-grey-500);font-size:var(--g-fs);}
+  .tm-c-pd{color:inherit;min-width:3.2em;text-align:right;}
   .tm-c-msg{font-size:var(--g-fs);line-height:15px;color:#f28b82;}
   .tm-c-msg:empty{display:none;}
   .tm-c-msg.warn{color:#fdd663;}
@@ -830,6 +845,9 @@
   html[data-theme=light] .tm-c-row > label{background:var(--g-grey-100);}
   html[data-theme=light] .tm-card:not(.run) .tm-c-d{color:var(--g-grey-900);}
   html[data-theme=light] .tm-c-btn.cont{color:#c5541a;}
+  html[data-theme=light] :is(.tm-c-parts,.tm-c-part){border-color:var(--g-grey-300);}
+  html[data-theme=light] .tm-card.run .tm-c-tot{color:#c5541a;}
+  html[data-theme=light] :is(.tm-c-dts,.tm-c-pw,.tm-c-pk){color:var(--g-grey-700);}
   html[data-theme=light] .tm-card input:focus{border-color:#ff8a3d;}
   html[data-theme=light] .tm-card .tm-c-d,html[data-theme=light] .tm-c-run{color:#c5541a;}
   html[data-theme=light] :is(.tm-c-date,.tm-c-meta,.tm-c-x,.tm-card label > span){color:var(--g-grey-700);}
@@ -842,6 +860,10 @@
   #calPanel .cp-tm-blk.run{border-color:rgba(255,138,61,.45);}
   #calPanel .cp-tm-bh{display:flex;align-items:center;gap:var(--g-gap-3);min-height:24px;padding:0 0 0 6px;font-size:var(--g-fs);font-weight:600;color:var(--cp-muted,var(--muted));}
   #calPanel .cp-tm-bn{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-tm-bh[data-tmbo]{cursor:pointer;-webkit-touch-callout:none;user-select:none;}
+  #calPanel .cp-tm-bh .cp-tm-main{min-width:0;}
+  #calPanel .cp-tm-bh .cp-tm-when{font-weight:400;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;}
+  #calPanel .cp-tm-bc{flex:0 0 10px;font-size:var(--g-fs-sm);margin-right:-2px;}
   #calPanel .cp-tm-bdone{width:18px;text-align:center;color:#81c995;}
   #calPanel .cp-tm-it{display:flex;align-items:center;gap:var(--g-gap-2);min-height:22px;padding:1px 0 1px 2px;border-bottom:0;}
   /* 12/11 Julius: "save more room while keeping it readable": item text = its time size, small ✓ / ▶, a split block underlined. */

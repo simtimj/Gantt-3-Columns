@@ -33,6 +33,7 @@ const MAP = [
   [/^Code\.gs$/, ['main', 'resume', 'calendar']],
   [/^Index_Cal(endar|Card|Plan|Backlog|View|TaskLog|Full)\.html$/, ['calendar', 'calcache', 'pwa-cal']],
   [/^Index_(Main|Editors|Sync|Reference|Search|NextSteps|CalEvents|RefOptions)\.html$/, ['main', 'snap', 'resume', 'calcache']],
+  [/^Index_ExtrasTimer\.html$/, ['main', 'pwa', 'calendar']], // timer lane + Timer tab live in the calendar
   [/^(Index\.html|Index_(Css\w*|LateCss\w*|Cards\w*|Extras\w*|Layout)\.html|WeekdayIcons\.html)$/, ['main', 'pwa']],
   [/^Drafts\.html$/, ['drafts', 'pwa-days']],
   [/^tracker\//, ['tracker']],

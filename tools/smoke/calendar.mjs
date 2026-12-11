@@ -454,8 +454,15 @@ let fails = 0;
               else {
                 const lab = panel.querySelector('.cp-swl-lab');
                 if (!lab || !/Set up fireplace\s+\d+:\d\d/.test(lab.textContent)) out.push('stopwatch: label missing name + time: ' + (lab && lab.textContent));
+                // 12/11: only events overlapping a timer entry move right (by the lane width); the rest keep the full column
                 const col = panel.querySelector('.cp-swl').closest('td.fc-timegrid-col'), ce = col.querySelector('.fc-timegrid-col-events');
-                if (ce && parseFloat(getComputedStyle(ce).marginLeft) < 10) out.push('stopwatch: events not shifted right for the lane');
+                if (ce && parseFloat(getComputedStyle(ce).marginLeft) > 1) out.push('stopwatch: whole column still shifted for the lane');
+                const bar = panel.querySelector('.cp-swl-bar.on'), br = bar && bar.getBoundingClientRect();
+                if (br && br.width < 48) out.push('stopwatch: lane box not wider (' + Math.round(br.width) + ' px, want 52)');
+                col.querySelectorAll('.fc-timegrid-event-harness').forEach(ev => { const r = ev.getBoundingClientRect(), ov = br && r.top < br.bottom - 1 && r.bottom > br.top + 1, pushed = ev.classList.contains('cp-swl-push');
+                  if (ov && !pushed) out.push('stopwatch: event over a timer entry not moved right');
+                  if (ov && pushed && r.left < br.right - 1) out.push('stopwatch: pushed event still under the timer box');
+                  if (!ov && pushed && !panel.querySelector('.cp-swl-bar:not(.on)')) out.push('stopwatch: event with no timer entry beside it moved right'); });
               }
               { // 12/6 13:16: rename while it runs (typed in the box, saved ~0.5 s later)
                 const rn = sw().querySelector('input.cp-sw-name');

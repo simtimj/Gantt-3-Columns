@@ -108,7 +108,7 @@ export const cal = onRequest({ region: REGION, serviceAccount: SA, memory: '256M
     // Google hiccup: Apps Script retries it — except a create, which may already exist (the app retries this one instead).
     // planSchedule too: a retry on the function finds the task's tagged event; Apps Script could make a second one.
     // calRestoreArchived (S1, 12/6) too: the event may already be back, Apps Script would add a second copy.
-    if (Number(e.code) >= 500 && !['calPanelCreateEvent', 'planSchedule', 'calRestoreArchived'].includes(body.fn)) return res.json({ fallback: 'calendar error ' + e.code });
+    if (Number(e.code) >= 500 && !['calPanelCreateEvent', 'calPanelCreateMany', 'planSchedule', 'calRestoreArchived'].includes(body.fn)) return res.json({ fallback: 'calendar error ' + e.code });
     return res.json({ ok: false, e: e.message || String(e) });
   }
 });

@@ -395,31 +395,55 @@ export function makeCal(api, db) {
     return { res: { ok: true, event: made ? out : { id: res.id } }, copy: { drop: made ? [] : sameEvent(uid), entry: out }, out };
   }
 
+  /* One new event, without the copy write (calPanelCreateEvent / calPanelCreateMany do that): {out, entry, opSet}.
+     entry = the copy entry to add, or null on a repeat (opId already done). */
+  async function createOne(req) {
+    const w = when(req), opId = String((req && req.opId) || '').replace(/[^\w-]/g, '').slice(0, 60);
+    const calId = String((req && req.life) ? EVENTS_CAL : (req && req.calId) || MAIN);
+    const opRef = opId ? db.doc('ganttCalOps/' + opId) : null;
+    // Faster inserts (2026-11-30): the calendar check and the repeat check run side by side.
+    const [, done] = await Promise.all([writable(calId), opRef ? opRef.get() : null]);
+    if (opRef) {
+      if (done.exists) {
+        const d = done.data();
+        try { return { out: Object.assign(await panel(await find(d.calId, d.eventId, d.startMs), d.calId, null), { repeat: true }), entry: null }; }
+        catch (e) { return { out: { eventId: d.eventId, startMs: d.startMs, repeat: true }, entry: null }; }
+      }
+    }
+    const body = Object.assign({ summary: w.title, reminders: { useDefault: false, overrides: [] } }, apiTimes(w));
+    if (/^(11|5|9)$/.test(String((req && req.colorId) || ''))) body.colorId = String(req.colorId); // urgency color (Gaunt AI, 2026-11-29)
+    const tags = {};
+    if (w.allDay) tags[ORD_TAG] = String(Number(req.ord) || Date.now()); // new all-day = bottom
+    const tid = String((req && req.tid) || '').replace(/[^\w-]/g, '').slice(0, 60); // linked task (2026-11-23)
+    if (tid) { tags[LINK_TID] = tid; tags[LINK_TT] = w.title; }
+    if (Object.keys(tags).length) body.extendedProperties = { private: tags };
+    const it = (await ev.insert({ calendarId: calId, requestBody: body })).data;
+    const out = await panel(it, calId, null);
+    // The repeat marker is written alongside the copy write (opSet), not before it.
+    return { out, entry: out, opSet: opRef ? opRef.set({ eventId: out.eventId, startMs: out.startMs, calId, at: Date.now() }) : null };
+  }
+
   const OPS = {
     async calPanelCreateEvent(req) {
-      const w = when(req), opId = String((req && req.opId) || '').replace(/[^\w-]/g, '').slice(0, 60);
-      const calId = String((req && req.life) ? EVENTS_CAL : (req && req.calId) || MAIN);
-      const opRef = opId ? db.doc('ganttCalOps/' + opId) : null;
-      // Faster inserts (2026-11-30): the calendar check and the repeat check run side by side.
-      const [, done] = await Promise.all([writable(calId), opRef ? opRef.get() : null]);
-      if (opRef) {
-        if (done.exists) {
-          const d = done.data();
-          try { return Object.assign(await panel(await find(d.calId, d.eventId, d.startMs), d.calId, null), { repeat: true }); }
-          catch (e) { return { eventId: d.eventId, startMs: d.startMs, repeat: true }; }
-        }
+      const x = await createOne(req);
+      if (!x.entry) return x.out;
+      const [, at] = await Promise.all([x.opSet, intoCopy([], x.entry)]);
+      return withCopy(x.out, at);
+    },
+    /* Bulk send from Tracks / Focus ↑ (2026-12-11, Julius: "5 seconds sometimes if I'm trying to bulk add a bunch"):
+       taps close together arrive as one call. Each event is made on Google (the first alone: a 401 / 403 there = nothing
+       made yet → Apps Script does the batch; then the rest 4 at a time), and ONE copy write covers them all (was one
+       month-doc transaction per tap, queued behind each other). {results: [{ok, r} | {ok: false, e}]} in request order. */
+    async calPanelCreateMany(reqs) {
+      const list = (Array.isArray(reqs) ? reqs : []).slice(0, 50), results = new Array(list.length), copy = [];
+      const one = async k => { const x = await createOne(list[k]); await x.opSet; results[k] = { ok: true, r: x.out }; if (x.entry) copy.push({ drop: [], entry: x.entry }); };
+      const fail = (k, e) => { results[k] = { ok: false, e: String(e && e.message || e) }; };
+      if (list.length) {
+        try { await one(0); } catch (e) { if (e instanceof Fallback || Number(e.code) === 403 || Number(e.code) === 401) throw e; fail(0, e); }
+        for (let k = 1; k < list.length; k += 4) await Promise.all(list.slice(k, k + 4).map((_, j) => one(k + j).catch(e => fail(k + j, e))));
       }
-      const body = Object.assign({ summary: w.title, reminders: { useDefault: false, overrides: [] } }, apiTimes(w));
-      if (/^(11|5|9)$/.test(String((req && req.colorId) || ''))) body.colorId = String(req.colorId); // urgency color (Gaunt AI, 2026-11-29)
-      const tags = {};
-      if (w.allDay) tags[ORD_TAG] = String(Number(req.ord) || Date.now()); // new all-day = bottom
-      const tid = String((req && req.tid) || '').replace(/[^\w-]/g, '').slice(0, 60); // linked task (2026-11-23)
-      if (tid) { tags[LINK_TID] = tid; tags[LINK_TT] = w.title; }
-      if (Object.keys(tags).length) body.extendedProperties = { private: tags };
-      const it = (await ev.insert({ calendarId: calId, requestBody: body })).data;
-      const out = await panel(it, calId, null);
-      const [, at] = await Promise.all([opRef ? opRef.set({ eventId: out.eventId, startMs: out.startMs, calId, at: Date.now() }) : null, intoCopy([], out)]);
-      return withCopy(out, at);
+      const at = copy.length ? await intoCopyMany(copy) : 0;
+      return withCopy({ ok: results.every(r => r.ok), results }, at);
     },
     async calPanelUpdateEvent(req) {
       const w = when(req), calId = String(req.calId || MAIN);

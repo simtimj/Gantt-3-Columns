@@ -49,6 +49,22 @@
           window.fwCalTaskDrop(src, ed, t2); await window.__settle(900);
           if (mine().length !== 2 || !mine().some(e => e.allDay)) out.push('second drop: ' + mine().length);
           if (src.dataset.tid !== tid || !src.isConnected || src.textContent.trim() !== name0) out.push('source line changed by the drop');
+          // Batched ↑ (2026-12-11): the first drop goes at once (alone), the next ones within 1 s = ONE calPanelCreateMany.
+          { await window.__settle(1100); const n1 = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length, nm = window.__calls.filter(c => c[0] === 'calPanelCreateMany').length;
+            kimEd.insertAdjacentHTML('beforeend', ['one', 'two', 'three'].map(x => '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">Batch ' + x + '</span></div>').join(''));
+            const bl = [...kimEd.querySelectorAll('.check-line')].filter(l => /^Batch (one|two|three)$/.test(l.textContent.trim()));
+            bl.forEach(l => window.fwCalTaskDrop(l, ed, t2));
+            const first = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length - n1; await window.__settle(1600);
+            const made = Object.values(window.__cal.ev).filter(e => /^Batch (one|two|three)$/.test(e.title));
+            const many = window.__calls.filter(c => c[0] === 'calPanelCreateMany').slice(nm), singles = window.__calls.filter(c => c[0] === 'calPanelCreateEvent').length - n1;
+            if (first !== 1 || singles !== 1 || many.length !== 1 || (many[0][1][0] || []).length !== 2 || made.length !== 3)
+              out.push('batched drops: ' + JSON.stringify({ first, singles, many: many.length, made: made.length }));
+            // Undo after the save landed = the new event is deleted.
+            const ones = () => Object.values(window.__cal.ev).filter(e => e.title === 'Batch one').length, n4 = ones();
+            const d4 = window.fwCalTaskDrop(bl[0], ed, t2); await window.__settle(1400);
+            const n5 = ones(); window.fwCalTaskUndo(d4); await window.__settle(600);
+            if (n5 !== n4 + 1 || ones() !== n4) out.push('undo after save: ' + JSON.stringify({ before: n4, made: n5, after: ones() }));
+            bl.forEach(l => l.remove()); }
           window.fwLinkRefresh(); await window.__settle(300);
           const css = (document.getElementById('fwLinkCss') || {}).textContent || '';
           if (!css.includes('"' + tid + '"') || !/0\/2/.test(css)) out.push('badge: ' + css.slice(0, 160));

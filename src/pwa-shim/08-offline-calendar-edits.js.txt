@@ -105,8 +105,9 @@
         return r;
       }, function (e) {
         if (e && e.shown) throw e;
-        if (name === 'calPanelCreateEvent' && sent && !again) return fnRun(name, args, true);
-        if (name === 'calPanelCreateEvent' && sent) throw new Error('Not sure the event was created — tap ↻ on the Calendar before trying again');
+        var mk = name === 'calPanelCreateEvent' || name === 'calPanelCreateMany'; // a create may have gone through: retry here (opIds), never Apps Script
+        if (mk && sent && !again) return fnRun(name, args, true);
+        if (mk && sent) throw new Error('Not sure the event was created — tap ↻ on the Calendar before trying again');
         return null;
       });
     }

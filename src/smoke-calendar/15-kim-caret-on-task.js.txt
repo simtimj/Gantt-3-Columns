@@ -17,11 +17,11 @@
                   else { const gr = go.getBoundingClientRect(), lr = ln.getBoundingClientRect();
                     if (gr.top > lr.bottom || gr.bottom < lr.top) out.push('KIM ➜: button not on its line');
                     const real = window.fwCalTaskDrop; let got = null; window.fwCalTaskDrop = (l, src, tg) => { got = { l, tg }; return true; };
-                    go.click(); await window.__settle(150);
-                    if (!/Sent to/.test(toast()) || !waits()) out.push('KIM ➜: ' + JSON.stringify({ t: toast(), w: waits() }));
+                    go.click(); await window.__settle(150); // 12/11: sent on the tap (no wait for the Undo to run out)
+                    if (!/Sent to/.test(toast())) out.push('KIM ➜: toast ' + JSON.stringify(toast()));
+                    if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent at once for ' + day + ': ' + JSON.stringify(got && got.tg));
                     window.fwUndo.flush(); await window.__settle(100);
-                    if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== day) out.push('KIM ➜: drop not sent for ' + day + ': ' + JSON.stringify(got && got.tg));
-                    if (waits()) out.push('KIM ➜: stand-in stays after the save');
+                    if (waits()) out.push('KIM ➜: a waiting stand-in was added');
                     // Hold ➜ = hour picker (12/1 night): All day + whole hours; an hour → a timed linked drop.
                     { kimGoPlaceAgain: { document.dispatchEvent(new Event('selectionchange')); await w(80); }
                       got = null; const g2 = [...p.querySelectorAll('.cp-kimgo-col > [data-kim-go]')].find(onLn) || go, b2 = g2.getBoundingClientRect(), o = { bubbles: true, clientX: b2.left + 5, clientY: b2.top + 5, pointerId: 7 };
@@ -51,6 +51,10 @@
                         window.fwUndo.flush(); await window.__settle(100);
                         if (!got || got.l !== ln || !got.tg.allDay || got.tg.date !== today) out.push('KIM box hold: drop not sent for today ' + today + ': ' + JSON.stringify(got && got.tg));
                         if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); } }
+                    // ↑ then Undo (2026-12-11): the send already went, so Undo hands it to fwCalTaskUndo (cancel / delete).
+                    { const ru = window.fwCalTaskUndo, h = {}; let undone = null; window.fwCalTaskDrop = () => h; window.fwCalTaskUndo = d => { undone = d; };
+                      go.click(); await window.__settle(80); window.fwUndo.undo(); await window.__settle(80);
+                      window.fwCalTaskUndo = ru; if (undone !== h) out.push('KIM ➜ Undo: the sent drop was not taken back'); }
                     window.fwCalTaskDrop = real; }
                   sel.removeAllRanges(); }
                 pt.click(); await w(80);

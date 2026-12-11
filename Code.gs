@@ -2868,6 +2868,12 @@ function calPanelCreateEvent(req) {
     return out;
   } finally { lock.releaseLock(); }
 }
+// Bulk send from Tracks / Focus ↑ (2026-12-11): the PWA's batched taps when the Cloud Function hands them back here.
+// Same answer shape as the function: {ok, results: [{ok, r} | {ok: false, e}]} in request order.
+function calPanelCreateMany(reqs) {
+  const results = (Array.isArray(reqs) ? reqs : []).slice(0, 50).map(r => { try { return { ok: true, r: calPanelCreateEvent(r) }; } catch (e) { return { ok: false, e: String(e && e.message || e) }; } });
+  return { ok: results.every(x => x.ok), results: results };
+}
 function calPanelUpdateEvent(req) {
   const w = calPanelWhen_(req), calId = String(req.calId || EVENT_CALENDARS[0]), ev = calPanelEditable_(req.eventId, req.startMs, calId);
   if (ev.isRecurringEvent()) return calRecurringEdit_(calId, req, w, req.scope);

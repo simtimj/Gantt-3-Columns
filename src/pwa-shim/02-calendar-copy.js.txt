@@ -13,14 +13,14 @@
     if (DAYS && REF) NAMES.getSyncState = 1; // H: sync from the database
     var fromDb = {};
     // Calendar edits: the copy is out of date until the server re-copies (asked for right away, see cal.touch).
-    var CAL_WRITES = { addAllDayTask: 1, setCalendarEventMeta: 1, calPanelSetOrder: 1, calPanelCreateEvent: 1, calPanelUpdateEvent: 1,
+    var CAL_WRITES = { addAllDayTask: 1, setCalendarEventMeta: 1, calPanelSetOrder: 1, calPanelCreateEvent: 1, calPanelCreateMany: 1, calPanelUpdateEvent: 1,
       calPanelMoveEvent: 1, calPanelSetColor: 1, calPanelDuplicateEvent: 1, calPanelDeleteEvent: 1, planSchedule: 1, setCalendarEventTitle: 1,
       setCalendarEventDone: 1, archiveCompletedTasks: 1, calBacklogComplete: 1, planSave: 1, planMoveEvent: 1, calBacklogSync: 1,
       calBacklogPlace: 1, calBacklogPlaceMany: 1, calRetitleLinked: 1, calBacklogSend: 1, calClearDone: 1, calRestoreArchived: 1 };
     var OWNER = String(FB_CFG.owner || '').toLowerCase(), cfg = Object.assign({}, FB_CFG);
     delete cfg.owner; delete cfg._note; delete cfg.areas; delete cfg.calFn;
     // I (2026-11-24): calendar edits on the Cloud Function (config calFn = its URL; empty = off, Apps Script as before).
-    var FN_URL = String(FB_CFG.calFn || ''), FN_NAMES = { calPanelCreateEvent: 1, calPanelUpdateEvent: 1, calPanelMoveEvent: 1,
+    var FN_URL = String(FB_CFG.calFn || ''), FN_NAMES = { calPanelCreateEvent: 1, calPanelCreateMany: 1, calPanelUpdateEvent: 1, calPanelMoveEvent: 1,
       calPanelDeleteEvent: 1, calPanelDuplicateEvent: 1, setCalendarEventTitle: 1, setCalendarEventDone: 1,
       addAllDayTask: 1, calPanelSetOrder: 1, calRetitleLinked: 1, calPanelSetColor: 1, setCalendarEventMeta: 1,
       planSchedule: 1, planMoveEvent: 1, calBacklogPlace: 1, calBacklogPlaceMany: 1, calBacklogComplete: 1, // P (2026-11-24)

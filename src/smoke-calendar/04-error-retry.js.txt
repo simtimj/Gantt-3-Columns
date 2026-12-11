@@ -79,8 +79,15 @@
               else {
                 const lab = panel.querySelector('.cp-swl-lab');
                 if (!lab || !/Set up fireplace\s+\d+:\d\d/.test(lab.textContent)) out.push('stopwatch: label missing name + time: ' + (lab && lab.textContent));
+                // 12/11: only events overlapping a timer entry move right (by the lane width); the rest keep the full column
                 const col = panel.querySelector('.cp-swl').closest('td.fc-timegrid-col'), ce = col.querySelector('.fc-timegrid-col-events');
-                if (ce && parseFloat(getComputedStyle(ce).marginLeft) < 10) out.push('stopwatch: events not shifted right for the lane');
+                if (ce && parseFloat(getComputedStyle(ce).marginLeft) > 1) out.push('stopwatch: whole column still shifted for the lane');
+                const bar = panel.querySelector('.cp-swl-bar.on'), br = bar && bar.getBoundingClientRect();
+                if (br && br.width < 48) out.push('stopwatch: lane box not wider (' + Math.round(br.width) + ' px, want 52)');
+                col.querySelectorAll('.fc-timegrid-event-harness').forEach(ev => { const r = ev.getBoundingClientRect(), ov = br && r.top < br.bottom - 1 && r.bottom > br.top + 1, pushed = ev.classList.contains('cp-swl-push');
+                  if (ov && !pushed) out.push('stopwatch: event over a timer entry not moved right');
+                  if (ov && pushed && r.left < br.right - 1) out.push('stopwatch: pushed event still under the timer box');
+                  if (!ov && pushed && !panel.querySelector('.cp-swl-bar:not(.on)')) out.push('stopwatch: event with no timer entry beside it moved right'); });
               }
               { // 12/6 13:16: rename while it runs (typed in the box, saved ~0.5 s later)
                 const rn = sw().querySelector('input.cp-sw-name');
@@ -89,8 +96,16 @@
                   if (!await until(() => window.fwTimer.events().some(e => e.act === 'fix' && e.item === 'swname' && e.name === 'Light the fireplace'))) out.push('stopwatch: rename while running not saved');
                   rn.blur();
                   if (!await until(() => /Light the fireplace/.test((panel.querySelector('.cp-swl-lab') || {}).textContent || ''))) out.push('stopwatch: rename not on the ember label'); } }
-              sw().querySelector('[data-sw="stop"]').click();
+              { // 12/11: tap the RUNNING lane box → details card (● Running, ■ Stop) → Stop ends the entry
+                const rb = panel.querySelector('.cp-swl-bar.on[data-id]');
+                if (!rb) out.push('stopwatch: no running lane box to tap');
+                else { const r = rb.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 1, clientY: r.top + 2, pointerId: 1, isPrimary: true};
+                  rb.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(60); rb.dispatchEvent(new PointerEvent('pointerup', o)); rb.dispatchEvent(new MouseEvent('click', o));
+                  await until(() => document.querySelector('.tm-cardwrap .tm-card.run')); const c = document.querySelector('.tm-cardwrap .tm-card.run');
+                  if (!c || !c.querySelector('.tm-c-run') || !c.querySelector('[data-tc="stop"]')) { out.push('details card: running entry tap did not open a running card with ■ Stop'); sw().querySelector('[data-sw="stop"]').click(); }
+                  else c.querySelector('[data-tc="stop"]').click(); } }
               if (!await until(() => sw().dataset.mode === 'idle')) out.push('stopwatch: ■ did not stop it');
+              if (document.querySelector('.tm-cardwrap')) out.push('details card: still open after ■ Stop');
               if (!window.fwTimer.events().some(e => e.blk.startsWith('sw-') && e.act === 'finish')) out.push('stopwatch: no finish event');
               if (!await until(() => panel.querySelector('.cp-swl-bar') && !panel.querySelector('.cp-swl-bar.on'))) out.push('stopwatch: finished entry not a dim line');
               else if (!/Light the fireplace\s+\d+:\d\d/.test((panel.querySelector('.cp-swl-lab.done') || {}).textContent || '')) out.push('stopwatch: finished entry lost its name / time label');
@@ -114,7 +129,7 @@
                   const cd = () => document.querySelector('.tm-cardwrap .tm-card');
                   if (!await until(() => cd() && /Light the fireplace/.test((cd().querySelector('.tm-c-name') || {}).value || ''))) out.push('stopwatch: tap a lane box did not open the edit card');
                   else { const c = cd();
-                    ['.tm-c-a', '.tm-c-b', '.tm-c-date', '.tm-c-d', '[data-tc="save"]', '[data-tc="cancel"]', '[data-tc="del"]'].forEach(q => { if (!c.querySelector(q)) out.push('edit card: missing ' + q); });
+                    ['.tm-c-a', '.tm-c-b', '.tm-c-date', '.tm-c-d', '[data-tc="save"]', '[data-tc="cancel"]', '[data-tc="del"]', '[data-tc="cont"]'].forEach(q => { if (!c.querySelector(q)) out.push('edit card: missing ' + q); });
                     if (!/^\d+:\d\d$/.test(c.querySelector('.tm-c-d').value)) out.push('edit card: duration not m:ss (' + c.querySelector('.tm-c-d').value + ')');
                     if (document.activeElement && c.contains(document.activeElement)) out.push('stopwatch: lane tap focused a box (keyboard)');
                     if (c.getBoundingClientRect().width > 290) out.push('edit card not compact (' + Math.round(c.getBoundingClientRect().width) + ' px)');

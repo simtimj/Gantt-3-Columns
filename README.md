@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Fun tab minimal** (2026-12-11): 🌴 shows only the add row (category picker, text, +) and the Fun list. New things (✨ log, days-since goal, By date / By type) and the "🌴 Fun · n / + Category" header are gone (new categories: the picker's "+ New category…"). Each line shows the day it was added as "12/9 Wed", one narrow line.
 - 🧪 **Faster ↑ from Tracks / Focus** (2026-12-11): ↑ now saves on the tap (it used to wait out the 10 s Undo, or your next tap, before saving, so the card stayed gray). A lone tap goes out at once; more taps within 1 s go together as one server call with one database write (a few in a row used to queue behind each other, ~5 s). Undo still works: it cancels a send that hasn't gone yet or deletes the new event. Drags onto the calendar are batched the same way.
 - 🧪 **Plan rows follow ticks made elsewhere** (2026-12-10): ticking / unticking a task in Today (or any list) repaints its row in the calendar's daily plan right away; before, an untick in Today left the plan row ticked until something else redrew it.
 - 🧪 **Focus top day like the others** (2026-12-11): no box around Goals for Today, a white **Today** tag on its header, headers read "Fri, Dec 11"; the top-left date reads "Dec 11, 2026 Fri".
@@ -80,7 +81,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - 🧪 **Old view toolbar = ↻ only** (2026-12-09): every other button is hidden; the Options settings stay exactly as they are now (button hidden, settings and code kept for later).
 - 🧪 **☁️ Weather and 📊 Day Review removed** (2026-12-09): both tabs are gone and the weather is no longer fetched; 📋 Dailies is no longer a tab either (it's a Track now).
 - 🧪 **📋 Dailies → a Track** (2026-12-09): the Dailies list is copied once into a new track titled **Dailies** at the end of Tracks (unticked, same lines). The old Dailies stay saved untouched until you confirm; a second device sees the track and doesn't copy again.
-- 🧪 **Task log: more tabs, swipe the bar** (2026-12-09, one main view): new tabs after Timer — 🌴 **Fun** (New things on top, Fun list below), 🔴 **Urgent** (red Next Steps, add / tick there), 📁 **Ref** (Reference cards collapsed; tap a card to open it, search finds lines inside cards; opening there doesn't change a card's saved open / closed state). When the tabs don't fit, swipe the tab bar sideways (mouse wheel scrolls it on desktop); the open tab scrolls into view.
+- 🧪 **Task log: more tabs, swipe the bar** (2026-12-09, one main view): new tabs after Timer — 🌴 **Fun** (Fun list; New things removed 12/11), 🔴 **Urgent** (red Next Steps, add / tick there), 📁 **Ref** (Reference cards collapsed; tap a card to open it, search finds lines inside cards; opening there doesn't change a card's saved open / closed state). When the tabs don't fit, swipe the tab bar sideways (mouse wheel scrolls it on desktop); the open tab scrolls into view.
 - 🧪 **Tracks always-open line** (2026-12-09): every list keeps at least one empty task line under its title (above Completed), so a list with only completed work still has a spot to type; not saved or counted until you type in it.
 - **Tracks caret fixes** (2026-12-08 07:37, 🧪): tapping in Tracks puts the cursor where you tap (no "pick first" tap there); the cursor no longer jumps to the start of a …
 - 🧪 **Instant ticks** (2026-12-08 23:15, PWA): ticking an event done / renaming it shows at once and saves in the background (it was a 2.5–3.7 s wait); the database also starts in parallel with the page on open.
@@ -102,6 +103,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - **↑ Promote to Ordered** (2026-12-07, 🧪): in the full calendar's All day box, every Unordered task has a ↑ (same look as Prev / Focus ↑). Tap = moves it to the bottom …
 - **Event list view** (2026-12-08, 🧪): hold a calendar event whose title has commas → **☰ List (one item per line)**: the calendar card shows each comma item on its own …
 - **Timer blocks from comma lists** (2026-12-07, 🧪): ▶ in the event card on a title with commas ("Dishes, laundry, vacuum") starts a timer block: one item per comma …
+- **Timer blocks = one entry** (2026-12-11, 🧪): a comma-list block shows as one line in the Timer tab (name · first start–last end or ● running part · total; tap = its parts) and one box on the calendar (block name + total); tap the box → block card with each part's times + length (tap a part = its details card) and ✓ Next / ▶ Start. Parts stay stored separately for day reviews.
+- **Timer boxes wider, events move aside only where needed** (2026-12-11, 🧪): timer boxes on the calendar 38 → 52 px, stuck to the left of the day; only events that overlap a timer entry in time move right, the rest of the day keeps the full width (was: the whole day column shifted).
+- **Timer details card + compact blocks** (2026-12-11, 🧪; Toggl Track style): tap any timer box on the calendar (running or done) or a Timer tab row → details card: date + ● Running + × on top, big title, big length, Start → End tiles, sessions / paused line, 🗑 · ■ Stop (running) or ▶ Continue (done) · Save. Title, time, length and date edit in place. Timer tab blocks: smaller margins and ✓ / ▶ buttons, item text = its time size, a split block gets an underline under its title and hairlines between items.
 - **Timer edit card** (2026-12-07, 🧪; Toggl Track style): tap a Timer tab row or a timer box on the calendar's left lane → one card: name, duration (big, m:ss / h:mm:ss …
 - **Timer: lane boxes + edit in place** (2026-12-06 14:45, 🧪): timer entries on the calendar's left lane are now narrow boxes from start to end (name + time inside) …
 - **Timer: tap a lane line** (2026-12-06 14:20, 🧪): tap a timer line on the calendar's left lane → a small chip with name · start–end · time, and the Timer tab opens on …
@@ -193,7 +197,6 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - **📅 Calendar phase 3b–5** (Julius 2026-11-08): touch drag / resize (3b) (Big Three / Stretch / Next Up / Backlog) → timer hand-off → review. Plan in `docs/NOTES.md` → …
 
 - **Pages over time** (Julius 2026-11-07): totals across days, e.g. pages this week / month, maybe per book.
-- **✨ New things: suggestions** (Julius 2026-11-07): ideas for new things to try, to think through next (e.g. per-type goals, "try something from the oldest chip" nudge).
 - **History checkbox hold** (2026-11-04, moot: History column removed 12/6): holding a History checkbox didn't work on Julius's phone; not reproduced yet (which day …
 - **Recurring blocks** (2026-11-04): a section at the bottom holding reusable blocks, so he can mark one as next, e.g. the usual morning block of stretch and coffee.
 - **Uniform look** (2026-11-04): come up with a way to make the separate sections look and work the same.

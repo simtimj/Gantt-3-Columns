@@ -15,20 +15,20 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:150 |
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · src/css-late-batch/05-fun-on-break.css.txt:12 ×2 · src/css-late-batch/06-title-subtasks.css.txt:22 ×9 · src/css-late-batch/07-tracks-sizes.css.txt:10 ×8 · src/css-late-gcal/04-urgency-groups-in-the.css.txt:57 ×5 |
 |  | `cp-equick` | Index_CalCard.html:136 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-title-subtasks.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +2 |
-| task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:31 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
+| task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-title-subtasks.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 |
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
 |  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:90 · src/css-late-batch/03-recurring-title.css.txt:19 · +7 |
 |  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:76 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:453 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +13 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:453 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:543 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:768 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:81 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:461 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 |
-|  | `listPaint` | Index_ExtrasTimer.html:310 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:552 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 |
+|  | `listPaint` | Index_ExtrasTimer.html:339 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:74 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
@@ -39,7 +39,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `archiveIntoDay_` | functions/cal-core.mjs:804 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:381 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
-| urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-save-day-pads.gs.txt:111 |
+| urgency cell = Next Steps | `Index_NextSteps` | Index.html:386 · src/server/03-save-day-pads.gs.txt:111 |
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +18 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:469 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
@@ -176,10 +176,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
-  - Index_ExtrasTimer.html ×57: holdMenu ctl iinSave todayGaps listPaint rowH gapH gapsBefore
+  - Index_ExtrasTimer.html ×62: holdMenu ctl iinSave todayGaps listPaint rowH gapH gapsBefore
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
-  - src/css-late-batch/11-timer-tab-edit-in.css.txt ×28
+  - src/css-late-batch/11-timer-tab-edit-in.css.txt ×37
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×6: prevMove dropBacklog blSendReqs blSendMany
@@ -213,7 +213,6 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cal-full/10-swipes-holds-inside-the.js.txt ×1: fwBig
   - src/search/02-even-columns.js.txt ×1: scratchShow
   - src/search/05-phase.js.txt ×1: fwFocusReload
-  - src/search/06-time-of-day-daily.js.txt ×1: pull
   - src/search/07-fun-for-later.js.txt ×1: pull
   - src/search/08-hourly-weather.js.txt ×1: check
   - src/sync/05-runtime-wiring-markers-must.js.txt ×5: fwCatchUpStart fwCatchUpDone
@@ -270,7 +269,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | File | KB | Lines |
 |---|---|---|
 | Drafts.html | 4 | 62 |
-| Index.html | 31 | 401 |
+| Index.html | 30 | 400 |
 | Index_CalBacklog.html | 21 | 256 |
 | Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 42 | 562 |
@@ -281,11 +280,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 22 | 531 |
 | Index_CssMisc.html | 41 | 444 |
-| Index_CssRef.html | 41 | 561 |
+| Index_CssRef.html | 38 | 529 |
 | Index_Extras.html | 28 | 452 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 49 | 603 |
+| Index_ExtrasTimer.html | 59 | 701 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -336,11 +335,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/07-tracks-sizes.css.txt | 9 | 68 |
 | src/css-late-batch/08-tracks-lists-as-chips.css.txt | 9 | 80 |
 | src/css-late-batch/09-stopwatch-on-the-main.css.txt | 7 | 57 |
-| src/css-late-batch/10-start-now-in-the.css.txt | 8 | 69 |
-| src/css-late-batch/11-timer-tab-edit-in.css.txt | 8 | 91 |
+| src/css-late-batch/10-start-now-in-the.css.txt | 8 | 70 |
+| src/css-late-batch/11-timer-tab-edit-in.css.txt | 12 | 130 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 13 | 103 |
+| src/css-late-batch/14-one-main-view.css.txt | 13 | 108 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
@@ -356,8 +355,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/search/03-focus-tracking-dashboard.js.txt | 9 | 145 |
 | src/search/04-put-the-host-back.js.txt | 13 | 212 |
 | src/search/05-phase.js.txt | 8 | 111 |
-| src/search/06-time-of-day-daily.js.txt | 16 | 201 |
-| src/search/07-fun-for-later.js.txt | 16 | 192 |
+| src/search/06-time-of-day-daily.js.txt | 3 | 55 |
+| src/search/07-fun-for-later.js.txt | 15 | 189 |
 | src/search/08-hourly-weather.js.txt | 9 | 139 |
 | src/cal-view/01-zoom-guides.html.txt | 8 | 108 |
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
@@ -474,7 +473,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/01-smoke-suite-calendar.js.txt | 15 | 107 |
 | src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 15 | 133 |
 | src/smoke-calendar/03-dark-mode-solid-fill.js.txt | 14 | 139 |
-| src/smoke-calendar/04-error-retry.js.txt | 16 | 148 |
+| src/smoke-calendar/04-error-retry.js.txt | 18 | 163 |
 | src/smoke-calendar/05-focus-follows-the-calendar.js.txt | 14 | 138 |
 | src/smoke-calendar/06-lost-reply-the-server.js.txt | 14 | 171 |
 | src/smoke-calendar/07-phase.js.txt | 14 | 157 |
@@ -483,7 +482,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 189 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 47 | 384 |
+| src/smoke-calendar/13-half-calendar.js.txt | 49 | 396 |
 | src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 16 | 138 |
@@ -497,7 +496,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
-| src/smoke-main/07-fun-tab-shows-its.js.txt | 15 | 168 |
+| src/smoke-main/07-fun-tab-shows-its.js.txt | 13 | 140 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
 | src/smoke-main/09-lock-proof-block-started.js.txt | 15 | 170 |
 | src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 46 |
@@ -810,7 +809,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 678 Prev: one direction + lit drop day (2026-12-11 16:24, Julius: "keep the sorting the same way… a new day appear
 - 683 Today button state + day offset, timeline label gap, Tracks open-task text (2026-12-11 08:31–08:32, Julius; im
 - 688 Focus top day uniform + date commas (2026-12-11 08:35, Julius: "make it look like the rest of the previous day
-- 692 Bulk ↑ batched (2026-12-11)
+- 693 Fun tab minimal (2026-12-11 08:58, Julius: "that whole first section, including the started category date, jus
+- 698 Timer details card + compact blocks (2026-12-11 09:30, Julius: "click on the ones created as calendar events, 
+- 704 Timer lane: wider boxes, events move aside only where they overlap (2026-12-11 10:10, Julius: "make the area o
+- 710 Timer blocks = one entry (2026-12-11 10:27, Julius: "you're timing… individual sections of the block of work i
+- 715 Bulk ↑ batched (2026-12-11)
 
 ## Functions (one per line: name file:line)
 
@@ -840,10 +843,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - apply Index.html:57
 - set Index.html:67
 - fwTheme Index.html:68
-- __FW_INITIAL__ Index.html:362
-- __FW_BUILD__ Index.html:363
-- __FW_RELEASE__ Index.html:364
-- got Index.html:373
+- __FW_INITIAL__ Index.html:361
+- __FW_BUILD__ Index.html:362
+- __FW_RELEASE__ Index.html:363
+- got Index.html:372
 
 ### Index_CalBacklog.html
 
@@ -1468,35 +1471,41 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwSwBlock Index_ExtrasTimer.html:185
 - pieces Index_ExtrasTimer.html:187
 - yAt Index_ExtrasTimer.html:195
-- setCss Index_ExtrasTimer.html:203
-- ctl Index_ExtrasTimer.html:210
-- wire Index_ExtrasTimer.html:226
-- go Index_ExtrasTimer.html:249
-- paint Index_ExtrasTimer.html:259
-- hm Index_ExtrasTimer.html:316
-- hhmm Index_ExtrasTimer.html:318
-- laMs Index_ExtrasTimer.html:319
-- durIn Index_ExtrasTimer.html:329
-- closeCard Index_ExtrasTimer.html:339
-- openCard Index_ExtrasTimer.html:340
-- q Index_ExtrasTimer.html:357
-- cardB Index_ExtrasTimer.html:376
-- cardOk Index_ExtrasTimer.html:377
-- cardFill Index_ExtrasTimer.html:378
-- set Index_ExtrasTimer.html:380
-- cardChange Index_ExtrasTimer.html:389
-- cardSave Index_ExtrasTimer.html:404
-- cardTick Index_ExtrasTimer.html:416
-- iinSave Index_ExtrasTimer.html:424
-- todayGaps Index_ExtrasTimer.html:433
-- gapGuess Index_ExtrasTimer.html:444
-- gapFill Index_ExtrasTimer.html:454
-- listPaint Index_ExtrasTimer.html:460
-- gk Index_ExtrasTimer.html:525
-- rowH Index_ExtrasTimer.html:527
-- gapH Index_ExtrasTimer.html:538
-- gapsBefore Index_ExtrasTimer.html:541
-- fwSwPaint Index_ExtrasTimer.html:596
+- ctl Index_ExtrasTimer.html:204
+- wire Index_ExtrasTimer.html:220
+- go Index_ExtrasTimer.html:243
+- pushApply Index_ExtrasTimer.html:257
+- pushSoon Index_ExtrasTimer.html:271
+- paint Index_ExtrasTimer.html:276
+- hm Index_ExtrasTimer.html:346
+- hhmm Index_ExtrasTimer.html:348
+- laMs Index_ExtrasTimer.html:349
+- durIn Index_ExtrasTimer.html:359
+- closeCard Index_ExtrasTimer.html:369
+- openCard Index_ExtrasTimer.html:370
+- q Index_ExtrasTimer.html:395
+- cardB Index_ExtrasTimer.html:416
+- cardOk Index_ExtrasTimer.html:417
+- cardFill Index_ExtrasTimer.html:418
+- set Index_ExtrasTimer.html:420
+- cardChange Index_ExtrasTimer.html:429
+- cardSave Index_ExtrasTimer.html:444
+- cardTick Index_ExtrasTimer.html:456
+- closeBlk Index_ExtrasTimer.html:469
+- bcardHtml Index_ExtrasTimer.html:470
+- bcardKey Index_ExtrasTimer.html:483
+- openBlkCard Index_ExtrasTimer.html:484
+- bcardTick Index_ExtrasTimer.html:506
+- iinSave Index_ExtrasTimer.html:515
+- todayGaps Index_ExtrasTimer.html:524
+- gapGuess Index_ExtrasTimer.html:535
+- gapFill Index_ExtrasTimer.html:545
+- listPaint Index_ExtrasTimer.html:551
+- gk Index_ExtrasTimer.html:618
+- rowH Index_ExtrasTimer.html:620
+- gapH Index_ExtrasTimer.html:631
+- gapsBefore Index_ExtrasTimer.html:634
+- fwSwPaint Index_ExtrasTimer.html:694
 
 ### Index_Layout.html
 
@@ -2502,40 +2511,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - scan src/search/06-time-of-day-daily.js.txt:5
 - soon src/search/06-time-of-day-daily.js.txt:48
 - fwDailyMatch src/search/06-time-of-day-daily.js.txt:52
-- h src/search/06-time-of-day-daily.js.txt:63
-- ymd src/search/06-time-of-day-daily.js.txt:64
-- today src/search/06-time-of-day-daily.js.txt:65
-- parse src/search/06-time-of-day-daily.js.txt:66
-- label src/search/06-time-of-day-daily.js.txt:67
-- since src/search/06-time-of-day-daily.js.txt:68
-- ago src/search/06-time-of-day-daily.js.txt:69
-- short src/search/06-time-of-day-daily.js.txt:70
-- seed src/search/06-time-of-day-daily.js.txt:77
-- mergeL src/search/06-time-of-day-daily.js.txt:79
-- merge src/search/06-time-of-day-daily.js.txt:80
-- keep src/search/06-time-of-day-daily.js.txt:81
-- idle src/search/06-time-of-day-daily.js.txt:82
-- liveCats src/search/06-time-of-day-daily.js.txt:84
-- catOf src/search/06-time-of-day-daily.js.txt:85
-- icon src/search/06-time-of-day-daily.js.txt:86
-- save src/search/06-time-of-day-daily.js.txt:87
-- fillSel src/search/06-time-of-day-daily.js.txt:94
-- newCat src/search/06-time-of-day-daily.js.txt:100
-- setPick src/search/06-time-of-day-daily.js.txt:107
-- render src/search/06-time-of-day-daily.js.txt:108
-- row src/search/06-time-of-day-daily.js.txt:122
-- byId src/search/06-time-of-day-daily.js.txt:137
-- add src/search/06-time-of-day-daily.js.txt:138
-- pickDate src/search/06-time-of-day-daily.js.txt:148
-- typeMenu src/search/06-time-of-day-daily.js.txt:157
-- pull src/search/06-time-of-day-daily.js.txt:195
-- fwNew src/search/06-time-of-day-daily.js.txt:199
 
 ### src/search/07-fun-for-later.js.txt
 
-- h src/search/07-fun-for-later.js.txt:8
-- mergeL src/search/07-fun-for-later.js.txt:12
-- merge src/search/07-fun-for-later.js.txt:13
+- h src/search/07-fun-for-later.js.txt:7
+- mergeL src/search/07-fun-for-later.js.txt:11
+- merge src/search/07-fun-for-later.js.txt:12
 - funDate src/search/07-fun-for-later.js.txt:16
 - okey src/search/07-fun-for-later.js.txt:18
 - fid src/search/07-fun-for-later.js.txt:19
@@ -2548,15 +2529,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - brk src/search/07-fun-for-later.js.txt:47
 - render src/search/07-fun-for-later.js.txt:50
 - row src/search/07-fun-for-later.js.txt:55
-- byId src/search/07-fun-for-later.js.txt:66
-- add src/search/07-fun-for-later.js.txt:67
-- startDrag src/search/07-fun-for-later.js.txt:94
-- clearMarks src/search/07-fun-for-later.js.txt:103
-- dragTo src/search/07-fun-for-later.js.txt:104
-- drop src/search/07-fun-for-later.js.txt:113
-- moveMenu src/search/07-fun-for-later.js.txt:132
-- pull src/search/07-fun-for-later.js.txt:187
-- fwFun src/search/07-fun-for-later.js.txt:190
+- byId src/search/07-fun-for-later.js.txt:65
+- add src/search/07-fun-for-later.js.txt:66
+- startDrag src/search/07-fun-for-later.js.txt:93
+- clearMarks src/search/07-fun-for-later.js.txt:102
+- dragTo src/search/07-fun-for-later.js.txt:103
+- drop src/search/07-fun-for-later.js.txt:112
+- moveMenu src/search/07-fun-for-later.js.txt:131
+- pull src/search/07-fun-for-later.js.txt:184
+- fwFun src/search/07-fun-for-later.js.txt:187
 
 ### src/search/08-hourly-weather.js.txt
 
@@ -3866,21 +3847,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### Index.html
 
-- 360 Filled in by Apps Script (Code.gs doGet), so the first screen needs no
-- 367 Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25 as /dev-only bloat):
-
-### Index_ExtrasTimer.html
-
-- 13 Durations m:ss / h:mm:ss (12/6 23:35, Julius: back to the colon format; words "19m 25s" tried 22:00–
-- 18 Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after 
-- 24 Hold → 🗑 Delete button (12/6 22:00, Julius: "when I hold it, I want a button to pop up that says de
-- 83 Tap a lane box (12/7, Julius: Toggl-style edit card; was a name · time chip + the Timer tab, 12/6 "C
-- 87 Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device
-- 127 ---- Timer blocks from comma lists (2026-12-07, Julius; NOTES "Timer blocks from comma lists") ----
-- 208 ---- control: ⏱ → input + ▶; running = ■ name time ----
-- 256 ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
-- 313 ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to k
-- 325 ---- Timer edit card (12/7, Julius: "Toggl Track style"): tap a Timer tab row or a calendar lane box
+- 359 Filled in by Apps Script (Code.gs doGet), so the first screen needs no
+- 366 Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25 as /dev-only bloat):
 
 ### Index_LateCss.html
 

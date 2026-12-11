@@ -937,7 +937,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     if(!/Done 1/.test(document.getElementById('funList').textContent)) return ['tick did not move it to Done'];
     // Categories: make "Shows" (prompt stubbed), add an item into it → it sits under the Shows header.
     window.prompt = () => 'Shows';
-    document.querySelector('#funHead .fun-newcat').click(); await wait(50);
+    { const cs = document.getElementById('funCat'); cs.value = '+'; cs.dispatchEvent(new Event('change')); await wait(50); } // header + Category gone 12/11: picker's + New category…
     if(document.getElementById('funCat').selectedOptions[0].textContent !== 'Shows') return ['new category not picked'];
     inp.value = 'Watch Severance'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(700);
     const sec = [...document.querySelectorAll('#funList .fun-cat[data-cat]')].find(x => x.querySelector('.fun-cat-n').textContent === 'Shows');
@@ -954,7 +954,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       if(shows().querySelector('.fun-brk-on') || shows().classList.contains('fun-onbreak')) return ['break did not end']; }
     // 2026-11-06: date reads "NOV 5"; hold the checkbox → Move to menu; hold + drag the text onto a category header.
     const dt = sec.querySelector('.fun-date');
-    if(!dt || !/^\d{1,2}\/\d{1,2}$/.test(dt.textContent)) return ['date not like 11/5: ' + (dt && dt.textContent)];
+    if(!dt || !/^\d{1,2}\/\d{1,2} (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(dt.textContent)) return ['date not like 12/9 Fri: ' + (dt && dt.textContent)]; // 2026-12-11
+    if(dt.getBoundingClientRect().height > 22) return ['date wraps: ' + dt.getBoundingClientRect().height];
+    if(document.getElementById('funHead') || document.querySelector('.fun-newcat')) return ['Fun header still there'];
     const sel = document.getElementById('funCat'); sel.value = ''; sel.dispatchEvent(new Event('change'));
     inp.value = 'Play Hades'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(800); // let the save's re-render land first
     const hades = () => [...document.querySelectorAll('#funList .fun-item')].find(x => /Play Hades/.test(x.textContent));
@@ -976,44 +978,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     return [];
   });
   fun.forEach(x => errs.push('Fun tab: ' + x));
-  // New things tab (2026-11-07): ✨ sits left of 🌴; add with a date → listed under its month, saved, newest first.
+  // New things removed (2026-12-11, Julius: Fun tab minimal): no box, no list, 🌴 still shows Fun.
   const nw = await pg.evaluate(async () => {
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-    // Cleanup (2026-11-09): New things lives in the 🌴 tab now (box on top, Fun below); no ✨ button.
-    const tabs = [...document.querySelectorAll('.center-tabs button')].map(b => b.dataset.ctab);
-    if(tabs.includes('new')) return ['✨ tab still there: ' + tabs.join(',')];
     document.querySelector('[data-ctab="fun"]').click(); await window.__settle(200);
-    const box = document.getElementById('newScroll');
-    if(!box || getComputedStyle(box).display === 'none') return ['New things not shown in the 🌴 tab'];
-    if(getComputedStyle(document.getElementById('funScroll')).display === 'none') return ['Fun hidden in the 🌴 tab'];
-    if(getComputedStyle(document.getElementById('journalScroll')).display !== 'none') return ['Notes still shown'];
-    const inp = document.getElementById('newInput'), dt = document.getElementById('newDate');
-    dt.value = '2026-10-03'; inp.value = 'Tried rock climbing';
-    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(100);
-    inp.value = 'First sushi class'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(900);
-    const rows = [...document.querySelectorAll('#newList .nw-item')].map(r => r.querySelector('.nw-t').textContent + '@' + r.querySelector('.nw-d').textContent);
-    if(rows[0] && !/^First sushi class@[A-Z]{3} \d{1,2}$/.test(rows[0])) return ['newest not first: ' + rows.join('|')];
-    if(rows[1] !== 'Tried rock climbing@OCT 3') return ['dated item wrong: ' + rows.join('|')];
-    if(!/October 2026/.test(document.getElementById('newList').textContent)) return ['no month header'];
-    const tm = document.querySelector('#newList .nw-timer');
-    if(!tm || !/0 days since new thing · goal 14 days · 2 logged/.test(tm.textContent)) return ['timer: ' + (tm && tm.textContent)];
-    const sv = (window.__calls || []).filter(c => c[0] === 'saveNewThings').pop();
-    if(!sv || !sv[1][0].items.some(i => i.t === 'Tried rock climbing' && i.w === '2026-10-03')) return ['not saved'];
-    // Types (2026-11-07): pick 🎮 Game, add → chip shows 🎮 0d, By type view has a Game section; tap icon → menu.
-    const sel = document.getElementById('newCat'); sel.value = 'gGame'; sel.dispatchEvent(new Event('change')); await wait(50);
-    inp.value = 'Started Hollow Knight'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await window.__settle(800);
-    if(![...document.querySelectorAll('#newList .nw-chip')].some(c => c.textContent === '🎮 0d')) return ['no 🎮 0d chip'];
-    document.querySelector('#newList [data-view="type"]').click(); await wait(50);
-    const gsec = document.querySelector('#newList .nw-cat[data-cat="gGame"]');
-    if(!gsec || !/Game/.test(gsec.textContent) || !/Hollow Knight/.test(gsec.nextElementSibling.textContent)) return ['By type: no Game section'];
-    document.querySelector('#newList .nw-item .nw-ic').click(); await wait(50);
-    if(!/Light novel/.test((document.querySelector('.nw-menu') || {}).textContent || '')) return ['type menu missing'];
-    document.querySelector('.nw-menu').remove();
-    const sv2 = (window.__calls || []).filter(c => c[0] === 'saveNewThings').pop();
-    if(!sv2 || !sv2[1][0].items.some(i => i.g === 'gGame') || !(sv2[1][0].cats || []).some(c => c.id === 'gManga')) return ['types not saved'];
-    document.querySelector('#newList [data-view="date"]').click();
-    document.querySelector('[data-ctab="notes"]').click(); await wait(50);
-    return [];
+    const out = [];
+    if(document.getElementById('newScroll') || document.getElementById('newList')) out.push('New things box still there');
+    if(getComputedStyle(document.getElementById('funScroll')).display === 'none') out.push('Fun hidden in the 🌴 tab');
+    document.querySelector('[data-ctab="notes"]').click();
+    return out;
   });
   nw.forEach(x => errs.push('New things tab: ' + x));
   // Done → Dailies match (2026-11-05): a done "Morning stretch 10 min" suggests the "Stretching" daily; Tick ticks it.

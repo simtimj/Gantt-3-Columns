@@ -455,8 +455,15 @@ let fails = 0;
               else {
                 const lab = panel.querySelector('.cp-swl-lab');
                 if (!lab || !/Set up fireplace\s+\d+:\d\d/.test(lab.textContent)) out.push('stopwatch: label missing name + time: ' + (lab && lab.textContent));
+                // 12/11: only events overlapping a timer entry move right (by the lane width); the rest keep the full column
                 const col = panel.querySelector('.cp-swl').closest('td.fc-timegrid-col'), ce = col.querySelector('.fc-timegrid-col-events');
-                if (ce && parseFloat(getComputedStyle(ce).marginLeft) < 10) out.push('stopwatch: events not shifted right for the lane');
+                if (ce && parseFloat(getComputedStyle(ce).marginLeft) > 1) out.push('stopwatch: whole column still shifted for the lane');
+                const bar = panel.querySelector('.cp-swl-bar.on'), br = bar && bar.getBoundingClientRect();
+                if (br && br.width < 48) out.push('stopwatch: lane box not wider (' + Math.round(br.width) + ' px, want 52)');
+                col.querySelectorAll('.fc-timegrid-event-harness').forEach(ev => { const r = ev.getBoundingClientRect(), ov = br && r.top < br.bottom - 1 && r.bottom > br.top + 1, pushed = ev.classList.contains('cp-swl-push');
+                  if (ov && !pushed) out.push('stopwatch: event over a timer entry not moved right');
+                  if (ov && pushed && r.left < br.right - 1) out.push('stopwatch: pushed event still under the timer box');
+                  if (!ov && pushed && !panel.querySelector('.cp-swl-bar:not(.on)')) out.push('stopwatch: event with no timer entry beside it moved right'); });
               }
               { // 12/6 13:16: rename while it runs (typed in the box, saved ~0.5 s later)
                 const rn = sw().querySelector('input.cp-sw-name');
@@ -465,8 +472,16 @@ let fails = 0;
                   if (!await until(() => window.fwTimer.events().some(e => e.act === 'fix' && e.item === 'swname' && e.name === 'Light the fireplace'))) out.push('stopwatch: rename while running not saved');
                   rn.blur();
                   if (!await until(() => /Light the fireplace/.test((panel.querySelector('.cp-swl-lab') || {}).textContent || ''))) out.push('stopwatch: rename not on the ember label'); } }
-              sw().querySelector('[data-sw="stop"]').click();
+              { // 12/11: tap the RUNNING lane box → details card (● Running, ■ Stop) → Stop ends the entry
+                const rb = panel.querySelector('.cp-swl-bar.on[data-id]');
+                if (!rb) out.push('stopwatch: no running lane box to tap');
+                else { const r = rb.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 1, clientY: r.top + 2, pointerId: 1, isPrimary: true};
+                  rb.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(60); rb.dispatchEvent(new PointerEvent('pointerup', o)); rb.dispatchEvent(new MouseEvent('click', o));
+                  await until(() => document.querySelector('.tm-cardwrap .tm-card.run')); const c = document.querySelector('.tm-cardwrap .tm-card.run');
+                  if (!c || !c.querySelector('.tm-c-run') || !c.querySelector('[data-tc="stop"]')) { out.push('details card: running entry tap did not open a running card with ■ Stop'); sw().querySelector('[data-sw="stop"]').click(); }
+                  else c.querySelector('[data-tc="stop"]').click(); } }
               if (!await until(() => sw().dataset.mode === 'idle')) out.push('stopwatch: ■ did not stop it');
+              if (document.querySelector('.tm-cardwrap')) out.push('details card: still open after ■ Stop');
               if (!window.fwTimer.events().some(e => e.blk.startsWith('sw-') && e.act === 'finish')) out.push('stopwatch: no finish event');
               if (!await until(() => panel.querySelector('.cp-swl-bar') && !panel.querySelector('.cp-swl-bar.on'))) out.push('stopwatch: finished entry not a dim line');
               else if (!/Light the fireplace\s+\d+:\d\d/.test((panel.querySelector('.cp-swl-lab.done') || {}).textContent || '')) out.push('stopwatch: finished entry lost its name / time label');
@@ -490,7 +505,7 @@ let fails = 0;
                   const cd = () => document.querySelector('.tm-cardwrap .tm-card');
                   if (!await until(() => cd() && /Light the fireplace/.test((cd().querySelector('.tm-c-name') || {}).value || ''))) out.push('stopwatch: tap a lane box did not open the edit card');
                   else { const c = cd();
-                    ['.tm-c-a', '.tm-c-b', '.tm-c-date', '.tm-c-d', '[data-tc="save"]', '[data-tc="cancel"]', '[data-tc="del"]'].forEach(q => { if (!c.querySelector(q)) out.push('edit card: missing ' + q); });
+                    ['.tm-c-a', '.tm-c-b', '.tm-c-date', '.tm-c-d', '[data-tc="save"]', '[data-tc="cancel"]', '[data-tc="del"]', '[data-tc="cont"]'].forEach(q => { if (!c.querySelector(q)) out.push('edit card: missing ' + q); });
                     if (!/^\d+:\d\d$/.test(c.querySelector('.tm-c-d').value)) out.push('edit card: duration not m:ss (' + c.querySelector('.tm-c-d').value + ')');
                     if (document.activeElement && c.contains(document.activeElement)) out.push('stopwatch: lane tap focused a box (keyboard)');
                     if (c.getBoundingClientRect().width > 290) out.push('edit card not compact (' + Math.round(c.getBoundingClientRect().width) + ' px)');
@@ -1914,7 +1929,7 @@ let fails = 0;
                 if (wrap.querySelector(':scope > .ref-cell') !== ed0 || ed0.closest('#calPanel')) out.push('Buy card editor did not go back to its Reference card');
                 wrap.remove(); state.reference.splice(state.reference.indexOf(item), 1); } }
             { // One main view (12/9, Julius): 🌴 Fun · 🔴 Urgent · 📁 Ref move the old view's real boxes in; they go home on switch.
-              const homes = { fun: ['newScroll', 'funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll'] };
+              const homes = { fun: ['funScroll'], urg: ['urgTabScroll'], ref: ['referenceScroll'] };
               const before = {}; Object.values(homes).flat().forEach(id => { const el = document.getElementById(id); before[id] = el && el.parentNode; });
               for (const k of ['fun', 'urg', 'ref']) {
                 const tb = p.querySelector('[data-bl-tab="' + k + '"]');
@@ -2054,6 +2069,10 @@ let fails = 0;
                       const top = () => (v.querySelector('.cp-tm-rn') || {}).value;
                       if (n !== 3 || !bk()) out.push('timer block: not made (' + n + ')');
                       else { let I = its();
+                        // 12/11: a block = one line (closed); tap the line → its parts
+                        if (I.length) out.push('timer block: parts shown before tapping the block (' + I.length + ')');
+                        if (!/\d+:\d\d/.test((bk().querySelector('[data-tmb]') || {}).textContent || '')) out.push('timer block: closed line has no total');
+                        bk().querySelector('.cp-tm-bh').click(); await window.__settle(150); I = its();
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
                         bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
@@ -2065,9 +2084,17 @@ let fails = 0;
                         bk().querySelector('[data-tm="badd"]').click(); await window.__settle(250); I = its();
                         if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
                         else { document.activeElement.blur(); await window.__settle(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        // 12/11: the block's parts = one lane box; tap → block card with the parts; tap a part → its details card
                         const bars = [...p.querySelectorAll('.cp-swl-bar.blk')];
-                        if (bars.length < 2) out.push('timer block: lane boxes not drawn (' + bars.length + ')');
-                        else if (new Set(bars.map(b => b.style.left)).size !== 1) out.push('timer block: lane boxes not in one column');
+                        if (bars.length !== 1 || !bars[0].dataset.bid) out.push('timer block: not one lane box (' + bars.length + ')');
+                        else { const bb = bars[0], r = bb.getBoundingClientRect(), o = {bubbles: true, cancelable: true, clientX: r.left + 2, clientY: r.top + 3, pointerId: 1, isPrimary: true};
+                          bb.dispatchEvent(new PointerEvent('pointerdown', o)); await w(60); bb.dispatchEvent(new PointerEvent('pointerup', o)); bb.dispatchEvent(new MouseEvent('click', o)); await window.__settle(150);
+                          const bc = document.querySelector('.tm-cardwrap .tm-bcard');
+                          if (!bc || bc.querySelectorAll('.tm-c-part').length !== 4 || !/\d+:\d\d/.test((bc.querySelector('.tm-c-tot') || {}).textContent || '')) out.push('timer block: lane tap did not open the block card with its parts + total');
+                          else { bc.querySelector('.tm-c-part[data-pid]').click(); await window.__settle(150);
+                            const ec = document.querySelector('.tm-cardwrap .tm-card:not(.tm-bcard)');
+                            if (!ec || !/Smoke blk A/.test((ec.querySelector('.tm-c-name') || {}).value || '')) out.push('timer block: tapping a part did not open its details card');
+                            const x = document.querySelector('.tm-cardwrap [data-tc="cancel"]'); if (x) x.click(); await window.__settle(100); } }
                         bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100);
                         if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
                         window.fwTimer.swStop(); await window.__settle(200);

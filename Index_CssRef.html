@@ -74,37 +74,7 @@
     /* Fun for later tab (2026-11-05, Julius): 🌴 its own list, not part of the Notes cell. */
     #funScroll{display:none;flex:var(--ns-a,1) 1 0;padding:6px 8px 12px;font-family:var(--paragraph-font);font-size:calc(var(--paragraph-size) * var(--workspace-scale,1));line-height:1.3;}
     #journalPane[data-ctab="fun"] #funScroll{display:block;}
-    /* Cleanup (2026-11-09): New things lives in the Fun tab too — a short box on top, Fun below. */
-    #journalPane[data-ctab="fun"] #newScroll{display:block;flex:0 1 auto;max-height:42%;border-bottom:2px solid var(--divider);}
     #journalPane[data-ctab="fun"] :is(#journalScroll,#journalTemplateButton){display:none!important;}
-    /* New things (2026-11-07, Julius): ✨ tab = dated log of the last times he did something new. */
-    #newScroll{display:none;flex:var(--ns-a,1) 1 0;padding:6px 8px 12px;font-family:var(--paragraph-font);font-size:calc(var(--paragraph-size) * var(--workspace-scale,1));line-height:1.3;}
-    #journalPane[data-ctab="new"] #newScroll{display:block;}
-    #journalPane[data-ctab="new"] :is(#journalScroll,#journalTemplateButton){display:none!important;}
-    .nw-add{display:flex;flex-wrap:wrap;gap:var(--g-gap-3);margin:0 0 8px;}
-    .nw-add input{min-width:0;font:inherit;padding:5px 8px;border:1px solid var(--border,#ccc);border-radius:var(--g-radius);background:transparent;color:inherit;}
-    .nw-add #newInput{flex:1 1 100%;order:-1;} /* text on its own line, type / date / + under it (narrow panes) */
-    .nw-add #newDate{flex:1 1 7.5em;min-width:0;font-size:.85em;padding:4px;}
-    /* Days-since line (2026-11-07, Julius: a small muted mention, not a cell; no red). */
-    .nw-timer{margin:0 0 6px;font-size:.8em;color:var(--muted,var(--g-text-dim));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    .nw-timer b{font-weight:600;color:var(--text,inherit);}
-    .nw-add select{flex:1 1 6em;min-width:0;font:inherit;font-size:.85em;padding:4px 2px;border:1px solid var(--border,#ccc);border-radius:var(--g-radius);background:var(--panel,transparent);color:inherit;}
-    .nw-chips{display:flex;flex-wrap:wrap;gap:var(--g-gap-2);margin:0 0 6px;}
-    .nw-chip{font:inherit;font-size:.78em;padding:0 6px;line-height:1.6;border:1px solid var(--divider,#777);border-radius:var(--g-radius-xl);background:transparent;color:var(--muted,var(--g-text-dim));cursor:pointer;}
-    .nw-chip.on{color:inherit;border-color:currentColor;}
-    .nw-view{display:flex;gap:var(--g-gap-1);margin:0 0 4px;font-size:.78em;}
-    .nw-view button{font:inherit;border:0;background:transparent;color:var(--muted,var(--g-text-dim));padding:0 4px;cursor:pointer;}
-    .nw-view button.on{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;}
-    .nw-cat{display:flex;align-items:baseline;gap:var(--g-gap-3);}
-    .nw-cat small{font-weight:400;color:var(--muted,var(--g-text-dim));}
-    .nw-cat-x{margin-left:auto;border:0;background:transparent;color:var(--muted,var(--g-text-dim));cursor:pointer;font:inherit;padding:0 3px;}
-    .nw-item .nw-ic{flex:none;border:0;background:transparent;padding:0;cursor:pointer;font:inherit;line-height:1.3;}
-    .nw-month{margin:8px 0 4px;font-weight:700;font-size:.85em;border-bottom:1px solid var(--divider);padding-bottom:2px;}
-    .nw-item{display:flex;align-items:flex-start;gap:var(--g-gap-3);padding:4px 6px;margin:0 0 4px;border:1px solid color-mix(in srgb,#e0b13b 50%,var(--border,#ccc));border-radius:7px;background:color-mix(in srgb,#e0b13b 7%,transparent);}
-    .nw-item .nw-t{flex:1;min-width:0;outline:none;word-break:break-word;}
-    .nw-item .nw-d{flex:0 0 auto;font-size:.8em;color:var(--muted,var(--g-text-dim));white-space:nowrap;margin-top:2px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;}
-    .nw-item .nw-x{border:0;background:transparent;color:var(--muted,var(--g-text-dim));cursor:pointer;padding:0 2px;font-size:.9em;}
-    .fun-head{margin:2px 0 6px;font-size:.85em;font-weight:700;color:var(--muted,#777);}
     .fun-add{display:flex;gap:var(--g-gap-3);margin:0 0 8px;}
     .fun-add input{flex:1;min-width:0;font:inherit;padding:5px 8px;border:1px solid var(--border,#ccc);border-radius:var(--g-radius);background:transparent;color:inherit;}
     .fun-item{display:flex;align-items:flex-start;gap:var(--g-gap-3);padding:4px 6px;margin:0 0 4px;border:1px solid var(--border,#ccc);border-radius:7px;background:var(--panel,#fff);} /* 2026-11-21 Julius: no purple, plain white */
@@ -113,9 +83,7 @@
     .fun-item.done .fun-t{text-decoration:line-through;color:var(--muted,var(--g-text-dim));}
     .fun-item .fun-date{flex:0 0 auto;margin-left:auto;margin-top:2px;font-size:.8em;color:var(--muted,var(--g-text-dim));white-space:nowrap;} /* date added, far right (2026-11-05) */
     .fun-item .fun-x{border:0;background:transparent;color:var(--muted,var(--g-text-dim));cursor:pointer;padding:0 2px;font-size:.9em;}
-    .fun-add select{flex:0 1 auto;max-width:38%;min-width:0;font:inherit;font-size:.9em;padding:4px 2px;border:1px solid var(--border,#ccc);border-radius:var(--g-radius);background:var(--panel,transparent);color:inherit;}
-    .fun-head{display:flex;align-items:center;gap:var(--g-gap-3);}
-    .fun-newcat{margin-left:auto;font:inherit;font-weight:400;font-size:.95em;border:1px solid var(--divider,#777);border-radius:5px;background:transparent;color:inherit;padding:1px 7px;cursor:pointer;}
+    .fun-add select{flex:0 0 auto;max-width:min(30%,8em);min-width:0;font:inherit;font-size:.9em;padding:4px 2px;border:1px solid var(--border,#ccc);border-radius:var(--g-radius);background:var(--panel,transparent);color:inherit;}
     .fun-cat{margin:8px 0 4px;}
     .fun-cat-h{display:flex;align-items:center;gap:var(--g-gap-3);margin:0 0 4px;font-weight:700;font-size:.9em;border-bottom:1px solid var(--divider);padding-bottom:2px;}
     .fun-cat-h small{font-weight:400;color:var(--muted,var(--g-text-dim));}

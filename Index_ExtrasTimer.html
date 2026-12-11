@@ -4,7 +4,7 @@
    events (fwTimer.swStart / swStop, ids `sw-…`), so they save, sync and show the same way as Blocks timers.
    Drawn as the Ember line in a thin lane on the left of each day column (events shift right): a 3 px bar from the
    start time down to now, a pulsing glow at the tip, name + elapsed beside it. Finished entries stay as a dim line.
-   Render-only: nothing is written into the calendar; the CSS lane comes from one <style> (like lkPaint). */
+   Render-only: nothing is written into the calendar; events overlapping an entry get .cp-swl-push (12/11). */
 (function(){
   const TZ = 'America/Los_Angeles';
   const dFmt = new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
@@ -79,11 +79,11 @@
     if(stop) ['mouseup', 'touchend'].forEach(k => root.addEventListener(k, e => { if(own) e.stopPropagation(); }, {capture: true, passive: true}));
   }
   // Calendar lane lines: listened on document (capture) so the calendar never sees the press (no select / drag / swipe).
-  holdWire(document, '#calPanel .cp-swl-bar[data-id]', n => holdMenu(n.dataset.id, n), {stop: true, onTap: (n, e) => laneTap(n, e)});
+  holdWire(document, '#calPanel .cp-swl-bar:is([data-id],[data-bid])', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); }, {stop: true, onTap: (n, e) => laneTap(n, e)});
   /* Tap a lane box (12/7, Julius: Toggl-style edit card; was a name · time chip + the Timer tab, 12/6 "C").
      Hold still = 🗑 Delete button. */
   let hiId = '', hiUntil = 0;
-  function laneTap(n){ if(n && n.dataset.id) openCard(n.dataset.id); }
+  function laneTap(n){ if(n && n.dataset.bid) openBlkCard(n.dataset.bid); else if(n && n.dataset.id) openCard(n.dataset.id); }
   /* Timer lane on/off (12/6, Julius: "make another calendar for that… to show it off or on"): per device. */
   const showKey = 'fw.swShow';
   const swShow = () => { try{ return localStorage.getItem(showKey) !== '0'; }catch(e){ return true; } };
@@ -199,12 +199,6 @@
     for(const l of lanes){ if(l.m <= m) ln = l; else break; }
     return ln.top + (m - ln.m) / step * ln.h;
   }
-  let styleEl = null, lastCss = '';
-  function setCss(css){
-    if(css === lastCss) return; lastCss = css;
-    if(!styleEl){ styleEl = document.createElement('style'); styleEl.id = 'fwSwCss'; document.head.appendChild(styleEl); }
-    styleEl.textContent = css;
-  }
   /* ---- control: ⏱ → input + ▶; running = ■ name time ---- */
   let open = false, draft = '';
   function ctl(h, cur){
@@ -255,11 +249,35 @@
   }
   /* ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
      Each entry = a narrow box from start to end (name + time inside), overlapping ones side by side. */
-  const BOX = 38, laneW = n => 2 + (BOX + 2) * n;
+  /* 12/11 Julius: "make the area of the timer a little bigger… they go on the same calendar, stick to the left side, and
+     the events default to the right": boxes 38 → 52 px, and only events that overlap a timer entry in time move right
+     (by the lane width of that day); the rest of the day keeps the full column. Was: the whole column shifted (12/6). */
+  const BOX = 52, laneW = n => 2 + (BOX + 2) * n;
+  let pushIv = {}; // date → [[y0, y1]] of the drawn timer units (frame px), lane width in .w
+  function pushApply(){
+    document.querySelectorAll('#calPanel td.fc-timegrid-col[data-date]').forEach(col => {
+      const iv = pushIv[col.dataset.date], fr = col.querySelector('.fc-timegrid-col-frame');
+      const top0 = fr ? fr.getBoundingClientRect().top : 0;
+      col.querySelectorAll('.fc-timegrid-col-events > .fc-timegrid-event-harness').forEach(ev => {
+        let on = false;
+        if(iv && iv.length){ const r = ev.getBoundingClientRect(), a = r.top - top0, b = r.bottom - top0; on = iv.some(q => q[0] < b - 1 && q[1] > a + 1); }
+        const w = on ? iv.w + 'px' : '';
+        if(ev.classList.contains('cp-swl-push') !== on) ev.classList.toggle('cp-swl-push', on);
+        if(ev.style.getPropertyValue('--swl-w') !== w){ if(w) ev.style.setProperty('--swl-w', w); else ev.style.removeProperty('--swl-w'); }
+      });
+    });
+  }
+  let pushRaf = 0;
+  const pushSoon = () => { if(!pushRaf) pushRaf = requestAnimationFrame(() => { pushRaf = 0; try{ pushApply(); }catch(e){} }); };
+  // the calendar redraws its events on its own (save, drag, refetch): put the push back on the next frame, not at the next 1 s paint
+  setTimeout(() => { const cp = document.getElementById('calPanel'); if(cp && window.MutationObserver) new MutationObserver(ms => {
+    if(ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('fc-timegrid-event-harness') || (n.querySelector && n.querySelector('.fc-timegrid-event-harness')))))) pushSoon();
+  }).observe(cp, {childList: true, subtree: true}); }, 0);
   function paint(){
-    const now = Date.now(), list = entries(now), cur = list.find(x => x.run) || null;
+    const now = Date.now(), list = entries(now), cur = list.find(x => x.run) || null, bMap = {};
+    blocks(list).forEach(b => bMap[b.id] = b);
     const harnesses = [...document.querySelectorAll('#calPanel .fc-view-harness')];
-    const days = {}; const segs = []; // days: date → lane columns (overlapping entries side by side, 12/6)
+    const days = {}; const segs = []; pushIv = {}; // days: date → lane columns (overlapping entries side by side, 12/6)
     if(swShow()) list.forEach(x => x.segs.forEach(([a, b], i) => { const last = i === x.segs.length - 1, ps = pieces(a, b);
       ps.forEach((p, j) => { days[p.date] = days[p.date] || 1; segs.push({x, p, tip: x.run && last && b === now, lab: last && j === ps.length - 1}); }); }));
     harnesses.forEach(h => {
@@ -292,23 +310,35 @@
         const ends = []; units.sort((p, q) => p.y0 - q.y0).forEach(u => {
           let c = ends.findIndex(e => e <= u.y0 + .5); if(c < 0) c = ends.length; ends[c] = u.y1 + 1; u.us.forEach(g => g.c = c); });
         days[date] = Math.max(1, ends.length); layer.style.width = laneW(days[date]) + 'px';
-        const key = geo.map(g => g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.c + (g.sm ? 's' : '') + (g.s.x.blk ? 'b' : '') + g.s.x.name).join('|');
+        /* 12/11 Julius: "you're timing the individual sections of the block… just make it so it's all one": a block's
+           parts on a day = one box (first start → last end, block name + total); tap = the block card with the parts. */
+        const draw = []; units.forEach(u => {
+          const b0 = u.us[0].s.x.blk, bk = b0 && bMap[b0];
+          if(!bk){ u.us.forEach(g => draw.push(g)); return; }
+          const y0 = Math.min(...u.us.map(g => g.y0)), y1 = Math.max(...u.us.map(g => g.y0 + g.h));
+          draw.push({bk, y0, h: y1 - y0, c: u.us[0].c, sm: y1 - y0 < LAB_H, tip: u.us.some(g => g.s.tip)});
+        });
+        draw.sort((p, q) => p.y0 - q.y0);
+        pushIv[date] = units.map(u => [u.y0, u.y1]); pushIv[date].w = laneW(days[date]);
+        const key = draw.map(g => g.bk ? 'B' + g.bk.id + (g.tip ? '*' : '') + g.c + (g.sm ? 's' : '') + g.bk.name : g.s.x.id + (g.s.tip ? '*' : g.s.lab ? '+' : '') + g.c + (g.sm ? 's' : '') + (g.s.x.blk ? 'b' : '') + g.s.x.name).join('|');
         if(layer.dataset.k !== key){ // rebuild only when entries change, so the tip's pulse keeps running
           layer.dataset.k = key;
-          layer.innerHTML = geo.map(g => '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + (g.sm ? ' sm' : '') + (g.s.x.blk ? ' blk' : '') + '" data-id="' + esc(g.s.x.id) + '" title="' + esc(g.s.x.name) + ' · hold = Delete">' +
+          layer.innerHTML = draw.map(g => g.bk ? '<div class="cp-swl-bar blk' + (g.tip ? ' on' : ' done') + (g.sm ? ' sm' : '') + '" data-bid="' + esc(g.bk.id) + '" title="' + esc(g.bk.name) + ' · ' + g.bk.items.length + ' parts">' +
+            (g.tip ? '<i class="cp-swl-tip"></i>' : '') + '<span class="cp-swl-lab' + (g.tip ? '' : ' done') + '"><b>' + esc(g.bk.name) + '</b> <span class="cp-swl-t"></span></span></div>' : '<div class="cp-swl-bar' + (g.s.tip ? ' on' : ' done') + (g.sm ? ' sm' : '') + (g.s.x.blk ? ' blk' : '') + '" data-id="' + esc(g.s.x.id) + '" title="' + esc(g.s.x.name) + ' · hold = Delete">' +
             (g.s.tip ? '<i class="cp-swl-tip"></i>' : '') +
             '<span class="cp-swl-lab' + (g.s.tip ? '' : ' done') + '"><b>' + esc(g.s.x.name) + '</b> ' + (g.s.tip || g.s.lab ? '<span class="cp-swl-t"></span>' : '') + '</span></div>').join('');
         }
         [...layer.children].forEach((el, i) => {
-          const g = geo[i]; if(!g) return;
+          const g = draw[i]; if(!g) return;
           el.style.top = g.y0.toFixed(1) + 'px'; el.style.height = g.h.toFixed(1) + 'px'; el.style.left = (2 + (BOX + 2) * g.c) + 'px'; el.style.width = BOX + 'px';
-          const t = el.querySelector('.cp-swl-t'); if(t) t.textContent = fmt(g.s.x.ms);
+          const t = el.querySelector('.cp-swl-t'); if(t) t.textContent = fmt(g.bk ? g.bk.ms : g.s.x.ms);
         });
       });
     });
-    setCss(Object.keys(days).map(d => '#calPanel td.fc-timegrid-col[data-date="' + d + '"] .fc-timegrid-col-events{margin-left:' + laneW(days[d]) + 'px!important;}').join('\n'));
+    pushApply();
     listPaint(now, list);
     cardTick(list);
+    bcardTick(bMap);
   }
   /* ---- Timer tab list (2026-12-06, Julius: "converted… into a vertical list format so it's easier to keep track of"):
      bottom-left task log tab, Toggl-style. Top = what's running (■) or a name box + ▶; then entries newest first,
@@ -340,18 +370,26 @@
   function openCard(id){
     if(!window.fwTimer || !fwTimer.swEdit) return;
     const now = Date.now(), x = entries(now).find(q => q.id === id); if(!x) return;
-    holdMenuClose(); closeCard();
+    holdMenuClose(); closeCard(); closeBlk();
     const a0 = x.segs[0][0], b0 = x.segs[x.segs.length - 1][1];
     const el = document.createElement('div'); el.className = 'tm-cardwrap';
-    el.innerHTML = '<div class="tm-card-bg" data-tc="cancel"></div><div class="tm-card" role="dialog" aria-modal="true" aria-label="Edit timer entry">' +
-      '<div class="tm-c-top"><span class="tm-c-h">Edit entry</span>' + (x.run ? '<span class="tm-c-run">● Running</span>' : '') + '</div>' +
-      '<input class="tm-c-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Name" placeholder="What were you doing?">' +
-      '<div class="tm-c-r1"><label class="tm-c-dl"><span>Duration</span><input class="tm-c-d" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Duration"></label>' +
-      '<label class="tm-c-dt"><span>Date</span><input class="tm-c-date" type="date" aria-label="Date"></label></div>' +
-      '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time"></label><label><span>End</span>' +
+    /* Details card, Toggl Track style (12/11, Julius: tap a timer entry on the calendar, running or done → details,
+       edit title / time / length there): date + state on top with ×, big title, big duration, Start → End tiles,
+       sessions line when paused, actions 🗑 · ■ Stop (running) or ▶ Continue (done) · Save (× / backdrop / Esc = cancel). Same fields as 12/7. */
+    const nSeg = x.segs.length, segMs = x.segs.reduce((n, g) => n + ((g[1] == null ? now : g[1]) - g[0]), 0);
+    const meta = (x.blk ? 'Block item' : '') + (nSeg > 1 ? (x.blk ? ' · ' : '') + nSeg + ' sessions · paused ' + fmt(Math.max(0, (x.run ? now : b0) - a0 - segMs)) : '');
+    el.innerHTML = '<div class="tm-card-bg" data-tc="cancel"></div><div class="tm-card' + (x.run ? ' run' : '') + '" role="dialog" aria-modal="true" aria-label="Timer entry details">' +
+      '<div class="tm-c-top"><input class="tm-c-date" type="date" aria-label="Date">' + (x.run ? '<span class="tm-c-run">● Running</span>' : '') + '<span class="tm-c-sp"></span>' +
+      '<button type="button" class="tm-c-x" data-tc="cancel" aria-label="Close" title="Close">×</button></div>' +
+      '<input class="tm-c-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Title" placeholder="What were you doing?">' +
+      '<input class="tm-c-d" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Duration" title="Length: 25 · 1:30:00 · 1h 30m">' +
+      '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time"></label><span class="tm-c-arr" aria-hidden="true">→</span><label><span>End</span>' +
       (x.run ? '<input class="tm-c-b" type="text" value="now" disabled aria-label="End">' : '<input class="tm-c-b" type="time">') + '</label></div>' +
+      (meta ? '<div class="tm-c-meta">' + esc(meta) + '</div>' : '') +
       '<div class="tm-c-msg" role="alert"></div>' +
-      '<div class="tm-c-ac"><button type="button" class="tm-c-btn del" data-tc="del">🗑 Delete</button><span></span><button type="button" class="tm-c-btn" data-tc="cancel">Cancel</button><button type="button" class="tm-c-btn save" data-tc="save">Save</button></div></div>';
+      '<div class="tm-c-ac"><button type="button" class="tm-c-btn del" data-tc="del" aria-label="Delete" title="Delete">🗑</button>' +
+      (x.run ? '<button type="button" class="tm-c-btn stop" data-tc="stop">■ Stop</button>' : '<button type="button" class="tm-c-btn cont" data-tc="cont" title="Start a new entry with this title">▶ Continue</button>') +
+      '<span></span><button type="button" class="tm-c-btn save" data-tc="save">Save</button></div></div>';
     document.body.appendChild(el);
     card = {id, el, run: x.run, a0, b0, n0: x.name, A: a0, B: x.run ? null : b0};
     const q = s => el.querySelector(s);
@@ -362,6 +400,8 @@
       e.stopPropagation(); const b = e.target.closest('[data-tc]'); if(!b) return; const t = b.dataset.tc;
       if(t === 'cancel') closeCard(); else if(t === 'save') cardSave();
       else if(t === 'del'){ const i = card.id; closeCard(); delEntry(i); }
+      else if(t === 'stop'){ cardSave(); fwTimer.swStop(); paint(); }
+      else if(t === 'cont'){ const n = card.el.querySelector('.tm-c-name').value.replace(/\s+/g,' ').trim() || (card.n0 === '(no name)' ? '' : card.n0); cardSave(); fwTimer.swStart(n); paint(); }
     });
     el.addEventListener('change', e => cardChange(e.target));
     el.addEventListener('keydown', e => {
@@ -417,8 +457,59 @@
     if(!card) return; const x = list.find(q => q.id === card.id); if(!x){ closeCard(); return; }
     if(card.run && !x.run){ const b = x.segs[x.segs.length - 1][1]; card.run = false; card.B = b; card.b0 = b;
       const o = card.el.querySelector('.tm-c-b'); if(o){ const i = document.createElement('input'); i.className = 'tm-c-b'; i.type = 'time'; o.replaceWith(i); }
-      const r = card.el.querySelector('.tm-c-run'); if(r) r.remove(); cardFill(); }
+      const r = card.el.querySelector('.tm-c-run'); if(r) r.remove(); card.el.querySelector('.tm-card').classList.remove('run');
+      const sb = card.el.querySelector('[data-tc="stop"]'); if(sb){ sb.dataset.tc = 'cont'; sb.className = 'tm-c-btn cont'; sb.textContent = '▶ Continue'; } cardFill(); }
     else if(card.run) cardFill();
+  }
+  /* ---- Block card (12/11, Julius: a block = one entry; "if I want to click on it for further details of time, that's
+     fine… for data analysis, so I can get a review of my day"): tap a block's lane box → name, total, first start → last
+     end, then each part (✓ done · ● running · ○ waiting) with its own times + length; tap a part = its details card
+     (edit title / time / length). Actions: ✓ Next (running) or ▶ Start (parts left). Parts stay separate in the store. ---- */
+  let bcard = null; // {bid, el, k}
+  function closeBlk(){ if(!bcard) return; const c = bcard; bcard = null; c.el.remove(); document.removeEventListener('keydown', c.key, true); document.documentElement.classList.remove('tm-card-open'); }
+  function bcardHtml(b){
+    const st = b.items.filter(i => i.x), end = b.run ? null : (st.length ? Math.max(...st.map(i => i.x.segs[i.x.segs.length - 1][1])) : null);
+    const d = laParts(b.a).date, lab = new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
+    return '<div class="tm-c-top"><span class="tm-c-dts">' + esc(lab) + '</span>' + (b.run ? '<span class="tm-c-run">● Running</span>' : '') + '<span class="tm-c-sp"></span>' +
+      '<button type="button" class="tm-c-x" data-tc="cancel" aria-label="Close" title="Close">×</button></div>' +
+      '<div class="tm-c-bt">' + esc(b.name || 'Block') + '</div>' +
+      '<div class="tm-c-tot" data-bct="tot"></div>' +
+      '<div class="tm-c-meta">' + (st.length ? hm(b.a) + ' – ' + (end ? hm(end) : 'now') + ' · ' : '') + b.items.length + ' parts</div>' +
+      '<div class="tm-c-parts">' + b.items.map(i => { const x = i.x, k = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
+        return '<button type="button" class="tm-c-part ' + k + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
+          '<span class="tm-c-pn">' + esc(i.name || 'Item') + '</span>' + (x ? '<span class="tm-c-pw">' + hm(x.segs[0][0]) + '–' + (x.run ? 'now' : hm(x.segs[x.segs.length - 1][1])) + '</span><span class="tm-c-pd" data-bcp="' + esc(i.id) + '"></span>' : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="tm-c-ac"><span></span>' + (b.run ? '<button type="button" class="tm-c-btn save" data-tc="bnext">✓ Next</button>' : b.items.some(i => !i.done) ? '<button type="button" class="tm-c-btn cont" data-tc="bgo">▶ Start</button>' : '') + '</div>';
+  }
+  function bcardKey(b){ return b.run + '|' + b.name + '|' + b.items.map(i => i.id + (i.done ? 'd' : '') + (i.x ? (i.x.run ? 'r' : 'x') + i.x.segs.length + ':' + i.x.segs[0][0] + ':' + i.x.segs[i.x.segs.length - 1][1] : '') + i.name).join(','); }
+  function openBlkCard(bid){
+    const b = blkOf(bid); if(!b) return;
+    holdMenuClose(); closeCard(); closeBlk();
+    const el = document.createElement('div'); el.className = 'tm-cardwrap';
+    el.innerHTML = '<div class="tm-card-bg" data-tc="cancel"></div><div class="tm-card tm-bcard" role="dialog" aria-modal="true" aria-label="Timer block details"></div>';
+    document.body.appendChild(el);
+    bcard = {bid, el, k: ''};
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+    el.addEventListener('click', e => {
+      e.stopPropagation(); if(!bcard) return;
+      const pt = e.target.closest('[data-pid]'); if(pt){ const id = pt.dataset.pid; closeBlk(); openCard(id); return; }
+      const t = (e.target.closest('[data-tc]') || {dataset: {}}).dataset.tc, id = bcard.bid;
+      if(t === 'cancel') closeBlk();
+      else if(t === 'bnext'){ blkNext(id); paint(); }
+      else if(t === 'bgo'){ const bb = blkOf(id), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(id, nx.id); paint(); }
+    });
+    bcard.key = e => { if(e.key === 'Escape' && bcard){ e.preventDefault(); e.stopPropagation(); closeBlk(); } };
+    document.addEventListener('keydown', bcard.key, true);
+    document.documentElement.classList.add('tm-card-open');
+    bcardTick(null);
+    try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
+  }
+  function bcardTick(bMap){
+    if(!bcard) return; const b = bMap ? bMap[bcard.bid] : blkOf(bcard.bid); if(!b){ closeBlk(); return; }
+    const c = bcard.el.querySelector('.tm-card'), k = bcardKey(b);
+    if(bcard.k !== k){ bcard.k = k; c.innerHTML = bcardHtml(b); c.classList.toggle('run', !!b.run); }
+    const tot = c.querySelector('[data-bct]'); if(tot) tot.textContent = fmt(b.ms);
+    const by = {}; b.items.forEach(i => by[i.id] = i);
+    c.querySelectorAll('[data-bcp]').forEach(n => { const i = by[n.dataset.bcp]; if(i && i.x) n.textContent = fmt(i.x.ms); });
   }
   let focusIid = ''; // block item to focus after the next redraw (Enter / + made it)
   function iinSave(inp){ // a block item's name box: changed → saved; an empty pending item → dropped
@@ -462,7 +553,9 @@
     if(!v._w){ v._w = 1;
       v.addEventListener('click', e => {
         const b = e.target.closest('[data-tm]');
-        if(!b){ const gr = e.target.closest('.cp-tm-grp[data-tmgk]'); if(gr){ e.stopPropagation(); const k = gr.dataset.tmgk; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); paint(); return; }
+        if(!b){ const bh = e.target.closest('.cp-tm-bh[data-tmbo]'), bk0 = bh && bh.closest('[data-bid]');
+          if(bk0){ e.stopPropagation(); const k = 'b:' + bk0.dataset.bid; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); paint(); return; }
+          const gr = e.target.closest('.cp-tm-grp[data-tmgk]'); if(gr){ e.stopPropagation(); const k = gr.dataset.tmgk; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); paint(); return; }
           const r = e.target.closest('.cp-tm-row[data-id]'); if(r && !e.target.closest('input')){ e.stopPropagation(); openCard(r.dataset.id); } return; } // tap a row = edit card (12/7)
         if(!window.fwTimer) return; e.stopPropagation();
         const a = b.dataset.tm, bk = b.closest('[data-bid]'), bid = bk ? bk.dataset.bid : '', it = b.closest('[data-iid]');
@@ -549,10 +642,15 @@
         }
         if(d === todayD) h += gapsBefore(u.a);
         if(u.b){ // a timer block: title + total, then one item per line (done ✓ · running ● · waiting ○), + at the end
-          const b = u.b;
-          h += '<div class="cp-tm-blk' + (b.run ? ' run' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh"><span class="cp-tm-bn">' + esc(b.name) + '</span><span class="cp-tm-d" data-tmb="' + esc(b.id) + '"></span>' +
+          /* 12/11 Julius ("make it so it's all one"): a block = one line (name · first start–last end or the running part ·
+             total); tap the line = its parts (open state in tmOpen as 'b:' + id), same as a ×n group. */
+          const b = u.b, bo = tmOpen.has('b:' + b.id), bst = b.items.filter(i => i.x), brun = b.items.find(i => i.x && i.x.run);
+          const bEnd = bst.length ? Math.max(...bst.map(i => i.x.segs[i.x.segs.length - 1][1] || now)) : 0;
+          const bWhen = brun ? '<span class="cp-tm-when">● ' + esc(brun.name || 'Item') + '</span>' : bst.length ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(b.a) + '</span>–<span class="cp-tm-t">' + hm(bEnd) + '</span></span>' : '';
+          h += '<div class="cp-tm-blk' + (b.run ? ' run' : '') + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><span class="cp-tm-bc" aria-hidden="true">' + (bo ? '▾' : '▸') + '</span><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + bWhen + '</div><span class="cp-tm-d" data-tmb="' + esc(b.id) + '"></span>' +
             (b.run ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
               : b.items.some(i => !i.done) ? '<button type="button" class="cp-tm-btn go" data-tm="bgo" aria-label="Start the block" title="Start the next item">▶</button>' : '<span class="cp-tm-bdone" title="All done">✓</span>') + '</div>';
+          if(!bo){ h += '</div>'; return; }
           b.items.forEach(i => {
             const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
             h += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +

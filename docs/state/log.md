@@ -94,3 +94,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-11 · Focus top day: no box, white Today tag, "Fri, Dec 11" headers; top-left date "Dec 11, 2026 Fri" · 🧪 · notes "Focus top day uniform + date commas"
 - 2026-12-11 · Fun tab minimal: New things + Fun header removed, day stamp "12/9 Wed" · 🧪 · notes "Fun tab minimal"
 - 2026-12-11 · Timer: Toggl-style details card on tap (running or done; edit title / time / length, ■ Stop / ▶ Continue) + compact Timer tab blocks (small ✓ / ▶, item text = time size, split block underlined) · 🧪 · notes "Timer details card + compact blocks"
+- 2026-12-11 · Focus: today's Goals for Today same size as earlier days · 🧪 · notes "Focus top day uniform + date commas"

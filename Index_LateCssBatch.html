@@ -751,6 +751,7 @@
   /* Lane line tap → name / time chip (12/6, C) */
   /* Timer lane = boxes sized to the time span (12/6 14:27, Julius); width / left set by paint() */
   #calPanel .fc-timegrid-col-frame > .cp-swl{width:auto;}
+  #calPanel .fc-timegrid-event-harness.cp-swl-push{margin-left:var(--swl-w,0px);} /* 12/11: only events beside a timer entry move right */
   #calPanel .cp-swl-bar,#calPanel .cp-swl-bar.done,#calPanel .cp-swl-bar.on{box-sizing:border-box;min-height:4px;border-radius:var(--g-radius-sm);overflow:hidden;background:rgba(255,138,61,.2);border-left:3px solid rgba(255,138,61,.75);}
   #calPanel .cp-swl-bar.on{overflow:visible;background:linear-gradient(to bottom,rgba(255,138,61,.12),rgba(255,138,61,.32));border-left-color:#ff8a3d;}
   #calPanel .cp-swl-bar .cp-swl-lab,#calPanel .cp-swl-bar .cp-swl-lab.done{position:static;display:block;padding:1px 3px;background:none;box-shadow:none;border-radius:0;white-space:normal;overflow:hidden;word-break:break-word;font-size:var(--g-fs-xs);line-height:12px;color:#ffd2ad;}

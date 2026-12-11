@@ -83,7 +83,7 @@
                 const col = panel.querySelector('.cp-swl').closest('td.fc-timegrid-col'), ce = col.querySelector('.fc-timegrid-col-events');
                 if (ce && parseFloat(getComputedStyle(ce).marginLeft) > 1) out.push('stopwatch: whole column still shifted for the lane');
                 const bar = panel.querySelector('.cp-swl-bar.on'), br = bar && bar.getBoundingClientRect();
-                if (br && br.width < 48) out.push('stopwatch: lane box not wider (' + Math.round(br.width) + ' px, want 52)');
+                if (br && br.width < 100) out.push('stopwatch: lane box not wider (' + Math.round(br.width) + ' px, want 104)');
                 col.querySelectorAll('.fc-timegrid-event-harness').forEach(ev => { const r = ev.getBoundingClientRect(), ov = br && r.top < br.bottom - 1 && r.bottom > br.top + 1, pushed = ev.classList.contains('cp-swl-push');
                   if (ov && !pushed) out.push('stopwatch: event over a timer entry not moved right');
                   if (ov && pushed && r.left < br.right - 1) out.push('stopwatch: pushed event still under the timer box');

@@ -1180,7 +1180,12 @@
      softer ("too much color") — the fill is 60 % of the subject color. */
   #calPanel .cp-chk,#calPanel .fc .cp-tiny .cp-chk,#calPanel .fc .fc-timegrid-event .cp-chk{width:17px!important;height:17px!important;}
   @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-chk{width:12px!important;height:12px!important;} }
-  #calPanel .cp-chk-cat{background:color-mix(in srgb,var(--chk) 60%,transparent)!important;}
+  /* One box look for events + Tracks (12/12 23:32, Julius: "go in the middle of those"): outline 1.5 px (events were 1–1.5, Tracks 2)
+     and subject fill 80 % (events were 60 %, Tracks 100 %). */
+  #calPanel .cp-chk,#calPanel .fc .fc-timegrid-event .cp-chk{border-width:1.5px!important;}
+  #calPanel .cp-chk-cat{background:color-mix(in srgb,var(--chk) 80%,transparent)!important;}
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{border-width:1.5px!important;}
+  body.tc-boxfill:not(.urg-mark-box) #kimScroll .kim-editor .check-line[data-tccat] > input[type=checkbox]{background:color-mix(in srgb,var(--tc-cat) 80%,transparent)!important;}
   /* 12/12 23:14 (Julius' screenshot): the big calendar's Today / all-day list boxes were still 1.05em (~15 px) → 17 px too. */
   #calPanel#calPanel.cp-full .cp-fai .cp-chk{width:17px!important;height:17px!important;margin-top:0!important;}
   #calPanel#calPanel.cp-full .cp-fai{min-height:20px;}

@@ -99,7 +99,7 @@
       const sub = !isTitleLine(n) && (isParentTask(n) || plainHead());
       if(setAttr(n,'data-tlsub',sub ? '1' : '')) changed = true;
       if(!isTitleLine(n) && !sub) continue;
-      const cov = titleCovered(n);
+      const cov = foldCovered(n);
       // Project headers share their tasks' category, including the folded summary.
       if(n.hasAttribute('data-cgrp')) setAttr(n,'data-tccat',cardCatFromName(n.dataset.cgrp || tcText(n)) || '');
       if(!cov.length && n.dataset.tl !== '1') continue;

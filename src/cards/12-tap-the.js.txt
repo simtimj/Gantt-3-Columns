@@ -56,7 +56,8 @@
       if(p.moved || Math.hypot(e.clientX - p.x,e.clientY - p.y) > 6 || Date.now() - p.at > 350 || hit(e) !== p.t) return;
       e.preventDefault(); e.stopPropagation();
       window.__tlFoldAt = Date.now();
-      if(window.fwKimMinimize && window.fwKimMinimize(p.t)) return; // Tracks list → back to a chip (12/5)
+      // Tracks titles fold in place (2026-12-12, Julius: the ▾ took Weekend "out of active"); was fwKimMinimize → back to a chip (12/5).
+      // A lit chip in the row below still closes a list to its chip.
       toggleTitleFold(p.t,p.t.parentElement);
     },true);
     document.addEventListener('click',e => { if(suppress){ const s = suppress; suppress = null; if(s.contains(e.target)){ e.preventDefault(); e.stopPropagation(); } } },true);

@@ -99,6 +99,16 @@
     }
     return out;
   }
+  /* A Tracks track title's fold (2026-12-12, Julius: collapsing took Weekend "out of active"; "that's how I'm going to find
+     it"): its ▾ / ▸ folds the whole track in place, every line down to the blank line, titles inside it included. Fold only
+     (refreshTitleLines); moves and pins keep titleCovered. */
+  function foldCovered(t){
+    const ed = t.parentElement, pv = t.previousElementSibling;
+    if(!(t.dataset && t.dataset.tl === '1' && !(Number(t.dataset.level) || 0) && ed && ed.classList.contains('kim-editor') && (!pv || isEmptyLine(pv)))) return titleCovered(t);
+    const out = [];
+    for(let n = t.nextElementSibling; n && !isEmptyLine(n); n = n.nextElementSibling) out.push(n);
+    return out;
+  }
   /* Folded look per title (2026-11-15, Julius): saved data-tlmode="c" = Compact (every task name under it, open and
      done, in columns when there's room); no attribute = Hidden (title + count). Saved with the title, so it's the
      same on every device. Chosen by holding the fold button (or from the checkbox hold menu). */

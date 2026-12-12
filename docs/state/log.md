@@ -106,3 +106,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-12 · Tracks ↻ tasks: tap ↻ / hold → Uncheck all unticks a routine + subtasks; pasted ↻ groups come folded (Dailies stretches / PT) · 🧪 · notes "Dailies routines: ↻ uncheck all"
 - 2026-12-12 · ＋ = mic (tap listen / again save), ➤ send + ✕ pop out beside it only while listening, see-through ＋ and ⏱ same size + lined up, task log tabs clipped inside the box · 🧪 · notes "＋ = mic with a send beside it…"
 - 2026-12-12 · Open cover hides the 📅 panel too (it showed through: slide-in → dock → full on open) · 🧪 · notes "Open cover leaked the calendar panel"
+- 2026-12-12 · Tracks: title ▾ folds the track in place (no longer sends it to a cell); titles inside a track fold · 🧪 · notes "Tracks ▾ folds in place"

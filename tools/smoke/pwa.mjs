@@ -91,11 +91,20 @@ if (only('pwa')) {
       return Promise.resolve({ reply: '✓ ' + a[0].text + ' — tomorrow, all day', created: [{ id: 'x' }], failed: [], path: 'fast', ms: { ai: 0 } }); };
     const fab = document.getElementById('aiFab'); out.fab = !!fab && fab.offsetWidth > 0;
     // 12/1 22:11: the button = quick task add (fwCalendar.quickAdd); the chat panel only opens without it.
-    const cw = window.fwCalendar, qa0 = cw && cw.quickAdd; let qaHit = 0;
-    if (cw) { cw.quickAdd = () => (qaHit++, true); fab.click(); await new Promise(r => setTimeout(r, 80));
-      out.quick = qaHit === 1 && document.getElementById('aiPanel').offsetHeight === 0; cw.quickAdd = null; } else out.quick = 'no fwCalendar';
+    // 12/12: ＋ = mic first (fwCalendar.micTap); no speech support → quickAdd.
+    const cw = window.fwCalendar, qa0 = cw && cw.quickAdd, mt0 = cw && cw.micTap; let qaHit = 0, mtHit = 0;
+    if (cw) { cw.micTap = () => (mtHit++, true); fab.click(); await new Promise(r => setTimeout(r, 40)); out.mic = mtHit === 1;
+      cw.micTap = () => (mtHit++, false); cw.quickAdd = () => (qaHit++, true); fab.click(); await new Promise(r => setTimeout(r, 80));
+      out.quick = qaHit === 1 && document.getElementById('aiPanel').offsetHeight === 0; cw.quickAdd = null; cw.micTap = null; } else out.quick = 'no fwCalendar';
+    // Listening: ＋ = mic look, ➤ / ✕ shown only then (Julius: "only pop up when the mic is activated").
+    { const fan = document.getElementById('aiFan'), vis = k => { const b = fan.querySelector('[data-fan="' + k + '"]'); return getComputedStyle(b).opacity === '1'; };
+      const fanOff = !vis('send');
+      window.dispatchEvent(new CustomEvent('fw-qa-mic', { detail: { on: true, text: 'buy milk' } })); await new Promise(r => setTimeout(r, 400));
+      const fanOn = vis('send') && vis('x') && /buy milk/.test(document.getElementById('aiSay').textContent);
+      window.dispatchEvent(new CustomEvent('fw-qa-mic', { detail: { on: false } })); await new Promise(r => setTimeout(r, 400));
+      out.fan = fanOff && fanOn && !vis('send') && !document.body.classList.contains('ai-live'); }
     fab.click(); await new Promise(r => setTimeout(r, 80));
-    if (cw) cw.quickAdd = qa0;
+    if (cw) { cw.quickAdd = qa0; cw.micTap = mt0; }
     const panel = document.getElementById('aiPanel'), box = document.getElementById('aiIn');
     out.open = panel.offsetHeight > 0; out.focus = document.activeElement === box;
     out.fits = panel.getBoundingClientRect().right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;

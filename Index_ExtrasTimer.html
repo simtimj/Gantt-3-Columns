@@ -214,9 +214,21 @@
         const i = c.querySelector('input'); i.value = draft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
       } else c.innerHTML = '<button type="button" class="cp-sw-open" data-sw="open" title="Stopwatch" aria-label="Stopwatch">⏱</button>';
     }
+    swAlign(c);
     if(cur){ const t = c.querySelector('.cp-sw-t'); if(t) t.textContent = fmt(cur.ms);
       const n = c.querySelector('.cp-sw-name'); if(n && document.activeElement !== n && !(rnId === cur.id) && n.value !== cur.name) n.value = cur.name; }
   }
+  /* ⏱ lines up with the ＋ button (2026-12-12, Julius: "line up those buttons… it's basically just different size"): both
+     46 px (CSS, LateCssBatch last block); the bottoms match by measuring, since ＋ is fixed to the screen and ⏱ sits in
+     the timeline. No ＋ on the page (/dev) → the CSS bottom. */
+  function swAlign(c){
+    const f = document.getElementById('aiFab'), p = c.offsetParent;
+    if(!f || !f.offsetWidth || !p || !c.offsetWidth){ c.style.bottom = ''; return; }
+    const fr = f.getBoundingClientRect(), d = Math.round(p.getBoundingClientRect().bottom - (fr.top + fr.height / 2 + f.offsetHeight / 2));
+    const v = d > -30 && d < 200 ? d + 'px' : ''; // a few px below the timeline's edge is fine (its box doesn't clip)
+    if(c.style.bottom !== v) c.style.bottom = v;
+  }
+  window.addEventListener('resize', () => { const c = document.querySelector('#calPanel .fc-view-harness > .cp-sw'); if(c) setTimeout(() => swAlign(c), 120); });
   function wire(c){
     c.addEventListener('pointerdown', e => e.stopPropagation()); // not a calendar tap / drag
     c.addEventListener('click', e => {

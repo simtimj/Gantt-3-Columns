@@ -21,13 +21,16 @@
   /* No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it flickering through multiple views
      until landing on the proper one?"). The app paints Home, then the calendar docks, then goes full screen (Index_Calendar
      homeCal). Cover the page from the first paint until the full calendar is up and settled (fwBootDone, Index_Calendar), 10 s at most.
-     Same conditions as homeCal (main page, https, not a test browser unless fw.homeCalTest). */
+     Same conditions as homeCal (main page, https, not a test browser unless fw.homeCalTest).
+     12/12 (Julius: "still kind of jumping around through several views"): `body *` too. The 📅 panel's own
+     `visibility:visible` (body.cal-open #calPanel, the slide-in) beat the body-only rule, so the panel sliding in, the
+     dock and the switch to full screen all showed through the cover. */
   (function () {
     if (PAGE !== 'index' || window.fwOldView) return;
     if ((navigator.webdriver || location.protocol !== 'https:') && ls.get('fw.homeCalTest') !== '1') return;
     var de = document.documentElement; de.classList.add('fw-bootcal');
     var st = document.createElement('style'); st.id = 'fwBootCss';
-    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body{visibility:hidden!important}';
+    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body,html.fw-bootcal body *{visibility:hidden!important}';
     (document.head || de).appendChild(st);
     var done = false;
     window.fwBootDone = function () { if (done) return; done = true; de.classList.remove('fw-bootcal'); };

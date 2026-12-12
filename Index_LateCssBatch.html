@@ -1181,4 +1181,7 @@
   #calPanel .cp-chk,#calPanel .fc .cp-tiny .cp-chk,#calPanel .fc .fc-timegrid-event .cp-chk{width:17px!important;height:17px!important;}
   @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-chk{width:12px!important;height:12px!important;} }
   #calPanel .cp-chk-cat{background:color-mix(in srgb,var(--chk) 60%,transparent)!important;}
+  /* 12/12 23:14 (Julius' screenshot): the big calendar's Today / all-day list boxes were still 1.05em (~15 px) → 17 px too. */
+  #calPanel#calPanel.cp-full .cp-fai .cp-chk{width:17px!important;height:17px!important;margin-top:0!important;}
+  #calPanel#calPanel.cp-full .cp-fai{min-height:20px;}
 </style>

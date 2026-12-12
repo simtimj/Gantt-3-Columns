@@ -1461,11 +1461,11 @@ let fails = 0;
           const btn = document.querySelector('#toolbar [data-cal-open]') /* hidden since 12/9 (toolbar = ↻ only); the click still runs its code */; if (!btn) return out.concat('no 📅 button');
           btn.click(); await window.__settle(900); if (!window.fwCalendar.isFull()) return out.concat('full did not open');
           const p = window.fwCalendar.api(); p.changeView('timeGridDay'); p.scrollToTime('06:00'); await window.__settle(400);
-          // Full screen top-left list (2026-11-30): the checkbox stays inside its card and about the text's size.
+          // Full screen top-left list (2026-11-30): the checkbox stays inside its card; 17 px like Tracks (12/12, Julius; was about the text's size).
           [...document.querySelectorAll('#calPanel.cp-full .cp-fai')].forEach(f => { const c = f.querySelector('.cp-chk'), t = f.querySelector('.cp-ev-t'); if (!c || !t) return;
             const cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(), px = parseFloat(getComputedStyle(t).fontSize);
             if (cr.bottom > fr.bottom + .5 || cr.top < fr.top - .5) out.push('top-left checkbox cut off in ' + t.textContent);
-            if (cr.height > px * 1.25) out.push('top-left checkbox ' + cr.height + 'px for ' + px + 'px text'); });
+            if (Math.round(cr.height) !== 17) out.push('top-left checkbox ' + cr.height + 'px (want 17, the Tracks size, 12/12; was ≈ text size)'); });
           const halfOn = () => !!document.querySelector('#calPanel.cp-full .fc-timegrid-slot-label.cp-half'); let zin = 0; // zoom in only until :30 labels show, then undo exactly that (zoom is saved per device)
           while (!halfOn() && zin < 6) { const z = document.querySelector('#calPanel .fc-cpZoomIn-button'); if (!z) break; z.click(); zin++; await window.__settle(150); }
           await window.__settle(300);
@@ -2672,8 +2672,9 @@ let fails = 0;
                 window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone');
                 const row = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai:not(.cp-fasch):not(.cp-done)')].find(x => /All-day A/.test(x.textContent));
                 const b = row && row.querySelector('.cp-chk'); if (!b) return null; b.scrollIntoView({block: 'center'}); await window.__settle(150);
-                const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, day);
+                const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: Math.round(r.width) }; }, day);
               if (!at) errs.push('fad checkbox: open All-day A row not found');
+              else if (at.w !== 17) errs.push('fad checkbox is ' + at.w + ' px (want 17, the Tracks size, 12/12)');
               else {
                 if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg);
                   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await pg.waitForTimeout(120);

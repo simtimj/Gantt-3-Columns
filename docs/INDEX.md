@@ -66,7 +66,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:61 |
-|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:38 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
+|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
 | hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:218 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:36 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
@@ -85,7 +85,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - Index_Layout.html ×3: kimEd kimShown move
   - tools/pwa/ai.js.txt ×1: vtrackAdd
   - src/tracks/01-load-save.js.txt ×1
-  - src/tracks/03-paint-groups.js.txt ×3: paintGroups kcNumOf
+  - src/tracks/03-paint-groups.js.txt ×4: boxOf paintGroups kcNumOf
   - src/tracks/08-chips-setup.js.txt ×3: kcSave
   - src/tracks/10-chips-layout.js.txt ×11: kcLayout kcHoldOff fwKimChipColor fwKimMinimize fwKimChipLayout
   - src/tracks/12-tapped-cell.js.txt ×8: paint soon
@@ -105,7 +105,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×31
+  - src/css-late-batch/14-one-main-view.css.txt ×34
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
@@ -305,7 +305,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/Server.gs | 4 | 96 |
 | src/tracks/01-load-save.js.txt | 11 | 177 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
-| src/tracks/03-paint-groups.js.txt | 15 | 154 |
+| src/tracks/03-paint-groups.js.txt | 17 | 179 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 3 | 29 |
 | src/tracks/06-item-menu.js.txt | 12 | 160 |
@@ -341,7 +341,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 12 | 130 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 16 | 125 |
+| src/css-late-batch/14-one-main-view.css.txt | 16 | 129 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
@@ -493,7 +493,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
-| src/smoke-main/02-each-chip-shows-done.js.txt | 21 | 163 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 170 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 22 | 218 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
@@ -820,6 +820,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 731 ＋ = mic with a send beside it, ⏱ lined up, tabs clipped (2026-12-12 11:04, Julius: "the tabs… going past the b
 - 735 Open cover leaked the calendar panel (2026-12-12, Julius: "when I start up the app, it's still kind of jumping
 - 739 Tracks ▾ folds in place (2026-12-12, Julius: "When I collapse the task list on tracks, the very top things suc
+- 744 Drag a track by its number (2026-12-12, Julius picked "Whole tracks": "click and drag to reorder where a speci
 
 ## Functions (one per line: name file:line)
 
@@ -1996,10 +1997,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimMoveTrack src/tracks/03-paint-groups.js.txt:7
 - blank src/tracks/03-paint-groups.js.txt:14
 - kimMoveMenu src/tracks/03-paint-groups.js.txt:21
-- fwKimMoveTrack src/tracks/03-paint-groups.js.txt:38
-- paintGroups src/tracks/03-paint-groups.js.txt:39
-- blank src/tracks/03-paint-groups.js.txt:43
-- kcNumOf src/tracks/03-paint-groups.js.txt:74
+- kimTrackDragStart src/tracks/03-paint-groups.js.txt:39
+- boxOf src/tracks/03-paint-groups.js.txt:41
+- move src/tracks/03-paint-groups.js.txt:42
+- up src/tracks/03-paint-groups.js.txt:54
+- fwKimMoveTrack src/tracks/03-paint-groups.js.txt:62
+- paintGroups src/tracks/03-paint-groups.js.txt:63
+- blank src/tracks/03-paint-groups.js.txt:67
+- kcNumOf src/tracks/03-paint-groups.js.txt:98
 
 ### src/tracks/04-completed.js.txt
 

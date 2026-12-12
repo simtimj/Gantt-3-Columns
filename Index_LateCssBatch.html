@@ -1168,4 +1168,8 @@
   #calPanel .cp-sw button{width:34px;height:34px;}
   #calPanel .cp-sw .cp-sw-open{width:46px;height:46px;font-size:21px;}
   html[data-theme=light] #calPanel .fc-view-harness > .cp-sw{background:rgba(255,255,255,.5);border-color:rgba(60,64,67,.25);}
+  /* Drag a track by its number (2026-12-12, Julius): the dragged track dims, a line shows where it lands. */
+  #kimScroll .kg-box.kg-drag{opacity:.45;}
+  #kimScroll .kg-dropline{position:absolute;left:var(--g-gap-2);right:var(--g-gap-2);height:0;border-top:2px solid var(--g-blue-dk);z-index:7;pointer-events:none;}
+  #kimScroll#kimScroll .kg-num.kg-num-r{touch-action:none;cursor:grab;}
 </style>

@@ -35,6 +35,30 @@
       else { m.style.left = Math.max(6, Math.min(innerWidth - (m.offsetWidth || 180) - 6, x - 10)) + 'px'; m.style.top = Math.max(6, y + 8) + 'px'; }
       try { urgPicker = m; } catch (err) {}
     }
+    let kTrackDragEnd = 0;
+    function kimTrackDragStart(head, tops, e0){
+      const y0 = e0.clientY; let on = false, line = null, k = -1;
+      const boxOf = t => [...scroller.querySelectorAll(':scope > .kg-box')].find(b => b._a === t);
+      const move = e => {
+        if(!on){ if(Math.abs(e.clientY - y0) < 8) return; on = true; const b = boxOf(head); if(b) b.classList.add('kg-drag');
+          line = document.createElement('div'); line.className = 'kg-dropline'; scroller.appendChild(line); }
+        e.preventDefault();
+        const others = tops.filter(t => t !== head).map(t => ({t, b: boxOf(t)})).filter(x => x.b);
+        k = others.filter(x => { const r = x.b.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
+        const sr = scroller.getBoundingClientRect(); let y;
+        if(!others.length) y = e.clientY; else if(k < others.length) y = others[k].b.getBoundingClientRect().top - 5; else y = others[others.length - 1].b.getBoundingClientRect().bottom + 5;
+        line.style.top = (y - sr.top + scroller.scrollTop) + 'px';
+        // Edge scroll while dragging near the top / bottom of the list.
+        if(e.clientY < sr.top + 24) scroller.scrollTop -= 12; else if(e.clientY > sr.bottom - 24) scroller.scrollTop += 12;
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', move, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true);
+        if(!on) return;
+        kTrackDragEnd = Date.now(); if(line) line.remove(); scroller.querySelectorAll('.kg-drag').forEach(b => b.classList.remove('kg-drag'));
+        if(k >= 0) kimMoveTrack(head, tops, k);
+      };
+      document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+    }
     window.fwKimMoveTrack = (head, k) => { const tops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !n.hasAttribute('data-kchiphid') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0') && getComputedStyle(n).display !== 'none'); kimMoveTrack(head, tops, k); };
     function paintGroups(){
       kgRaf = 0;
@@ -124,8 +148,9 @@
             nb.style.top = (tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop) + 'px';
             // Tap the number = move the track (2026-12-11, Julius: "adjust the index of it… by clicking the number").
             nb.setAttribute('role', 'button'); nb.title = 'Move this track'; nb.setAttribute('data-kim-move', '');
-            nb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
-            nb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); kimMoveMenu(a, kcTops, e.clientX, e.clientY); });
+            // Drag the number up / down = move the whole track there (2026-12-12, Julius: "click and drag to reorder… whole tracks").
+            nb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); kimTrackDragStart(a, kcTops, e); });
+            nb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(Date.now() - kTrackDragEnd < 400) return; kimMoveMenu(a, kcTops, e.clientX, e.clientY); });
             scroller.appendChild(nb); } }
       });
       kgMeas.remove();

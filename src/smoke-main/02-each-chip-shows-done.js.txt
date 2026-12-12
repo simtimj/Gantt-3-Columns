@@ -52,6 +52,13 @@
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }
           ed.blur(); window.fwKimCellPaint(); if (sc.querySelector('.kim-tcell')) out.push('Tracks cells: box stays after leaving Tracks'); }
+        // Drag a track's number = move the whole track (12/12, Julius): a drop line shows while dragging.
+        { const nr = [...document.querySelectorAll('#kimScroll .kg-num-r')].find(n => n.textContent);
+          if (nr) { const r = nr.getBoundingClientRect(), pe = y => ({bubbles: true, cancelable: true, clientX: r.left + 3, clientY: y, pointerId: 9, pointerType: 'mouse', isPrimary: true});
+            nr.dispatchEvent(new PointerEvent('pointerdown', pe(r.top + 4))); document.dispatchEvent(new PointerEvent('pointermove', pe(r.top + 40))); await wait(20);
+            if (!document.querySelector('#kimScroll .kg-dropline')) out.push('Tracks drag: no drop line while dragging a number (12/12)');
+            document.dispatchEvent(new PointerEvent('pointercancel', pe(r.top + 40))); await wait(20);
+            if (document.querySelector('#kimScroll .kg-dropline')) out.push('Tracks drag: drop line stays after the drag'); } }
         // Tab / Shift+Tab in Tracks carry the subtasks (12/11 10:50, Julius).
         { const L = (t, lv) => '<div class="check-line" data-level="' + lv + '" data-tab-q><input type="checkbox"><span class="check-text">' + t + '</span></div>';
           ed.insertAdjacentHTML('beforeend', '<div data-tab-q><br></div>' + L('Tab parent', 1) + L('Tab kid', 2) + L('Tab next', 1));

@@ -639,7 +639,11 @@
       }else html += '<div>' + (line ? escapeHtml(line) : '<br>') + '</div>';
     }
     if(code !== null) flushCode();
-    insertClipboardHtml(el,html);
+    // 12/12 (Julius, Dailies routines): a pasted "[ ] ↻ …" task with subtasks comes in folded, so a pasted routine is one tidy line per group.
+    const box = document.createElement('div'); box.innerHTML = html;
+    [...box.children].forEach(n => { const nx = n.nextElementSibling, lv = x => Number(x.getAttribute('data-level')) || 0;
+      if(n.matches('.check-line') && /^\s*↻/.test(n.textContent || '') && nx && nx.matches('.check-line') && lv(nx) > lv(n)) n.setAttribute('data-fold','1'); });
+    insertClipboardHtml(el,box.innerHTML);
   }
   function handleEditorKey(
     e,

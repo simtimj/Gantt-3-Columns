@@ -18,7 +18,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-title-subtasks.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 |
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
-|  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:90 · src/css-late-batch/03-recurring-title.css.txt:19 · +7 |
+|  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:91 · src/css-late-batch/03-recurring-title.css.txt:19 · +7 |
 |  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:76 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:453 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
@@ -60,10 +60,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:44 ×2 |
 |  | `wantLevel` | Index_CardsDrag.html:197 ×3 |
 |  | `tc-ghost` | Index_CardsDrag.html:130 ×2 · Index_LateCss.html:170 ×2 |
-| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:102 · src/editors/08-text-mode-right-click.js.txt:31 ×2 |
-|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:93 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
+| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:103 · src/editors/08-text-mode-right-click.js.txt:31 ×2 |
+|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:94 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:44 ×2 |
-| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:248 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
+| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:60 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:38 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
@@ -306,8 +306,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/02-undo.js.txt | 2 | 34 |
 | src/tracks/03-paint-groups.js.txt | 15 | 154 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
-| src/tracks/05-recurring.js.txt | 2 | 19 |
-| src/tracks/06-item-menu.js.txt | 12 | 153 |
+| src/tracks/05-recurring.js.txt | 3 | 29 |
+| src/tracks/06-item-menu.js.txt | 12 | 160 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
@@ -369,7 +369,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/08-double-tap-gate-for.html.txt | 9 | 128 |
 | src/editors/01-script.html.txt | 11 | 269 |
 | src/editors/02-fresh-editor-may-contain.js.txt | 8 | 182 |
-| src/editors/03-parse-in-an-inert.js.txt | 12 | 269 |
+| src/editors/03-parse-in-an-inert.js.txt | 12 | 273 |
 | src/editors/04-title-enter-indent.js.txt | 10 | 278 |
 | src/editors/05-checkbox-lines.js.txt | 10 | 324 |
 | src/editors/06-remove-the-old-persisted.js.txt | 11 | 216 |
@@ -493,7 +493,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 21 | 163 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 20 | 199 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -815,6 +815,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 704 Timer lane: wider boxes, events move aside only where they overlap (2026-12-11 10:10, Julius: "make the area o
 - 710 Timer blocks = one entry (2026-12-11 10:27, Julius: "you're timing… individual sections of the block of work i
 - 718 Bulk ↑ batched (2026-12-11)
+- 727 Dailies routines: ↻ uncheck all (2026-12-12, Julius: stretching + strengthening under Dailies, day dropdowns, 
 
 ## Functions (one per line: name file:line)
 
@@ -2015,8 +2016,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimRecurring src/tracks/05-recurring.js.txt:5
 - kimRecurring src/tracks/05-recurring.js.txt:6
 - recurGroup src/tracks/05-recurring.js.txt:7
-- recurReset src/tracks/05-recurring.js.txt:10
+- untickLines src/tracks/05-recurring.js.txt:10
 - set src/tracks/05-recurring.js.txt:14
+- after src/tracks/05-recurring.js.txt:15
+- recurReset src/tracks/05-recurring.js.txt:21
+- kimRecurLine src/tracks/05-recurring.js.txt:25
+- kimUncheckAll src/tracks/05-recurring.js.txt:26
+- kimTickedIn src/tracks/05-recurring.js.txt:27
+- fwKimUncheckAll src/tracks/05-recurring.js.txt:28
 
 ### src/tracks/06-item-menu.js.txt
 
@@ -2035,7 +2042,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimItemMenu src/tracks/06-item-menu.js.txt:76
 - item src/tracks/06-item-menu.js.txt:81
 - inArch src/tracks/06-item-menu.js.txt:83
-- fwKimHold src/tracks/06-item-menu.js.txt:102
+- fwKimHold src/tracks/06-item-menu.js.txt:103
 
 ### src/tracks/07-focus-pins.js.txt
 
@@ -2715,8 +2722,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - meaningful src/editors/03-parse-in-an-inert.js.txt:142
 - pasteStructuredText src/editors/03-parse-in-an-inert.js.txt:165
 - flushCode src/editors/03-parse-in-an-inert.js.txt:173
-- handleEditorKey src/editors/03-parse-in-an-inert.js.txt:195
-- lv src/editors/03-parse-in-an-inert.js.txt:243
+- handleEditorKey src/editors/03-parse-in-an-inert.js.txt:199
+- lv src/editors/03-parse-in-an-inert.js.txt:247
 
 ### src/editors/04-title-enter-indent.js.txt
 

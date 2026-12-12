@@ -7,12 +7,22 @@
     function recurGroup(head){ const out = []; let n = head.nextElementSibling;
       while(n && !(n.classList && !n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.textContent.trim() && !n.querySelector('input,img'))){ if(n.classList.contains('check-line')) out.push(n); n = n.nextElementSibling; }
       return out; }
-    function recurReset(head){
-      const ticked = recurGroup(head).filter(l => l.classList.contains('done'));
-      if(!ticked.length){ setStatus('Nothing ticked in this recurring list'); return; }
+    function untickLines(lines, empty){
+      const ticked = lines.filter(l => l.classList.contains('done') || (l.querySelector(':scope > input[type=checkbox]') || {}).checked);
+      if(!ticked.length){ setStatus(empty); return 0; }
       if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
       const set = v => ticked.forEach(l => { l.classList.toggle('done', v); const cb = l.querySelector(':scope > input[type=checkbox]'); if(cb) cb.checked = v; });
-      set(false); repaint(); schedule();
-      if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'kimrecur', label: '↻ Reset ' + ticked.length, revert: () => { set(true); repaint(); schedule(); }, commit: () => {}});
-      else setStatus('↻ Reset ' + ticked.length + ' ticks');
+      const after = () => { if(typeof kdLayout === 'function') try { kdLayout(); } catch (e) {} repaint(); schedule(); };
+      set(false); after();
+      if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'kimrecur', label: '↻ Unchecked ' + ticked.length, revert: () => { set(true); after(); }, commit: () => {}});
+      else setStatus('↻ Unchecked ' + ticked.length);
+      return ticked.length;
     }
+    function recurReset(head){ untickLines(recurGroup(head), 'Nothing ticked in this recurring list'); }
+    /* ↻ on a task with subtasks (2026-12-12, Julius: Dailies → Morning stretches / Strengthening → Mon, Tue…; "an option to
+       clear it with one click… the next day so I can reuse it"). A task whose text starts with ↻: one tap on the ↻ unticks
+       it and every subtask under it (10 s Undo). Any task with ticked subtasks: hold → ↻ Uncheck all (same thing, no ↻ needed). */
+    function kimRecurLine(n){ return !!n && !!n.classList && n.classList.contains('check-line') && !n.hasAttribute('data-tl') && /^\s*↻/.test(((n.querySelector(':scope > .check-text')) || n).textContent || ''); }
+    function kimUncheckAll(line){ return untickLines(kUnit(line), 'Nothing ticked here'); }
+    const kimTickedIn = line => kUnit(line).filter(l => l.classList.contains('done') || (l.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
+    window.fwKimUncheckAll = kimUncheckAll;

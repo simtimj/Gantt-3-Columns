@@ -441,6 +441,29 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
           if (!prev || !prev.matches('.check-line') || (prev.textContent || '').trim()) out.push('＋: new empty task not right under the title (' + order() + ')');
           else { captureBeforeEdit(ed); prev.remove(); finishEditorEdit(ed); } }
       }
+      // 12/12 ↻ task (Dailies → Morning stretches): a tap on its ↻ unticks it + its subtasks; hold → ↻ Uncheck all on any parent.
+      {
+        ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">KD daily</div>' + L('↻ KD stretch', 1) + L('KD s1', 2, false, true) + L('KD s2', 2, false, true) + L('KD s3', 2) + L('KD mon', 1) + L('KD m1', 2, false, true));
+        refreshCards(ed); window.fwKimDoneLayout(); await wait(60);
+        const ticks = ts => ts.map(t => f(t) && f(t).classList.contains('done') ? 1 : 0).join('');
+        const st = f('↻ KD stretch'), tr = st.querySelector('.check-text').getBoundingClientRect();
+        st.querySelector('.check-text').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: tr.left + 6, clientY: tr.top + 4}));
+        await wait(60);
+        if (ticks(['KD s1', 'KD s2', 'KD m1']) !== '001') out.push('↻ tap: ticks ' + ticks(['KD s1', 'KD s2', 'KD m1']));
+        else if (typeof window.fwUndo === 'function' && window.fwUndo.current && window.fwUndo.current()) { window.fwUndo.undo(); await wait(60); if (ticks(['KD s1', 'KD s2']) !== '11') out.push('↻ tap: Undo did not re-tick'); if (window.fwUndo.flush) window.fwUndo.flush(); }
+        const m = f('KD mon'), mr = m.getBoundingClientRect(); getSelection().removeAllRanges();
+        if (!window.fwKimHold(m.querySelector('.check-text'), mr.left + 20, mr.top + 4)) out.push('↻ hold not handled');
+        else { await wait(40); const b = document.querySelector('[data-kim-item-menu] [data-kim-uncheck]'); if (!b) out.push('no ↻ Uncheck all in the hold menu'); else { b.click(); await wait(60); if (ticks(['KD m1']) !== '0') out.push('↻ Uncheck all left a tick'); } }
+        if (window.fwUndo && window.fwUndo.flush) window.fwUndo.flush();
+        // Pasted "[ ] ↻ …" with subtasks comes in folded.
+        { const tail = document.createElement('div'); tail.innerHTML = '<br>'; ed.appendChild(tail); ed.focus(); const r = document.createRange(); r.setStart(tail, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
+          const dt = new DataTransfer(); dt.setData('text/plain', '[ ] ↻ KD pa\n    [ ] KD pb\n[ ] KD pc');
+          ed.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true})); await wait(60);
+          const pa = f('↻ KD pa'); if (!pa) out.push('paste: no ↻ task'); else if (pa.dataset.fold !== '1') out.push('paste: ↻ task not folded');
+          if (f('KD pc') && f('KD pc').dataset.fold === '1') out.push('paste: plain task folded');
+          captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD p[abc]$/.test(n.textContent.trim()) || n === tail).forEach(n => n.remove()); finishEditorEdit(ed); }
+        captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD (daily|stretch|s\d|mon|m1)$/.test(n.textContent.trim())).forEach(n => n.remove()); finishEditorEdit(ed); window.fwKimDoneLayout(); await wait(40);
+      }
       // 12/9 always-open line: a list with only completed work gets an empty task line between the title and Completed;
       // not saved while empty, not counted; typed in = a normal task (and no second empty line).
       {

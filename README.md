@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -64,6 +64,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 ## 🧪 To be confirmed (2026-12-06)
 
 - 🧪 **Fun tab minimal** (2026-12-11): 🌴 shows only the add row (category picker, text, +) and the Fun list. New things (✨ log, days-since goal, By date / By type) and the "🌴 Fun · n / + Category" header are gone (new categories: the picker's "+ New category…"). Each line shows the day it was added as "12/9 Wed", one narrow line.
+- 🧪 **Tracks: ↻ uncheck a whole routine** (2026-12-12): a task whose text starts with ↻ (e.g. "↻ Morning mobility" under Dailies, "↻ Mon" under Strengthening): tap the ↻ = untick it and every subtask under it, ticks stay in place (10 s Undo). Any task with ticked subtasks: hold → ↻ Uncheck all (n). Pasting "[ ] ↻ …" lines (4 spaces = one level) brings those groups in folded.
 - 🧪 **Faster ↑ from Tracks / Focus** (2026-12-11): ↑ now saves on the tap (it used to wait out the 10 s Undo, or your next tap, before saving, so the card stayed gray). A lone tap goes out at once; more taps within 1 s go together as one server call with one database write (a few in a row used to queue behind each other, ~5 s). Undo still works: it cancels a send that hasn't gone yet or deletes the new event. Drags onto the calendar are batched the same way.
 - 🧪 **Plan rows follow ticks made elsewhere** (2026-12-10): ticking / unticking a task in Today (or any list) repaints its row in the calendar's daily plan right away; before, an untick in Today left the plan row ticked until something else redrew it.
 - 🧪 **Focus top day like the others** (2026-12-11): no box around Goals for Today, a white **Today** tag on its header, headers read "Fri, Dec 11"; the top-left date reads "Dec 11, 2026 Fri".

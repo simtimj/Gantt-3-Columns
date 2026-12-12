@@ -47,13 +47,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `aiTabEnsure` | Index_CalTaskLog.html:69 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
-| Speed Log | `logSpeed` | Store.gs:1324 · src/main/02-narrow-panes-use-sat.js.txt:112 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
+| Speed Log | `logSpeed` | Store.gs:1325 · src/main/02-narrow-panes-use-sat.js.txt:112 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
 |  | `calSave` | Index_Calendar.html:159 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
-| imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-pwa-api.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
+| imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 ×2 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-pwa-api.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
-|  | `archiveTick_` | Store.gs:1330 · src/server/17-move-to-date-for.gs.txt:100 |
-| storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 ×2 · src/server/03-save-day-pads.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×2 · +3 |
+|  | `archiveTick_` | Store.gs:1331 · src/server/17-move-to-date-for.gs.txt:100 |
+| storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 ×2 · src/server/03-save-day-pads.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×3 · +3 |
 |  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:104 |
 | PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 |  | `INDEX_PARTS` | src/server/03-save-day-pads.gs.txt:111 ×2 |
@@ -290,7 +290,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
-| Store.gs | 83 | 1610 |
+| Store.gs | 84 | 1611 |
 | StudyLog.gs | 18 | 328 |
 | Timer.gs | 3 | 57 |
 | functions/ai-core.mjs | 18 | 264 |
@@ -436,7 +436,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/pwa-shim/09-gaunt-ai.js.txt | 9 | 137 |
 | src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
 | src/pwa-shim/11-c8.js.txt | 5 | 85 |
-| src/server/01-pwa-api.gs.txt | 10 | 183 |
+| src/server/01-pwa-api.gs.txt | 10 | 184 |
 | src/server/02-speed-plan.gs.txt | 11 | 218 |
 | src/server/03-save-day-pads.gs.txt | 11 | 203 |
 | src/server/04-referencemanifest.gs.txt | 10 | 232 |
@@ -444,7 +444,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/06-claude-items-can-be.gs.txt | 11 | 200 |
 | src/server/07-fun-list.gs.txt | 10 | 197 |
 | src/server/08-doneitemhtml.gs.txt | 10 | 204 |
-| src/server/09-sheet-intake.gs.txt | 11 | 189 |
+| src/server/09-sheet-intake.gs.txt | 15 | 263 |
 | src/server/10-syncconfirmcard.gs.txt | 13 | 260 |
 | src/server/11-note-html.gs.txt | 11 | 182 |
 | src/server/12-calendar-access.gs.txt | 11 | 175 |
@@ -1562,103 +1562,103 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - storeWriteCols_ Store.gs:186
 - storeProps_ Store.gs:203
 - svc Store.gs:204
-- sheetFirst Store.gs:232
-- lay_ Store.gs:253
-- sheet_ Store.gs:258
-- ensureCol_ Store.gs:262
-- cols_ Store.gs:266
-- all Store.gs:274
-- seed_ Store.gs:301
-- unmirrored_ Store.gs:333
-- mirror Store.gs:340
-- range Store.gs:372
-- layRange_ Store.gs:418
-- get Store.gs:429
-- set Store.gs:447
-- sheetSet_ Store.gs:464
-- peekTasks Store.gs:490
-- rec_ Store.gs:514
-- row_ Store.gs:518
-- docFields_ Store.gs:523
-- put_ Store.gs:531
-- fromDoc_ Store.gs:541
-- seed_ Store.gs:546
-- unmirrored_ Store.gs:556
-- sheetList_ Store.gs:562
-- list Store.gs:567
-- get Store.gs:579
-- update Store.gs:593
-- add Store.gs:603
-- addMany Store.gs:611
-- setSorts Store.gs:617
-- setAllExpanded Store.gs:630
-- tree Store.gs:641
-- remove Store.gs:652
-- peekConfirm Store.gs:658
-- mirror Store.gs:666
-- sheetList_ Store.gs:703
-- list Store.gs:711
-- add Store.gs:723
-- remove Store.gs:730
-- sheet_ Store.gs:746
-- sheetList_ Store.gs:758
-- row_ Store.gs:772
-- seed_ Store.gs:778
-- list Store.gs:788
-- write Store.gs:795
-- remove Store.gs:810
-- mirror Store.gs:823
-- links_ Store.gs:843
-- link Store.gs:852
-- setLink Store.gs:856
-- fromProps_ Store.gs:873
-- all Store.gs:879
-- write_ Store.gs:891
-- put Store.gs:897
-- pruneProps_ Store.gs:906
-- mirror Store.gs:911
-- get Store.gs:933
-- put Store.gs:937
-- put Store.gs:956
-- docFrom_ Store.gs:963
-- seed_ Store.gs:968
-- mirror Store.gs:982
-- sheet_ Store.gs:1012
-- rows Store.gs:1025
-- add Store.gs:1030
-- publish Store.gs:1046
-- rows Store.gs:1060
-- ops Store.gs:1065
-- append Store.gs:1070
-- putDb_ Store.gs:1087
-- dbEvents Store.gs:1099
-- seed_ Store.gs:1106
-- mirror Store.gs:1117
-- sheet_ Store.gs:1135
-- sheetRead_ Store.gs:1140
-- read Store.gs:1146
-- write Store.gs:1156
-- mirror Store.gs:1164
-- docs_ Store.gs:1194
-- get Store.gs:1201
-- set Store.gs:1213
-- seed_ Store.gs:1224
-- mirror Store.gs:1238
-- sync Store.gs:1257
-- events Store.gs:1285
-- mirror Store.gs:1295
-- storeMirror Store.gs:1315
-- firebaseSetup Store.gs:1337
-- ss_ Store.gs:1355
-- setupWorkspace Store.gs:1358
-- ensureSetup_ Store.gs:1384
-- ensureDayRange_ Store.gs:1413
-- hasDate Store.gs:1443
-- getOrCreateSheet_ Store.gs:1508
-- findDayRow_ Store.gs:1532
-- readDoneToday_ Store.gs:1561
-- referenceRowMap_ Store.gs:1578
-- readConfirmCard_ Store.gs:1596
+- sheetFirst Store.gs:233
+- lay_ Store.gs:254
+- sheet_ Store.gs:259
+- ensureCol_ Store.gs:263
+- cols_ Store.gs:267
+- all Store.gs:275
+- seed_ Store.gs:302
+- unmirrored_ Store.gs:334
+- mirror Store.gs:341
+- range Store.gs:373
+- layRange_ Store.gs:419
+- get Store.gs:430
+- set Store.gs:448
+- sheetSet_ Store.gs:465
+- peekTasks Store.gs:491
+- rec_ Store.gs:515
+- row_ Store.gs:519
+- docFields_ Store.gs:524
+- put_ Store.gs:532
+- fromDoc_ Store.gs:542
+- seed_ Store.gs:547
+- unmirrored_ Store.gs:557
+- sheetList_ Store.gs:563
+- list Store.gs:568
+- get Store.gs:580
+- update Store.gs:594
+- add Store.gs:604
+- addMany Store.gs:612
+- setSorts Store.gs:618
+- setAllExpanded Store.gs:631
+- tree Store.gs:642
+- remove Store.gs:653
+- peekConfirm Store.gs:659
+- mirror Store.gs:667
+- sheetList_ Store.gs:704
+- list Store.gs:712
+- add Store.gs:724
+- remove Store.gs:731
+- sheet_ Store.gs:747
+- sheetList_ Store.gs:759
+- row_ Store.gs:773
+- seed_ Store.gs:779
+- list Store.gs:789
+- write Store.gs:796
+- remove Store.gs:811
+- mirror Store.gs:824
+- links_ Store.gs:844
+- link Store.gs:853
+- setLink Store.gs:857
+- fromProps_ Store.gs:874
+- all Store.gs:880
+- write_ Store.gs:892
+- put Store.gs:898
+- pruneProps_ Store.gs:907
+- mirror Store.gs:912
+- get Store.gs:934
+- put Store.gs:938
+- put Store.gs:957
+- docFrom_ Store.gs:964
+- seed_ Store.gs:969
+- mirror Store.gs:983
+- sheet_ Store.gs:1013
+- rows Store.gs:1026
+- add Store.gs:1031
+- publish Store.gs:1047
+- rows Store.gs:1061
+- ops Store.gs:1066
+- append Store.gs:1071
+- putDb_ Store.gs:1088
+- dbEvents Store.gs:1100
+- seed_ Store.gs:1107
+- mirror Store.gs:1118
+- sheet_ Store.gs:1136
+- sheetRead_ Store.gs:1141
+- read Store.gs:1147
+- write Store.gs:1157
+- mirror Store.gs:1165
+- docs_ Store.gs:1195
+- get Store.gs:1202
+- set Store.gs:1214
+- seed_ Store.gs:1225
+- mirror Store.gs:1239
+- sync Store.gs:1258
+- events Store.gs:1286
+- mirror Store.gs:1296
+- storeMirror Store.gs:1316
+- firebaseSetup Store.gs:1338
+- ss_ Store.gs:1356
+- setupWorkspace Store.gs:1359
+- ensureSetup_ Store.gs:1385
+- ensureDayRange_ Store.gs:1414
+- hasDate Store.gs:1444
+- getOrCreateSheet_ Store.gs:1509
+- findDayRow_ Store.gs:1533
+- readDoneToday_ Store.gs:1562
+- referenceRowMap_ Store.gs:1579
+- readConfirmCard_ Store.gs:1597
 
 ### StudyLog.gs
 
@@ -3533,7 +3533,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - doGet src/server/01-pwa-api.gs.txt:95
 - kb src/server/01-pwa-api.gs.txt:115
 - runImportSteps_ src/server/01-pwa-api.gs.txt:150
-- runImports src/server/01-pwa-api.gs.txt:172
+- runImports src/server/01-pwa-api.gs.txt:173
 
 ### src/server/02-speed-plan.gs.txt
 
@@ -3685,11 +3685,17 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - text src/server/09-sheet-intake.gs.txt:50
 - refInboxClean_ src/server/09-sheet-intake.gs.txt:74
 - applyRefInbox_ src/server/09-sheet-intake.gs.txt:82
-- confirmRows_ src/server/09-sheet-intake.gs.txt:120
-- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:139
-- short src/server/09-sheet-intake.gs.txt:141
-- clip src/server/09-sheet-intake.gs.txt:142
-- render src/server/09-sheet-intake.gs.txt:151
+- tracksEsc_ src/server/09-sheet-intake.gs.txt:124
+- tracksText_ src/server/09-sheet-intake.gs.txt:125
+- tracksBlocks_ src/server/09-sheet-intake.gs.txt:127
+- tracksLinesHtml_ src/server/09-sheet-intake.gs.txt:137
+- tracksInboxAdd_ src/server/09-sheet-intake.gs.txt:150
+- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:167
+- confirmRows_ src/server/09-sheet-intake.gs.txt:194
+- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:213
+- short src/server/09-sheet-intake.gs.txt:215
+- clip src/server/09-sheet-intake.gs.txt:216
+- render src/server/09-sheet-intake.gs.txt:225
 
 ### src/server/10-syncconfirmcard.gs.txt
 

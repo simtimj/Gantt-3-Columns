@@ -13,6 +13,10 @@ Open only the section you need: `grep -n "^## " docs/RULES.md`.
 - The 5-min imports run appends the HTML to the end of that card (old content backed up first) and writes Status `applied YYYY-MM-DD`, or `error: …` (no card / two cards with that title / nothing to add). Fix the row and clear Status to retry. Usually lands within ~5 min, at most ~35.
 - HTML like the cards use: `<h3>`, `<div>` lines, `<div class="check-line">` for checkboxes. Scripts, styles and on…= handlers are stripped. Follow "Reference cards" above for layout.
 
+## Tracks Inbox (2026-12-12): adding tasks to a track without the app
+- Append a row to the **Tracks Inbox** tab of New Gantt Sheet (create it with headers Date · Track (exact title) · Lines · Status if missing): Date · Track (exact title; no match = a new track at the end) · Lines · Status (leave empty).
+- Lines = one task per line, `[ ] text` (or `[x] text`), 4 spaces = one level deeper; `[ ] ↻ …` parents come in folded and their ↻ unticks the whole group. Added at the end of that track at its task level, Tracks backed up first; Status `applied YYYY-MM-DD` or `error: …`. Within ~5 min (needs a deploy of the code that has it). Personal contents stay in the Sheet, never the repo.
+
 ## Central Data Hub card (2026-10-29, Julius: permanent rule)
 
 - Reference card titled **Central Data Hub** (Sheet "New Gantt Sheet" → `Reference`; title in column D, HTML in column E — find it by title, never by row number) is the home for cross-AI integration: shared master instructions, source-of-truth architecture, sync between ChatGPT / Claude / Gemini / Gantt / Calendar / GitHub / Docs / Sheets.

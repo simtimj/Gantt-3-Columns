@@ -10,6 +10,30 @@
     ' border:1px solid var(--border,#3a3f48);background:var(--panel,#1b1e24);color:var(--text,#e8eaed);font-size:21px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.35);',
     ' display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.92}',
     '#aiFab:active{transform:scale(.94)} body.ai-open #aiFab{display:none}',
+    /* ＋ see-through + mic (2026-12-12, Julius: "a little bit more transparent… doesn't need to be hard color"; tap = listen,
+       ➤ send + ✕ cancel fan out beside it only while listening). Size and place unchanged (the ⏱ timer matches it). */
+    '#aiFab{background:color-mix(in srgb,var(--panel,#1b1e24) 45%,transparent);border-color:color-mix(in srgb,var(--text,#e8eaed) 22%,transparent);',
+    ' -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.22);opacity:1;transition:background .2s,border-color .2s}',
+    '#aiFab svg{transition:transform .25s}',
+    'body.ai-live #aiFab{background:rgba(214,51,108,.55);border-color:rgba(255,160,190,.7);color:#fff;animation:aiLive 1.3s ease-out infinite}',
+    '@keyframes aiLive{0%{box-shadow:0 0 0 0 rgba(214,51,108,.55)}100%{box-shadow:0 0 0 16px rgba(214,51,108,0)}}',
+    '#aiFan{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));width:46px;height:46px;z-index:2147482991;pointer-events:none}',
+    '#aiFan button{position:absolute;width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text,#e8eaed) 25%,transparent);',
+    ' color:var(--text,#e8eaed);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;',
+    ' -webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.3);',
+    ' left:1px;top:1px;opacity:0;transform:scale(.3);transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .15s;pointer-events:none}',
+    '#aiFan [data-fan="send"]{background:rgba(47,111,222,.8);color:#fff;border-color:rgba(160,195,255,.7)}',
+    '#aiFan [data-fan="x"]{background:color-mix(in srgb,var(--panel,#1b1e24) 70%,transparent);font-size:15px}',
+    'body.ai-live #aiFan button{opacity:1;pointer-events:auto}',
+    'body.ai-live #aiFan [data-fan="send"]{transform:translate(-58px,0)}',
+    'body.ai-live #aiFan [data-fan="x"]{transform:translate(0,-58px);transition-delay:.05s}',
+    '#aiFan [data-fan]:active{filter:brightness(1.25)}',
+    '#aiSay{position:absolute;right:0;bottom:108px;max-width:min(70vw,300px);padding:6px 11px;border-radius:14px 14px 4px 14px;font:15px/1.3 system-ui,sans-serif;',
+    ' color:var(--text,#e8eaed);background:color-mix(in srgb,var(--panel,#1b1e24) 80%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);',
+    ' border:1px solid color-mix(in srgb,var(--text,#e8eaed) 18%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left;',
+    ' opacity:0;transform:translateY(6px);transition:opacity .15s,transform .2s;pointer-events:none}',
+    'body.ai-live #aiSay:not(:empty){opacity:1;transform:none}',
+    'html.cal-card-open #aiFan,body.ai-open #aiFan,html.ai-docked #aiFan{display:none}',
     '#aiPanel{position:fixed;z-index:2147482995;left:0;right:0;bottom:0;height:min(72vh,560px);display:none;flex-direction:column;',
     ' background:var(--panel,#1b1e24);color:var(--text,#e8eaed);border-top:1px solid var(--border,#3a3f48);border-radius:14px 14px 0 0;',
     ' box-shadow:0 -8px 30px rgba(0,0,0,.4);font:15px/1.4 system-ui,-apple-system,sans-serif}',
@@ -60,7 +84,23 @@
     '<div id="aiList"></div><div class="ai-bar"><button id="aiMic" title="Speak">🎤</button>' +
     '<textarea id="aiIn" rows="1" placeholder="Add to calendar…" enterkeyhint="send" autocomplete="off"></textarea>' +
     '<button id="aiSend" title="Send">➤</button></div>';
-  function mount() { if (!document.body) return setTimeout(mount, 50); document.body.appendChild(fab); document.body.appendChild(panel); restore(); }
+  var PLUS = fab.innerHTML, MICI = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z" fill="currentColor"/></svg>';
+  var fan = el('div', { id: 'aiFan' });
+  fan.innerHTML = '<div id="aiSay"></div><button type="button" data-fan="send" title="Send" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z" fill="currentColor"/></svg></button>' +
+    '<button type="button" data-fan="x" title="Cancel" aria-label="Cancel">✕</button>';
+  var say = fan.querySelector('#aiSay');
+  function mount() { if (!document.body) return setTimeout(mount, 50); document.body.appendChild(fab); document.body.appendChild(fan); document.body.appendChild(panel); restore(); }
+  // Listening state from the calendar's quick add mic (Index_CalFull micEv): ＋ turns into a pulsing mic, ➤ / ✕ fan out.
+  window.addEventListener('fw-qa-mic', function (e) {
+    var d = e.detail || {}, on = !!d.on, was = document.body.classList.contains('ai-live');
+    document.body.classList.toggle('ai-live', on);
+    if (on !== was) { fab.innerHTML = on ? MICI : PLUS; fab.setAttribute('aria-label', on ? 'Stop and save' : 'Quick add a task'); fab.title = on ? 'Listening — tap to stop and save' : 'Quick add a task'; }
+    say.textContent = on ? d.text || '' : '';
+  });
+  fan.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fan]'), c = window.fwCalendar; if (!b || !c || typeof c.micFan !== 'function') return;
+    e.stopPropagation(); c.micFan(b.dataset.fan);
+  });
   var list = panel.querySelector('#aiList'), input = panel.querySelector('#aiIn'), mic = panel.querySelector('#aiMic');
 
   function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text) e.textContent = text; return e; }
@@ -69,7 +109,9 @@
     setTimeout(function () { try { input.focus(); } catch (e) {} list.scrollTop = list.scrollHeight; }, 30);
   }
   function close() { document.body.classList.remove('ai-open'); try { input.blur(); } catch (e) {} stopMic(); }
-  fab.addEventListener('click', function () { var c = window.fwCalendar; if (c && typeof c.quickAdd === 'function' && c.quickAdd()) return; open(); });
+  fab.addEventListener('click', function () { var c = window.fwCalendar;
+    if (c && typeof c.micTap === 'function' && c.micTap()) return; // 12/12: ＋ = mic (tap again = stop + save)
+    if (c && typeof c.quickAdd === 'function' && c.quickAdd()) return; open(); });
   panel.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]'); if (!b) return;
     if (b.dataset.k === 'close') close();
@@ -340,7 +382,7 @@
   // Hold the ＋ button = voice add (a tap is still the typed quick add).
   (function () {
     var t = 0, held = false;
-    fab.addEventListener('pointerdown', function () { held = false; clearTimeout(t); t = setTimeout(function () { held = true; vopen(); }, 500); });
+    fab.addEventListener('pointerdown', function () { held = false; if (document.body.classList.contains('ai-live')) return; clearTimeout(t); t = setTimeout(function () { held = true; vopen(); }, 500); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { fab.addEventListener(k, function () { clearTimeout(t); }); });
     fab.addEventListener('click', function (e) { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     fab.addEventListener('contextmenu', function (e) { e.preventDefault(); });

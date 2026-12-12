@@ -33,18 +33,21 @@
   #kimScroll .kim-editor > :is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"])::before,
   #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{background:none!important;}
   #kimScroll .kim-editor > .check-line:is([data-level="1"],[data-level="2"],[data-level="3"],[data-level="4"],[data-level="5"],[data-level="6"],[style*="margin-left: 24px"],[style*="margin-left: 48px"],[style*="margin-left: 72px"],[style*="margin-left: 96px"]) > .check-text::before{content:none!important;}
-  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:15px!important;--thw:15px;}
-  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:30px!important;--thw:30px;}
-  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:45px!important;--thw:45px;}
-  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:60px!important;--thw:60px;}
-  #kimScroll .kim-editor > [data-level="5"]{margin-left:75px!important;--thw:75px;}
-  #kimScroll .kim-editor > [data-level="6"]{margin-left:90px!important;--thw:90px;}
-  #kimScroll .kim-editor .check-line > input[type=checkbox]{width:13px!important;height:13px!important;min-width:13px!important;flex:0 0 13px!important;--cb-sz:13px;}
+  #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:21px!important;--thw:21px;}
+  #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:42px!important;--thw:42px;}
+  #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:63px!important;--thw:63px;}
+  #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:84px!important;--thw:84px;}
+  #kimScroll .kim-editor > [data-level="5"]{margin-left:105px!important;--thw:105px;}
+  #kimScroll .kim-editor > [data-level="6"]{margin-left:126px!important;--thw:126px;}
+  #kimScroll .kim-editor .check-line > input[type=checkbox]{width:17px!important;height:17px!important;min-width:17px!important;flex:0 0 17px!important;--cb-sz:17px;position:relative;}
+  /* 12/12 (Julius: "too small, hard to trigger them for holding"): box 13 → 17 px, indent 15 → 21 px a level (= box + 4 px gap, so a
+     subtask box sits under its parent's text), and an invisible hit area ~8 px around the box (stops before the text). */
+  #kimScroll .kim-editor .check-line > input[type=checkbox]::before{content:"";position:absolute;top:-8px;bottom:-8px;left:-8px;right:-4px;}
   /* Tracks checkboxes centered on the first text line (12/9 21:36, Julius: subtask boxes sat top-left / off the text after
      the 13 px change). The box takes the line's line-height (1lh) and sits half the spare height down; wrapped tasks keep it
      on line 1. */
   #kimScroll .kim-editor > .check-line{align-items:flex-start!important;}
-  #kimScroll .kim-editor > .check-line > input[type=checkbox]{align-self:flex-start!important;vertical-align:top!important;font-size:inherit!important;line-height:inherit!important;margin-top:calc((1lh - 13px) / 2)!important;margin-bottom:0!important;}
+  #kimScroll .kim-editor > .check-line > input[type=checkbox]{align-self:flex-start!important;vertical-align:top!important;font-size:inherit!important;line-height:inherit!important;margin-top:calc((1lh - 17px) / 2)!important;margin-bottom:0!important;}
   #kimScroll .kim-editor > .check-line > .check-text{line-height:inherit!important;}
   /* Tracks look (12/9 22:23, Julius): text a little bigger (.84 → .92 of the paragraph size); subtask fold ▾ / ▸ at the line's
      very right, just left of the ↑ (tap-the: Tracks folds hit only there); title band off + white titles (--g-trk-band /

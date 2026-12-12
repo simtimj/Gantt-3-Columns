@@ -105,7 +105,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×34
+  - src/css-late-batch/14-one-main-view.css.txt ×35
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
@@ -341,7 +341,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 12 | 130 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 16 | 129 |
+| src/css-late-batch/14-one-main-view.css.txt | 17 | 132 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
@@ -422,7 +422,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/next-steps/07-reference-cell-as-open.js.txt | 3 | 77 |
 | src/css-late-gcal/01-google-calendar-look.css.txt | 8 | 81 |
 | src/css-late-gcal/02-drag-handle-hidden.css.txt | 8 | 77 |
-| src/css-late-gcal/03-see-through-long-events.css.txt | 8 | 80 |
+| src/css-late-gcal/03-see-through-long-events.css.txt | 8 | 81 |
 | src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 129 |
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |

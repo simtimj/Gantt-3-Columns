@@ -107,4 +107,18 @@
   /* A plain (no checkbox) Tracks line with subtasks folds like a task (12/11 10:51): flex so its ▾ / ▸ sits at the right end. */
   #kimScroll#kimScroll .kim-editor > [data-tlsub]:not(.check-line){display:flex;align-items:flex-start;}
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]:not(.check-line)::before{position:static!important;left:auto!important;width:auto!important;height:auto!important;background:none!important;order:99!important;margin-left:auto!important;}
+  /* Task log tabs stay inside the box (2026-12-12, Julius: "when I'm scrolling the tabs… it's going past the border"): the
+     bar was clipped at the box's straight edge, so tabs slid over the rounded corners. Inset 6 px + a soft fade on the
+     side(s) with more tabs (data-fade, set on scroll in Index_CalTaskLog). */
+  #calPanel.cp-full .cp-blh{margin-left:var(--g-gap-3)!important;margin-right:var(--g-gap-3)!important;padding-left:0!important;padding-right:0!important;}
+  #calPanel.cp-full .cp-blh[data-fade="l"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 14px);mask-image:linear-gradient(to right,transparent,#000 14px);}
+  #calPanel.cp-full .cp-blh[data-fade="r"]{-webkit-mask-image:linear-gradient(to left,transparent,#000 14px);mask-image:linear-gradient(to left,transparent,#000 14px);}
+  #calPanel.cp-full .cp-blh[data-fade="lr"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent);}
+  /* ⏱ = the ＋ button's size and look (2026-12-12, Julius: "line up those buttons… different size"): 46 px, see-through;
+     bottom lined up with ＋ by Index_ExtrasTimer swAlign. */
+  #calPanel .fc-view-harness > .cp-sw{height:46px;border-radius:12px;padding:0 var(--g-gap-3);background:color-mix(in srgb,var(--g-grey-900) 45%,transparent);border-color:rgba(232,234,237,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.22);}
+  #calPanel .cp-sw[data-mode="idle"]{width:46px;padding:0;}
+  #calPanel .cp-sw button{width:34px;height:34px;}
+  #calPanel .cp-sw .cp-sw-open{width:46px;height:46px;font-size:21px;}
+  html[data-theme=light] #calPanel .fc-view-harness > .cp-sw{background:rgba(255,255,255,.5);border-color:rgba(60,64,67,.25);}
 </style>

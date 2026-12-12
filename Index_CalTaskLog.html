@@ -143,7 +143,11 @@
   // The tab bar scrolls sideways (swipe; a mouse wheel scrolls it too) and never hands the gesture to the day / 3D slide.
   { const bar = blEl && blEl.querySelector('.cp-blh');
     if(bar) bar.addEventListener('wheel', e => { if(!full || bar.scrollWidth <= bar.clientWidth) return; e.stopPropagation();
-      if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); bar.scrollLeft += e.deltaY; } }, {passive: false}); }
+      if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); bar.scrollLeft += e.deltaY; } }, {passive: false});
+    // Fade the side(s) that have more tabs (12/12, CSS data-fade): shows there's more without tabs touching the border.
+    const fade = () => { const m = bar.scrollWidth - bar.clientWidth, l = bar.scrollLeft > 2, r = m > 2 && bar.scrollLeft < m - 2, v = (l ? 'l' : '') + (r ? 'r' : '');
+      if((bar.dataset.fade || '') !== v){ if(v) bar.dataset.fade = v; else delete bar.dataset.fade; } };
+    if(bar){ bar.addEventListener('scroll', fade, {passive: true}); if(window.ResizeObserver) new ResizeObserver(fade).observe(bar); else window.addEventListener('resize', fade); setTimeout(fade, 600); } }
   /* ✦ AI tab (2026-11-30, Julius: "the new AI feature fits into the bottom-left box, after Backlog, as the
      4-pointed star"). Full screen only, PWA only (shown once the Gaunt AI panel script is on the page). The real AI
      panel (same chat, history, mic) moves into the box while the tab is open and goes back when it changes. */

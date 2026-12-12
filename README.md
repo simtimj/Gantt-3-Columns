@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **＋ button = mic, send right beside it** (2026-12-12): the bottom-right ＋ is see-through (same size); tap = start listening (words go into the New task row and show in a bubble above ＋); while listening ＋ turns into a pulsing red mic and a blue ➤ send pops out to its left plus ✕ cancel above it (both only while listening); tap ＋ again = stop + save. Hold ＋ = Voice add as before. The ⏱ timer is now the same size and see-through look, lined up with ＋. Task log tabs scroll inside the box (no more sliding over the border), with a soft fade on the side that has more tabs.
 - 🧪 **Fun tab minimal** (2026-12-11): 🌴 shows only the add row (category picker, text, +) and the Fun list. New things (✨ log, days-since goal, By date / By type) and the "🌴 Fun · n / + Category" header are gone (new categories: the picker's "+ New category…"). Each line shows the day it was added as "12/9 Wed", one narrow line.
 - 🧪 **Tracks Inbox** (2026-12-12): Claude (or you) can add tasks to a track from the Sheet: a row in the "Tracks Inbox" tab (track title + "[ ] …" lines, 4 spaces a level) is added to the end of that track by the 5-min sync, ↻ groups folded (docs/RULES.md "Tracks Inbox").
 - 🧪 **Tracks: ↻ uncheck a whole routine** (2026-12-12): a task whose text starts with ↻ (e.g. "↻ Morning mobility" under Dailies, "↻ Mon" under Strengthening): tap the ↻ = untick it and every subtask under it, ticks stay in place (10 s Undo). Any task with ticked subtasks: hold → ↻ Uncheck all (n). Pasting "[ ] ↻ …" lines (4 spaces = one level) brings those groups in folded.
@@ -79,6 +80,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - 🧪 **Tracks: cleaner nesting** (2026-12-09 21:27): no more vertical thread lines; subtasks indent 15 px per level (was 12, same step every level); checkboxes a bit smaller (13 px, was 15) so a task and its subtask don't look crowded.
 - 🧪 **Fix: tab bar no longer shrinks** (2026-12-09 21:06): opening a tall tab (Prev) squeezed the tabs line; the bar now keeps its height on every tab.
 - 🧪 **More room between events and tabs** (2026-12-09 16:39): the gap between the top-left events box and the bottom-left tabs box is 8 px (was 4).
+- 🧪 **No view jumping on open** (2026-12-12, PWA): the open cover now hides the calendar panel too (it showed through: slide-in, dock, then full screen); the app appears once, already on the main view.
 - 🧪 **One main view** (2026-12-09): the app always opens in the main view and stays there — slide right from Day, Esc and ✕ no longer go to the old view (✕ hidden). The old view is still reachable at the app's address + **?old** (e.g. …/index.html?old) until it's deleted.
 - 🧪 **Old view toolbar = ↻ only** (2026-12-09): every other button is hidden; the Options settings stay exactly as they are now (button hidden, settings and code kept for later).
 - 🧪 **☁️ Weather and 📊 Day Review removed** (2026-12-09): both tabs are gone and the weather is no longer fetched; 📋 Dailies is no longer a tab either (it's a Track now).

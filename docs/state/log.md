@@ -110,3 +110,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-12 · Tracks: drag a track's number to move the whole track · 🧪 · notes "Drag a track by its number"
 - 2026-12-12 · Bigger checkboxes in Tracks (17 px, 21 px indent, press area) + on calendar events (16/18 px) · 🧪 · README
 - 2026-12-12 · Event checkboxes 17 px everywhere (short phone cards too) + subject fill 60 % · 🧪 · README
+- 2026-12-12 · Big calendar Today / all-day list boxes 17 px (were 1.05em) · 🧪 · README

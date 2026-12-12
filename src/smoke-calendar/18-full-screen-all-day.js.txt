@@ -7,8 +7,9 @@
                 window.__calls = window.__calls.filter(c => c[0] !== 'setCalendarEventDone');
                 const row = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai:not(.cp-fasch):not(.cp-done)')].find(x => /All-day A/.test(x.textContent));
                 const b = row && row.querySelector('.cp-chk'); if (!b) return null; b.scrollIntoView({block: 'center'}); await window.__settle(150);
-                const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, day);
+                const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: Math.round(r.width) }; }, day);
               if (!at) errs.push('fad checkbox: open All-day A row not found');
+              else if (at.w !== 17) errs.push('fad checkbox is ' + at.w + ' px (want 17, the Tracks size, 12/12)');
               else {
                 if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg);
                   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await pg.waitForTimeout(120);

@@ -65,7 +65,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:44 ×2 |
 | indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:248 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
-| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:60 |
+| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:61 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:38 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
 | hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:214 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:36 ×2 · Index_Layout.html:129 ×2 · +7 |
 
@@ -90,7 +90,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/tracks/10-chips-layout.js.txt ×11: kcLayout kcHoldOff fwKimChipColor fwKimMinimize fwKimChipLayout
   - src/tracks/12-tapped-cell.js.txt ×8: paint soon
   - src/cards/03-explicit-tag-at-the.js.txt ×2: cardEditors refreshCards
-  - src/cards/06-title-lines.js.txt ×1: plainBox
+  - src/cards/06-title-lines.js.txt ×2: plainBox foldCovered
   - src/cards/10-title-folds.js.txt ×3: plainHead
   - src/cards/11-list-mini-blank-lines.js.txt ×1: kimBackspaceCard
   - src/cards/12-tap-the.js.txt ×8: hit __tlFoldAt editorOf
@@ -319,13 +319,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/03-explicit-tag-at-the.js.txt | 9 | 169 |
 | src/cards/04-card-edges-add-little.js.txt | 8 | 118 |
 | src/cards/05-main-point-in-bold.js.txt | 9 | 102 |
-| src/cards/06-title-lines.js.txt | 8 | 136 |
+| src/cards/06-title-lines.js.txt | 9 | 146 |
 | src/cards/07-adds-whichever-of-morning.js.txt | 8 | 105 |
 | src/cards/08-header-line-runs-edge.js.txt | 8 | 123 |
 | src/cards/09-done-count-on-the.js.txt | 9 | 136 |
 | src/cards/10-title-folds.js.txt | 9 | 123 |
 | src/cards/11-list-mini-blank-lines.js.txt | 9 | 121 |
-| src/cards/12-tap-the.js.txt | 8 | 111 |
+| src/cards/12-tap-the.js.txt | 9 | 112 |
 | src/cards/13-subject-editor-in-options.js.txt | 8 | 131 |
 | src/css-late-batch/01-from-index-layout.html.txt | 9 | 101 |
 | src/css-late-batch/02-history-log-title-left.css.txt | 8 | 91 |
@@ -493,7 +493,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 21 | 163 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 17 | 176 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 19 | 195 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -815,6 +815,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 704 Timer lane: wider boxes, events move aside only where they overlap (2026-12-11 10:10, Julius: "make the area o
 - 710 Timer blocks = one entry (2026-12-11 10:27, Julius: "you're timing… individual sections of the block of work i
 - 718 Bulk ↑ batched (2026-12-11)
+- 727 Tracks ▾ folds in place (2026-12-12, Julius: "When I collapse the task list on tracks, the very top things suc
 
 ## Functions (one per line: name file:line)
 
@@ -2167,9 +2168,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - isSecStop src/cards/06-title-lines.js.txt:66
 - titleCovered src/cards/06-title-lines.js.txt:67
 - lv src/cards/06-title-lines.js.txt:91
-- titleCompactSum src/cards/06-title-lines.js.txt:105
-- setTitleMode src/cards/06-title-lines.js.txt:117
-- ensureDaySections src/cards/06-title-lines.js.txt:127
+- foldCovered src/cards/06-title-lines.js.txt:105
+- titleCompactSum src/cards/06-title-lines.js.txt:115
+- setTitleMode src/cards/06-title-lines.js.txt:127
+- ensureDaySections src/cards/06-title-lines.js.txt:137
 
 ### src/cards/07-adds-whichever-of-morning.js.txt
 
@@ -2238,10 +2240,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - hit src/cards/12-tap-the.js.txt:7
 - __tlFoldAt src/cards/12-tap-the.js.txt:58
-- editorOf src/cards/12-tap-the.js.txt:70
-- run src/cards/12-tap-the.js.txt:82
-- applyColorMode src/cards/12-tap-the.js.txt:101
-- setUrgMark src/cards/12-tap-the.js.txt:106
+- editorOf src/cards/12-tap-the.js.txt:71
+- run src/cards/12-tap-the.js.txt:83
+- applyColorMode src/cards/12-tap-the.js.txt:102
+- setUrgMark src/cards/12-tap-the.js.txt:107
 
 ### src/cards/13-subject-editor-in-options.js.txt
 

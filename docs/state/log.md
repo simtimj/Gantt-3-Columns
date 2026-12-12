@@ -103,3 +103,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-11 · Bulk ↑ from Tracks / Focus: taps in a row = one Undo group, saved as one server call + one database write (calPanelCreateMany) · 🧪 · notes "Bulk ↑ batched"
 - 2026-12-11 · ↑ from Tracks / Focus saves on the tap (Undo deletes it), lone tap at once, taps within 1 s batched · 🧪 · notes "Bulk ↑ batched"
 - 2026-12-11 · Tracks: one outline per track again (folded lines / untitled sections no longer split it) · 🧪 · notes "Tracks outlines + number moves the track"
+- 2026-12-12 · Tracks: title ▾ folds the track in place (no longer sends it to a cell); titles inside a track fold · 🧪 · notes "Tracks ▾ folds in place"

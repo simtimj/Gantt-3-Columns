@@ -1175,4 +1175,10 @@
   #kimScroll .kg-box.kg-drag{opacity:.45;}
   #kimScroll .kg-dropline{position:absolute;left:var(--g-gap-2);right:var(--g-gap-2);height:0;border-top:2px solid var(--g-blue-dk);z-index:7;pointer-events:none;}
   #kimScroll#kimScroll .kg-num.kg-num-r{touch-action:none;cursor:grab;}
+  /* Event checkboxes = the Tracks size (2026-12-12 22:27, Julius: "make sure it's that [the Tracks size]"; short timed cards on
+     the phone still had 10 px boxes): 17 px on every event card, 12 px only on cards too short to hold it; subject colors
+     softer ("too much color") — the fill is 60 % of the subject color. */
+  #calPanel .cp-chk,#calPanel .fc .cp-tiny .cp-chk,#calPanel .fc .fc-timegrid-event .cp-chk{width:17px!important;height:17px!important;}
+  @container cpev (max-height:13px){ #calPanel .fc .fc-timegrid-event .cp-chk{width:12px!important;height:12px!important;} }
+  #calPanel .cp-chk-cat{background:color-mix(in srgb,var(--chk) 60%,transparent)!important;}
 </style>

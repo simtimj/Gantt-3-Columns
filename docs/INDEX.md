@@ -425,7 +425,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 129 |
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |
-| src/pwa-shim/01-gantt-pwa-shim.js.txt | 8 | 134 |
+| src/pwa-shim/01-gantt-pwa-shim.js.txt | 9 | 137 |
 | src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
 | src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
 | src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
@@ -461,7 +461,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/_harness.mjs | 17 | 162 |
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/pwa-cal.mjs | 14 | 152 |
+| tools/smoke/pwa-cal.mjs | 15 | 155 |
 | tools/smoke/pwa-d2.mjs | 26 | 280 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
@@ -815,6 +815,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 704 Timer lane: wider boxes, events move aside only where they overlap (2026-12-11 10:10, Julius: "make the area o
 - 710 Timer blocks = one entry (2026-12-11 10:27, Julius: "you're timing… individual sections of the block of work i
 - 718 Bulk ↑ batched (2026-12-11)
+- 727 Open cover leaked the calendar panel (2026-12-12, Julius: "when I start up the app, it's still kind of jumping
 
 ## Functions (one per line: name file:line)
 
@@ -3274,13 +3275,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - __PWA__ src/pwa-shim/01-gantt-pwa-shim.js.txt:18
 - fwOldView src/pwa-shim/01-gantt-pwa-shim.js.txt:20
-- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:33
-- key src/pwa-shim/01-gantt-pwa-shim.js.txt:52
-- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:56
-- block src/pwa-shim/01-gantt-pwa-shim.js.txt:73
-- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:85
-- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:92
-- show src/pwa-shim/01-gantt-pwa-shim.js.txt:94
+- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:36
+- key src/pwa-shim/01-gantt-pwa-shim.js.txt:55
+- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:59
+- block src/pwa-shim/01-gantt-pwa-shim.js.txt:76
+- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:88
+- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:95
+- show src/pwa-shim/01-gantt-pwa-shim.js.txt:97
 
 ### src/pwa-shim/02-calendar-copy.js.txt
 

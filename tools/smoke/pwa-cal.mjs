@@ -137,7 +137,10 @@ if (only('pwa-cal')) {
     await pg.reload({ waitUntil: 'domcontentloaded' });
     const c0 = await pg.evaluate(() => [document.documentElement.classList.contains('fw-bootcal'), getComputedStyle(document.body).visibility]);
     if (!c0[0] || c0[1] !== 'hidden') errs.push('open cover: not covered at first paint (' + c0 + ')');
-    let gone = false; for (let i = 0; i < 125 && !gone; i++) { await H.settle(pg, 100); gone = await pg.evaluate(() => !document.documentElement.classList.contains('fw-bootcal')); }
+    // 12/12: nothing may show through the cover (the 📅 panel's own visibility:visible did: slide-in, dock, full).
+    const leak = () => [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).visibility !== 'hidden').slice(0, 3).map(e => e.id || e.className || e.tagName).join(', ');
+    let gone = false, leaked = ''; for (let i = 0; i < 125 && !gone; i++) { await H.settle(pg, 100); const g = await pg.evaluate(l => [!document.documentElement.classList.contains('fw-bootcal'), document.documentElement.classList.contains('fw-bootcal') ? eval('(' + l + ')')() : ''], leak.toString()); gone = g[0]; if (g[1] && !leaked) leaked = g[1]; }
+    if (leaked) errs.push('open cover: shows through the cover: ' + leaked);
     if (!gone) errs.push('open cover: still covered after 12.5 s');
     else { const f = await pg.evaluate(() => [getComputedStyle(document.body).visibility, !!(window.fwCalendar && window.fwCalendar.isFull()), !!(window.fwCalendar && window.fwCalendar.api())]);
       if (f[0] === 'hidden') errs.push('open cover: page still hidden');

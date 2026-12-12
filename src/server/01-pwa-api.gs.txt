@@ -154,6 +154,7 @@ function runImportSteps_(t, req) {
   // (Julius, New Tasks row 48). The Done Log tab itself keeps its rows; applyClaudeDone_ stays dormant.
   try { applyClaudeNotes_(); } catch (e) { console.error(e); } t.mark('notes');
   try { importGate_(t, 'refInbox', 'Ref Inbox', null, () => applyRefInbox_()); } catch (e) { console.error(e); } t.mark('refInbox');
+  try { importGate_(t, 'tracksInbox', 'Tracks Inbox', null, () => applyTracksInbox_()); } catch (e) { console.error(e); } t.mark('tracksInbox');
   try { importGate_(t, 'tasks', 'New Tasks', typeof CLAUDE_TASKS !== 'undefined' ? CLAUDE_TASKS : null, () => applyClaudeTasks_()); } catch (e) { console.error(e); } t.mark('tasks');
   // To Confirm is dropped (Julius 2026-11-21): its card sync runs at most every 6 h instead of every imports run.
   try { importEvery_(t, 'confirm', 6 * 3600, () => syncConfirmCard_(t)); } catch (e) { console.error(e); } t.mark('confirm');

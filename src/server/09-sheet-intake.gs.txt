@@ -115,6 +115,80 @@ function applyRefInbox_() {
   } finally { lock.releaseLock(); }
   return done;
 }
+/* Tracks Inbox (2026-12-12, Julius: "is there a way to apply it… sending it to the database"): rows in the "Tracks Inbox"
+   tab add task lines to the end of a track. Columns: Date · Track (exact title) · Lines · Status. Lines = one task per line,
+   "[ ] text" or "[x] text", 4 spaces = one level deeper (same format as a Tracks paste); "[ ] ↻ …" parents come in folded.
+   No such track → a new track at the end. Old Tracks HTML is backed up first; Status "applied YYYY-MM-DD" or "error: …"
+   (clear it to retry). Personal contents stay in the Sheet, never in the repo. docs/RULES.md "Tracks Inbox". */
+const TRACKS_INBOX_HEADERS = ['Date', 'Track (exact title)', 'Lines ([ ] text, 4 spaces = a level)', 'Status'];
+function tracksEsc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function tracksText_(html) { return String(html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim(); }
+// Top-level <div>…</div> blocks of the Tracks HTML (anything between them kept as its own piece).
+function tracksBlocks_(html) {
+  const out = [], re = /<\/?div\b[^>]*>/gi; let depth = 0, start = 0, m, last = 0;
+  html = String(html || '');
+  while ((m = re.exec(html))) {
+    if (m[0][1] !== '/') { if (depth === 0) { if (m.index > last && html.slice(last, m.index).trim()) out.push(html.slice(last, m.index)); start = m.index; } depth++; }
+    else if (depth > 0 && --depth === 0) { out.push(html.slice(start, re.lastIndex)); last = re.lastIndex; }
+  }
+  if (html.slice(last).trim()) out.push(html.slice(last));
+  return out;
+}
+function tracksLinesHtml_(text, base) {
+  const rows = [];
+  String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(line => {
+    const m = line.match(/^([ \t]*)\[( |x|X|)\][ \t]*(.*)$/); if (!m || !m[3].trim()) return;
+    const cols = [...m[1]].reduce((n, ch) => n + (ch === '\t' ? 4 : 1), 0);
+    rows.push({ lv: Math.min(6, base + Math.floor(cols / 4)), done: /x/i.test(m[2]), t: m[3].trim() });
+  });
+  return rows.map((r, i) => {
+    const fold = /^↻/.test(r.t) && rows[i + 1] && rows[i + 1].lv > r.lv;
+    return '<div class="check-line' + (r.done ? ' done' : '') + '" data-level="' + r.lv + '"' + (fold ? ' data-fold="1"' : '') + (r.lv ? ' style="margin-left:' + (r.lv * 24) + 'px"' : '') +
+      '><input type="checkbox"' + (r.done ? ' checked' : '') + '><span class="check-text">' + tracksEsc_(r.t) + '</span></div>';
+  }).join('');
+}
+function tracksInboxAdd_(html, track, lines) {
+  const bl = tracksBlocks_(html), blank = b => !/<input|<img/i.test(b) && !tracksText_(b), want = String(track).trim().toLowerCase();
+  const heads = bl.map((b, i) => (/^<div\b[^>]*\bdata-tl="1"/i.test(b) && tracksText_(b).toLowerCase() === want) ? i : -1).filter(i => i >= 0);
+  if (heads.length > 1) throw new Error(heads.length + ' tracks titled "' + track + '"');
+  if (!heads.length) {
+    const add = tracksLinesHtml_(lines, 1); if (!add) throw new Error('no "[ ] …" lines');
+    const gap = bl.length && !blank(bl[bl.length - 1]) ? '<div><br></div>' : '';
+    return bl.join('') + gap + '<div data-tl="1" data-tcr="' + Date.now() + '">' + tracksEsc_(String(track).trim()) + '</div>' + add;
+  }
+  let end = heads[0] + 1, base = null;
+  for (; end < bl.length && !blank(bl[end]); end++) {
+    const lv = /class="[^"]*check-line/.test(bl[end]) && bl[end].match(/data-level="(\d+)"/);
+    if (lv && (base === null || Number(lv[1]) < base)) base = Number(lv[1]);
+  }
+  const add = tracksLinesHtml_(lines, base === null ? 1 : base); if (!add) throw new Error('no "[ ] …" lines');
+  return bl.slice(0, end).join('') + add + bl.slice(end).join('');
+}
+function applyTracksInbox_() {
+  const sh = Store.sheetFirst('Tracks Inbox', { create: false });
+  if (!sh) return 0;
+  const n = sh.getLastRow(); if (n < 2) return 0;
+  const todo = sh.getRange(2, 1, n - 1, 4).getValues().map((r, i) => ({ track: String(r[1] || '').trim(), lines: String(r[2] || ''), row: i + 2, status: String(r[3] || '').trim() }))
+    .filter(x => !x.status && (x.track || x.lines.trim()));
+  if (!todo.length) return 0;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return 0;
+  let done = 0;
+  try {
+    let cur = Store.kim.read().value, changed = false;
+    const before = cur;
+    todo.forEach(x => {
+      try {
+        if (!x.track) throw new Error('no track named');
+        cur = tracksInboxAdd_(cur, x.track, x.lines); changed = true;
+        x.st = 'applied ' + todayString_(); done++;
+      } catch (e) { x.st = 'error: ' + String(e && e.message || e).slice(0, 200); }
+    });
+    if (changed) { if (before) backupCell_(Store.kim.SHEET, 'A2', 'Tracks Inbox add', before, true); Store.kim.write(cur); }
+    todo.forEach(x => sh.getRange(x.row, 4).setValue(x.st));
+  } finally { lock.releaseLock(); }
+  return done;
+}
 const CONFIRM_CARD_ID = 'p-to-confirm';
 
 function confirmRows_(sheet, timer, phase) {

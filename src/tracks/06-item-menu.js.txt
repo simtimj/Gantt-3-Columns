@@ -84,6 +84,7 @@
       item('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
       if(!inArch) item('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
       item('✎ Edit text', () => kimItemEdit(line), 'data-kim-edit');
+      { const nt = kUnit(line).length > 1 ? kimTickedIn(line) : 0; if(nt) item('↻ Uncheck all (' + nt + ')', () => kimUncheckAll(line), 'data-kim-uncheck'); }
       // Indent / outdent on the phone (12/5, Julius: "indent the tasks if I want to"); the task moves with its subtasks. Tab / Shift+Tab on a keyboard.
       if(kLv(line) < 6) item('→ Indent', () => kimItemIndent(line, 1), 'data-kim-indent');
       if(kLv(line) > 0) item('← Outdent', () => kimItemIndent(line, -1), 'data-kim-outdent');
@@ -126,6 +127,12 @@
       if(h && ed.contains(h)){ e.preventDefault(); e.stopPropagation(); if(kdHeld){ kdHeld = false; return; } kdFoldFlip(h); return; }
       // ↻ title: a tap on the ↻ itself (its first ~1.6em) resets; elsewhere it's normal text editing.
       let line = e.target; while(line && line.parentElement !== ed) line = line.parentElement;
+      if(line && kimRecurLine(line)){ // ↻ task: a tap on its ↻ (the first ~22 px of the text) = uncheck it and its subtasks
+        if(e.target.closest && e.target.closest('input')) return;
+        const tx = line.querySelector(':scope > .check-text'), tr = tx && tx.getBoundingClientRect();
+        if(!tr || e.clientX < tr.left - 4 || e.clientX > tr.left + 22) return;
+        e.preventDefault(); e.stopPropagation(); kimUncheckAll(line); return;
+      }
       if(!line || !kimRecurring(line)) return;
       const r = line.getBoundingClientRect(), pl = parseFloat(getComputedStyle(line).paddingLeft) || 0;
       if(e.clientX - r.left > pl + 22) return;

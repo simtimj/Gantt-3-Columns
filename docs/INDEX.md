@@ -18,7 +18,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-title-subtasks.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 |
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
-|  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:90 · src/css-late-batch/03-recurring-title.css.txt:19 · +7 |
+|  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:91 · src/css-late-batch/03-recurring-title.css.txt:19 · +7 |
 |  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:76 ×2 |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:457 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
@@ -47,23 +47,23 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `aiTabEnsure` | Index_CalTaskLog.html:69 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
-| Speed Log | `logSpeed` | Store.gs:1324 · src/main/02-narrow-panes-use-sat.js.txt:112 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
+| Speed Log | `logSpeed` | Store.gs:1325 · src/main/02-narrow-panes-use-sat.js.txt:112 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
 |  | `calSave` | Index_Calendar.html:159 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
-| imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-pwa-api.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
+| imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 ×2 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-pwa-api.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
-|  | `archiveTick_` | Store.gs:1330 · src/server/17-move-to-date-for.gs.txt:100 |
-| storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 ×2 · src/server/03-save-day-pads.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×2 · +3 |
+|  | `archiveTick_` | Store.gs:1331 · src/server/17-move-to-date-for.gs.txt:100 |
+| storage layer (Store.*) | `Store.sheetFirst` | Store.gs:217 ×2 · StudyLog.gs:256 ×2 · src/server/02-speed-plan.gs.txt:102 ×2 · src/server/03-save-day-pads.gs.txt:133 · src/server/09-sheet-intake.gs.txt:36 ×3 · +3 |
 |  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:104 |
 | PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 |  | `INDEX_PARTS` | src/server/03-save-day-pads.gs.txt:111 ×2 |
 | hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:44 ×2 |
 |  | `wantLevel` | Index_CardsDrag.html:197 ×3 |
 |  | `tc-ghost` | Index_CardsDrag.html:130 ×2 · Index_LateCss.html:170 ×2 |
-| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:102 · src/editors/08-text-mode-right-click.js.txt:31 ×2 |
-|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:93 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
+| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:103 · src/editors/08-text-mode-right-click.js.txt:31 ×2 |
+|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:94 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:44 ×2 |
-| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:248 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
+| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:61 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:38 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
@@ -291,7 +291,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
 | Index_Layout.html | 19 | 323 |
-| Store.gs | 83 | 1610 |
+| Store.gs | 84 | 1611 |
 | StudyLog.gs | 18 | 328 |
 | Timer.gs | 3 | 57 |
 | functions/ai-core.mjs | 18 | 264 |
@@ -307,8 +307,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/02-undo.js.txt | 2 | 34 |
 | src/tracks/03-paint-groups.js.txt | 15 | 154 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
-| src/tracks/05-recurring.js.txt | 2 | 19 |
-| src/tracks/06-item-menu.js.txt | 12 | 153 |
+| src/tracks/05-recurring.js.txt | 3 | 29 |
+| src/tracks/06-item-menu.js.txt | 12 | 160 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
@@ -370,7 +370,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/08-double-tap-gate-for.html.txt | 9 | 128 |
 | src/editors/01-script.html.txt | 11 | 269 |
 | src/editors/02-fresh-editor-may-contain.js.txt | 8 | 182 |
-| src/editors/03-parse-in-an-inert.js.txt | 12 | 269 |
+| src/editors/03-parse-in-an-inert.js.txt | 12 | 273 |
 | src/editors/04-title-enter-indent.js.txt | 10 | 278 |
 | src/editors/05-checkbox-lines.js.txt | 10 | 324 |
 | src/editors/06-remove-the-old-persisted.js.txt | 11 | 216 |
@@ -437,7 +437,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/pwa-shim/09-gaunt-ai.js.txt | 9 | 137 |
 | src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
 | src/pwa-shim/11-c8.js.txt | 5 | 85 |
-| src/server/01-pwa-api.gs.txt | 10 | 183 |
+| src/server/01-pwa-api.gs.txt | 10 | 184 |
 | src/server/02-speed-plan.gs.txt | 11 | 218 |
 | src/server/03-save-day-pads.gs.txt | 11 | 203 |
 | src/server/04-referencemanifest.gs.txt | 10 | 232 |
@@ -445,7 +445,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/06-claude-items-can-be.gs.txt | 11 | 200 |
 | src/server/07-fun-list.gs.txt | 10 | 197 |
 | src/server/08-doneitemhtml.gs.txt | 10 | 204 |
-| src/server/09-sheet-intake.gs.txt | 11 | 189 |
+| src/server/09-sheet-intake.gs.txt | 15 | 263 |
 | src/server/10-syncconfirmcard.gs.txt | 13 | 260 |
 | src/server/11-note-html.gs.txt | 11 | 182 |
 | src/server/12-calendar-access.gs.txt | 11 | 175 |
@@ -494,7 +494,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 21 | 163 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 19 | 195 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 22 | 218 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -816,9 +816,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 704 Timer lane: wider boxes, events move aside only where they overlap (2026-12-11 10:10, Julius: "make the area o
 - 710 Timer blocks = one entry (2026-12-11 10:27, Julius: "you're timing… individual sections of the block of work i
 - 718 Bulk ↑ batched (2026-12-11)
-- 727 ＋ = mic with a send beside it, ⏱ lined up, tabs clipped (2026-12-12 11:04, Julius: "the tabs… going past the b
-- 731 Open cover leaked the calendar panel (2026-12-12, Julius: "when I start up the app, it's still kind of jumping
-- 735 Tracks ▾ folds in place (2026-12-12, Julius: "When I collapse the task list on tracks, the very top things suc
+- 727 Dailies routines: ↻ uncheck all (2026-12-12, Julius: stretching + strengthening under Dailies, day dropdowns, 
+- 731 ＋ = mic with a send beside it, ⏱ lined up, tabs clipped (2026-12-12 11:04, Julius: "the tabs… going past the b
+- 735 Open cover leaked the calendar panel (2026-12-12, Julius: "when I start up the app, it's still kind of jumping
+- 739 Tracks ▾ folds in place (2026-12-12, Julius: "When I collapse the task list on tracks, the very top things suc
 
 ## Functions (one per line: name file:line)
 
@@ -1567,103 +1568,103 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - storeWriteCols_ Store.gs:186
 - storeProps_ Store.gs:203
 - svc Store.gs:204
-- sheetFirst Store.gs:232
-- lay_ Store.gs:253
-- sheet_ Store.gs:258
-- ensureCol_ Store.gs:262
-- cols_ Store.gs:266
-- all Store.gs:274
-- seed_ Store.gs:301
-- unmirrored_ Store.gs:333
-- mirror Store.gs:340
-- range Store.gs:372
-- layRange_ Store.gs:418
-- get Store.gs:429
-- set Store.gs:447
-- sheetSet_ Store.gs:464
-- peekTasks Store.gs:490
-- rec_ Store.gs:514
-- row_ Store.gs:518
-- docFields_ Store.gs:523
-- put_ Store.gs:531
-- fromDoc_ Store.gs:541
-- seed_ Store.gs:546
-- unmirrored_ Store.gs:556
-- sheetList_ Store.gs:562
-- list Store.gs:567
-- get Store.gs:579
-- update Store.gs:593
-- add Store.gs:603
-- addMany Store.gs:611
-- setSorts Store.gs:617
-- setAllExpanded Store.gs:630
-- tree Store.gs:641
-- remove Store.gs:652
-- peekConfirm Store.gs:658
-- mirror Store.gs:666
-- sheetList_ Store.gs:703
-- list Store.gs:711
-- add Store.gs:723
-- remove Store.gs:730
-- sheet_ Store.gs:746
-- sheetList_ Store.gs:758
-- row_ Store.gs:772
-- seed_ Store.gs:778
-- list Store.gs:788
-- write Store.gs:795
-- remove Store.gs:810
-- mirror Store.gs:823
-- links_ Store.gs:843
-- link Store.gs:852
-- setLink Store.gs:856
-- fromProps_ Store.gs:873
-- all Store.gs:879
-- write_ Store.gs:891
-- put Store.gs:897
-- pruneProps_ Store.gs:906
-- mirror Store.gs:911
-- get Store.gs:933
-- put Store.gs:937
-- put Store.gs:956
-- docFrom_ Store.gs:963
-- seed_ Store.gs:968
-- mirror Store.gs:982
-- sheet_ Store.gs:1012
-- rows Store.gs:1025
-- add Store.gs:1030
-- publish Store.gs:1046
-- rows Store.gs:1060
-- ops Store.gs:1065
-- append Store.gs:1070
-- putDb_ Store.gs:1087
-- dbEvents Store.gs:1099
-- seed_ Store.gs:1106
-- mirror Store.gs:1117
-- sheet_ Store.gs:1135
-- sheetRead_ Store.gs:1140
-- read Store.gs:1146
-- write Store.gs:1156
-- mirror Store.gs:1164
-- docs_ Store.gs:1194
-- get Store.gs:1201
-- set Store.gs:1213
-- seed_ Store.gs:1224
-- mirror Store.gs:1238
-- sync Store.gs:1257
-- events Store.gs:1285
-- mirror Store.gs:1295
-- storeMirror Store.gs:1315
-- firebaseSetup Store.gs:1337
-- ss_ Store.gs:1355
-- setupWorkspace Store.gs:1358
-- ensureSetup_ Store.gs:1384
-- ensureDayRange_ Store.gs:1413
-- hasDate Store.gs:1443
-- getOrCreateSheet_ Store.gs:1508
-- findDayRow_ Store.gs:1532
-- readDoneToday_ Store.gs:1561
-- referenceRowMap_ Store.gs:1578
-- readConfirmCard_ Store.gs:1596
+- sheetFirst Store.gs:233
+- lay_ Store.gs:254
+- sheet_ Store.gs:259
+- ensureCol_ Store.gs:263
+- cols_ Store.gs:267
+- all Store.gs:275
+- seed_ Store.gs:302
+- unmirrored_ Store.gs:334
+- mirror Store.gs:341
+- range Store.gs:373
+- layRange_ Store.gs:419
+- get Store.gs:430
+- set Store.gs:448
+- sheetSet_ Store.gs:465
+- peekTasks Store.gs:491
+- rec_ Store.gs:515
+- row_ Store.gs:519
+- docFields_ Store.gs:524
+- put_ Store.gs:532
+- fromDoc_ Store.gs:542
+- seed_ Store.gs:547
+- unmirrored_ Store.gs:557
+- sheetList_ Store.gs:563
+- list Store.gs:568
+- get Store.gs:580
+- update Store.gs:594
+- add Store.gs:604
+- addMany Store.gs:612
+- setSorts Store.gs:618
+- setAllExpanded Store.gs:631
+- tree Store.gs:642
+- remove Store.gs:653
+- peekConfirm Store.gs:659
+- mirror Store.gs:667
+- sheetList_ Store.gs:704
+- list Store.gs:712
+- add Store.gs:724
+- remove Store.gs:731
+- sheet_ Store.gs:747
+- sheetList_ Store.gs:759
+- row_ Store.gs:773
+- seed_ Store.gs:779
+- list Store.gs:789
+- write Store.gs:796
+- remove Store.gs:811
+- mirror Store.gs:824
+- links_ Store.gs:844
+- link Store.gs:853
+- setLink Store.gs:857
+- fromProps_ Store.gs:874
+- all Store.gs:880
+- write_ Store.gs:892
+- put Store.gs:898
+- pruneProps_ Store.gs:907
+- mirror Store.gs:912
+- get Store.gs:934
+- put Store.gs:938
+- put Store.gs:957
+- docFrom_ Store.gs:964
+- seed_ Store.gs:969
+- mirror Store.gs:983
+- sheet_ Store.gs:1013
+- rows Store.gs:1026
+- add Store.gs:1031
+- publish Store.gs:1047
+- rows Store.gs:1061
+- ops Store.gs:1066
+- append Store.gs:1071
+- putDb_ Store.gs:1088
+- dbEvents Store.gs:1100
+- seed_ Store.gs:1107
+- mirror Store.gs:1118
+- sheet_ Store.gs:1136
+- sheetRead_ Store.gs:1141
+- read Store.gs:1147
+- write Store.gs:1157
+- mirror Store.gs:1165
+- docs_ Store.gs:1195
+- get Store.gs:1202
+- set Store.gs:1214
+- seed_ Store.gs:1225
+- mirror Store.gs:1239
+- sync Store.gs:1258
+- events Store.gs:1286
+- mirror Store.gs:1296
+- storeMirror Store.gs:1316
+- firebaseSetup Store.gs:1338
+- ss_ Store.gs:1356
+- setupWorkspace Store.gs:1359
+- ensureSetup_ Store.gs:1385
+- ensureDayRange_ Store.gs:1414
+- hasDate Store.gs:1444
+- getOrCreateSheet_ Store.gs:1509
+- findDayRow_ Store.gs:1533
+- readDoneToday_ Store.gs:1562
+- referenceRowMap_ Store.gs:1579
+- readConfirmCard_ Store.gs:1597
 
 ### StudyLog.gs
 
@@ -2021,8 +2022,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimRecurring src/tracks/05-recurring.js.txt:5
 - kimRecurring src/tracks/05-recurring.js.txt:6
 - recurGroup src/tracks/05-recurring.js.txt:7
-- recurReset src/tracks/05-recurring.js.txt:10
+- untickLines src/tracks/05-recurring.js.txt:10
 - set src/tracks/05-recurring.js.txt:14
+- after src/tracks/05-recurring.js.txt:15
+- recurReset src/tracks/05-recurring.js.txt:21
+- kimRecurLine src/tracks/05-recurring.js.txt:25
+- kimUncheckAll src/tracks/05-recurring.js.txt:26
+- kimTickedIn src/tracks/05-recurring.js.txt:27
+- fwKimUncheckAll src/tracks/05-recurring.js.txt:28
 
 ### src/tracks/06-item-menu.js.txt
 
@@ -2041,7 +2048,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimItemMenu src/tracks/06-item-menu.js.txt:76
 - item src/tracks/06-item-menu.js.txt:81
 - inArch src/tracks/06-item-menu.js.txt:83
-- fwKimHold src/tracks/06-item-menu.js.txt:102
+- fwKimHold src/tracks/06-item-menu.js.txt:103
 
 ### src/tracks/07-focus-pins.js.txt
 
@@ -2725,8 +2732,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - meaningful src/editors/03-parse-in-an-inert.js.txt:142
 - pasteStructuredText src/editors/03-parse-in-an-inert.js.txt:165
 - flushCode src/editors/03-parse-in-an-inert.js.txt:173
-- handleEditorKey src/editors/03-parse-in-an-inert.js.txt:195
-- lv src/editors/03-parse-in-an-inert.js.txt:243
+- handleEditorKey src/editors/03-parse-in-an-inert.js.txt:199
+- lv src/editors/03-parse-in-an-inert.js.txt:247
 
 ### src/editors/04-title-enter-indent.js.txt
 
@@ -3536,7 +3543,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - doGet src/server/01-pwa-api.gs.txt:95
 - kb src/server/01-pwa-api.gs.txt:115
 - runImportSteps_ src/server/01-pwa-api.gs.txt:150
-- runImports src/server/01-pwa-api.gs.txt:172
+- runImports src/server/01-pwa-api.gs.txt:173
 
 ### src/server/02-speed-plan.gs.txt
 
@@ -3688,11 +3695,17 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - text src/server/09-sheet-intake.gs.txt:50
 - refInboxClean_ src/server/09-sheet-intake.gs.txt:74
 - applyRefInbox_ src/server/09-sheet-intake.gs.txt:82
-- confirmRows_ src/server/09-sheet-intake.gs.txt:120
-- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:139
-- short src/server/09-sheet-intake.gs.txt:141
-- clip src/server/09-sheet-intake.gs.txt:142
-- render src/server/09-sheet-intake.gs.txt:151
+- tracksEsc_ src/server/09-sheet-intake.gs.txt:124
+- tracksText_ src/server/09-sheet-intake.gs.txt:125
+- tracksBlocks_ src/server/09-sheet-intake.gs.txt:127
+- tracksLinesHtml_ src/server/09-sheet-intake.gs.txt:137
+- tracksInboxAdd_ src/server/09-sheet-intake.gs.txt:150
+- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:167
+- confirmRows_ src/server/09-sheet-intake.gs.txt:194
+- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:213
+- short src/server/09-sheet-intake.gs.txt:215
+- clip src/server/09-sheet-intake.gs.txt:216
+- render src/server/09-sheet-intake.gs.txt:225
 
 ### src/server/10-syncconfirmcard.gs.txt
 

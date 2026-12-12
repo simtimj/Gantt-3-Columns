@@ -224,7 +224,8 @@ const STORE_SHEET_FIRST_ = {
   'Speed Log': () => SPEED_HEADERS,
   'Backup': () => ['Saved', 'Where', 'Column', 'Reason', 'Content'],
   'Looks': () => ['Slot', 'Device', 'Saved', 'Settings (JSON)'],
-  'Ref Inbox': () => REF_INBOX_HEADERS // AIs append rows; importsTick adds them to Reference cards (2026-12-01)
+  'Ref Inbox': () => REF_INBOX_HEADERS, // AIs append rows; importsTick adds them to Reference cards (2026-12-01)
+  'Tracks Inbox': () => TRACKS_INBOX_HEADERS // AIs append rows; importsTick adds task lines to a track (2026-12-12)
 };
 
 const Store = {

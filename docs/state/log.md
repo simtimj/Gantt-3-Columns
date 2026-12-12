@@ -103,4 +103,5 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-11 · Bulk ↑ from Tracks / Focus: taps in a row = one Undo group, saved as one server call + one database write (calPanelCreateMany) · 🧪 · notes "Bulk ↑ batched"
 - 2026-12-11 · ↑ from Tracks / Focus saves on the tap (Undo deletes it), lone tap at once, taps within 1 s batched · 🧪 · notes "Bulk ↑ batched"
 - 2026-12-11 · Tracks: one outline per track again (folded lines / untitled sections no longer split it) · 🧪 · notes "Tracks outlines + number moves the track"
+- 2026-12-12 · ＋ = mic (tap listen / again save), ➤ send + ✕ pop out beside it only while listening, see-through ＋ and ⏱ same size + lined up, task log tabs clipped inside the box · 🧪 · notes "＋ = mic with a send beside it…"
 - 2026-12-12 · Open cover hides the 📅 panel too (it showed through: slide-in → dock → full on open) · 🧪 · notes "Open cover leaked the calendar panel"

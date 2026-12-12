@@ -14,7 +14,7 @@
   let mic = null;
   function micStop(save){ const m = mic; if(!m) return; m.save = save; try { m.rec.stop(); } catch (e) { micEnd(); } }
   function micEnd(){
-    const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon');
+    const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon'); micEv(false);
     if(m && m.save !== false){ const i = fadNew.querySelector('[data-fad-in]'); if(i && i.value.trim()){ window.__fwMicSaves = (window.__fwMicSaves || 0) + 1;
       if(micMany(i.value) && typeof window.fwAiRun === 'function') micAi(i); else fadAddSend(); } }
   }
@@ -39,12 +39,30 @@
     const i = fadNew.querySelector('[data-fad-in]'), base = i.value ? i.value.replace(/\s+$/, '') + ' ' : '';
     let rec; try { rec = new Rec(); } catch (e) { return; }
     rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
-    rec.onresult = ev => { let t = ''; for(let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; i.value = (base + t).replace(/\s+/g, ' ').replace(/^\s/, ''); };
+    rec.onresult = ev => { if(!mic || mic.rec !== rec || mic.save === false) return; // ✕ / cancel: late words never refill the box
+      let t = ''; for(let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; i.value = (base + t).replace(/\s+/g, ' ').replace(/^\s/, ''); micEv(true, i.value); };
     rec.onerror = ev => { if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
     rec.onend = micEnd;
     mic = {rec: rec, save: true};
     try { rec.start(); } catch (e) { mic = null; return; }
-    fadNew.querySelector('[data-fad-mic]').classList.add('cp-micon');
+    fadNew.querySelector('[data-fad-mic]').classList.add('cp-micon'); micEv(true, i.value);
+  }
+  /* ＋ button = the mic (2026-12-12, Julius: "when I press that bottom right add task button, it's basically the mic
+     button… I need a way to also click for send around there"): tap ＋ → listen into this row (full calendar opens if
+     needed); tap again = stop + save (as the row's 🎤). While listening the ＋ (tools/pwa/ai.js) fans out ➤ send and ✕
+     cancel next to it and shows the words; they exist only while the mic is on ("useless if it's not activated").
+     fw-qa-mic {on, text} tells the button. No speech support → micTap() false → the typed quick add as before. */
+  function micEv(on, text){ try { window.dispatchEvent(new CustomEvent('fw-qa-mic', {detail: {on: on, text: text || ''}})); } catch (e) {} }
+  function micTap(){
+    if(!micOk()) return false;
+    if(mic){ micStop(true); return true; }
+    if(!cal){ const n0 = Date.now(); if(!isOpen()) open(); (function t(){ if(cal){ micTap(); return; } if(Date.now() - n0 < 8000) setTimeout(t, 100); })(); return true; }
+    if(!full) openFull(true);
+    fadAddOpen(false); micStart(); return true;
+  }
+  function micFan(k){
+    if(k === 'send'){ if(mic) micStop(true); else fadAddSend(); }
+    else if(k === 'x'){ if(mic) micStop(false); fadAddClose(); }
   }
   const fadNew = fadEl.querySelector('[data-fad-new]');
   function fadAddOpen(focus){

@@ -20,30 +20,30 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
 |  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:90 · src/css-late-batch/03-recurring-title.css.txt:19 · +7 |
 |  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:76 ×2 |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:453 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:457 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
-| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:543 ×11 |
+| Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:547 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:768 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:81 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:555 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 |
-|  | `listPaint` | Index_ExtrasTimer.html:342 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:567 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 |
+|  | `listPaint` | Index_ExtrasTimer.html:354 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:74 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
-|  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:86 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
-| Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:228 ×4 |
-|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:250 ×3 |
+|  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:104 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
+| Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:232 ×4 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:254 ×3 |
 | Done group clear / archive | `calClearDone` | functions/cal-core.mjs:804 ×3 · src/cal-full/04-today.js.txt:55 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:804 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:381 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:386 · src/server/03-save-day-pads.gs.txt:111 |
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +18 |
-| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:469 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
+| reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:473 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
-| Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:70 ×3 · tools/pwa/ai.js.txt:190 |
+| Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:70 ×3 · tools/pwa/ai.js.txt:232 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:69 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
@@ -67,7 +67,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:60 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:38 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
-| hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:214 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:36 ×2 · Index_Layout.html:129 ×2 · +7 |
+| hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:218 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:36 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
 
@@ -131,9 +131,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×5
   - src/css-late-batch/10-start-now-in-the.css.txt ×3
   - src/css-late-batch/12-promote-in-the-full.css.txt ×3
-  - src/css-late-batch/14-one-main-view.css.txt ×14
+  - src/css-late-batch/14-one-main-view.css.txt ×18
   - src/cal-full/01-full-screen-calendar.js.txt ×12: fullWkSync openFull openNewest fullStep closeOrHome
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: flApply
+  - src/cal-full/05-quick-add.js.txt ×1: micTap
   - src/cal-full/09-pure-part.js.txt ×2: quickAdd fwCalendar
   - src/cal-full/10-swipes-holds-inside-the.js.txt ×2: go
   - src/cal-view/03-keep-the-device-copy.html.txt ×2: full3Back swEnd
@@ -157,7 +158,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: fadSoon
   - src/cal-full/03-scheduled-which-calendars.js.txt ×14: fadRender row isArc
   - src/cal-full/04-today.js.txt ×5: fadFoldToggle hide fadClearDone
-  - src/cal-full/05-quick-add.js.txt ×5: micStart fadAddOpen drop qaOpen
+  - src/cal-full/05-quick-add.js.txt ×5: micFan fadAddOpen drop qaOpen
   - src/cal-full/06-all-day-tap-quick-add.js.txt ×12: qaRefocus fadOver fadMove fadAdTarget fadEnd up
   - src/cal-full/08-typing-in-linked-line.js.txt ×2: dayLab
   - src/cal-full/09-pure-part.js.txt ×1: fwCalendar
@@ -244,7 +245,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - functions/index.mjs ×3: calendar
   - functions/watch-core.mjs ×1
   - tools/pwa/ai.js.txt ×29: run stats fwAiSpark VSR vbuild vopen vlisten vsend +2
-  - src/cal-full/05-quick-add.js.txt ×5: micEnd micAi micStart drop
+  - src/cal-full/05-quick-add.js.txt ×6: micEnd micAi micStart micTap drop
   - src/pwa-shim/09-gaunt-ai.js.txt ×1: fwAiRun
 - **watch** (watchPair, watchAdd, watch-core)
   - functions/index.mjs ×6: calendar
@@ -275,7 +276,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalCard.html | 46 | 542 |
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 36 | 435 |
-| Index_CalTaskLog.html | 61 | 707 |
+| Index_CalTaskLog.html | 62 | 711 |
 | Index_Calendar.html | 34 | 432 |
 | Index_CardsDrag.html | 26 | 449 |
 | Index_CardsPanes.html | 36 | 614 |
@@ -285,7 +286,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 28 | 452 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 59 | 704 |
+| Index_ExtrasTimer.html | 60 | 716 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -297,7 +298,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/cal-core.mjs | 66 | 976 |
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
-| tools/pwa/ai.js.txt | 26 | 356 |
+| tools/pwa/ai.js.txt | 31 | 398 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -340,12 +341,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 12 | 130 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 14 | 111 |
+| src/css-late-batch/14-one-main-view.css.txt | 16 | 125 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
 | src/cal-full/04-today.js.txt | 8 | 89 |
-| src/cal-full/05-quick-add.js.txt | 9 | 94 |
+| src/cal-full/05-quick-add.js.txt | 10 | 112 |
 | src/cal-full/06-all-day-tap-quick-add.js.txt | 9 | 83 |
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 14 | 193 |
@@ -467,7 +468,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 15 | 158 |
+| tools/smoke/pwa.mjs | 16 | 167 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -815,7 +816,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 704 Timer lane: wider boxes, events move aside only where they overlap (2026-12-11 10:10, Julius: "make the area o
 - 710 Timer blocks = one entry (2026-12-11 10:27, Julius: "you're timing… individual sections of the block of work i
 - 718 Bulk ↑ batched (2026-12-11)
-- 727 Open cover leaked the calendar panel (2026-12-12, Julius: "when I start up the app, it's still kind of jumping
+- 727 ＋ = mic with a send beside it, ⏱ lined up, tabs clipped (2026-12-12 11:04, Julius: "the tabs… going past the b
+- 731 Open cover leaked the calendar panel (2026-12-12, Julius: "when I start up the app, it's still kind of jumping
 
 ## Functions (one per line: name file:line)
 
@@ -1061,73 +1063,74 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - mvRefFold Index_CalTaskLog.html:97
 - mvRender Index_CalTaskLog.html:104
 - mvDetach Index_CalTaskLog.html:116
-- aiTabEnsure Index_CalTaskLog.html:152
-- aiDetach Index_CalTaskLog.html:159
-- kimTabSet Index_CalTaskLog.html:160
-- kimRender Index_CalTaskLog.html:161
-- kimDetach Index_CalTaskLog.html:170
-- kimOpenLine Index_CalTaskLog.html:180
-- kimLay Index_CalTaskLog.html:187
-- kimLaySoon Index_CalTaskLog.html:200
-- kimWatch Index_CalTaskLog.html:201
-- kimBtnLine Index_CalTaskLog.html:211
-- kimHours Index_CalTaskLog.html:219
-- kimHourMenu Index_CalTaskLog.html:224
-- item Index_CalTaskLog.html:229
-- kimSend Index_CalTaskLog.html:235
-- sendNow Index_CalTaskLog.html:247
-- focDow Index_CalTaskLog.html:275
-- focPadOf Index_CalTaskLog.html:276
-- focPrevRender Index_CalTaskLog.html:281
-- focFmt Index_CalTaskLog.html:285
-- focPrevTick Index_CalTaskLog.html:314
-- focTabOn Index_CalTaskLog.html:332
-- focBs Index_CalTaskLog.html:333
-- focFind Index_CalTaskLog.html:334
-- focSendHome Index_CalTaskLog.html:341
-- focGoalTitle Index_CalTaskLog.html:347
-- focGoalsTop Index_CalTaskLog.html:368
-- focRender Index_CalTaskLog.html:382
-- focDetach Index_CalTaskLog.html:403
-- focWatch Index_CalTaskLog.html:421
-- focLaySoon Index_CalTaskLog.html:428
-- focOpen Index_CalTaskLog.html:429
-- focLay Index_CalTaskLog.html:436
-- focSend Index_CalTaskLog.html:447
-- focBtnLine Index_CalTaskLog.html:457
-- buyTabOn Index_CalTaskLog.html:477
-- buyItem Index_CalTaskLog.html:478
-- key Index_CalTaskLog.html:480
-- buyMsg Index_CalTaskLog.html:483
-- buyRender Index_CalTaskLog.html:484
-- buyDetach Index_CalTaskLog.html:495
-- prevAhead Index_CalTaskLog.html:523
-- prevDay Index_CalTaskLog.html:524
-- prevFrom Index_CalTaskLog.html:525
-- prevTo Index_CalTaskLog.html:526
-- prevItems Index_CalTaskLog.html:530
-- prevTitle Index_CalTaskLog.html:538
-- prevLoad Index_CalTaskLog.html:541
-- prevSoon Index_CalTaskLog.html:549
-- prevRender Index_CalTaskLog.html:550
-- dowOf Index_CalTaskLog.html:563
-- row Index_CalTaskLog.html:564
-- dayHtml Index_CalTaskLog.html:570
-- sec Index_CalTaskLog.html:582
-- set Index_CalTaskLog.html:612
-- prevSend Index_CalTaskLog.html:620
-- prevDayAt Index_CalTaskLog.html:632
-- prevDropDay Index_CalTaskLog.html:634
-- peSpeed Index_CalTaskLog.html:643
-- peTick Index_CalTaskLog.html:647
-- peStart Index_CalTaskLog.html:649
-- peMove Index_CalTaskLog.html:650
-- peMark Index_CalTaskLog.html:655
-- peEnd Index_CalTaskLog.html:657
-- fwPrevDrop Index_CalTaskLog.html:665
-- blWidth Index_CalTaskLog.html:667
-- blMode Index_CalTaskLog.html:668
-- blPlace Index_CalTaskLog.html:680
+- fade Index_CalTaskLog.html:148
+- aiTabEnsure Index_CalTaskLog.html:156
+- aiDetach Index_CalTaskLog.html:163
+- kimTabSet Index_CalTaskLog.html:164
+- kimRender Index_CalTaskLog.html:165
+- kimDetach Index_CalTaskLog.html:174
+- kimOpenLine Index_CalTaskLog.html:184
+- kimLay Index_CalTaskLog.html:191
+- kimLaySoon Index_CalTaskLog.html:204
+- kimWatch Index_CalTaskLog.html:205
+- kimBtnLine Index_CalTaskLog.html:215
+- kimHours Index_CalTaskLog.html:223
+- kimHourMenu Index_CalTaskLog.html:228
+- item Index_CalTaskLog.html:233
+- kimSend Index_CalTaskLog.html:239
+- sendNow Index_CalTaskLog.html:251
+- focDow Index_CalTaskLog.html:279
+- focPadOf Index_CalTaskLog.html:280
+- focPrevRender Index_CalTaskLog.html:285
+- focFmt Index_CalTaskLog.html:289
+- focPrevTick Index_CalTaskLog.html:318
+- focTabOn Index_CalTaskLog.html:336
+- focBs Index_CalTaskLog.html:337
+- focFind Index_CalTaskLog.html:338
+- focSendHome Index_CalTaskLog.html:345
+- focGoalTitle Index_CalTaskLog.html:351
+- focGoalsTop Index_CalTaskLog.html:372
+- focRender Index_CalTaskLog.html:386
+- focDetach Index_CalTaskLog.html:407
+- focWatch Index_CalTaskLog.html:425
+- focLaySoon Index_CalTaskLog.html:432
+- focOpen Index_CalTaskLog.html:433
+- focLay Index_CalTaskLog.html:440
+- focSend Index_CalTaskLog.html:451
+- focBtnLine Index_CalTaskLog.html:461
+- buyTabOn Index_CalTaskLog.html:481
+- buyItem Index_CalTaskLog.html:482
+- key Index_CalTaskLog.html:484
+- buyMsg Index_CalTaskLog.html:487
+- buyRender Index_CalTaskLog.html:488
+- buyDetach Index_CalTaskLog.html:499
+- prevAhead Index_CalTaskLog.html:527
+- prevDay Index_CalTaskLog.html:528
+- prevFrom Index_CalTaskLog.html:529
+- prevTo Index_CalTaskLog.html:530
+- prevItems Index_CalTaskLog.html:534
+- prevTitle Index_CalTaskLog.html:542
+- prevLoad Index_CalTaskLog.html:545
+- prevSoon Index_CalTaskLog.html:553
+- prevRender Index_CalTaskLog.html:554
+- dowOf Index_CalTaskLog.html:567
+- row Index_CalTaskLog.html:568
+- dayHtml Index_CalTaskLog.html:574
+- sec Index_CalTaskLog.html:586
+- set Index_CalTaskLog.html:616
+- prevSend Index_CalTaskLog.html:624
+- prevDayAt Index_CalTaskLog.html:636
+- prevDropDay Index_CalTaskLog.html:638
+- peSpeed Index_CalTaskLog.html:647
+- peTick Index_CalTaskLog.html:651
+- peStart Index_CalTaskLog.html:653
+- peMove Index_CalTaskLog.html:654
+- peMark Index_CalTaskLog.html:659
+- peEnd Index_CalTaskLog.html:661
+- fwPrevDrop Index_CalTaskLog.html:669
+- blWidth Index_CalTaskLog.html:671
+- blMode Index_CalTaskLog.html:672
+- blPlace Index_CalTaskLog.html:684
 
 ### Index_Calendar.html
 
@@ -1474,40 +1477,41 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - pieces Index_ExtrasTimer.html:187
 - yAt Index_ExtrasTimer.html:195
 - ctl Index_ExtrasTimer.html:204
-- wire Index_ExtrasTimer.html:220
-- go Index_ExtrasTimer.html:243
-- pushApply Index_ExtrasTimer.html:257
-- pushSoon Index_ExtrasTimer.html:271
-- paint Index_ExtrasTimer.html:276
-- hm Index_ExtrasTimer.html:349
-- hhmm Index_ExtrasTimer.html:351
-- laMs Index_ExtrasTimer.html:352
-- durIn Index_ExtrasTimer.html:362
-- closeCard Index_ExtrasTimer.html:372
-- openCard Index_ExtrasTimer.html:373
-- q Index_ExtrasTimer.html:398
-- cardB Index_ExtrasTimer.html:419
-- cardOk Index_ExtrasTimer.html:420
-- cardFill Index_ExtrasTimer.html:421
-- set Index_ExtrasTimer.html:423
-- cardChange Index_ExtrasTimer.html:432
-- cardSave Index_ExtrasTimer.html:447
-- cardTick Index_ExtrasTimer.html:459
-- closeBlk Index_ExtrasTimer.html:472
-- bcardHtml Index_ExtrasTimer.html:473
-- bcardKey Index_ExtrasTimer.html:486
-- openBlkCard Index_ExtrasTimer.html:487
-- bcardTick Index_ExtrasTimer.html:509
-- iinSave Index_ExtrasTimer.html:518
-- todayGaps Index_ExtrasTimer.html:527
-- gapGuess Index_ExtrasTimer.html:538
-- gapFill Index_ExtrasTimer.html:548
-- listPaint Index_ExtrasTimer.html:554
-- gk Index_ExtrasTimer.html:621
-- rowH Index_ExtrasTimer.html:623
-- gapH Index_ExtrasTimer.html:634
-- gapsBefore Index_ExtrasTimer.html:637
-- fwSwPaint Index_ExtrasTimer.html:697
+- swAlign Index_ExtrasTimer.html:224
+- wire Index_ExtrasTimer.html:232
+- go Index_ExtrasTimer.html:255
+- pushApply Index_ExtrasTimer.html:269
+- pushSoon Index_ExtrasTimer.html:283
+- paint Index_ExtrasTimer.html:288
+- hm Index_ExtrasTimer.html:361
+- hhmm Index_ExtrasTimer.html:363
+- laMs Index_ExtrasTimer.html:364
+- durIn Index_ExtrasTimer.html:374
+- closeCard Index_ExtrasTimer.html:384
+- openCard Index_ExtrasTimer.html:385
+- q Index_ExtrasTimer.html:410
+- cardB Index_ExtrasTimer.html:431
+- cardOk Index_ExtrasTimer.html:432
+- cardFill Index_ExtrasTimer.html:433
+- set Index_ExtrasTimer.html:435
+- cardChange Index_ExtrasTimer.html:444
+- cardSave Index_ExtrasTimer.html:459
+- cardTick Index_ExtrasTimer.html:471
+- closeBlk Index_ExtrasTimer.html:484
+- bcardHtml Index_ExtrasTimer.html:485
+- bcardKey Index_ExtrasTimer.html:498
+- openBlkCard Index_ExtrasTimer.html:499
+- bcardTick Index_ExtrasTimer.html:521
+- iinSave Index_ExtrasTimer.html:530
+- todayGaps Index_ExtrasTimer.html:539
+- gapGuess Index_ExtrasTimer.html:550
+- gapFill Index_ExtrasTimer.html:560
+- listPaint Index_ExtrasTimer.html:566
+- gk Index_ExtrasTimer.html:633
+- rowH Index_ExtrasTimer.html:635
+- gapH Index_ExtrasTimer.html:646
+- gapsBefore Index_ExtrasTimer.html:649
+- fwSwPaint Index_ExtrasTimer.html:709
 
 ### Index_Layout.html
 
@@ -1775,44 +1779,44 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### tools/pwa/ai.js.txt
 
-- mount tools/pwa/ai.js.txt:63
-- el tools/pwa/ai.js.txt:66
-- open tools/pwa/ai.js.txt:67
-- close tools/pwa/ai.js.txt:71
-- save tools/pwa/ai.js.txt:91
-- restore tools/pwa/ai.js.txt:92
-- hint tools/pwa/ai.js.txt:97
-- bubble tools/pwa/ai.js.txt:98
-- remember tools/pwa/ai.js.txt:105
-- newId tools/pwa/ai.js.txt:108
-- send tools/pwa/ai.js.txt:109
-- run tools/pwa/ai.js.txt:117
-- fail tools/pwa/ai.js.txt:134
-- addRetry tools/pwa/ai.js.txt:140
-- refresh tools/pwa/ai.js.txt:145
-- stats tools/pwa/ai.js.txt:149
-- sec tools/pwa/ai.js.txt:153
-- grow tools/pwa/ai.js.txt:165
-- stopMic tools/pwa/ai.js.txt:175
-- fwAiDock tools/pwa/ai.js.txt:190
-- fwAiUndock tools/pwa/ai.js.txt:198
-- fwAiSpark tools/pwa/ai.js.txt:205
-- VSR tools/pwa/ai.js.txt:214
-- vbuild tools/pwa/ai.js.txt:234
-- vonGet tools/pwa/ai.js.txt:256
-- vonSet tools/pwa/ai.js.txt:257
-- vshow tools/pwa/ai.js.txt:258
-- vstate tools/pwa/ai.js.txt:259
-- vopen tools/pwa/ai.js.txt:264
-- vclose tools/pwa/ai.js.txt:265
-- vlisten tools/pwa/ai.js.txt:266
-- vtrack tools/pwa/ai.js.txt:282
-- vtrackAdd tools/pwa/ai.js.txt:287
-- norm tools/pwa/ai.js.txt:289
-- vsend tools/pwa/ai.js.txt:302
-- vpair tools/pwa/ai.js.txt:320
-- vundo tools/pwa/ai.js.txt:330
-- fwVoiceAdd tools/pwa/ai.js.txt:339
+- mount tools/pwa/ai.js.txt:92
+- el tools/pwa/ai.js.txt:106
+- open tools/pwa/ai.js.txt:107
+- close tools/pwa/ai.js.txt:111
+- save tools/pwa/ai.js.txt:133
+- restore tools/pwa/ai.js.txt:134
+- hint tools/pwa/ai.js.txt:139
+- bubble tools/pwa/ai.js.txt:140
+- remember tools/pwa/ai.js.txt:147
+- newId tools/pwa/ai.js.txt:150
+- send tools/pwa/ai.js.txt:151
+- run tools/pwa/ai.js.txt:159
+- fail tools/pwa/ai.js.txt:176
+- addRetry tools/pwa/ai.js.txt:182
+- refresh tools/pwa/ai.js.txt:187
+- stats tools/pwa/ai.js.txt:191
+- sec tools/pwa/ai.js.txt:195
+- grow tools/pwa/ai.js.txt:207
+- stopMic tools/pwa/ai.js.txt:217
+- fwAiDock tools/pwa/ai.js.txt:232
+- fwAiUndock tools/pwa/ai.js.txt:240
+- fwAiSpark tools/pwa/ai.js.txt:247
+- VSR tools/pwa/ai.js.txt:256
+- vbuild tools/pwa/ai.js.txt:276
+- vonGet tools/pwa/ai.js.txt:298
+- vonSet tools/pwa/ai.js.txt:299
+- vshow tools/pwa/ai.js.txt:300
+- vstate tools/pwa/ai.js.txt:301
+- vopen tools/pwa/ai.js.txt:306
+- vclose tools/pwa/ai.js.txt:307
+- vlisten tools/pwa/ai.js.txt:308
+- vtrack tools/pwa/ai.js.txt:324
+- vtrackAdd tools/pwa/ai.js.txt:329
+- norm tools/pwa/ai.js.txt:331
+- vsend tools/pwa/ai.js.txt:344
+- vpair tools/pwa/ai.js.txt:362
+- vundo tools/pwa/ai.js.txt:372
+- fwVoiceAdd tools/pwa/ai.js.txt:381
 
 ### tools/pwa/sw.js.txt
 
@@ -2324,13 +2328,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - micMany src/cal-full/05-quick-add.js.txt:25
 - micAi src/cal-full/05-quick-add.js.txt:26
 - micStart src/cal-full/05-quick-add.js.txt:37
-- fadAddOpen src/cal-full/05-quick-add.js.txt:50
-- fadAddClose src/cal-full/05-quick-add.js.txt:55
-- fadAddSend src/cal-full/05-quick-add.js.txt:57
-- qaSend src/cal-full/05-quick-add.js.txt:59
-- drop src/cal-full/05-quick-add.js.txt:66
-- qaClose src/cal-full/05-quick-add.js.txt:83
-- qaOpen src/cal-full/05-quick-add.js.txt:84
+- micEv src/cal-full/05-quick-add.js.txt:55
+- micTap src/cal-full/05-quick-add.js.txt:56
+- micFan src/cal-full/05-quick-add.js.txt:63
+- fadAddOpen src/cal-full/05-quick-add.js.txt:68
+- fadAddClose src/cal-full/05-quick-add.js.txt:73
+- fadAddSend src/cal-full/05-quick-add.js.txt:75
+- qaSend src/cal-full/05-quick-add.js.txt:77
+- drop src/cal-full/05-quick-add.js.txt:84
+- qaClose src/cal-full/05-quick-add.js.txt:101
+- qaOpen src/cal-full/05-quick-add.js.txt:102
 
 ### src/cal-full/06-all-day-tap-quick-add.js.txt
 

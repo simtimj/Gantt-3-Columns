@@ -108,3 +108,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-12 · Open cover hides the 📅 panel too (it showed through: slide-in → dock → full on open) · 🧪 · notes "Open cover leaked the calendar panel"
 - 2026-12-12 · Tracks: title ▾ folds the track in place (no longer sends it to a cell); titles inside a track fold · 🧪 · notes "Tracks ▾ folds in place"
 - 2026-12-12 · Tracks: drag a track's number to move the whole track · 🧪 · notes "Drag a track by its number"
+- 2026-12-12 · Bigger checkboxes in Tracks (17 px, 21 px indent, press area) + on calendar events (16/18 px) · 🧪 · README

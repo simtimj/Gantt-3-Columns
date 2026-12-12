@@ -203,24 +203,25 @@
   /* Day headers stay inside their column on narrow screens. */
   #calPanel .fc .fc-col-header-cell-cushion{width:100%;box-sizing:border-box;overflow:hidden;}
   #calPanel .fc-timeGridWeek-view .cp-dh-n,#calPanel .fc-timeGrid3-view .cp-dh-n{max-width:100%;}
-  /* Event checkboxes (2026-11-11, Julius): subject-colored box at the card's left; ✓ when done; smaller on short events. */
+  /* Event checkboxes (2026-11-11, Julius): subject-colored box at the card's left; ✓ when done; smaller on short events.
+     12/12 (Julius: too small to hold): ~2-3 px bigger everywhere, bigger touch targets. */
   #calPanel .cp-evc{display:flex;align-items:flex-start;gap:5px;}
   #calPanel .cp-evc.cp-ev-1{align-items:center;}
   #calPanel .cp-evb{flex:1 1 auto;min-width:0;overflow:hidden;}
   #calPanel .cp-ev-1 .cp-evb{white-space:nowrap;text-overflow:ellipsis;}
-  #calPanel .cp-chk{flex:0 0 auto;box-sizing:border-box;width:14px;height:14px;margin-top:1px;border:1.5px solid currentColor;border-radius:var(--g-radius-xs);
+  #calPanel .cp-chk{flex:0 0 auto;box-sizing:border-box;width:16px;height:16px;margin-top:1px;border:1.5px solid currentColor;border-radius:var(--g-radius-xs);
     background:transparent;position:relative;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-  #calPanel .cp-chk::before{content:"";position:absolute;inset:-7px;} /* bigger touch target */
+  #calPanel .cp-chk::before{content:"";position:absolute;inset:-8px -3px -8px -8px;} /* bigger touch target (12/12: little on the right, so a press on the title still drags) */
   #calPanel .cp-chk-cat{background:var(--chk);border-color:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.35);}
   #calPanel .cp-done .cp-chk::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:var(--g-fs-sm);font-weight:700;line-height:1;color:#fff;}
   #calPanel .cp-done .cp-chk:not(.cp-chk-cat)::after{color:inherit;}
-  #calPanel .fc .cp-tiny .cp-chk{width:10px;height:10px;border-width:1px;margin-top:0;}
+  #calPanel .fc .cp-tiny .cp-chk{width:12px;height:12px;border-width:1px;margin-top:0;}
   #calPanel .fc .cp-tiny .cp-done .cp-chk::after,#calPanel .fc .cp-tiny.cp-done .cp-chk::after{font-size:8px;}
-  @media (max-width:720px){ #calPanel .cp-chk{width:16px;height:16px;} #calPanel .fc .cp-tiny .cp-chk{width:11px;height:11px;} }
+  @media (max-width:720px){ #calPanel .cp-chk{width:18px;height:18px;} #calPanel .fc .cp-tiny .cp-chk{width:13px;height:13px;} }
   /* Text under the checkbox (2026-12-02 night, Julius: "a lot of wasted space"): timed cards carry the box inline at the
      start of the title, so the 2nd+ title lines run the full card width underneath it. */
   #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk{display:inline-block;vertical-align:-.2em;margin:0 4px 0 0;}
-  #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk::before{inset:-4px;}
+  #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk::before{inset:-6px;}
   /* Half calendar cards (2026-11-26, Julius: "don't cut off the start and end times… use the space underneath the checkbox"):
      tall cards = checkbox + title on the first row, the time across the full width under both; the time wraps before
      the dash instead of being cut; less padding. Short cards keep the one-line layout above. */

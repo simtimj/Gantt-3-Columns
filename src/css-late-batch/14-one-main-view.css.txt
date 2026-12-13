@@ -311,6 +311,8 @@
   #calPanel .cp-tm-qb .cp-tm-bn{width:100%;font-size:var(--g-fs-md);}
   #calPanel .cp-tm-qb > .cp-tm-btn{width:22px;height:22px;font-size:var(--g-fs-sm);}
   .urg-picker .urg-act-q{background:color-mix(in srgb,var(--g-urg-0) 18%,transparent);border-color:color-mix(in srgb,var(--g-urg-0) 55%,transparent);}
+  .urg-picker .urg-act-auto[aria-pressed="false"]{opacity:.55;}
+  .urg-picker .urg-act-auto[aria-pressed="true"]{background:color-mix(in srgb,var(--g-urg-0) 18%,transparent);border-color:color-mix(in srgb,var(--g-urg-0) 55%,transparent);}
   /* Divider edge to edge + a bit thicker (12/13 12:43, Julius: "touching the very width of the container… a little wider"):
      the line runs under the Timer tab's 3 px side padding. */
   #calPanel .cp-tm-split::before{left:-3px;right:-3px;top:5px;height:4px;}

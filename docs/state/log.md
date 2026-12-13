@@ -152,3 +152,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Watch countdown: not bold, whiter, no shadow · 🧪 · notes "Watch an event countdown"
 - 2026-12-13 · Watch countdown: time line pure white · 🧪 · notes "Watch an event countdown"
 - 2026-12-13 · Watch countdown: both lines off-white · 🧪 · notes "Watch an event countdown"
+- 2026-12-13 · Auto Up next: repeating comma events load into the Timer's Up next (⚙ settings, event-menu Auto) · 🧪 · notes "Auto Up next"

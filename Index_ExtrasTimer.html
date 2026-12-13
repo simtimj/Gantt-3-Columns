@@ -191,10 +191,11 @@
      a queued block = a block none of whose items has started (same fix events as blkStart, no start). It's listed at the
      bottom of the Timer tab's top area, any day, until ▶ starts its first open item or ✕ drops it. No commas = one item. */
   const blkQueued = b => !b.items.some(i => i.x) && b.items.some(i => !i.done);
-  function blkQueue(title){
+  function blkQueue(title, src){
     const T = window.fwTimer; if(!T || !T.swRec) return 0;
     const t = String(title || '').replace(/\s+/g, ' ').trim(), names = blkSplit(t); if(!names.length) return 0;
     const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, 300)}];
+    if(src) recs.push({act: 'fix', id: bid, item: 'swbsrc', name: String(src)});
     names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
     T.swRec(recs); return names.length;
   }
@@ -202,6 +203,54 @@
   function blkDrop(bid){ const b = blkOf(bid); if(b && window.fwTimer) fwTimer.swRec(b.items.map(i => ({act: 'fix', id: i.id, item: 'swdel', value: 1}))); }
   window.fwSwDropBlock = bid => { try{ blkDrop(bid); }catch(e){ console.error(e); } };
   window.fwSwQueue = title => { try{ return blkQueue(title); }catch(e){ console.error(e); return 0; } };
+  /* Auto Up next (12/13, Julius: "certain calendar events and certain calendars, the repeating tasks… load into the timer
+     as next blocks"; NOTES "Auto Up next"). A repeating event whose title is a comma list loads itself into Up next when it
+     starts today or within the next 12 h (so the morning routine is waiting the night before / at wake-up). Which ones:
+     on by default for calendars named "Repeat…", any other repeating series via the event menu's Auto (device-local
+     fw.swAuto.v1, series = calId|eventId). Each instance loads once: its block carries `swbsrc` = eventId@startMs (synced,
+     so ✕ on it sticks and other devices skip it). An untouched auto block of an earlier instance of the same series is
+     dropped when the new one loads (no pile-up); a started one stays. */
+  /* Settings live in the Timer ⚙ panel (12/13, Julius: "anything option related… the option button in the timer section"):
+     one pill per calendar that has repeating comma events (On / Off) + "loads" lead time (12 h / 3 h ahead / all of today). The event
+     menu's Auto pill overrides one series. Keys: 'calId|*' = whole calendar, 'calId|eventId' = one series. */
+  const AKEY = 'fw.swAuto.v1', LKEY = 'fw.swAutoLead', LEADS = [12, 3, 0], calName = {}, calRep = new Set();
+  const autoMap = () => { try{ return JSON.parse(localStorage.getItem(AKEY) || '{}') || {}; }catch(e){ return {}; } };
+  const autoPut = m => { try{ localStorage.setItem(AKEY, JSON.stringify(m)); }catch(e){} };
+  const autoKey = (calId, eventId) => String(calId || '') + '|' + String(eventId || '*');
+  const calShort = id => String(calName[id] || id).replace(/^[A-Z][a-z]{2} \d{1,2}, \d{4} /, '');
+  function calOn(calId){ const m = autoMap(), k = autoKey(calId); return k in m ? !!m[k] : /repeat/i.test(calName[calId] || ''); }
+  function calSet(calId, on){ const m = autoMap(); m[autoKey(calId)] = on ? 1 : 0; autoPut(m); }
+  function autoOn(calId, eventId){ const m = autoMap(), k = autoKey(calId, eventId); return k in m ? !!m[k] : calOn(calId); }
+  function autoSet(calId, eventId, on){ const m = autoMap(), k = autoKey(calId, eventId); if(!!on === calOn(calId)) delete m[k]; else m[k] = on ? 1 : 0; autoPut(m); }
+  const autoLead = () => { try{ const v = Number(localStorage.getItem(LKEY)); return LEADS.includes(v) && localStorage.getItem(LKEY) != null ? v : 12; }catch(e){ return 12; } };
+  function autoLeadNext(){ const i = LEADS.indexOf(autoLead()); try{ localStorage.setItem(LKEY, String(LEADS[(i + 1) % LEADS.length])); }catch(e){} }
+  function autoSetHtml(){
+    const lead = autoLead(), cals = [...calRep].sort((a, b) => calShort(a).localeCompare(calShort(b)));
+    return '<button type="button" data-tm="alead" title="Repeating comma events load into Up next this early (or all of today’s at once)">Auto Up next · ' + (lead ? lead + ' h ahead' : 'all today') + '</button>' +
+      cals.map(id => { const on = calOn(id); return '<button type="button" data-tm="acal" data-cal="' + esc(id) + '" aria-pressed="' + on + '" title="Auto-load this calendar\'s repeating comma events">↻ ' + esc(calShort(id)) + ' · ' + (on ? 'On' : 'Off') + '</button>'; }).join('');
+  }
+  function autoRun(list){
+    const T = window.fwTimer; if(!T || !T.swRec || !Array.isArray(list)) return 0;
+    list.forEach(x => { if(x && x.calId && x.cal) calName[x.calId] = String(x.cal); if(x && x.calId && x.recurring && blkSplit(x.title).length > 1) calRep.add(x.calId); });
+    const now = Date.now(), day0 = now - laParts(now).min * 6e4, until = autoLead() ? now + autoLead() * 3600e3 : day0 + 864e5;
+    const want = list.filter(x => x && x.recurring && !x.done && x.eventId && Number(x.startMs) >= day0 - 6e4 && Number(x.startMs) <= until &&
+      blkSplit(x.title).length > 1 && autoOn(x.calId, x.eventId)).sort((p, q) => p.startMs - q.startMs);
+    if(!want.length) return 0;
+    blocks(entries(now)); const src = {}; // every block ever tagged, dropped ones too
+    Object.keys(lastF).forEach(id => { const f = lastF[id]; if(f.swbsrc) src[String(f.swbsrc.name || '')] = id; });
+    let n = 0; const seen = new Set();
+    want.forEach(x => {
+      const tag = x.eventId + '@' + Number(x.startMs); if(src[tag] || seen.has(tag)) return; seen.add(tag);
+      blocks(entries(Date.now())).filter(b => blkQueued(b) && b.items.every(i => !i.done) && lastF[b.id] && lastF[b.id].swbsrc &&
+        String(lastF[b.id].swbsrc.name || '').split('@')[0] === x.eventId).forEach(b => blkDrop(b.id));
+      if(blkQueue(x.title, tag)) n++;
+    });
+    return n;
+  }
+  let autoT = 0, autoL = null;
+  window.fwSwAuto = list => { autoL = list; clearTimeout(autoT); autoT = setTimeout(() => { try{ autoRun(autoL); }catch(e){ console.error(e); } }, 800); };
+  window.fwSwAutoOn = (calId, eventId) => { try{ return autoOn(calId, eventId); }catch(e){ return false; } };
+  window.fwSwAutoSet = (calId, eventId, on) => { try{ autoSet(calId, eventId, on); if(autoL) window.fwSwAuto(autoL); }catch(e){} };
   /* Event checkbox menu → ➕ Add to timer (2026-12-12, Julius: "add to timer if a timer is already running and I want to append it"):
      the event joins the running entry as block item(s), not started (the running one keeps going). Running item already in a
      block → appended at its end; a plain running entry → becomes a block (its own name as the title) with the event after it. */
@@ -690,6 +739,8 @@
         else if(a === 'qgo' && bid) blkQGo(bid);
         else if(a === 'qx' && bid) blkDrop(bid);
         else if(a === 'set'){ tmSet = !tmSet; v.dataset.k = ''; }
+        else if(a === 'alead'){ autoLeadNext(); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
+        else if(a === 'acal'){ calSet(b.dataset.cal, !calOn(b.dataset.cal)); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'gaps'){ tmGapsSet(!tmGaps()); v.dataset.k = ''; }
         else if(a === 'gapx'){ const gr = b.closest('[data-gap]'); if(gr){ gapXAdd(gr.dataset.gap.split('-')[0]); if(gapOpen === gr.dataset.gap) gapOpen = ''; } v.dataset.k = ''; }
         else if(a === 'gap'){ const gr = b.closest('[data-gap]'); gapOpen = gapOpen === gr.dataset.gap ? '' : gr.dataset.gap; v.dataset.k = ''; paint(); const gi = v.querySelector('.cp-tm-gin'); if(gi){ try{ gi.focus(); gi.select(); }catch(x){} } return; }
@@ -843,7 +894,7 @@
       if(histU.length){ h += '<div class="cp-tm-split" role="separator" aria-orientation="horizontal" aria-label="Drag to resize" title="Drag to resize"></div><div class="cp-tm-hist">'; drawU(histU, true); h += '</div>'; }
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
       if(tmSet) h += '<div class="cp-tm-set"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button>' +
-        '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button></div>';
+        '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button>' + autoSetHtml() + '</div>';
       h += '<div class="cp-tm-foot">' + (units.length && (hid || !tmRoll) ? '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Show past days (' + hid + ')' : '▴ Hide past days') + '</button>' : '') +
         '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
       v.innerHTML = h;

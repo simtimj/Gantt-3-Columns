@@ -252,6 +252,12 @@
         const n = fwSwQueue(nm);
         setStatus(n ? 'In Up next (Timer): ' + nm.slice(0,40) : 'Could not queue');
       }));
+      // 12/13 Auto Up next: on a repeating comma event, Auto = this series loads into Up next by itself (⚙ in Timer = whole calendars).
+      if(window.fwSwAutoOn && line.dataset.ceRec === '1' && /,\s*\S/.test(title())){
+        const cid = line.dataset.ceCal || '', eid = line.dataset.ceId || '';
+        const ab = mk(fwSwAutoOn(cid, eid) ? 'Auto ✓' : 'Auto','urg-act urg-act-auto',() => { const on = !fwSwAutoOn(cid, eid); fwSwAutoSet(cid, eid, on); ab.setAttribute('aria-pressed', on); setStatus(on ? 'Auto: loads into Up next each time' : 'Auto off for this event'); });
+        ab.setAttribute('aria-pressed', fwSwAutoOn(cid, eid)); ab.title = 'Load this repeating event into Up next by itself'; row.appendChild(ab);
+      }
       const run = window.fwSwRunning && fwSwRunning();
       if(run && window.fwSwAppend) row.appendChild(mk('Add to timer','urg-act urg-act-add',() => {
         const nm = title(); if(!nm) return;

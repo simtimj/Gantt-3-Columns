@@ -218,4 +218,7 @@
   /* Timer ✂ split at commas (2026-12-13): plain, Google blue; dim until the box has a comma. */
   #calPanel .cp-tm-btn.split{color:var(--g-blue);font-size:var(--g-fs-lg);}
   #calPanel .cp-tm-btn.split.cp-dim{opacity:.45;}
+  /* Running block at the top (12/13): the block's box holds the top box (whole text) + its items; no double border. */
+  #calPanel .cp-tm-topb{margin:2px 0 var(--g-gap-3);}
+  #calPanel .cp-tm-topb > .cp-tm-top{border:0;margin:0;background:transparent;}
 </style>

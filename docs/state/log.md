@@ -127,3 +127,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · ✂ moved from the calendar quick add to the Timer box (comma text → a block, one item each) · 🧪 · notes "Quick add ✂ split at commas"
 - 2026-12-13 · Timer roll-up: today stays out of ▾ Earlier, sits in a bottom-half box · 🧪 · notes "Timer tab compact"
 - 2026-12-13 · Timer ⚙ settings (lane + Untracked switches), Untracked Off by default + ✕ hide, current block always on top · 🧪 · notes "Timer tab compact"
+- 2026-12-13 · Timer: running block = top box with the whole comma text + its items under it · 🧪 · notes "Quick add ✂ split at commas"

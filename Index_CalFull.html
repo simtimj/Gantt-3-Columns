@@ -494,13 +494,16 @@
   fadAddOpen(false);
   function fadAddSend(){ qaSend(fadNew.querySelector('[data-fad-in]'), viewStart); }
   // Quick add send (full box + and the half calendar's hold, 2026-11-22): input's text → all-day task on `day`.
+  /* No keyboard after a mic / ➤ tap (2026-12-13, Julius: "it then makes me go to the input box, which opens the
+     keyboard every time… If I wanted to see the keyboard, I'd click on the input box"): the box keeps focus only if it
+     already had it (typing + Enter keeps the keyboard up); a send from the mic or a tap on ➤ leaves it closed. */
   function qaSend(i, day){
-    const title = (i && i.value || '').replace(/\s+/g, ' ').trim();
-    if(!title || !day || !canRun()) { if(i) i.focus(); return; }
+    const title = (i && i.value || '').replace(/\s+/g, ' ').trim(), had = !!i && document.activeElement === i;
+    if(!title || !day || !canRun()) { if(had) i.focus(); return; }
     const ordNow = Date.now(), opId = 'fq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     let tmp = null;
     if(cal) try { tmp = cal.addEvent({id: 'fqtmp-' + opId, title: title, start: day, allDay: true, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: ordNow}}); } catch (e) {}
-    i.value = ''; i.focus(); flash('Saved ✓');
+    i.value = ''; if(had) i.focus(); flash('Saved ✓');
     const drop = () => { if(tmp) try { tmp.remove(); } catch (e) {} };
     google.script.run.withSuccessHandler(out => { placeReal(tmp, out, title, day); })
       .withFailureHandler(err => { drop(); if(!i.value) i.value = title; moveFail('Couldn’t save — ' + errText(err)); })

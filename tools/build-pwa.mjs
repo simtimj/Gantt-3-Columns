@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { createRequire } from 'module';
+import { execSync } from 'child_process';
 
 const out = process.argv[2] || 'dist';
 const read = f => fs.readFileSync(f, 'utf8');
@@ -34,7 +35,8 @@ const CSS = `<style id="pwaCss">
   background:#5c5f66;color:#fff;font:600 13px/1 system-ui,sans-serif;padding:7px 12px;border-radius:999px;pointer-events:none;transition:background .2s}
 #pwaOffline.pwa-flash{background:#d6336c}
 #pwaUpdate{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:2147483000;border:0;border-radius:999px;
-  background:#2f6fde;color:#fff;font:600 15px/1 system-ui,sans-serif;padding:12px 16px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  background:#2f6fde;color:#fff;font:600 15px/1.25 system-ui,sans-serif;padding:12px 16px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:calc(100vw - 24px);text-align:left}
+#pwaUpdate.pwa-quiet{background:#3c4043;font-size:13px;padding:9px 13px;pointer-events:none;opacity:.92}
 #pwaSignIn{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:2147483000;border:1px solid #3a3f48;border-radius:999px;
   background:#1b1e24;color:#e8eaed;font:600 13px/1 system-ui,sans-serif;padding:9px 13px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #pwaKeyBox{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -105,8 +107,11 @@ const externalize = html => process.env.PWA_INLINE ? html : html.replace(/<scrip
 const built = pages.map(p => ({ p, html: externalize(minify(smallIcons(render(read(p.src))))) }));
 const build = crypto.createHash('sha1').update(api + JSON.stringify(fbCfg) + shimSrc + aiSrc + read('tools/pwa/sw.js.txt') + built.map(b => b.html).join('')).digest('hex').slice(0, 12);
 
+// Version time shown in the update bubble ("✓ Up to date · version 12/13, 2:05 PM"): the last commit's time.
+let builtAt = +process.env.PWA_BUILT_AT || 0;
+if (!builtAt) try { builtAt = 1000 * +execSync('git log -1 --format=%ct', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { builtAt = Date.now(); }
 for (const { p, html } of built) {
-  const shim = shimSrc.replace('__API__', api).replace('__PAGE__', p.page).replace('__BUILD__', build)
+  const shim = shimSrc.replace('__API__', api).replace('__PAGE__', p.page).replace('__BUILD__', build).replace('__BUILT__', String(builtAt))
     .replace('__FIREBASE__', JSON.stringify(fbCfg).replace(/</g, '\\u003c'));
   const head = `
   <link rel="manifest" href="${p.manifest}">

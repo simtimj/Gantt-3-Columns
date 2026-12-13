@@ -164,7 +164,7 @@
   .urg-picker.urg-fit{width:min-content;max-width:calc(100vw - 16px);}
   .urg-picker.urg-fit .urg-actrow{flex-wrap:nowrap;}
   .urg-picker.urg-fit .urg-goto{white-space:nowrap;}
-  .urg-picker .urg-dur-fold:not(.open) .urg-dur-pick:not(.urg-dur-tog){display:none;}
+  .urg-picker .urg-dur-fold:not(.open) .urg-dur-pick:not(.urg-dur-tog):not(.urg-watch){display:none;}
   .urg-picker .urg-dur-tog{white-space:nowrap;}
   .urg-picker .urg-act-go{background:var(--g-blue);border-color:var(--g-blue);color:#fff;}
   .urg-picker .urg-act-add{background:color-mix(in srgb,var(--g-blue) 16%,transparent);border-color:color-mix(in srgb,var(--g-blue) 55%,transparent);}
@@ -282,4 +282,9 @@
   #kimScroll .kim-chip[data-kc-drag],.kim-chips .kim-chip[data-kc-drag]{opacity:.6;outline:1px dashed var(--g-blue-dk);}
   .kim-chip[data-kc-drop="before"]{box-shadow:inset 3px 0 0 var(--g-blue-dk)!important;}
   .kim-chip[data-kc-drop="after"]{box-shadow:inset -3px 0 0 var(--g-blue-dk)!important;}
+  /* Watch an event (12/13, Julius): countdown pill just under the now line (right side, over the events); the menu's crosshair. */
+  #calPanel .fc .fc-timegrid-now-indicator-container:has(.cp-watch){overflow:visible;}
+  .cp-watch{position:absolute;right:var(--g-gap-2);top:var(--g-gap-1);z-index:5;pointer-events:auto;margin:0;padding:1px var(--g-gap-3);border:0;border-radius:var(--g-pill);background:var(--g-red);color:#fff;font:inherit;font-size:var(--g-fs-xs);font-weight:600;line-height:1.4;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;}
+  .urg-picker .urg-watch{display:inline-flex;align-items:center;justify-content:center;}
+  .urg-picker .urg-watch svg{width:14px;height:14px;display:block;}
 </style>

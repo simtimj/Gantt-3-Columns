@@ -105,6 +105,63 @@
   window.addEventListener('pageshow', () => { followOn = true; followPaused = 0; followPaint(); setTimeout(() => followSoon(true), 400); });
   followPaint();
   if(lsGet('fw.calBacklog') === '1'){ blEl.hidden = false; panel.querySelector('.cp-body').classList.add('bl-open'); }
+  /* Watch an event (2026-12-13, Julius: "click that event… a button, like a crosshair… keep an eye on it… right below where
+     my marker is… 4 hours and 25 minutes until"): the event menu's crosshair button watches one timed event; a small
+     "Walk in 4h 25m" pill rides just under the now line (updates every 15 s). One at a time; tap the pill or the crosshair
+     again to stop; it clears itself once the event starts. Device-local (key fw.calWatch), follows the event if it moves. */
+  let watch = null;
+  try { watch = JSON.parse(lsGet('fw.calWatch') || 'null'); } catch (e) {}
+  const watchEv = w => {
+    if(!cal || !w) return null;
+    const all = cal.getEvents().filter(e => (e.extendedProps || {}).eventId === w.id);
+    return all.find(e => String(e.extendedProps.startMs) === String(w.start)) || (all.length === 1 ? all[0] : null);
+  };
+  const watchLeft = ms => {
+    const m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), r = m % 60;
+    return d ? d + 'd' + (h ? ' ' + h + 'h' : '') : h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + 'm';
+  };
+  function watchSet(w){
+    watch = w;
+    if(w) lsSet('fw.calWatch', JSON.stringify(w)); else { try { localStorage.removeItem('fw.calWatch'); } catch (e) {} }
+    watchPaint();
+  }
+  function watchPaint(){
+    const old = mount.querySelectorAll('.cp-watch'), line = mount.querySelector('.fc-timegrid-now-indicator-line');
+    const ev = watchEv(watch);
+    if(watch && ev && ev.start && (ev.start.getTime() !== Number(watch.start) || (ev.title && ev.title !== watch.title))){ watch.start = ev.start.getTime(); watch.title = ev.title || watch.title; lsSet('fw.calWatch', JSON.stringify(watch)); }
+    const left = watch ? Number(watch.start) - Date.now() : 0;
+    if(watch && left <= 0){ watch = null; try { localStorage.removeItem('fw.calWatch'); } catch (e) {} }
+    if(!watch || !line){ old.forEach(x => x.remove()); return; }
+    let pill = line.querySelector(':scope > .cp-watch');
+    old.forEach(x => { if(x !== pill) x.remove(); });
+    if(!pill){
+      pill = document.createElement('button'); pill.type = 'button'; pill.className = 'cp-watch'; pill.title = 'Tap to stop watching';
+      pill.addEventListener('pointerdown', e => e.stopPropagation());
+      pill.addEventListener('click', e => { e.stopPropagation(); watchSet(null); });
+      line.appendChild(pill);
+    }
+    const t = String(watch.title || 'Event').trim(), txt = (t.length > 22 ? t.slice(0, 21) + '…' : t) + ' in ' + watchLeft(left);
+    if(pill.textContent !== txt) pill.textContent = txt;
+  }
+  let watchRaf = 0;
+  const watchSoon = () => { cancelAnimationFrame(watchRaf); watchRaf = requestAnimationFrame(() => { try { watchPaint(); } catch (e) {} }); };
+  // FullCalendar redraws the now line now and then (new element = pill gone): put it back on the next frame.
+  new MutationObserver(() => { if(watch && !mount.querySelector('.fc-timegrid-now-indicator-line > .cp-watch')) watchSoon(); }).observe(mount, {childList: true, subtree: true});
+  setInterval(() => { if(!document.hidden && watch) watchPaint(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) watchSoon(); });
+  window.fwCalWatch = {
+    can: line => { const d = line && line.dataset || {}, ev = lineEvent(line); return !!(d.ceId && (ev ? !ev.allDay && ev.start && ev.start.getTime() > Date.now() : Number(d.ceStart) > Date.now() && !/^\d{4}-\d\d-\d\d$/.test(d.ceStart))); },
+    is: line => !!(watch && line && line.dataset.ceId === watch.id),
+    toggle: line => {
+      const d = line.dataset, ev = lineEvent(line);
+      if(watch && watch.id === d.ceId) return watchSet(null), false;
+      watchSet({id: d.ceId, start: ev && ev.start ? ev.start.getTime() : Number(d.ceStart), title: (ev && ev.title) || d.ceTitle || ''});
+      setTimeout(() => followSoon(true), 60); // bring the now line (and the countdown under it) into view
+      return true;
+    },
+    paint: watchPaint
+  };
+  watchSoon();
   // Sweep on app load (cheap: once a day server side), when the device is idle.
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => blLoad(false), {timeout: 5000}) : blLoad(false)), 9000);
   function dropPlan(info){

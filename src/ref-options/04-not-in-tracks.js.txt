@@ -92,6 +92,13 @@
         durRow.classList.add('urg-dur-fold'); lab.remove();
         tog = mk(togText(),'How long it takes',() => durRow.classList.toggle('open'));
         tog.className = 'urg-dur-pick urg-dur-tog' + (cur ? ' on' : '');
+        // Crosshair = watch this event: a countdown under the now line (12/13, Julius). Upcoming timed events only.
+        if(window.fwCalWatch && window.fwCalWatch.can(line)){
+          const w = mk('','Watch: countdown under the now line',() => { w.classList.toggle('on', window.fwCalWatch.toggle(line)); hideUrgencyPicker(); });
+          w.className = 'urg-dur-pick urg-watch' + (window.fwCalWatch.is(line) ? ' on' : '');
+          w.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 0.5v4M8 11.5v4M0.5 8h4M11.5 8h4"/></svg>';
+          w.setAttribute('aria-label','Watch');
+        }
       }
       const picked = () => { if(!tog) return; tog.textContent = togText(); tog.classList.toggle('on', !!durMin(line.dataset.dur)); durRow.classList.remove('open'); };
       quick.forEach(m => { const b = mk(durLabel(m),m + ' min',() => pick(m === durMin(line.dataset.dur) ? 0 : m),m === cur); b.dataset.m = m; });

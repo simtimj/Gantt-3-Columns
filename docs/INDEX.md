@@ -342,7 +342,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 33 | 286 |
+| src/css-late-batch/14-one-main-view.css.txt | 34 | 291 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -361,7 +361,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/search/06-time-of-day-daily.js.txt | 3 | 55 |
 | src/search/07-fun-for-later.js.txt | 15 | 189 |
 | src/search/08-hourly-weather.js.txt | 9 | 139 |
-| src/cal-view/01-zoom-guides.html.txt | 8 | 108 |
+| src/cal-view/01-zoom-guides.html.txt | 12 | 165 |
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
 | src/cal-view/04-ignore-the-made-up.html.txt | 9 | 116 |
@@ -397,7 +397,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/ref-options/01-script.html.txt | 11 | 196 |
 | src/ref-options/02-right-under-claude-suggested.js.txt | 8 | 145 |
 | src/ref-options/03-task-line-plus-the.js.txt | 9 | 139 |
-| src/ref-options/04-not-in-tracks.js.txt | 9 | 152 |
+| src/ref-options/04-not-in-tracks.js.txt | 10 | 159 |
 | src/ref-options/05-list-look.js.txt | 9 | 145 |
 | src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 156 |
 | src/ref-options/07-long-press-must-not.js.txt | 8 | 138 |
@@ -488,7 +488,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/13-half-calendar.js.txt | 56 | 442 |
 | src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
-| src/smoke-calendar/16-restore.js.txt | 17 | 148 |
+| src/smoke-calendar/16-restore.js.txt | 20 | 176 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 131 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
@@ -828,6 +828,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 763 Quick add ✂ split at commas (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, beca
 - 769 Tracks text = copy, menu on checkbox (2026-12-13, Julius: "lock all that right click or hold click functionali
 - 782 Tracks format menu back + dense lists (2026-12-13 16:22, Julius: "I also want to be able to see that menu… to 
+- 790 Watch an event countdown (2026-12-13 09:47, Julius: "click that event… a button, like a crosshair, which is ba
 
 ## Functions (one per line: name file:line)
 
@@ -2636,6 +2637,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - followPaint src/cal-view/01-zoom-guides.html.txt:69
 - followNow src/cal-view/01-zoom-guides.html.txt:76
 - followSoon src/cal-view/01-zoom-guides.html.txt:88
+- watchEv src/cal-view/01-zoom-guides.html.txt:114
+- watchLeft src/cal-view/01-zoom-guides.html.txt:119
+- watchSet src/cal-view/01-zoom-guides.html.txt:123
+- watchPaint src/cal-view/01-zoom-guides.html.txt:128
+- watchSoon src/cal-view/01-zoom-guides.html.txt:147
+- fwCalWatch src/cal-view/01-zoom-guides.html.txt:152
 
 ### src/cal-view/02-sweep-on-app-load.html.txt
 
@@ -2988,7 +2995,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - mk src/ref-options/04-not-in-tracks.js.txt:74
 - pick src/ref-options/04-not-in-tracks.js.txt:82
 - togText src/ref-options/04-not-in-tracks.js.txt:90
-- picked src/ref-options/04-not-in-tracks.js.txt:96
+- picked src/ref-options/04-not-in-tracks.js.txt:103
 
 ### src/ref-options/05-list-look.js.txt
 

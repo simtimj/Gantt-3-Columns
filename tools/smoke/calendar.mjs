@@ -2527,7 +2527,7 @@ let fails = 0;
                 if (!b) out.push('menu has no Backlog');
                 else if (!b.classList.contains('urg-act')) out.push('Backlog is not an action button');
                 { const pk = document.querySelector('.urg-picker'), tg = pk.querySelector('.urg-dur-tog'), w = pk.getBoundingClientRect().width;
-                  if (!tg) out.push('no single ⏱ time button'); else if ([...pk.querySelectorAll('.urg-dur-pick:not(.urg-dur-tog)')].some(x => x.offsetParent)) out.push('time picks shown before tapping ⏱');
+                  if (!tg) out.push('no single ⏱ time button'); else if ([...pk.querySelectorAll('.urg-dur-pick:not(.urg-dur-tog):not(.urg-watch)')].some(x => x.offsetParent)) out.push('time picks shown before tapping ⏱');
                   if (w > 260) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
                 const rows = document.querySelectorAll('.urg-picker .urg-actrow'); if (rows.length !== 1) out.push('action buttons not in one row (' + rows.length + ')');
                 else { b.click(); await window.__settle(500);
@@ -2541,6 +2541,34 @@ let fails = 0;
                 if (window.fwCalendar.canBacklog(l2)) out.push('repeating event offered Send to Backlog');
                 rv.remove(); window.__calSrv = srv; return out; });
               errs.push(...sb.map(x => 'send to backlog: ' + x));
+            }
+            // Watch an event (2026-12-13, Julius): crosshair in the event menu → "<title> in 2h" pill under the now line; tap = stop.
+            {
+              const wt = await pg.evaluate(async () => { const out = [], api = window.fwCalendar.api(), now = Date.now(), at = now + 2 * 3600e3 + 30e3;
+                try { localStorage.removeItem('fw.calWatch'); } catch (e) {} window.fwCalWatch.paint();
+                const ev = api.addEvent({ title: 'Walk', start: new Date(at), end: new Date(at + 3600e3), extendedProps: { eventId: 'evWatchZ', startMs: at, calId: 'main', editable: true } });
+                const line = document.createElement('div'); line.className = 'cp-ev'; line.dataset.ceId = 'evWatchZ'; line.dataset.ceStart = String(at);
+                line.innerHTML = '<span class="cp-chk"></span>'; document.body.appendChild(line);
+                showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await window.__settle(100);
+                const b = document.querySelector('.urg-picker .urg-watch');
+                if (!b) out.push('no crosshair in the event menu');
+                else if (!b.offsetParent) out.push('crosshair hidden behind ⏱');
+                else { b.click(); await window.__settle(150);
+                  const saved = JSON.parse(localStorage.getItem('fw.calWatch') || 'null');
+                  if (!saved || saved.id !== 'evWatchZ') out.push('not saved: ' + JSON.stringify(saved));
+                  const nl = document.querySelector('#calPanel .fc-timegrid-now-indicator-line'), pill = document.querySelector('#calPanel .cp-watch');
+                  if (nl && !pill) out.push('no countdown under the now line');
+                  if (pill && !/^Walk in 2h( 1m)?$/.test(pill.textContent)) out.push('countdown text: ' + pill.textContent);
+                  if (pill) { pill.click(); await window.__settle(100);
+                    if (localStorage.getItem('fw.calWatch') || document.querySelector('#calPanel .cp-watch')) out.push('tap on the countdown did not stop watching'); } }
+                if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker();
+                // A started event: no crosshair, and a watch on it clears itself.
+                window.fwCalWatch.toggle(line); ev.setStart(new Date(now - 6e4)); ev.setExtendedProp('startMs', now - 6e4); line.dataset.ceStart = String(now - 6e4);
+                if (window.fwCalWatch.can(line)) out.push('crosshair offered on a started event');
+                window.fwCalWatch.paint(); if (localStorage.getItem('fw.calWatch')) out.push('watch not cleared once the event started');
+                line.remove(); try { ev.remove(); } catch (e) {} try { localStorage.removeItem('fw.calWatch'); } catch (e) {} window.fwCalWatch.paint();
+                return out; });
+              errs.push(...wt.map(x => 'watch: ' + x));
             }
             // Event list view (2026-12-08, Julius): hold menu → ☰ List draws comma items one per line on every repeat of the
             // series (same eventId), saves setEvList, shows them in the event card; ☰ One line puts the commas back.

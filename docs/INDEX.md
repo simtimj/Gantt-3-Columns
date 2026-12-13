@@ -9,7 +9,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |---|---|---|
 | main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · src/css-late-batch/06-title-subtasks.css.txt:29 ×2 · +2 |
 |  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:96 |
-| big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:46 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +16 |
+| big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:46 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +17 |
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
 | 3D view (full screen) | `cp-full3` | Index_LateCssCal.html:165 ×15 · src/css-late-batch/04-app-name.css.txt:56 · src/cal-full/01-full-screen-calendar.js.txt:16 · src/cal-full/02-left-column-calendar-line.js.txt:11 · src/cal-view/03-keep-the-device-copy.html.txt:77 · +3 |
 |  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:150 |
@@ -31,13 +31,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `listPaint` | Index_ExtrasTimer.html:376 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
-| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:87 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
+| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:251 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:87 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:107 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:232 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:254 ×3 |
 | Done group clear / archive | `calClearDone` | functions/cal-core.mjs:804 ×3 · src/cal-full/04-today.js.txt:55 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:804 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
-| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:381 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
+| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:381 · Index_Calendar.html:232 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:386 · src/server/03-save-day-pads.gs.txt:111 |
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +19 |
@@ -48,7 +48,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
 | Speed Log | `logSpeed` | Store.gs:1325 · src/main/02-narrow-panes-use-sat.js.txt:112 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
-|  | `calSave` | Index_Calendar.html:159 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
+|  | `calSave` | Index_Calendar.html:160 ×3 · functions/cal-core.mjs:118 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
 | open save hold / catch-up sync | `fwCatchUpStart` | src/sync/05-runtime-wiring-markers-must.js.txt:76 ×3 |
 | imports / mirror / auto archive (Apps Script) | `importsTick` | Store.gs:227 ×2 · src/sync/07-newer-app-version-pushed.js.txt:122 · src/server/01-pwa-api.gs.txt:50 · src/server/02-speed-plan.gs.txt:1 ×6 |
 |  | `storeMirror` | Store.gs:14 ×5 |
@@ -136,7 +136,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: flApply
   - src/cal-full/05-quick-add.js.txt ×1: micTap
   - src/cal-full/09-pure-part.js.txt ×2: quickAdd fwCalendar
-  - src/cal-full/10-swipes-holds-inside-the.js.txt ×2: go
+  - src/cal-full/10-swipes-holds-inside-the.js.txt ×3: go
   - src/cal-view/03-keep-the-device-copy.html.txt ×2: full3Back swEnd
   - src/cal-view/04-ignore-the-made-up.html.txt ×2: edgeSide fwEdgeFlip
   - src/cal-view/06-title-fills-the-card.html.txt ×2: build
@@ -278,7 +278,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 36 | 435 |
 | Index_CalTaskLog.html | 62 | 711 |
-| Index_Calendar.html | 34 | 432 |
+| Index_Calendar.html | 34 | 433 |
 | Index_CardsDrag.html | 27 | 452 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 22 | 531 |
@@ -300,7 +300,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 36 | 446 |
-| tools/pwa/sw.js.txt | 2 | 50 |
+| tools/pwa/sw.js.txt | 3 | 64 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
@@ -352,7 +352,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 14 | 193 |
 | src/cal-full/09-pure-part.js.txt | 8 | 92 |
-| src/cal-full/10-swipes-holds-inside-the.js.txt | 12 | 162 |
+| src/cal-full/10-swipes-holds-inside-the.js.txt | 13 | 172 |
 | src/search/01-script.html.txt | 9 | 187 |
 | src/search/02-even-columns.js.txt | 8 | 147 |
 | src/search/03-focus-tracking-dashboard.js.txt | 9 | 145 |
@@ -368,7 +368,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/05-urgency-group-labels-in.html.txt | 9 | 110 |
 | src/cal-view/06-title-fills-the-card.html.txt | 18 | 155 |
 | src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 107 |
-| src/cal-view/08-double-tap-gate-for.html.txt | 9 | 128 |
+| src/cal-view/08-double-tap-gate-for.html.txt | 10 | 132 |
 | src/editors/01-script.html.txt | 11 | 269 |
 | src/editors/02-fresh-editor-may-contain.js.txt | 8 | 182 |
 | src/editors/03-parse-in-an-inert.js.txt | 12 | 273 |
@@ -427,7 +427,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 129 |
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |
-| src/pwa-shim/01-gantt-pwa-shim.js.txt | 9 | 137 |
+| src/pwa-shim/01-gantt-pwa-shim.js.txt | 10 | 148 |
 | src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
 | src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
 | src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
@@ -463,7 +463,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/_harness.mjs | 17 | 162 |
 | tools/smoke/calcache.mjs | 3 | 34 |
 | tools/smoke/drafts.mjs | 7 | 66 |
-| tools/smoke/pwa-cal.mjs | 15 | 155 |
+| tools/smoke/pwa-cal.mjs | 15 | 158 |
 | tools/smoke/pwa-d2.mjs | 26 | 280 |
 | tools/smoke/pwa-days.mjs | 15 | 172 |
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
@@ -830,6 +830,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 782 Tracks format menu back + dense lists (2026-12-13 16:22, Julius: "I also want to be able to see that menu… to 
 - 790 Just did button
 - 795 Watch an event countdown (2026-12-13 09:47, Julius: "click that event… a button, like a crosshair, which is ba
+- 799 Faster open from the home screen (2026-12-13, Julius: "it takes a while to open… a couple second delay… kind o
 
 ## Functions (one per line: name file:line)
 
@@ -1167,52 +1168,52 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - setState Index_Calendar.html:124
 - loadScript Index_Calendar.html:129
 - loadLibs Index_Calendar.html:136
-- evHoldMs Index_Calendar.html:146
-- saveStart Index_Calendar.html:161
-- saveEnd Index_Calendar.html:162
-- settleSoon Index_Calendar.html:163
-- sendSaveMs Index_Calendar.html:172
-- addDays Index_Calendar.html:185
-- weekOf Index_Calendar.html:186
-- daysIn Index_Calendar.html:187
-- todayLA Index_Calendar.html:188
-- windowFor Index_Calendar.html:190
-- evSpan Index_Calendar.html:192
-- overlaps Index_Calendar.html:198
-- covered Index_Calendar.html:199
-- fresh Index_Calendar.html:200
-- cacheApply Index_Calendar.html:201
-- cacheGet Index_Calendar.html:213
-- sig Index_Calendar.html:214
-- cacheSave Index_Calendar.html:215
-- softColor Index_Calendar.html:231
-- mix Index_Calendar.html:240
-- urgRank Index_Calendar.html:246
-- ordKeyOf Index_Calendar.html:251
-- isLife Index_Calendar.html:255
-- isOrd Index_Calendar.html:256
-- ordNum Index_Calendar.html:258
-- toFc Index_Calendar.html:259
-- dropWhenReal Index_Calendar.html:272
-- tick Index_Calendar.html:274
-- withPlaced Index_Calendar.html:284
-- placeReal Index_Calendar.html:292
-- __fwPlaceReal Index_Calendar.html:294
-- adCmp Index_Calendar.html:303
-- adDayList Index_Calendar.html:305
-- adPlace Index_Calendar.html:309
-- set Index_Calendar.html:313
-- __fwAdOrder Index_Calendar.html:326
-- addSch Index_Calendar.html:331
-- schOrig Index_Calendar.html:339
-- canRun Index_Calendar.html:340
-- bgRefresh Index_Calendar.html:343
-- redrawWhenSafe Index_Calendar.html:355
-- refetchFresh Index_Calendar.html:366
-- cacheReplace Index_Calendar.html:374
-- fetchRange Index_Calendar.html:381
-- warmUp Index_Calendar.html:414
-- fmtWhen Index_Calendar.html:421
+- evHoldMs Index_Calendar.html:147
+- saveStart Index_Calendar.html:162
+- saveEnd Index_Calendar.html:163
+- settleSoon Index_Calendar.html:164
+- sendSaveMs Index_Calendar.html:173
+- addDays Index_Calendar.html:186
+- weekOf Index_Calendar.html:187
+- daysIn Index_Calendar.html:188
+- todayLA Index_Calendar.html:189
+- windowFor Index_Calendar.html:191
+- evSpan Index_Calendar.html:193
+- overlaps Index_Calendar.html:199
+- covered Index_Calendar.html:200
+- fresh Index_Calendar.html:201
+- cacheApply Index_Calendar.html:202
+- cacheGet Index_Calendar.html:214
+- sig Index_Calendar.html:215
+- cacheSave Index_Calendar.html:216
+- softColor Index_Calendar.html:232
+- mix Index_Calendar.html:241
+- urgRank Index_Calendar.html:247
+- ordKeyOf Index_Calendar.html:252
+- isLife Index_Calendar.html:256
+- isOrd Index_Calendar.html:257
+- ordNum Index_Calendar.html:259
+- toFc Index_Calendar.html:260
+- dropWhenReal Index_Calendar.html:273
+- tick Index_Calendar.html:275
+- withPlaced Index_Calendar.html:285
+- placeReal Index_Calendar.html:293
+- __fwPlaceReal Index_Calendar.html:295
+- adCmp Index_Calendar.html:304
+- adDayList Index_Calendar.html:306
+- adPlace Index_Calendar.html:310
+- set Index_Calendar.html:314
+- __fwAdOrder Index_Calendar.html:327
+- addSch Index_Calendar.html:332
+- schOrig Index_Calendar.html:340
+- canRun Index_Calendar.html:341
+- bgRefresh Index_Calendar.html:344
+- redrawWhenSafe Index_Calendar.html:356
+- refetchFresh Index_Calendar.html:367
+- cacheReplace Index_Calendar.html:375
+- fetchRange Index_Calendar.html:382
+- warmUp Index_Calendar.html:415
+- fmtWhen Index_Calendar.html:422
 
 ### Index_CardsDrag.html
 
@@ -1864,6 +1865,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - setTimeout tools/pwa/sw.js.txt:16
 - isPinnedLib tools/pwa/sw.js.txt:28
+- net tools/pwa/sw.js.txt:46
 
 ### tracker/App.html
 
@@ -2475,22 +2477,24 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - reveal src/cal-full/10-swipes-holds-inside-the.js.txt:20
 - done src/cal-full/10-swipes-holds-inside-the.js.txt:25
-- poke src/cal-full/10-swipes-holds-inside-the.js.txt:27
-- go src/cal-full/10-swipes-holds-inside-the.js.txt:32
-- today src/cal-full/10-swipes-holds-inside-the.js.txt:48
-- esc src/cal-full/10-swipes-holds-inside-the.js.txt:49
-- say src/cal-full/10-swipes-holds-inside-the.js.txt:50
-- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:53
-- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:66
-- view src/cal-full/10-swipes-holds-inside-the.js.txt:67
-- group src/cal-full/10-swipes-holds-inside-the.js.txt:78
-- render src/cal-full/10-swipes-holds-inside-the.js.txt:79
-- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:106
-- load src/cal-full/10-swipes-holds-inside-the.js.txt:107
-- op src/cal-full/10-swipes-holds-inside-the.js.txt:112
-- add src/cal-full/10-swipes-holds-inside-the.js.txt:120
-- remove src/cal-full/10-swipes-holds-inside-the.js.txt:126
-- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:130
+- poke src/cal-full/10-swipes-holds-inside-the.js.txt:31
+- fontsIn src/cal-full/10-swipes-holds-inside-the.js.txt:32
+- shows src/cal-full/10-swipes-holds-inside-the.js.txt:33
+- go src/cal-full/10-swipes-holds-inside-the.js.txt:41
+- today src/cal-full/10-swipes-holds-inside-the.js.txt:58
+- esc src/cal-full/10-swipes-holds-inside-the.js.txt:59
+- say src/cal-full/10-swipes-holds-inside-the.js.txt:60
+- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:63
+- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:76
+- view src/cal-full/10-swipes-holds-inside-the.js.txt:77
+- group src/cal-full/10-swipes-holds-inside-the.js.txt:88
+- render src/cal-full/10-swipes-holds-inside-the.js.txt:89
+- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:116
+- load src/cal-full/10-swipes-holds-inside-the.js.txt:117
+- op src/cal-full/10-swipes-holds-inside-the.js.txt:122
+- add src/cal-full/10-swipes-holds-inside-the.js.txt:130
+- remove src/cal-full/10-swipes-holds-inside-the.js.txt:136
+- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:140
 
 ### src/search/01-script.html.txt
 
@@ -2753,11 +2757,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - saveDockTop src/cal-view/08-double-tap-gate-for.html.txt:83
 - restoreDockTop src/cal-view/08-double-tap-gate-for.html.txt:84
 - dockReady src/cal-view/08-double-tap-gate-for.html.txt:85
-- prepareDock src/cal-view/08-double-tap-gate-for.html.txt:86
-- dockTo src/cal-view/08-double-tap-gate-for.html.txt:92
-- dkHead src/cal-view/08-double-tap-gate-for.html.txt:111
-- park src/cal-view/08-double-tap-gate-for.html.txt:118
-- undock src/cal-view/08-double-tap-gate-for.html.txt:119
+- noDock src/cal-view/08-double-tap-gate-for.html.txt:89
+- prepareDock src/cal-view/08-double-tap-gate-for.html.txt:90
+- dockTo src/cal-view/08-double-tap-gate-for.html.txt:96
+- dkHead src/cal-view/08-double-tap-gate-for.html.txt:115
+- park src/cal-view/08-double-tap-gate-for.html.txt:122
+- undock src/cal-view/08-double-tap-gate-for.html.txt:123
 
 ### src/editors/01-script.html.txt
 
@@ -3357,13 +3362,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - __PWA__ src/pwa-shim/01-gantt-pwa-shim.js.txt:18
 - fwOldView src/pwa-shim/01-gantt-pwa-shim.js.txt:20
-- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:36
-- key src/pwa-shim/01-gantt-pwa-shim.js.txt:55
-- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:59
-- block src/pwa-shim/01-gantt-pwa-shim.js.txt:76
-- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:88
-- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:95
-- show src/pwa-shim/01-gantt-pwa-shim.js.txt:97
+- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:47
+- key src/pwa-shim/01-gantt-pwa-shim.js.txt:66
+- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:70
+- block src/pwa-shim/01-gantt-pwa-shim.js.txt:87
+- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:99
+- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:106
+- show src/pwa-shim/01-gantt-pwa-shim.js.txt:108
 
 ### src/pwa-shim/02-calendar-copy.js.txt
 

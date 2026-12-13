@@ -1051,12 +1051,22 @@
       let quietT = 0, capT = 0, mo = null;
       const done = () => { clearTimeout(quietT); clearTimeout(capT); try { mo && mo.disconnect(); } catch (e) {}
         document.removeEventListener('scroll', poke, true); window.fwBootDone(); };
-      const poke = () => { clearTimeout(quietT); quietT = setTimeout(done, Date.now() - t0 < 150 ? 450 : 300); };
-      try { mo = new MutationObserver(poke); mo.observe(panel, {subtree: true, childList: true, attributes: true, characterData: true}); if(ws0) mo.observe(ws0, {attributes: true, attributeFilter: ['class', 'style']}); } catch (e) {}
+      /* Faster open (2026-12-13, Julius: "a couple second delay… jumps around views… clunky"): the quiet wait was reset
+         by changes nobody can see (an attribute set to the value it already had, text in hidden parts such as the Plan
+         header), so it often ran to its end. Only changes that can show count now; the calendar font must be in too,
+         so the text doesn't swap to it after the cover lifts. */
+      const poke = () => { clearTimeout(quietT); quietT = setTimeout(fontsIn, Date.now() - t0 < 150 ? 450 : 300); };
+      const fontsIn = () => { let ok = true; try { ok = document.fonts.status === 'loaded'; } catch (e) {} if(ok || Date.now() - t0 > 2500) done(); else document.fonts.ready.then(() => poke()); };
+      const shows = r => { const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+        if(r.type === 'attributes' && el && el.getAttribute(r.attributeName) === r.oldValue) return false;
+        if(r.type === 'attributes' && /^(class|style|hidden)$/.test(r.attributeName)) return true; // can show / hide it
+        return !el || el.getClientRects().length > 0; };
+      try { mo = new MutationObserver(rs => { if(rs.some(shows)) poke(); }); mo.observe(panel, {subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true}); if(ws0) mo.observe(ws0, {attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style']}); } catch (e) {}
       document.addEventListener('scroll', poke, true);
       capT = setTimeout(done, 3000); poke();
     };
-    const go = () => { if(full){ reveal(); return; } if(cal) { openFull(true); reveal(); return; } open(); (function t(){ if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 150) setTimeout(t, 100); else reveal(); })(); };
+    const go = () => { if(full){ reveal(); return; } if(cal) { openFull(true); reveal(); return; } panel.classList.add('cp-full'); document.body.classList.add('cal-full'); open(); (function t(){ // 12/13: first build already full size (openFull finishes the job)
+       if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 500) setTimeout(t, 30); else { panel.classList.remove('cp-full'); document.body.classList.remove('cal-full'); reveal(); } })(); }; // 12/13: checks every 30 ms (was 100), same 15 s
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0)); else setTimeout(go, 0);
   })();
 })();

@@ -137,6 +137,9 @@ if (only('pwa-cal')) {
     await pg.reload({ waitUntil: 'domcontentloaded' });
     const c0 = await pg.evaluate(() => [document.documentElement.classList.contains('fw-bootcal'), getComputedStyle(document.body).visibility]);
     if (!c0[0] || c0[1] !== 'hidden') errs.push('open cover: not covered at first paint (' + c0 + ')');
+    // 12/13 (faster open): one view from the first line, calendar libraries + font asked for by the shim.
+    const c1 = await pg.evaluate(() => [document.documentElement.classList.contains('fw-oneview'), document.querySelectorAll('link[rel=preload][href*="fullcalendar@"]').length, !!document.getElementById('cpFont')]);
+    if (!c1[0] || !c1[1] || !c1[2]) errs.push('open cover: one view / early library + font links missing (' + c1 + ')');
     // 12/12: nothing may show through the cover (the 📅 panel's own visibility:visible did: slide-in, dock, full).
     const leak = () => [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).visibility !== 'hidden').slice(0, 3).map(e => e.id || e.className || e.tagName).join(', ');
     let gone = false, leaked = ''; for (let i = 0; i < 125 && !gone; i++) { await H.settle(pg, 100); const g = await pg.evaluate(l => [!document.documentElement.classList.contains('fw-bootcal'), document.documentElement.classList.contains('fw-bootcal') ? eval('(' + l + ')')() : ''], leak.toString()); gone = g[0]; if (g[1] && !leaked) leaked = g[1]; }

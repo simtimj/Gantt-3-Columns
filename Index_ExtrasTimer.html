@@ -556,9 +556,20 @@
   /* Roll up (12/13, Julius: "a button near the bottom of the timer section that will basically roll up the previous
      entries… most of the view just the focus view for the tasks"): rolled = only the top bar + blocks still in play
      (running, or started today with items left); the rest (earlier today, yesterday, older, gaps, lane toggle) sit
-     behind one small button pinned at the bottom. Remembered on this device (fw.tmRoll, default rolled). */
+     behind one small button pinned at the bottom. Remembered on this device (fw.tmRoll, default rolled).
+     05:35: today stays out of Earlier: its entries sit in a box in the bottom half (.cp-tm-tdy); Earlier = past days. */
   let tmRoll = (() => { try{ return localStorage.getItem('fw.tmRoll') !== '0'; }catch(e){ return true; } })();
   function tmRollSet(on){ tmRoll = !!on; try{ localStorage.setItem('fw.tmRoll', tmRoll ? '1' : '0'); }catch(e){} }
+  /* ⚙ settings (12/13 05:37 Julius: "make a cog for settings, and that calendar lane… put it in there"): a ⚙ beside the
+     roll button opens a small panel: Calendar lane · Untracked time. Untracked (🕳 rows = today's stretches ≥ 15 min with no
+     timer; he didn't know what they were or how to remove one) = Off by default; when On, each row has + (name it) and ✕
+     (hide that one; fw.tmGapX keeps the hidden start times). */
+  let tmSet = false;
+  const tmGaps = () => { try{ return localStorage.getItem('fw.tmGaps') === '1'; }catch(e){ return false; } };
+  function tmGapsSet(on){ try{ localStorage.setItem('fw.tmGaps', on ? '1' : '0'); }catch(e){} }
+  const gapX = () => { try{ return JSON.parse(localStorage.getItem('fw.tmGapX') || '[]'); }catch(e){ return []; } };
+  function gapXAdd(a){ const l = gapX().filter(x => x !== a); l.push(a); try{ localStorage.setItem('fw.tmGapX', JSON.stringify(l.slice(-60))); }catch(e){} }
+  window.fwTmGaps = on => { if(on !== undefined){ tmGapsSet(on); const v = document.querySelector('.cp-tmrv'); if(v) v.dataset.k = ''; paint(); } return tmGaps(); };
   window.fwTmRoll = on => { if(on !== undefined){ tmRollSet(on); const v = document.querySelector('.cp-tmrv'); if(v) v.dataset.k = ''; paint(); } return tmRoll; };
   /* Long titles wrap (12/13): the name boxes are 1-row textareas that grow with their text (Enter still = save / start). */
   const tmFS = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
@@ -612,6 +623,9 @@
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
+        else if(a === 'set'){ tmSet = !tmSet; v.dataset.k = ''; }
+        else if(a === 'gaps'){ tmGapsSet(!tmGaps()); v.dataset.k = ''; }
+        else if(a === 'gapx'){ const gr = b.closest('[data-gap]'); if(gr){ gapXAdd(gr.dataset.gap.split('-')[0]); if(gapOpen === gr.dataset.gap) gapOpen = ''; } v.dataset.k = ''; }
         else if(a === 'gap'){ const gr = b.closest('[data-gap]'); gapOpen = gapOpen === gr.dataset.gap ? '' : gr.dataset.gap; v.dataset.k = ''; paint(); const gi = v.querySelector('.cp-tm-gin'); if(gi){ try{ gi.focus(); gi.select(); }catch(x){} } return; }
         else if(a === 'gapsave'){ const gi = v.querySelector('.cp-tm-gin'), nm = gi ? gi.value.replace(/\s+/g, ' ').trim() : '', ab = gapOpen.split('-').map(Number);
           if(nm && ab.length === 2){ if(gi) gi.blur(); gapFill(ab[0], ab[1], nm); gapOpen = ''; v.dataset.k = ''; } else if(gi) gi.focus(); }
@@ -648,7 +662,7 @@
     const units = rows.map(r => ({a: r.a, r})).concat(bl.map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
-    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + tmRoll + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
+    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
       '|' + bl.map(b => b.id + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
@@ -662,8 +676,11 @@
       const on = swShow();
       const todayD0 = laParts(now).date;
       const keep = u => u.b && (u.b.run || (laParts(u.a).date === todayD0 && u.b.items.some(i => !i.done)));
-      const shown = tmRoll ? units.filter(keep) : units, hid = units.length - shown.length;
-      if(!tmRoll) h += '<div class="cp-tm-lane"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button></div>';
+      /* 12/13 05:35 Julius: "Earlier… should not include today, but today should be on the bottom half… a lot of room for the
+         current task": rolled = focus blocks on top, today's other entries in a box in the bottom half, ▾ Earlier = past days. */
+      /* 05:37 Julius: "I want the current task to be at the very top": in-play blocks come first in both views (no day header). */
+      const focusU = units.filter(keep), todayU = tmRoll ? units.filter(u => !keep(u) && laParts(u.a).date === todayD0) : [];
+      const hid = tmRoll ? units.length - focusU.length - todayU.length : 0;
       let day = '';
       const todayD = laParts(now).date, yD = laParts(now - 864e5).date;
       /* Toggl-style groups (12/8, timer next step): plain entries with the same name on the same day show as one row
@@ -680,20 +697,20 @@
       /* Untracked gaps (12/8, timer next step 2; New Tasks "nightly unaccounted-time view"): today, between the first
          entry and now, any stretch ≥ 15 min with no entry shows as a dim "untracked" row in time order. Tap + → name it
          (a timed calendar event in that stretch is offered) → an entry exactly over the gap (a running timer keeps going). */
-      const gaps = todayGaps(list, now, todayD), gapDone = new Set();
-      const gapH = g => '<div class="cp-tm-gap" data-gap="' + g.a + '-' + g.b + '"><span class="cp-tm-gi" aria-hidden="true">🕳</span><div class="cp-tm-main"><span class="cp-tm-nm">Untracked</span><span class="cp-tm-when"><span class="cp-tm-t">' + hm(g.a) + '</span>–<span class="cp-tm-t">' + hm(g.b) + '</span></span></div>' +
-        '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button></div>' +
+      const gx = new Set(gapX()), gaps = tmGaps() ? todayGaps(list, now, todayD).filter(g => !gx.has(String(g.a))) : [], gapDone = new Set();
+      const gapH = g => '<div class="cp-tm-gap" data-gap="' + g.a + '-' + g.b + '"><span class="cp-tm-gi" aria-hidden="true">🕳</span><div class="cp-tm-main"><span class="cp-tm-nm" title="Time today with no timer running. + = name it · ✕ = hide">Untracked</span><span class="cp-tm-when"><span class="cp-tm-t">' + hm(g.a) + '</span>–<span class="cp-tm-t">' + hm(g.b) + '</span></span></div>' +
+        '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button><button type="button" class="cp-tm-btn again" data-tm="gapx" aria-label="Hide this" title="Hide this">✕</button></div>' +
         (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><textarea class="cp-tm-in cp-tm-gin" rows="1" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?">' + esc(gapGuess(g)) + '</textarea><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
-      shown.forEach(u => {
+      const drawU = (arr, heads) => arr.forEach(u => {
         const d = laParts(u.a).date;
-        if(d !== day && !tmRoll){
+        if(d !== day && heads){
           day = d;
           const tot = list.filter(x => laParts(x.segs[0][0]).date === d).reduce((n, x) => n + x.ms, 0);
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
-        if(d === todayD && !tmRoll) h += gapsBefore(u.a);
+        if(d === todayD && heads) h += gapsBefore(u.a);
         if(u.b){ // a timer block: title + total, then one item per line (done ✓ · running ● · waiting ○), + at the end
           /* 12/11 Julius ("make it so it's all one"): a block = one line (name · first start–last end or the running part ·
              total); tap the line = its parts (open state in tmOpen as 'b:' + id), same as a ×n group. */
@@ -732,8 +749,14 @@
         }
         h += rowH(r, false);
       });
+      drawU(focusU, false);
+      if(!tmRoll) drawU(units.filter(u => !keep(u)), true);
+      if(tmRoll && todayU.length){ h += '<div class="cp-tm-tdy">'; drawU(todayU, true); h += '</div>'; }
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
-      if(units.length && (hid || !tmRoll)) h += '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Earlier · ' + hid : '▴ Roll up') + '</button>';
+      if(tmSet) h += '<div class="cp-tm-set"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button>' +
+        '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button></div>';
+      h += '<div class="cp-tm-foot">' + (units.length && (hid || !tmRoll) ? '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Earlier · ' + hid : '▴ Roll up') + '</button>' : '') +
+        '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
       v.innerHTML = h;
       if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i) i.value = lDraft; { const sb = v.querySelector('[data-tm="split"]'); if(sb) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); }

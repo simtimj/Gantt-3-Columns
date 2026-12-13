@@ -70,7 +70,7 @@
     const {line,owner} = t;
     const metaChanged = () => { if(isCal) saveCalMeta(line); else urgChanged(owner); };
     const p = document.createElement('div');
-    p.className = 'urg-picker';
+    p.className = 'urg-picker' + (isCal ? ' urg-fit' : ''); // urg-fit: event menu as wide as its contents (12/13, Julius)
     if(owner && owner.matches('.journal-editor') && dailySectionLines(owner).includes(line)){
       if(hydrationLine(line)){
         const row = document.createElement('div'); row.className = 'urg-hydration';

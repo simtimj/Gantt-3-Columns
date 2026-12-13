@@ -90,6 +90,9 @@
                 const b = btns.find(x => x.textContent.trim() === 'Backlog');
                 if (!b) out.push('menu has no Backlog');
                 else if (!b.classList.contains('urg-act')) out.push('Backlog is not an action button');
+                { const pk = document.querySelector('.urg-picker'), tg = pk.querySelector('.urg-dur-tog'), w = pk.getBoundingClientRect().width;
+                  if (!tg) out.push('no single ⏱ time button'); else if ([...pk.querySelectorAll('.urg-dur-pick:not(.urg-dur-tog)')].some(x => x.offsetParent)) out.push('time picks shown before tapping ⏱');
+                  if (w > 260) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
                 const rows = document.querySelectorAll('.urg-picker .urg-actrow'); if (rows.length !== 1) out.push('action buttons not in one row (' + rows.length + ')');
                 else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));

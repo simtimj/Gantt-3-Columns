@@ -341,7 +341,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 21 | 175 |
+| src/css-late-batch/14-one-main-view.css.txt | 22 | 181 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
@@ -395,8 +395,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/sync/08-live-updates-while-the.js.txt | 5 | 73 |
 | src/ref-options/01-script.html.txt | 11 | 196 |
 | src/ref-options/02-right-under-claude-suggested.js.txt | 8 | 145 |
-| src/ref-options/03-task-line-plus-the.js.txt | 8 | 139 |
-| src/ref-options/04-not-in-tracks.js.txt | 8 | 140 |
+| src/ref-options/03-task-line-plus-the.js.txt | 9 | 139 |
+| src/ref-options/04-not-in-tracks.js.txt | 9 | 150 |
 | src/ref-options/05-list-look.js.txt | 9 | 145 |
 | src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 156 |
 | src/ref-options/07-long-press-must-not.js.txt | 8 | 138 |
@@ -487,7 +487,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/13-half-calendar.js.txt | 50 | 403 |
 | src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
-| src/smoke-calendar/16-restore.js.txt | 17 | 145 |
+| src/smoke-calendar/16-restore.js.txt | 17 | 148 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 131 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
@@ -2952,6 +2952,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - mk src/ref-options/04-not-in-tracks.js.txt:74
 - pick src/ref-options/04-not-in-tracks.js.txt:82
+- togText src/ref-options/04-not-in-tracks.js.txt:90
+- picked src/ref-options/04-not-in-tracks.js.txt:96
 
 ### src/ref-options/05-list-look.js.txt
 

@@ -135,3 +135,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Quick add: no keyboard after mic / ➤ send, 🎤 ➤ ✕ smaller · 🧪 · README "Mic send keeps the keyboard closed"
 - 2026-12-13 · Tracks tighter cells + Tracks Inbox `rename:` rows · 🧪 · notes "Tracks format menu back + dense lists"
 - 2026-12-13 · Tracks: fold arrow left, ↻ ringed at the end, drag bottom cells to reorder tracks · 🧪 · notes "Tracks format menu back + dense lists"
+- 2026-12-13 · ✓🎤 Just did button (left of ＋): dictate → Timer entry done now, optional "for 10 minutes" · 🧪 · notes "Just did button"

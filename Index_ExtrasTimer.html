@@ -622,6 +622,34 @@
     if(was && String(was).startsWith('sw-')) recs.push({act: 'start', id: was, name: ''});
     T.swRec(recs); window.__fwGapFills = (window.__fwGapFills || 0) + 1; return id;
   }
+  /* "Just did" (2026-12-13, Julius: "a check mark / mic… records a task that was just done… wash dishes… 7:36 to 7:36…
+     that took like 10 minutes… optional, the main idea here is quickness"): the ✓🎤 button by the mic (tools/pwa/ai.js)
+     sends what was said here. A finished entry ending now, zero length; a trailing "for 10 minutes" / "took half an hour"
+     / "20 min" sets its length (start backdated). A running timer keeps running (same restart as gapFill). Undo = delete. */
+  const DID_N = {a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, 'forty five': 45, 'forty-five': 45, sixty: 60, ninety: 90};
+  function didParse(text){
+    let t = String(text || '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
+    const m = t.match(/(?:^|[\s,]+)(?:(?:and\s+)?(?:that\s+|it\s+)?took(?:\s+me)?\s+|for\s+)?(?:(?:about|like|around|maybe)\s+)?(\d+(?:\.\d+)?\s*|(?:half an?|forty[ -]five|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|sixty|ninety)\s+)(hours?|hrs?|h|minutes?|mins?|m)$/i);
+    let mins = 0;
+    if(m){ const w = m[1].trim().toLowerCase(), hr = /^h/i.test(m[2]);
+      const n = /^half/.test(w) ? 0.5 : /^\d/.test(w) ? parseFloat(w) : DID_N[w] || 0;
+      if(n > 0 && n * (hr ? 60 : 1) <= 720){ mins = Math.round(n * (hr ? 60 : 1)); t = t.slice(0, m.index).replace(/[\s,]+$/, ''); } }
+    return {name: t.replace(/^(?:i\s+)?just\s+/i, '').replace(/^\w/, c => c.toUpperCase()).slice(0, 120), mins};
+  }
+  function didAdd(text){
+    const T = window.fwTimer, p = didParse(text); if(!T || !T.swRec || !p.name) return null;
+    const b = Date.now(), a = b - p.mins * 6e4, was = T.replay().cur, id = T.rid('sw-'), name = p.name;
+    const recs = [{act: 'start', id, name}, {act: 'finish', id}];
+    if(p.mins) recs.push({act: 'fix', id, item: 'swa', value: Math.round(a), name}, {act: 'fix', id, item: 'swb', value: Math.round(b), name});
+    if(was && String(was).startsWith('sw-')) recs.push({act: 'start', id: was, name: ''});
+    T.swRec(recs); window.__fwDids = (window.__fwDids || 0) + 1;
+    const hm = ms => new Date(ms).toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'});
+    if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdid', label: '✓ ' + name + ' · ' + (p.mins ? hm(a) + '–' : '') + hm(b), commit: () => {}, revert: () => fwTimer.swDel(id)});
+    try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
+    return {id, name, mins: p.mins};
+  }
+  window.fwSwDidParse = didParse;
+  window.fwSwDid = text => { try{ return didAdd(text); }catch(e){ console.error(e); return null; } };
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;

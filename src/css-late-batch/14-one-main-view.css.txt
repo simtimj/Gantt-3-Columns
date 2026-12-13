@@ -263,4 +263,8 @@
   .urg-picker[data-fad-cals]{max-height:min(55vh,340px)!important;overflow-y:auto;overscroll-behavior:contain;}
   .urg-picker[data-fad-cals] .urg-goto{margin-top:var(--g-gap-1);padding:3px var(--g-gap-4);}
   .urg-picker[data-fad-cals] .urg-goto.cp-fadoff{opacity:.55;}
+  /* Quick add row buttons smaller (2026-12-13, Julius: "shrink those buttons… taking up too much room"): 🎤 ➤ ✕
+     a size down, tighter padding, so the New task… box gets the width. */
+  #calPanel .cp-fadmic,#calPanel .cp-fadgo,#calPanel .cp-fadx{font-size:var(--g-fs);padding:1px 3px;}
+  #calPanel .cp-fadmic.cp-micon{box-shadow:0 0 0 2px rgba(234,67,53,.35);}
 </style>

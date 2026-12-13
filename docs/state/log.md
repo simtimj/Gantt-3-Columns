@@ -114,3 +114,6 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-12 · One checkbox look for events + Tracks: 1.5 px outline, 80 % subject fill · 🧪 · README
 - 2026-12-13 · Event checkbox menu: ▶ Start timer / ➕ Add to timer replace Copy to Blocks; big colored 📥 Backlog + 🗑 Delete · 🧪 · notes "Event checkbox menu buttons"
 - 2026-12-13 · ＋ / ⏱ round 2: both 40 px, ⏱ inside the border (＋ moves up to it), mic icon, soft red while listening, no ✕, ➤ slides out left in the same shape · 🧪 · notes "＋ mic / ⏱ round 2"
+- 2026-12-13 · Timer block parts in columns (Timer tab + block card, column-major) · 🧪 · README
+- 2026-12-13 · Calendar-linked task badge: date only, 📅 dropped · 🧪 · README
+- 2026-12-13 · Timeline: event boxes text-sized (1.1em) + centered on the title; right-after link = straight 3 px bar with a border · 🧪 · README

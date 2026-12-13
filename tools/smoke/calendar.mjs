@@ -176,6 +176,8 @@ let fails = 0;
           let el = t => [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => x.textContent.includes(t));
           for (let i = 0; i < 60 && !(el('Meditate') && el('Sleep') && el('Walk') && el('Pills')); i++) await wait(50);
           await window.__settle(150);
+          // 12/12 (Julius): timed-card title centered on its 17 px box
+          [...document.querySelectorAll('#calPanel .fc-timegrid-event .cp-chkin')].map(v => { const c = v.querySelector('.cp-chk'), t = v.querySelector('.cp-ev-t'); if (!c || !t || !t.firstChild) return null; const n = document.createTreeWalker(t, NodeFilter.SHOW_TEXT).nextNode(); if (!n) return null; const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, 1); const f = r.getClientRects()[0], cr = c.getBoundingClientRect(); return [t.textContent.slice(0,8), Math.round((cr.top + cr.height/2 - f.top - f.height/2)*10)/10]; }).forEach(x => { if (x && Math.abs(x[1]) > 1.5) out.push('timeline box off its title line by ' + x[1] + ' px (' + x[0] + ')'); });
           const M = el('Meditate'), S = el('Sleep'), W = el('Walk'), P = el('Pills'), B = el('Breakfast');
           if (!M || !S || !W || !P || !B) out.push('back-to-back events not drawn');
           else { const r = x => x.getBoundingClientRect(), gap = r(S).top - r(M).bottom, ins = x => x.parentElement.getAttribute('style'), off = x => r(x).left > r(S).left + 2;
@@ -2074,6 +2076,8 @@ let fails = 0;
                         if (!/\d+:\d\d/.test((bk().querySelector('[data-tmb]') || {}).textContent || '')) out.push('timer block: closed line has no total');
                         bk().querySelector('.cp-tm-bh').click(); await window.__settle(150); I = its();
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
+                        // 12/13: parts sit in one CSS-columns box (column-major flow when there's room)
+                        { const ci = bk().querySelector('.cp-tm-its'); if (!ci || ci.querySelectorAll(':scope > .cp-tm-it').length !== 3 || getComputedStyle(ci).columnWidth === 'auto') out.push('timer block: parts not in the columns box'); }
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
                         bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
                         if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');

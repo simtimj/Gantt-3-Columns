@@ -274,10 +274,14 @@
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd])::before{content:attr(data-tlv)!important;}
   #kimScroll .kg-arr{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;width:var(--g-gap-5);text-align:center;font-size:var(--g-fs-md);line-height:1;color:var(--g-blue-dk);}
   html[data-theme=light] #kimScroll .kg-arr{color:var(--g-blue);}
-  #kimScroll .kg-rc{position:absolute;z-index:2;pointer-events:none;box-sizing:border-box;border:1px solid var(--g-grey-500);border-radius:var(--g-pill);}
-  html[data-theme=light] #kimScroll .kg-rc{border-color:var(--g-grey-700);}
+  /* ↻ button (18:47 Julius: "centered and a little bit smaller and a little grayer and a little further… can't be too close to the
+     text"): the trailing ↻ is wrapped at paint in a render-only span (data-krc, unwrapped on save) drawn as a small grey circle. */
+  #kimScroll .kim-editor [data-krc]{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:1.45em;height:1.45em;margin-left:var(--g-gap-3);vertical-align:middle;position:relative;top:-1px;font-size:.78em;line-height:1;font-weight:400;text-decoration:none;color:var(--g-grey-500);border:1px solid var(--g-grey-700);border-radius:var(--g-pill);cursor:pointer;-webkit-user-select:none;user-select:none;}
+  html[data-theme=light] #kimScroll .kim-editor [data-krc]{color:var(--g-grey-700);border-color:var(--g-grey-300);}
   #kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon]{position:relative;}
-  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon]::before{position:absolute!important;left:-17px!important;top:0!important;order:0!important;margin:0!important;padding:0!important;width:16px!important;text-align:center!important;line-height:20px!important;}
+  /* 18:47 Julius: "to the left of the text, not… the checkbox": the subtask ▾ sits between the checkbox and the text. */
+  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon]::before{position:absolute!important;left:19px!important;top:0!important;order:0!important;margin:0!important;padding:0!important;width:12px!important;text-align:center!important;line-height:20px!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon] > .check-text{padding-left:var(--g-gap-5)!important;}
   /* Chip drag (12/13 17:11): the held chip lifts, the drop spot shows a bar on that side of the chip under the finger. */
   #kimScroll .kim-chip[data-kc-drag],.kim-chips .kim-chip[data-kc-drag]{opacity:.6;outline:1px dashed var(--g-blue-dk);}
   .kim-chip[data-kc-drop="before"]{box-shadow:inset 3px 0 0 var(--g-blue-dk)!important;}

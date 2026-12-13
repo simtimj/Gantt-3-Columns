@@ -63,7 +63,7 @@
     function paintGroups(){
       kgRaf = 0;
       if(!scroller || scroller.offsetParent === null) return;
-      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add,.kg-cnt,.kg-num,.kg-arr,.kg-rc)').forEach(b => b.remove());
+      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add,.kg-cnt,.kg-num,.kg-arr)').forEach(b => b.remove());
       kimRecurToEnd();
       const blank = n => !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
       const groups = []; let cur = null;
@@ -181,17 +181,7 @@
         box._a = a; box._b = b; if(a.getAttribute('data-tl') === '1') lastBox = box; else lastBox = null; // the active one (caret inside) gets its border (fwKimCellPaint, 12/8 21:40)
         scroller.appendChild(box);
       });
-      /* ↻ as a small round button at the end of the text (2026-12-13 17:10, Julius: "put it at the end of the text and put a
-         little border around it… it isn't too obvious… just the size it is with a border. Circle border"): a ring drawn over
-         the trailing ↻ (pointer-events none); the tap on it (06-item-menu click) = uncheck all. */
-      [...ed.children].forEach(n => {
-        if(getComputedStyle(n).display === 'none' || !(kimRecurring(n) || kimRecurLine(n))) return;
-        const q = kimRecurRect(n); if(!q) return;
-        const ring = document.createElement('span'); ring.className = 'kg-rc'; const d = Math.round(Math.max(q.width + 3, q.height + 1));
-        ring.style.width = ring.style.height = d + 'px';
-        ring.style.left = (q.left + q.width / 2 - d / 2 - sr.left + scroller.scrollLeft) + 'px'; ring.style.top = (q.top + q.height / 2 - d / 2 - sr.top + scroller.scrollTop) + 'px';
-        scroller.appendChild(ring);
-      });
+      kimRecurWrap(); // ↻ = a small round button at the end of the text (05-recurring)
       if(window.fwKimCellPaint) try { window.fwKimCellPaint(); } catch (e) {}
     }
     // Plain Tracks titles with a fold (not the Focus pin / Completed header / checkbox titles): arrow on the left.

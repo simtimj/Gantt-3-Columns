@@ -26,7 +26,8 @@
       }
       // Checkbox: tap = done, hold = its menu; no longer drags on a slight move (2026-11-12, Julius: too sensitive).
       const cb = e.target && e.target.closest ? e.target.closest('input[type=checkbox]') : null;
-      if(!cb) holdStart(e);
+      // Tracks (12/13, Julius: text hold = copy / paste): there the checkbox is the drag handle (hold still = its menu, hold + move = drag).
+      if(!cb || cb.closest('#kimScroll .kim-editor')) holdStart(e);
     }
     /* Hold anywhere on a card to drag it (Julius, 2026-10-28): press and hold the card's text
        (not the checkbox) ~350ms, then move. Works in Today / Notes / Reference cells (nested too)
@@ -43,6 +44,9 @@
     }
     function holdTarget(t){
       if(!t || !t.closest) return null;
+      const kimBox = t.closest('#kimScroll .kim-editor > .check-line > input[type=checkbox]');
+      if(kimBox){ const kl = kimBox.parentElement; return {line:kl,ed:kl.parentElement,mark:kl}; }
+      if(t.closest('#kimScroll .kim-editor > .check-line')) return null; // Tracks task text = the phone's own select / copy
       if(t.closest('#tcGrip,input,button,a,select,textarea,label,[data-tlhid],.urg-box,.di-box,.inbox-box,.urg-fold,.urg-meta,.di-from,#inboxPanel')) return null;
       const act = document.activeElement;
       const typing = root => !!(root && act && (act === root || root.contains(act)) && root.getAttribute('inputmode') !== 'none');
@@ -56,8 +60,7 @@
       }
       const line = t.closest('.check-line'), ed = editorOf(line);
       if(!line || !ed || !ed.contains(line) || line.closest('table[data-cnote],[data-render-due]')) return null;
-      // Tracks (12/10, Julius: hold + drag sideways = indent, Keep-style): the line you're typing in drags too (its hold already opens the Tracks menu, not word select).
-      if(typing(ed) && !ed.matches('#kimScroll .kim-editor')){
+      if(typing(ed)){
         // Caret in this very line = you're typing in it: leave the hold to the phone.
         try{
           const sel = window.getSelection(), n = sel && sel.rangeCount ? sel.focusNode : null;

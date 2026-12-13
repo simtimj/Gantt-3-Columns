@@ -443,9 +443,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         if (!f('KD c')) out.push('Delete all: Undo did not bring it back'); }
       // 12/2 item cards: hold a task = Delete / Archive menu (Undo for both); ＋ on a title adds a task above Completed.
       {
-        const holdPick = async (t, attr) => { const l = f(t), r = l.getBoundingClientRect(); getSelection().removeAllRanges(); document.activeElement && document.activeElement.blur && document.activeElement.blur();
-          if (!window.fwKimHold(l.querySelector('.check-text'), r.left + 20, r.top + 4)) { out.push('item hold not handled: ' + t); return; }
-          await wait(40); const m = document.querySelector('[data-kim-item-menu]'); if (!m) { out.push('item hold: no menu'); return; }
+        // 12/13: task text = native select / copy (no app menu); the actions live in the checkbox hold menu.
+        if (window.fwKimHold(f('KD b').querySelector('.check-text'), 5, 5) || !window.fwKimText || !window.fwKimText(f('KD b').querySelector('.check-text'))) out.push('task text still opens an app menu');
+        const boxMenu = l => { const r = l.getBoundingClientRect(); showUrgencyPicker(l.querySelector(':scope > input[type=checkbox]'), r.left + 5, r.top + 4); return document.querySelector('.urg-picker'); };
+        const holdPick = async (t, attr) => { const l = f(t); getSelection().removeAllRanges(); document.activeElement && document.activeElement.blur && document.activeElement.blur();
+          const m = boxMenu(l); await wait(40); if (!m) { out.push('checkbox hold: no menu'); return; }
           const b = m.querySelector('[' + attr + ']'); if (!b) { out.push('item menu missing ' + attr); return; } b.click(); await wait(80); };
         await holdPick('KD b', 'data-kim-del');
         if (f('KD b')) out.push('item Delete: still there');
@@ -478,9 +480,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         if (ticks(['KD s1', 'KD s2', 'KD m1']) !== '001') out.push('↻ tap: ticks ' + ticks(['KD s1', 'KD s2', 'KD m1']));
         else if (typeof window.fwUndo === 'function' && window.fwUndo.current && window.fwUndo.current()) { window.fwUndo.undo(); await wait(60); if (ticks(['KD s1', 'KD s2']) !== '11') out.push('↻ tap: Undo did not re-tick'); if (window.fwUndo.flush) window.fwUndo.flush(); }
         const m = f('KD mon'), mr = m.getBoundingClientRect(); getSelection().removeAllRanges();
-        if (!window.fwKimHold(m.querySelector('.check-text'), mr.left + 20, mr.top + 4)) out.push('↻ hold not handled');
-        else { await wait(40); const b = document.querySelector('[data-kim-item-menu] [data-kim-uncheck]'); if (!b) out.push('no ↻ Uncheck all in the hold menu'); else { b.click(); await wait(60); if (ticks(['KD m1']) !== '0') out.push('↻ Uncheck all left a tick'); } }
+        { showUrgencyPicker(m.querySelector(':scope > input[type=checkbox]'), mr.left + 5, mr.top + 4); await wait(40); const b = document.querySelector('.urg-picker [data-kim-uncheck]'); if (!b) out.push('no ↻ Uncheck all in the hold menu'); else { b.click(); await wait(60); if (ticks(['KD m1']) !== '0') out.push('↻ Uncheck all left a tick'); } }
         if (window.fwUndo && window.fwUndo.flush) window.fwUndo.flush();
+        // 12/13: Backspace at the start of a task's text = drop only its checkbox (→ plain title line, text + indent kept).
+        { const bl = f('KD s3'), bt = bl.querySelector('.check-text'); ed.focus(); const r = document.createRange(); r.setStart(bt.firstChild, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
+          bt.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace', bubbles: true, cancelable: true})); await wait(40);
+          const h = [...ed.children].find(n => n.textContent.trim() === 'KD s3');
+          if (!h || h.querySelector('input') || h.getAttribute('data-tl') !== '1' || h.getAttribute('data-level') !== '2') out.push('Backspace at start: not a plain title (' + (h ? h.outerHTML.slice(0, 90) : 'gone') + ')'); }
         // Pasted "[ ] ↻ …" with subtasks comes in folded.
         { const tail = document.createElement('div'); tail.innerHTML = '<br>'; ed.appendChild(tail); ed.focus(); const r = document.createRange(); r.setStart(tail, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
           const dt = new DataTransfer(); dt.setData('text/plain', '[ ] ↻ KD pa\n    [ ] KD pb\n[ ] KD pc');

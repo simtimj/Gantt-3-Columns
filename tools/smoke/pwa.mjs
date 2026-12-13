@@ -141,6 +141,18 @@ if (only('pwa')) {
     v.querySelector('[data-fv="close"]').click(); out.closed = !v.classList.contains('on');
     const fab = document.getElementById('aiFab'); fab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await w(650);
     fab.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); out.hold = v.classList.contains('on'); window.fwVoiceAdd.close();
+    // ✓🎤 just did (12/13): a button left of ＋; tap = listen (words in the bubble), tap again = fwSwDid(words); hidden while ＋ listens.
+    { const d = document.querySelector('#aiFan [data-fan="did"]'), got = [], f0 = window.fwSwDid; window.fwSwDid = t => (got.push(t), {});
+      const r = d && d.getBoundingClientRect(), fr = fab.getBoundingClientRect();
+      out.didPlace = !!r && r.width > 30 && r.right <= fr.left && fr.left - r.right < 16 && Math.abs(r.top - fr.top) < 2 && getComputedStyle(d).opacity === '1';
+      if (d) { d.click(); await w(30); const R = window.__fakeRec;
+        if (R) R.onresult({ results: [[{ transcript: 'washed the dishes' }]] });
+        out.didListen = document.body.classList.contains('ai-did') && /washed the dishes/.test(document.getElementById('aiSay').textContent);
+        d.click(); await w(60); out.didSaved = got.length === 1 && got[0] === 'washed the dishes' && !document.body.classList.contains('ai-did');
+        window.dispatchEvent(new CustomEvent('fw-qa-mic', { detail: { on: true, text: '' } })); await w(250);
+        out.didHidesForMic = getComputedStyle(d).pointerEvents === 'none';
+        window.dispatchEvent(new CustomEvent('fw-qa-mic', { detail: { on: false } })); }
+      window.fwSwDid = f0; }
     return out;
   });
   Object.entries(vr).forEach(([k, v]) => { if (v !== true) errs.push('voice add: ' + k + ' = ' + JSON.stringify(v)); });

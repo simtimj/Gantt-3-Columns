@@ -27,7 +27,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:768 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:81 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:626 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:183 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:654 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:183 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:376 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
@@ -43,7 +43,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +19 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:473 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
-| Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:70 ×3 · tools/pwa/ai.js.txt:245 |
+| Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:70 ×3 · tools/pwa/ai.js.txt:280 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:69 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
@@ -287,7 +287,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 28 | 454 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 72 | 814 |
+| Index_ExtrasTimer.html | 75 | 842 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -299,7 +299,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/cal-core.mjs | 66 | 976 |
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
-| tools/pwa/ai.js.txt | 32 | 411 |
+| tools/pwa/ai.js.txt | 36 | 446 |
 | tools/pwa/sw.js.txt | 2 | 50 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -469,7 +469,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 16 | 167 |
+| tools/smoke/pwa.mjs | 17 | 179 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -485,7 +485,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 56 | 442 |
+| src/smoke-calendar/13-half-calendar.js.txt | 58 | 455 |
 | src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 176 |
@@ -828,7 +828,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 763 Quick add ✂ split at commas (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, beca
 - 769 Tracks text = copy, menu on checkbox (2026-12-13, Julius: "lock all that right click or hold click functionali
 - 782 Tracks format menu back + dense lists (2026-12-13 16:22, Julius: "I also want to be able to see that menu… to 
-- 790 Watch an event countdown (2026-12-13 09:47, Julius: "click that event… a button, like a crosshair, which is ba
+- 790 Just did button
+- 795 Watch an event countdown (2026-12-13 09:47, Julius: "click that event… a button, like a crosshair, which is ba
 
 ## Functions (one per line: name file:line)
 
@@ -1535,15 +1536,20 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - todayGaps Index_ExtrasTimer.html:598
 - gapGuess Index_ExtrasTimer.html:609
 - gapFill Index_ExtrasTimer.html:619
-- listPaint Index_ExtrasTimer.html:625
-- keep Index_ExtrasTimer.html:705
-- gk Index_ExtrasTimer.html:715
-- rowH Index_ExtrasTimer.html:717
-- gapH Index_ExtrasTimer.html:728
-- gapsBefore Index_ExtrasTimer.html:731
-- itemsH Index_ExtrasTimer.html:732
-- drawU Index_ExtrasTimer.html:744
-- fwSwPaint Index_ExtrasTimer.html:807
+- didParse Index_ExtrasTimer.html:630
+- didAdd Index_ExtrasTimer.html:639
+- hm Index_ExtrasTimer.html:646
+- fwSwDidParse Index_ExtrasTimer.html:651
+- fwSwDid Index_ExtrasTimer.html:652
+- listPaint Index_ExtrasTimer.html:653
+- keep Index_ExtrasTimer.html:733
+- gk Index_ExtrasTimer.html:743
+- rowH Index_ExtrasTimer.html:745
+- gapH Index_ExtrasTimer.html:756
+- gapsBefore Index_ExtrasTimer.html:759
+- itemsH Index_ExtrasTimer.html:760
+- drawU Index_ExtrasTimer.html:772
+- fwSwPaint Index_ExtrasTimer.html:835
 
 ### Index_Layout.html
 
@@ -1811,44 +1817,48 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### tools/pwa/ai.js.txt
 
-- mount tools/pwa/ai.js.txt:105
-- el tools/pwa/ai.js.txt:119
-- open tools/pwa/ai.js.txt:120
-- close tools/pwa/ai.js.txt:124
-- save tools/pwa/ai.js.txt:146
-- restore tools/pwa/ai.js.txt:147
-- hint tools/pwa/ai.js.txt:152
-- bubble tools/pwa/ai.js.txt:153
-- remember tools/pwa/ai.js.txt:160
-- newId tools/pwa/ai.js.txt:163
-- send tools/pwa/ai.js.txt:164
-- run tools/pwa/ai.js.txt:172
-- fail tools/pwa/ai.js.txt:189
-- addRetry tools/pwa/ai.js.txt:195
-- refresh tools/pwa/ai.js.txt:200
-- stats tools/pwa/ai.js.txt:204
-- sec tools/pwa/ai.js.txt:208
-- grow tools/pwa/ai.js.txt:220
-- stopMic tools/pwa/ai.js.txt:230
-- fwAiDock tools/pwa/ai.js.txt:245
-- fwAiUndock tools/pwa/ai.js.txt:253
-- fwAiSpark tools/pwa/ai.js.txt:260
-- VSR tools/pwa/ai.js.txt:269
-- vbuild tools/pwa/ai.js.txt:289
-- vonGet tools/pwa/ai.js.txt:311
-- vonSet tools/pwa/ai.js.txt:312
-- vshow tools/pwa/ai.js.txt:313
-- vstate tools/pwa/ai.js.txt:314
-- vopen tools/pwa/ai.js.txt:319
-- vclose tools/pwa/ai.js.txt:320
-- vlisten tools/pwa/ai.js.txt:321
-- vtrack tools/pwa/ai.js.txt:337
-- vtrackAdd tools/pwa/ai.js.txt:342
-- norm tools/pwa/ai.js.txt:344
-- vsend tools/pwa/ai.js.txt:357
-- vpair tools/pwa/ai.js.txt:375
-- vundo tools/pwa/ai.js.txt:385
-- fwVoiceAdd tools/pwa/ai.js.txt:394
+- mount tools/pwa/ai.js.txt:117
+- didStart tools/pwa/ai.js.txt:127
+- didEnd tools/pwa/ai.js.txt:138
+- didStop tools/pwa/ai.js.txt:143
+- fwDidTap tools/pwa/ai.js.txt:144
+- el tools/pwa/ai.js.txt:153
+- open tools/pwa/ai.js.txt:154
+- close tools/pwa/ai.js.txt:158
+- save tools/pwa/ai.js.txt:181
+- restore tools/pwa/ai.js.txt:182
+- hint tools/pwa/ai.js.txt:187
+- bubble tools/pwa/ai.js.txt:188
+- remember tools/pwa/ai.js.txt:195
+- newId tools/pwa/ai.js.txt:198
+- send tools/pwa/ai.js.txt:199
+- run tools/pwa/ai.js.txt:207
+- fail tools/pwa/ai.js.txt:224
+- addRetry tools/pwa/ai.js.txt:230
+- refresh tools/pwa/ai.js.txt:235
+- stats tools/pwa/ai.js.txt:239
+- sec tools/pwa/ai.js.txt:243
+- grow tools/pwa/ai.js.txt:255
+- stopMic tools/pwa/ai.js.txt:265
+- fwAiDock tools/pwa/ai.js.txt:280
+- fwAiUndock tools/pwa/ai.js.txt:288
+- fwAiSpark tools/pwa/ai.js.txt:295
+- VSR tools/pwa/ai.js.txt:304
+- vbuild tools/pwa/ai.js.txt:324
+- vonGet tools/pwa/ai.js.txt:346
+- vonSet tools/pwa/ai.js.txt:347
+- vshow tools/pwa/ai.js.txt:348
+- vstate tools/pwa/ai.js.txt:349
+- vopen tools/pwa/ai.js.txt:354
+- vclose tools/pwa/ai.js.txt:355
+- vlisten tools/pwa/ai.js.txt:356
+- vtrack tools/pwa/ai.js.txt:372
+- vtrackAdd tools/pwa/ai.js.txt:377
+- norm tools/pwa/ai.js.txt:379
+- vsend tools/pwa/ai.js.txt:392
+- vpair tools/pwa/ai.js.txt:410
+- vundo tools/pwa/ai.js.txt:420
+- fwVoiceAdd tools/pwa/ai.js.txt:429
 
 ### tools/pwa/sw.js.txt
 

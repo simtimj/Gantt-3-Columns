@@ -392,6 +392,19 @@
                         const ids = its().map(i => i.dataset.iid); // read while the block is open at the top
                         window.fwTimer.swStop(); await window.__settle(200); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100);
                         if (bk()) out.push('timer block: still listed after deleting its items'); }
+                      { // ✓🎤 just did (12/13): "… for 10 minutes" = a finished entry ending now, 10 min long; a running timer keeps running.
+                        const T = window.fwTimer, P = window.fwSwDidParse;
+                        if (!window.fwSwDid || !P) out.push('just did: no fwSwDid');
+                        else { const p1 = P('I just washed the dishes, that took like 10 minutes'), p2 = P('Wash the ham');
+                          if (p1.name !== 'Washed the dishes' || p1.mins !== 10 || p2.name !== 'Wash the ham' || p2.mins !== 0) out.push('just did: parse ' + JSON.stringify([p1, p2]));
+                          const run = T.swStart('Smoke did run'), t0 = Date.now(), r1 = window.fwSwDid('Smoke did A for 10 minutes'), r2 = window.fwSwDid('smoke did B');
+                          await window.__settle(200);
+                          const ev = T.events(), fx = (id, k) => ev.filter(e => e.blk === id && e.act === 'fix' && e.item === k).pop();
+                          const a1 = r1 && fx(r1.id, 'swa'), b1 = r1 && fx(r1.id, 'swb');
+                          if (!r1 || !a1 || !b1 || Math.abs(b1.value - t0) > 3000 || Math.abs(b1.value - a1.value - 6e5) > 5) out.push('just did: 10 min entry not [now-10m, now]');
+                          if (!r2 || r2.name !== 'Smoke did B' || fx(r2.id, 'swa') || !ev.some(e => e.blk === r2.id && e.act === 'finish')) out.push('just did: zero-length entry not finished at now');
+                          if (T.replay().cur !== run) out.push('just did: the running timer stopped');
+                          T.swStop(); [run, r1 && r1.id, r2 && r2.id].filter(Boolean).forEach(id => T.swDel(id)); await window.__settle(1100); } }
                       { // ✂ (12/13, Julius): comma text in the top box → a block, one item per piece, the first one runs.
                         const sb = v.querySelector('[data-tm="split"]'), ti = v.querySelector('.cp-tm-in:not(.cp-tm-rn)');
                         if (!sb || !ti || !sb.offsetParent) out.push('Timer ✂: no split button by the name box');

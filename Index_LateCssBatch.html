@@ -1362,4 +1362,10 @@
   /* Divider edge to edge + a bit thicker (12/13 12:43, Julius: "touching the very width of the container… a little wider"):
      the line runs under the Timer tab's 3 px side padding. */
   #calPanel .cp-tm-split::before{left:-3px;right:-3px;top:5px;height:4px;}
+  /* Compact bottom cells (2026-12-13 20:37, Julius: "make the font smaller… everything a bit smaller… as compact as possible…
+     shrink down the count as well to match"): smaller text / padding / number badge, up to 3 columns (min 72px). */
+  #kimScroll#kimScroll > .kim-chips{grid-template-columns:repeat(auto-fill,minmax(max(72px,calc((100% - 8px) / 3)),1fr))!important;gap:var(--g-gap-1) var(--g-gap-2)!important;padding-top:var(--g-gap-2)!important;}
+  #kimScroll#kimScroll .kim-chip{font-size:var(--g-fs-sm);line-height:13px;padding:2px var(--g-gap-2);border-radius:var(--g-radius-sm);}
+  #kimScroll#kimScroll .kim-chip-c{font-size:var(--g-fs-xs);}
+  #kimScroll#kimScroll .kim-chip-n{min-width:12px;height:12px;line-height:12px;font-size:var(--g-fs-xs);margin-right:3px;}
 </style>

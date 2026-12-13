@@ -143,3 +143,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Tracks ↻ button smaller/greyer/further, no title underline under it · 🧪 · notes "Tracks format menu back + dense lists"
 - 2026-12-13 · Tracks ↻ button: more contrast, rounded square · 🧪 · notes "Tracks format menu back + dense lists"
 - 2026-12-13 · Timer Up next: ⏭ queues a comma list (Timer box, event card, event menu), listed above the line until ▶ / ✕; divider grip hidden · 🧪 · notes "Timer tab compact"
+- 2026-12-13 · Tracks bottom cells smaller (text, count, padding, narrower cells) · 🧪 · notes "Tracks format menu back + dense lists"

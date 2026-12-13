@@ -2074,6 +2074,8 @@ let fails = 0;
                         if (!/\d+:\d\d/.test((bk().querySelector('[data-tmb]') || {}).textContent || '')) out.push('timer block: closed line has no total');
                         bk().querySelector('.cp-tm-bh').click(); await window.__settle(150); I = its();
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
+                        // 12/13: parts sit in one CSS-columns box (column-major flow when there's room)
+                        { const ci = bk().querySelector('.cp-tm-its'); if (!ci || ci.querySelectorAll(':scope > .cp-tm-it').length !== 3 || getComputedStyle(ci).columnWidth === 'auto') out.push('timer block: parts not in the columns box'); }
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
                         bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
                         if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');

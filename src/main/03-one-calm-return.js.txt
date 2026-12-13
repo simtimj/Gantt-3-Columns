@@ -98,7 +98,7 @@
         navType: nav.type || '', ...(window.__fwInit ? { init: window.__fwInit } : {}), ...(timing.source ? { source: timing.source, pwa: 1 } : {}), ...(kind === 'load' ? fwStartInfo : {}), ...(kind === 'load' ? fwSnapInfo(Math.round(t0 + render)) : {}) });
       setStatus('Ready · screen ' + (client.screen != null ? (client.screen / 1000).toFixed(1) + 's · ' : '') + (timing.source === 'device' ? 'from device · draw ' : 'server ' + (timing.total / 1000).toFixed(1) + 's · draw ') + (render / 1000).toFixed(1) + 's');
       fwSendSpeed(kind,timing,client);
-    },1500);
+    },kind === 'load' && document.documentElement.classList.contains('fw-bootcal') ? 4000 : 1500); // 12/13: load row waits for the open cover so `shown` (ms until the app appears) rides along
   }
   function loadWorkspace(){
     const initial = window.__FW_INITIAL__;

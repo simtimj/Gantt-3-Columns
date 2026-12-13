@@ -8,11 +8,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
 | main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · src/css-late-batch/06-title-subtasks.css.txt:29 ×2 · +2 |
-|  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:96 |
+|  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:100 |
 | big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:46 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +17 |
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
 | 3D view (full screen) | `cp-full3` | Index_LateCssCal.html:165 ×15 · src/css-late-batch/04-app-name.css.txt:56 · src/cal-full/01-full-screen-calendar.js.txt:16 · src/cal-full/02-left-column-calendar-line.js.txt:11 · src/cal-view/03-keep-the-device-copy.html.txt:77 · +3 |
-|  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:150 |
+|  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:154 |
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · src/css-late-batch/05-fun-on-break.css.txt:12 ×2 · src/css-late-batch/06-title-subtasks.css.txt:22 ×9 · src/css-late-batch/07-tracks-sizes.css.txt:10 ×8 · src/css-late-gcal/04-urgency-groups-in-the.css.txt:57 ×5 |
 |  | `cp-equick` | Index_CalCard.html:136 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-title-subtasks.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +2 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
@@ -21,7 +21,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:73 · src/css-late-batch/03-recurring-title.css.txt:18 · +7 |
 |  | `kimItemMenu` | — (not found) |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:457 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
-|  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
+|  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:154 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:547 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
@@ -140,7 +140,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cal-full/10-swipes-holds-inside-the.js.txt ×3: go
   - src/cal-view/03-keep-the-device-copy.html.txt ×2: full3Back swEnd
   - src/cal-view/04-ignore-the-made-up.html.txt ×2: edgeSide fwEdgeFlip
-  - src/cal-view/06-title-fills-the-card.html.txt ×2: build
+  - src/cal-view/06-title-fills-the-card.html.txt ×4: build
   - src/cal-view/07-scroll-vs-pick-up.html.txt ×1: close
   - src/ref-options/07-long-press-must-not.js.txt ×1: tryFull
   - src/next-steps/02-subject-of-an-urgent.js.txt ×1: urgInTab
@@ -353,7 +353,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 14 | 193 |
 | src/cal-full/09-pure-part.js.txt | 8 | 92 |
-| src/cal-full/10-swipes-holds-inside-the.js.txt | 13 | 172 |
+| src/cal-full/10-swipes-holds-inside-the.js.txt | 14 | 178 |
 | src/search/01-script.html.txt | 9 | 187 |
 | src/search/02-even-columns.js.txt | 8 | 147 |
 | src/search/03-focus-tracking-dashboard.js.txt | 9 | 145 |
@@ -367,7 +367,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
 | src/cal-view/04-ignore-the-made-up.html.txt | 9 | 116 |
 | src/cal-view/05-urgency-group-labels-in.html.txt | 9 | 110 |
-| src/cal-view/06-title-fills-the-card.html.txt | 18 | 155 |
+| src/cal-view/06-title-fills-the-card.html.txt | 18 | 159 |
 | src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 107 |
 | src/cal-view/08-double-tap-gate-for.html.txt | 10 | 132 |
 | src/editors/01-script.html.txt | 11 | 269 |
@@ -416,7 +416,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/main/04-the-early-script.js.txt | 12 | 220 |
 | src/main/05-prefer-live-loaded-data.js.txt | 18 | 357 |
 | src/next-steps/01-script.html.txt | 8 | 124 |
-| src/next-steps/02-subject-of-an-urgent.js.txt | 8 | 165 |
+| src/next-steps/02-subject-of-an-urgent.js.txt | 9 | 176 |
 | src/next-steps/03-per-level-counts-in.js.txt | 9 | 157 |
 | src/next-steps/04-urgent-folds-rows.js.txt | 8 | 136 |
 | src/next-steps/05-delete-archive.js.txt | 8 | 141 |
@@ -428,7 +428,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/04-urgency-groups-in-the.css.txt | 13 | 129 |
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |
-| src/pwa-shim/01-gantt-pwa-shim.js.txt | 10 | 148 |
+| src/pwa-shim/01-gantt-pwa-shim.js.txt | 11 | 153 |
 | src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
 | src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
 | src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
@@ -832,6 +832,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 790 Just did button
 - 795 Watch an event countdown (2026-12-13 09:47, Julius: "click that event… a button, like a crosshair, which is ba
 - 799 Faster open from the home screen (2026-12-13, Julius: "it takes a while to open… a couple second delay… kind o
+- 806 Faster open, round 2 (2026-12-13 10:11, Julius: "do all of that and try to find more things to speed this up… 
 
 ## Functions (one per line: name file:line)
 
@@ -2479,24 +2480,24 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - reveal src/cal-full/10-swipes-holds-inside-the.js.txt:20
 - done src/cal-full/10-swipes-holds-inside-the.js.txt:25
-- poke src/cal-full/10-swipes-holds-inside-the.js.txt:31
-- fontsIn src/cal-full/10-swipes-holds-inside-the.js.txt:32
-- shows src/cal-full/10-swipes-holds-inside-the.js.txt:33
-- go src/cal-full/10-swipes-holds-inside-the.js.txt:41
-- today src/cal-full/10-swipes-holds-inside-the.js.txt:58
-- esc src/cal-full/10-swipes-holds-inside-the.js.txt:59
-- say src/cal-full/10-swipes-holds-inside-the.js.txt:60
-- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:63
-- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:76
-- view src/cal-full/10-swipes-holds-inside-the.js.txt:77
-- group src/cal-full/10-swipes-holds-inside-the.js.txt:88
-- render src/cal-full/10-swipes-holds-inside-the.js.txt:89
-- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:116
-- load src/cal-full/10-swipes-holds-inside-the.js.txt:117
-- op src/cal-full/10-swipes-holds-inside-the.js.txt:122
-- add src/cal-full/10-swipes-holds-inside-the.js.txt:130
-- remove src/cal-full/10-swipes-holds-inside-the.js.txt:136
-- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:140
+- poke src/cal-full/10-swipes-holds-inside-the.js.txt:37
+- fontsIn src/cal-full/10-swipes-holds-inside-the.js.txt:38
+- shows src/cal-full/10-swipes-holds-inside-the.js.txt:39
+- go src/cal-full/10-swipes-holds-inside-the.js.txt:47
+- today src/cal-full/10-swipes-holds-inside-the.js.txt:64
+- esc src/cal-full/10-swipes-holds-inside-the.js.txt:65
+- say src/cal-full/10-swipes-holds-inside-the.js.txt:66
+- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:69
+- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:82
+- view src/cal-full/10-swipes-holds-inside-the.js.txt:83
+- group src/cal-full/10-swipes-holds-inside-the.js.txt:94
+- render src/cal-full/10-swipes-holds-inside-the.js.txt:95
+- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:122
+- load src/cal-full/10-swipes-holds-inside-the.js.txt:123
+- op src/cal-full/10-swipes-holds-inside-the.js.txt:128
+- add src/cal-full/10-swipes-holds-inside-the.js.txt:136
+- remove src/cal-full/10-swipes-holds-inside-the.js.txt:142
+- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:146
 
 ### src/search/01-script.html.txt
 
@@ -3300,7 +3301,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fitUrgCounts src/next-steps/02-subject-of-an-urgent.js.txt:102
 - urgInTab src/next-steps/02-subject-of-an-urgent.js.txt:116
 - urgTabSync src/next-steps/02-subject-of-an-urgent.js.txt:119
-- renderUrgent src/next-steps/02-subject-of-an-urgent.js.txt:130
+- renderUrgent src/next-steps/02-subject-of-an-urgent.js.txt:131
 
 ### src/next-steps/03-per-level-counts-in.js.txt
 
@@ -3364,13 +3365,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - __PWA__ src/pwa-shim/01-gantt-pwa-shim.js.txt:18
 - fwOldView src/pwa-shim/01-gantt-pwa-shim.js.txt:20
-- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:47
-- key src/pwa-shim/01-gantt-pwa-shim.js.txt:66
-- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:70
-- block src/pwa-shim/01-gantt-pwa-shim.js.txt:87
-- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:99
-- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:106
-- show src/pwa-shim/01-gantt-pwa-shim.js.txt:108
+- fwBootDone src/pwa-shim/01-gantt-pwa-shim.js.txt:52
+- key src/pwa-shim/01-gantt-pwa-shim.js.txt:71
+- setOffline src/pwa-shim/01-gantt-pwa-shim.js.txt:75
+- block src/pwa-shim/01-gantt-pwa-shim.js.txt:92
+- flash src/pwa-shim/01-gantt-pwa-shim.js.txt:104
+- needKey src/pwa-shim/01-gantt-pwa-shim.js.txt:111
+- show src/pwa-shim/01-gantt-pwa-shim.js.txt:113
 
 ### src/pwa-shim/02-calendar-copy.js.txt
 

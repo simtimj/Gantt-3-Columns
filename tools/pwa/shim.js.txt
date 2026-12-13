@@ -25,13 +25,18 @@
      12/12 (Julius: "still kind of jumping around through several views"): `body *` too. The 📅 panel's own
      `visibility:visible` (body.cal-open #calPanel, the slide-in) beat the body-only rule, so the panel sliding in, the
      dock and the switch to full screen all showed through the cover.
-     12/13: no transitions / animations under the cover either (the panel's slide-in only cost time nobody saw). */
+     12/13: no transitions / animations under the cover either (the panel's slide-in only cost time nobody saw).
+     12/13 (Julius: "speed is the most important… if we need to reduce things, we'll look at that too"): the old
+     3-column view (#app) is never seen in one view, but the phone still styled and laid it out on every open and every
+     change. It is display:none under the cover and while the full calendar is up (the parts the calendar uses, Tracks,
+     Focus, Buy, 🌴 🔴 📁, are moved into the calendar first). If the calendar can't load, cal-full goes and #app shows.
+     Slowed-phone test: cover lifts ~25 % sooner. */
   (function () {
     if (PAGE !== 'index' || window.fwOldView) return;
     if ((navigator.webdriver || location.protocol !== 'https:') && ls.get('fw.homeCalTest') !== '1') return;
     var de = document.documentElement; de.classList.add('fw-bootcal', 'fw-oneview'); // 12/13: one view from the first line, so the old view's docked calendar is never built (Index_CalView dockTo)
     var st = document.createElement('style'); st.id = 'fwBootCss';
-    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body,html.fw-bootcal body *{visibility:hidden!important;transition:none!important;animation:none!important}';
+    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body,html.fw-bootcal body *{visibility:hidden!important;transition:none!important;animation:none!important}html.fw-oneview.fw-bootcal #app,html.fw-oneview body.cal-full #app{display:none!important}';
     (document.head || de).appendChild(st);
     /* Faster home-screen open (2026-12-13, Julius: "takes a while to open… a couple second delay… feels clunky"): the
        calendar's libraries and its font used to be asked for only after the whole page had run (homeCal → open →
@@ -44,7 +49,7 @@
     var fl = document.createElement('link'); fl.id = 'cpFont'; fl.rel = 'stylesheet';
     fl.href = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap'; (document.head || de).appendChild(fl);
     var done = false;
-    window.fwBootDone = function () { if (done) return; done = true; de.classList.remove('fw-bootcal'); };
+    window.fwBootDone = function () { if (done) return; done = true; window.__fwShown = Math.round(performance.now()); de.classList.remove('fw-bootcal'); }; // __fwShown → Speed Log load row `shown` (12/13)
     setTimeout(window.fwBootDone, 10000); // 12/1 22:10: room for the settle wait in Index_Calendar homeCal
   })();
 

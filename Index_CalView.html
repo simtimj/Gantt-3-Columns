@@ -615,7 +615,11 @@
   }
   function build(){
     const phone = window.matchMedia('(max-width:720px)').matches;
-    const saved = cpvFix(lsGet('fw.calView'));
+    // 12/13 faster open: homeCal marks the panel full before the first build, so build straight into the full-screen
+    // view and its all-day setting; openFull then changes nothing and the calendar isn't drawn a second time.
+    const preFull = !full && panel.classList.contains('cp-full');
+    const saved = cpvFix(lsGet(preFull ? 'fw.calFullView' : 'fw.calView')) || (preFull ? 'timeGridDay' : '');
+    const preAd = !preFull || saved !== 'timeGridDay';
     cal = new FullCalendar.Calendar(mount, {
       // The luxon3 plugin registers itself globally on load (gives the real America/Los_Angeles zone).
       timeZone: TZ,
@@ -698,7 +702,7 @@
         return { html: '<div class="cp-ev cp-evc' + (lst ? ' cp-evlist' : '') + (short ? ' cp-ev-1' : '') + (a.event.allDay ? '' : ' cp-chkin') + '"' + cpEvAttrs(a.event) + '>' + (a.event.allDay ? cpChk(a.event) : '') + '<div class="cp-evb">' + body + '</div></div>' };
       },
       height: '100%', nowIndicator: true, scrollTime: '07:00:00', slotMinTime: '00:00:00', slotMaxTime: '24:00:00',
-      allDaySlot: true, dayMaxEvents: false,
+      allDaySlot: preAd, dayMaxEvents: false,
       // Phase 3b: hold + drag (touch) or drag (mouse) moves an event, its bottom edge resizes it; timed ↔ all-day both
       // ways. Per event `editable` = main calendar, not repeating, not done (Graphite stays put). Plan rows drop in too.
       editable: true, eventStartEditable: true, eventDurationEditable: true, eventResizableFromStart: true, // 12/1 23:35: top-left handle stretches the start (Google-style circles, Index_LateCss)

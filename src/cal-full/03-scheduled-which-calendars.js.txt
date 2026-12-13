@@ -2,6 +2,7 @@
      event area… the main calendar is fine… the nap, which is in the sleep calendar, I want that turned off"). Outside
      timed events show only from the picked calendars; default = the main calendar. kv key fadCals (getFadCals /
      setFadCals, synced), device copy fw.fadCals. Tap "Scheduled · n" → a menu with a ✓ per calendar. */
+  let fadAllAsked = false;
   let fadCals = null, fadCalsLoaded = false; // null = default (main only)
   try{ const v = JSON.parse(localStorage.getItem('fw.fadCals') || 'null'); if(Array.isArray(v)) fadCals = v.map(String); }catch(e){}
   const fadMain = () => (typeof calsMainId === 'function' && calsMainId()) || (cal && cal.getEvents().map(e => (e.extendedProps || {})).find(x => x.calId && x.editable && x.calId.indexOf('@group.') < 0) || {}).calId || '';
@@ -21,11 +22,23 @@
     const seen = new Map(), m0 = fadMain();
     if(m0) seen.set(m0, 'Main');
     for(const e of cal.getEvents()){ const x = e.extendedProps || {}; if(!e.allDay && x.calId && !x.schCopy && !seen.has(x.calId)) seen.set(x.calId, x.cal || x.calId); }
+    /* Every calendar (2026-12-13 16:23, Julius: "list out all the calendars. Keep it… not a full height box, but make it
+       scrollable… closer together"): the full list from the ⚙ calendars picker (fw.calPicker cache, fetched once if missing).
+       A calendar that isn't turned on in ⚙ has no events loaded, so it shows dimmed (ticking it still saves). */
+    let all = null; try{ all = JSON.parse(lsGet('fw.calPicker') || 'null'); }catch(e){ all = null; }
+    const listed = all && Array.isArray(all.calendars) ? all.calendars : [];
+    listed.forEach(c => { const id = String(c.id); if((id === m0 || (c.main && m0)) && seen.has(m0)) return; seen.set(id, c.main ? 'Main' : (seen.get(id) && seen.get(id) !== id ? seen.get(id) : c.name || id)); });
+    const loaded = new Set(cal.getEvents().map(e => String((e.extendedProps || {}).calId || '')));
+    const offIds = new Set(listed.filter(c => !c.picked && !c.main && !loaded.has(String(c.id))).map(c => String(c.id)));
     (fadCals || []).forEach(id => { if(!seen.has(id)) seen.set(id, id); });
+    if(!listed.length && !fadAllAsked && typeof canRun === 'function' && canRun()){ fadAllAsked = true;
+      google.script.run.withSuccessHandler(r => { if(!r || !Array.isArray(r.calendars)) return; try{ localStorage.setItem('fw.calPicker', JSON.stringify(Object.assign(r, {at: Date.now()}))); }catch(e){}
+        const open = document.querySelector('.urg-picker[data-fad-cals]'); if(open && open.isConnected){ const rc = open.getBoundingClientRect(); fadCalsMenu(rc.left + 12, rc.top - 14); } })
+        .withFailureHandler(() => { fadAllAsked = false; }).getCalendarPicker(); }
     const m = document.createElement('div'); m.className = 'urg-picker fx-menu'; m.setAttribute('data-fad-cals', '');
     const hd = document.createElement('div'); hd.className = 'cp-fcmh'; hd.textContent = 'Show in Scheduled'; m.appendChild(hd);
     for(const [id, name] of seen){
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.dataset.fadCal = id;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto' + (offIds.has(id) ? ' cp-fadoff' : ''); b.dataset.fadCal = id; if(offIds.has(id)) b.title = 'Not turned on in ⚙ calendars, so none of its events are loaded';
       b.textContent = (fadCalOn(id) ? '✓ ' : '　 ') + name;
       b.addEventListener('pointerdown', ev => ev.preventDefault());
       b.addEventListener('click', ev => { ev.stopPropagation(); const cur = [...seen.keys()].filter(fadCalOn), on = cur.indexOf(id) >= 0;

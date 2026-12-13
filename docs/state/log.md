@@ -131,3 +131,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Timer top box: smaller text, ■ top left, no ✓ in the top row · 🧪 · notes "Quick add ✂ split at commas"
 - 2026-12-13 · Timer roll-up button words: ▾ Show past days (n) / ▴ Hide past days · 🧪 · notes "Timer tab compact"
 - 2026-12-13 · Timer: draggable line between active and history, titles full width (times under), top-left aligned, fewer part columns, brighter ✂ · 🧪 · notes "Timer tab compact"
+- 2026-12-13 · Tracks: format menu back on text hold, bigger underlined titles, hanging indent + gaps for dense lists; Scheduled ⚙ lists every calendar in a scrolling box · 🧪 · notes "Tracks format menu back + dense lists"

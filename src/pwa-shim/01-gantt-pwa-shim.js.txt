@@ -15,7 +15,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
-  window.__PWA__ = { build: BUILD, page: PAGE };
+  window.__PWA__ = { build: BUILD, page: PAGE, builtAt: +'__BUILT__' || 0 }; // builtAt: last commit time (update bubble)
   // Old view (2026-12-09, one main view): hidden; reach it with ?old or #old in the address (no boot cover, no home calendar).
   window.fwOldView = /(^|[?&])old(=1)?(&|$)/.test(location.search.slice(1)) || /(^|[#&])old(&|$)/.test(location.hash);
   /* No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it flickering through multiple views

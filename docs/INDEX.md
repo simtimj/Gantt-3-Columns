@@ -438,7 +438,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/pwa-shim/08-offline-calendar-edits.js.txt | 9 | 114 |
 | src/pwa-shim/09-gaunt-ai.js.txt | 9 | 137 |
 | src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
-| src/pwa-shim/11-c8.js.txt | 8 | 126 |
+| src/pwa-shim/11-c8.js.txt | 9 | 133 |
 | src/server/01-pwa-api.gs.txt | 10 | 184 |
 | src/server/02-speed-plan.gs.txt | 11 | 218 |
 | src/server/03-save-day-pads.gs.txt | 11 | 203 |
@@ -470,7 +470,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 20 | 205 |
+| tools/smoke/pwa.mjs | 21 | 210 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -3608,18 +3608,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwAppRefresh src/pwa-shim/11-c8.js.txt:23
 - go src/pwa-shim/11-c8.js.txt:26
 - wait src/pwa-shim/11-c8.js.txt:31
-- offer src/pwa-shim/11-c8.js.txt:42
-- go src/pwa-shim/11-c8.js.txt:55
-- done src/pwa-shim/11-c8.js.txt:58
-- wait src/pwa-shim/11-c8.js.txt:63
-- mark src/pwa-shim/11-c8.js.txt:80
-- boxBusy src/pwa-shim/11-c8.js.txt:82
-- autoTake src/pwa-shim/11-c8.js.txt:86
-- wait src/pwa-shim/11-c8.js.txt:91
-- done src/pwa-shim/11-c8.js.txt:97
-- __fwAutoUpd src/pwa-shim/11-c8.js.txt:104
-- ready src/pwa-shim/11-c8.js.txt:105
-- check src/pwa-shim/11-c8.js.txt:115
+- verTxt src/pwa-shim/11-c8.js.txt:48
+- say src/pwa-shim/11-c8.js.txt:53
+- boxBusy src/pwa-shim/11-c8.js.txt:60
+- take src/pwa-shim/11-c8.js.txt:73
+- now src/pwa-shim/11-c8.js.txt:78
+- step src/pwa-shim/11-c8.js.txt:79
+- done src/pwa-shim/11-c8.js.txt:92
+- watchInstall src/pwa-shim/11-c8.js.txt:101
+- check src/pwa-shim/11-c8.js.txt:112
+- __fwAutoUpd src/pwa-shim/11-c8.js.txt:127
 
 ### src/server/01-pwa-api.gs.txt
 

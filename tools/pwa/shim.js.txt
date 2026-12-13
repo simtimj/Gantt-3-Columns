@@ -15,7 +15,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
-  window.__PWA__ = { build: BUILD, page: PAGE };
+  window.__PWA__ = { build: BUILD, page: PAGE, builtAt: +'__BUILT__' || 0 }; // builtAt: last commit time (update bubble)
   // Old view (2026-12-09, one main view): hidden; reach it with ?old or #old in the address (no boot cover, no home calendar).
   window.fwOldView = /(^|[?&])old(=1)?(&|$)/.test(location.search.slice(1)) || /(^|[#&])old(&|$)/.test(location.hash);
   /* No flicker on open (2026-12-01 21:36, Julius: "when I open the app, why is it flickering through multiple views
@@ -2010,88 +2010,95 @@
       setTimeout(wait, 50);
     };
     window.addEventListener('load', function () {
+      /* Update bubble (12/13 v2, Julius: "I don't think it's working… make it clear in the text what's happening").
+         v1 (PR 100) skipped the update once he had tapped after opening and left it to a background take that the
+         phone often froze, so "↻ Update ready" just sat there. Now each step shows bottom-right: Checking for
+         update… → Downloading new version… → New version · updating in 3 s (tap = now) → Saving your edits… →
+         Updating… → after the reload "✓ Updated · version <time>" (or "✓ Up to date · version <time>"). Taps don't
+         stop it. It waits, and says why, only while text is typed in an input box, while keys are being pressed, or
+         while an edit is still saving (never reloads over an unsaved edit). At most one automatic reload a minute. */
+      var built = (window.__PWA__ && window.__PWA__.builtAt) || 0;
+      var verTxt = function () {
+        if (!built) return '';
+        return ' · version ' + new Date(built).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      };
+      var bub = null, hideT = 0;
+      var say = function (txt, ms, tap) {
+        if (!bub || !bub.isConnected) { bub = document.createElement('button'); bub.id = 'pwaUpdate'; bub.type = 'button'; document.body.appendChild(bub); }
+        clearTimeout(hideT); bub.textContent = txt; bub.onclick = tap || null; bub.classList.toggle('pwa-quiet', !tap);
+        if (ms) hideT = setTimeout(function () { if (bub) { bub.remove(); bub = null; } }, ms);
+      };
+      var lastKey = 0;
+      document.addEventListener('keydown', function () { lastKey = Date.now(); }, true);
+      var boxBusy = function () {
+        var a = document.activeElement;
+        return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit)$/i.test(a.type))) && a.value);
+      };
       navigator.serviceWorker.register('sw.js').then(function (reg) {
         swReg = reg;
-        function offer(w) {
-          if (!w || !navigator.serviceWorker.controller || document.getElementById('pwaUpdate')) return;
-          var b = document.createElement('button');
-          b.id = 'pwaUpdate'; b.type = 'button'; b.textContent = '↻ Update ready';
-          /* Update tap (2026-11-27, Speed Log 11/27 9:06): (1) wait for the actual saves instead of a fixed 1.2 s
-             (a 2 s day save was still in flight, so the new page started from an old copy and its first save came
-             back `conflict`); (2) reload once the new worker is fully active, not at controllerchange (the reload's
-             page fetch sat ~1,000 ms before the worker answered: workerStart 1000). The old page stays on screen
-             during the wait instead of a blank reload. */
-          b.onclick = function () {
-            b.textContent = 'Saving…'; b.disabled = true;
-            try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {}
-            var t0 = Date.now();
-            var go = function () {
-              try { sessionStorage.setItem('fw.updTap', String(t0)); } catch (e) {}
-              b.textContent = 'Updating…';
-              var done = function () { if (reloading) return; reloading = true; location.reload(); };
-              w.addEventListener('statechange', function () { if (w.state === 'activated') done(); });
-              wantReload = true; w.postMessage('skipWaiting');
-              setTimeout(function () { wantReload = true; if (navigator.serviceWorker.controller === w || w.state === 'activated') done(); }, 4000);
-            };
-            var wait = function () {
-              var busy = false;
-              try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
-              if (busy && Date.now() - t0 < 10000) { setTimeout(wait, 150); return; }
-              go();
-            };
-            setTimeout(wait, 50);
-          };
-          document.body.appendChild(b);
-        }
-        /* Auto-update (2026-12-13, Julius: "speed up the updating process"): a new version used to wait for the
-           "↻ Update ready" tap or for every app window to close, so the phone needed two close/reopens. Now it is
-           taken by itself, at a safe moment only: (a) found within 20 s of opening / coming back, before any tap or
-           key; or (b) when the app goes to the background. Either way: flush saves, wait (≤ 10 s) until nothing is
-           unsaved, never with text typed in an input box (quick add, AI box), at most once a minute. Else the button
-           stays the way it was. */
-        var freshAt = Date.now(), touched = false;
-        var mark = function () { touched = true; };
-        document.addEventListener('pointerdown', mark, true); document.addEventListener('keydown', mark, true);
-        var boxBusy = function () {
-          var a = document.activeElement;
-          return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit)$/i.test(a.type))) && a.value);
-        };
-        var autoTake = function (w, why) {
-          if (!w || reloading || !navigator.serviceWorker.controller || boxBusy()) return;
-          try { if (Date.now() - (+sessionStorage.getItem('fw.autoUpd') || 0) < 60000) return; } catch (e) {}
-          try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {}
-          var t0 = Date.now();
-          var wait = function () {
-            if (reloading || boxBusy()) return;
-            if (why === 'open' && touched) return; // he started using it: the button / next background takes it
+        var hadCtl = !!navigator.serviceWorker.controller; // first install: nothing to replace, no bubble
+        var shown = false;
+        try {
+          var dn = +sessionStorage.getItem('fw.updDone') || 0;
+          if (dn) { sessionStorage.removeItem('fw.updDone'); if (Date.now() - dn < 60000) { say('✓ Updated' + verTxt(), 4000); shown = true; } }
+        } catch (e) {}
+        var cur = null; // { w, step, reset } for the version being taken
+        var take = function (w) {
+          if (!w || reloading || !hadCtl) return;
+          if (cur && cur.w === w) { cur.step(); return; }
+          var recent = 0; try { recent = +sessionStorage.getItem('fw.autoUpd') || 0; } catch (e) {}
+          var n = 3, t0 = 0, forced = Date.now() - recent < 60000 ? -1 : 0, timer = 0;
+          var now = function () { forced = 1; n = 0; step(); };
+          var step = function () {
+            clearTimeout(timer); if (reloading) return;
+            if (document.hidden) return; // picks up again when the app is back on screen
+            if (forced < 0) { say('↻ New version ready · tap to update', 0, now); return; } // just auto-reloaded: no loop
+            if (forced < 1 && boxBusy()) { say('Update waiting: finish the text in the box (tap = update now)', 0, now); timer = setTimeout(step, 1000); return; }
+            if (forced < 1 && Date.now() - lastKey < 2500) { say('Update waiting: you are typing (tap = update now)', 0, now); timer = setTimeout(step, 700); return; }
+            if (n > 0) { say('New version · updating in ' + n + ' s (tap = now)', 0, now); n--; timer = setTimeout(step, 1000); return; }
+            if (!t0) { t0 = Date.now(); try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {} }
             var busy = false; try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
-            if (busy) { if (Date.now() - t0 < 10000) setTimeout(wait, 150); return; }
-            try { sessionStorage.setItem('fw.autoUpd', String(Date.now())); sessionStorage.setItem('fw.updTap', String(t0)); } catch (e) {}
+            if (busy && Date.now() - t0 < 15000) { say('Saving your edits, then updating…', 0); timer = setTimeout(step, 200); return; }
+            if (busy) { say('Update waiting: an edit is still saving · retrying', 0); t0 = 0; timer = setTimeout(step, 5000); return; }
+            say('Updating…', 0);
+            try { sessionStorage.setItem('fw.autoUpd', String(Date.now())); sessionStorage.setItem('fw.updDone', String(Date.now())); sessionStorage.setItem('fw.updTap', String(t0)); } catch (e) {}
             var done = function () { if (reloading) return; reloading = true; location.reload(); };
+            if (w.state === 'activated' || navigator.serviceWorker.controller === w) { done(); return; }
             w.addEventListener('statechange', function () { if (w.state === 'activated') done(); });
             wantReload = true; w.postMessage('skipWaiting');
-            setTimeout(function () { if (navigator.serviceWorker.controller === w || w.state === 'activated') done(); }, 4000);
+            setTimeout(done, 4000);
           };
-          if (why === 'hide') wait(); else setTimeout(wait, 50); // the background can freeze the page soon
+          cur = { w: w, step: step, reset: function () { if (n < 3 && !t0) n = 3; } };
+          step();
         };
-        window.__fwAutoUpd = { take: function (why) { autoTake(reg.waiting, why || 'hide'); } }; // smoke test hook
-        var ready = function (w) {
-          offer(w);
-          if (!document.hidden && !touched && Date.now() - freshAt < 20000) autoTake(w, 'open');
-          else if (document.hidden) autoTake(w, 'hide');
+        var watchInstall = function (w) {
+          if (!w) return;
+          if (hadCtl && !document.hidden) say('Downloading new version…', 0);
+          w.addEventListener('statechange', function () {
+            if (w.state === 'installed') take(w);
+            else if (w.state === 'redundant' && !reg.waiting && !cur) say('Update did not download · will try again', 4000);
+          });
         };
-        if (reg.waiting) ready(reg.waiting);
-        reg.addEventListener('updatefound', function () {
-          var w = reg.installing;
-          if (w) w.addEventListener('statechange', function () { if (w.state === 'installed') ready(w); });
-        });
-        var check = function () { if (!document.hidden && navigator.onLine) reg.update().catch(function () {}); };
+        if (reg.waiting) take(reg.waiting);
+        else if (reg.installing) watchInstall(reg.installing);
+        reg.addEventListener('updatefound', function () { watchInstall(reg.installing); });
+        var check = function (loud) {
+          if (document.hidden || !navigator.onLine) return;
+          if (loud && hadCtl && !cur && !reg.installing && !shown) say('Checking for update…', 0);
+          shown = false;
+          reg.update().catch(function () {}).then(function () {
+            if (loud && !cur && !reg.installing && !reg.waiting && bub && /^Checking/.test(bub.textContent)) say('✓ Up to date' + verTxt(), 1500);
+          });
+        };
+        check(true);
+        var hiddenAt = 0;
         document.addEventListener('visibilitychange', function () {
-          if (document.hidden) { if (reg.waiting) autoTake(reg.waiting, 'hide'); return; }
-          freshAt = Date.now(); touched = false; check();
-          if (reg.waiting) autoTake(reg.waiting, 'open'); // found earlier, background take didn't finish
+          if (document.hidden) { hiddenAt = Date.now(); return; }
+          if (cur && reg.waiting === cur.w) { cur.reset(); cur.step(); }
+          else check(Date.now() - hiddenAt > 30000);
         });
-        setInterval(check, 10 * 60 * 1000);
+        window.__fwAutoUpd = { text: function () { return bub && bub.isConnected ? bub.textContent : ''; } }; // smoke hook
+        setInterval(function () { if (!cur) check(false); }, 10 * 60 * 1000);
       }).catch(function (e) { console.warn('SW', e); });
     });
   }

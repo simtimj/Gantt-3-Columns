@@ -100,7 +100,7 @@ if (only('pwa')) {
     { const fan = document.getElementById('aiFan'), vis = k => { const b = fan.querySelector('[data-fan="' + k + '"]'); return getComputedStyle(b).opacity === '1'; };
       const fanOff = !vis('send');
       window.dispatchEvent(new CustomEvent('fw-qa-mic', { detail: { on: true, text: 'buy milk' } })); await new Promise(r => setTimeout(r, 400));
-      const fanOn = vis('send') && vis('x') && /buy milk/.test(document.getElementById('aiSay').textContent);
+      const fanOn = vis('send') && getComputedStyle(fan.querySelector('[data-fan="x"]')).display === 'none' /* 12/12 16:05: no ✕ */ && /buy milk/.test(document.getElementById('aiSay').textContent);
       window.dispatchEvent(new CustomEvent('fw-qa-mic', { detail: { on: false } })); await new Promise(r => setTimeout(r, 400));
       out.fan = fanOff && fanOn && !vis('send') && !document.body.classList.contains('ai-live'); }
     fab.click(); await new Promise(r => setTimeout(r, 80));

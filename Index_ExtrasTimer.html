@@ -229,19 +229,23 @@
         const i = c.querySelector('input'); i.value = draft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
       } else c.innerHTML = '<button type="button" class="cp-sw-open" data-sw="open" title="Stopwatch" aria-label="Stopwatch">⏱</button>';
     }
-    swAlign(c);
+    if(!c.__swq){ c.__swq = 1; requestAnimationFrame(() => { c.__swq = 0; swAlign(c); }); } // after the paint: no forced layout mid-paint
     if(cur){ const t = c.querySelector('.cp-sw-t'); if(t) t.textContent = fmt(cur.ms);
       const n = c.querySelector('.cp-sw-name'); if(n && document.activeElement !== n && !(rnId === cur.id) && n.value !== cur.name) n.value = cur.name; }
   }
   /* ⏱ lines up with the ＋ button (2026-12-12, Julius: "line up those buttons… it's basically just different size"): both
      46 px (CSS, LateCssBatch last block); the bottoms match by measuring, since ＋ is fixed to the screen and ⏱ sits in
      the timeline. No ＋ on the page (/dev) → the CSS bottom. */
+  /* 12/12 16:05 (Julius: "the timer button… cut off by the border"): ⏱ never goes below the timeline's edge (min 6 px
+     inside); when ＋ sits lower than that, ＋ (and its slide-out send) move up to ⏱ instead. */
   function swAlign(c){
-    const f = document.getElementById('aiFab'), p = c.offsetParent;
+    const f = document.getElementById('aiFab'), fan = document.getElementById('aiFan'), p = c.offsetParent;
     if(!f || !f.offsetWidth || !p || !c.offsetWidth){ c.style.bottom = ''; return; }
-    const fr = f.getBoundingClientRect(), d = Math.round(p.getBoundingClientRect().bottom - (fr.top + fr.height / 2 + f.offsetHeight / 2));
-    const v = d > -30 && d < 200 ? d + 'px' : ''; // a few px below the timeline's edge is fine (its box doesn't clip)
-    if(c.style.bottom !== v) c.style.bottom = v;
+    f.style.bottom = ''; if(fan) fan.style.bottom = '';
+    const hb = p.getBoundingClientRect().bottom, fb = f.getBoundingClientRect().bottom, d = Math.round(hb - fb), min = 6;
+    if(d > 200 || d < -60){ c.style.bottom = ''; return; }
+    const v = Math.max(d, min) + 'px'; if(c.style.bottom !== v) c.style.bottom = v;
+    if(d < min){ const up = Math.round(document.documentElement.clientHeight - (hb - min)) + 'px'; f.style.bottom = up; if(fan) fan.style.bottom = up; }
   }
   window.addEventListener('resize', () => { const c = document.querySelector('#calPanel .fc-view-harness > .cp-sw'); if(c) setTimeout(() => swAlign(c), 120); });
   function wire(c){

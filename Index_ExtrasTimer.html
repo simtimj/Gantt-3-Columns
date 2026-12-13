@@ -150,7 +150,8 @@
     });
   }
   const blkOf = bid => blocks(entries(Date.now())).find(b => b.id === bid) || null;
-  function blkSplit(title){ return String(title || '').split(',').map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean); }
+  // A leading "[]" on a piece (his checkbox mark in routine titles, 12/13) is dropped from the item name.
+  function blkSplit(title){ return String(title || '').split(',').map(t => t.replace(/\s+/g, ' ').trim().replace(/^\[\s*\]\s*/, '')).filter(Boolean); }
   // ▶ in the event card: a title with commas → a block (first item starts); otherwise a plain entry. Returns item count.
   function blkStart(title){
     const T = window.fwTimer; if(!T || !T.swRec) return 0;
@@ -226,7 +227,9 @@
   function autoLeadNext(){ const i = LEADS.indexOf(autoLead()); try{ localStorage.setItem(LKEY, String(LEADS[(i + 1) % LEADS.length])); }catch(e){} }
   function autoSetHtml(){
     const lead = autoLead(), cals = [...calRep].sort((a, b) => calShort(a).localeCompare(calShort(b)));
-    return '<button type="button" data-tm="alead" title="Repeating comma events load into Up next this early (or all of today’s at once)">Auto Up next · ' + (lead ? lead + ' h ahead' : 'all today') + '</button>' +
+    const inf = autoInfo, st = !inf ? 'Auto Up next: calendar not read yet' : inf.next ? 'Next auto-load: ' + esc(inf.next.title) + ' · ' + whenS(Math.max(inf.next.load, Date.now())) + ' (event ' + whenS(inf.next.start) + ')'
+      : cals.some(calOn) ? 'Auto Up next: nothing more to load in the next 2 weeks' : 'Auto Up next: no calendar on (tick ↻ below; Repeat Tasks must be ticked in the calendar list)';
+    return '<div class="cp-tm-auto">' + st + '</div><button type="button" data-tm="alead" title="Repeating comma events load into Up next this early (or all of today’s at once)">Auto Up next · ' + (lead ? lead + ' h ahead' : 'all today') + '</button>' +
       cals.map(id => { const on = calOn(id); return '<button type="button" data-tm="acal" data-cal="' + esc(id) + '" aria-pressed="' + on + '" title="Auto-load this calendar\'s repeating comma events">↻ ' + esc(calShort(id)) + ' · ' + (on ? 'On' : 'Off') + '</button>'; }).join('');
   }
   function autoRun(list){
@@ -235,6 +238,10 @@
     const now = Date.now(), day0 = now - laParts(now).min * 6e4, until = autoLead() ? now + autoLead() * 3600e3 : day0 + 864e5;
     const want = list.filter(x => x && x.recurring && !x.done && x.eventId && Number(x.startMs) >= day0 - 6e4 && Number(x.startMs) <= until &&
       blkSplit(x.title).length > 1 && autoOn(x.calId, x.eventId)).sort((p, q) => p.startMs - q.startMs);
+    // ⚙ status line (12/13 23:38, Julius: "I don't know if it's working properly"): the next one still to load.
+    const nx = list.filter(x => x && x.recurring && !x.done && x.eventId && Number(x.startMs) > until && blkSplit(x.title).length > 1 && autoOn(x.calId, x.eventId))
+      .sort((p, q) => p.startMs - q.startMs)[0];
+    autoInfo = {at: now, seen: list.length, next: nx ? {title: x0(nx.title), start: Number(nx.startMs), load: autoLead() ? Number(nx.startMs) - autoLead() * 3600e3 : Number(nx.startMs) - laParts(Number(nx.startMs)).min * 6e4} : null};
     if(!want.length) return 0;
     blocks(entries(now)); const src = {}; // every block ever tagged, dropped ones too
     Object.keys(lastF).forEach(id => { const f = lastF[id]; if(f.swbsrc) src[String(f.swbsrc.name || '')] = id; });
@@ -247,7 +254,12 @@
     });
     return n;
   }
-  let autoT = 0, autoL = null;
+  let autoT = 0, autoL = null, autoInfo = null;
+  const x0 = t => { const a = blkSplit(t); return a[0] + (a.length > 1 ? ' +' + (a.length - 1) : ''); };
+  const whenS = ms => { const d = laParts(ms).date, t = laParts(Date.now()).date, tm = laParts(Date.now() + 864e5).date; return (d === t ? '' : d === tm ? 'tomorrow ' : d.slice(5) + ' ') + hm(ms); };
+  // The calendar copy is read on open / refresh; this re-checks it so tonight's 8 PM load happens with the app left open.
+  setInterval(() => { if(window.fwCalCached && document.visibilityState !== 'hidden') window.fwSwAuto(fwCalCached()); }, 10 * 6e4);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && window.fwCalCached) window.fwSwAuto(fwCalCached()); });
   window.fwSwAuto = list => { autoL = list; clearTimeout(autoT); autoT = setTimeout(() => { try{ autoRun(autoL); }catch(e){ console.error(e); } }, 800); };
   window.fwSwAutoOn = (calId, eventId) => { try{ return autoOn(calId, eventId); }catch(e){ return false; } };
   window.fwSwAutoSet = (calId, eventId, on) => { try{ autoSet(calId, eventId, on); if(autoL) window.fwSwAuto(autoL); }catch(e){} };

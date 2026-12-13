@@ -288,10 +288,11 @@
                           if ([...v.querySelectorAll('.cp-tm-qb')].some(b => /Smoke q drop/.test(b.textContent))) out.push('Up next: ✕ did not remove it'); } } }
                     { // Auto Up next (12/13): a repeating comma event on a "Repeat" calendar loads itself once; ✕ sticks; ⚙ has its pills.
                       if (!window.fwSwAuto) out.push('Auto Up next: no fwSwAuto');
-                      else { const st = Date.now() + 3600e3, ev = {title: 'Smoke auto A, Smoke auto B', eventId: 'smk-auto', startMs: st, calId: 'smk-rep', cal: 'Jan 1, 2025 Repeat Tasks', recurring: true};
+                      else { const st = Date.now() + 3600e3, ev = {title: '[]Smoke auto A, Smoke auto B', eventId: 'smk-auto', startMs: st, calId: 'smk-rep', cal: 'Jan 1, 2025 Repeat Tasks', recurring: true};
                         const ab = () => [...v.querySelectorAll('.cp-tm-qb')].filter(b => /Smoke auto A, Smoke auto B/.test(b.textContent));
                         window.fwSwAuto([ev, Object.assign({}, ev, {eventId: 'smk-auto-x', calId: 'smk-other', cal: 'Other'})]); await window.__settle(2000);
                         if (ab().length !== 1) out.push('Auto Up next: expected 1 auto block, got ' + ab().length);
+                        else if (/\[\]/.test([...ab()[0].querySelectorAll('.cp-tm-qi')].map(i => i.textContent).join('|'))) out.push('Auto Up next: [] mark kept on an item');
                         window.fwSwAuto([ev]); await window.__settle(2000);
                         if (ab().length !== 1) out.push('Auto Up next: loaded twice');
                         const b0 = ab()[0]; if (b0) { b0.querySelector('[data-tm="qx"]').click(); await window.__settle(1100); }
@@ -300,6 +301,8 @@
                         const lead = () => { const c = v.querySelector('[data-tm="set"]'); if (c && !v.querySelector('[data-tm="alead"]')) c.click(); };
                         lead(); await window.__settle(150);
                         if (!v.querySelector('[data-tm="acal"][data-cal="smk-rep"]')) out.push('Auto Up next: no calendar pill in ⚙');
+                        if (!v.querySelector('.cp-tm-auto')) out.push('Auto Up next: no status line in ⚙');
+                        if (!window.fwCalCached) out.push('Auto Up next: no fwCalCached (reads only the days on screen)');
                         ab().forEach(b => window.fwSwDropBlock(b.dataset.bid)); await window.__settle(1100);
                         const c2 = v.querySelector('[data-tm="set"]'); if (c2 && c2.getAttribute('aria-expanded') === 'true') { c2.click(); await window.__settle(150); } } }
                     { const cog = v.querySelector('[data-tm="set"]'); // 12/13: lane switch lives behind ⚙ (bottom)

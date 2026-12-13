@@ -2013,6 +2013,21 @@ let fails = 0;
                         ev('pointerdown', y); ev('pointermove', y - 40); ev('pointerup', y - 40); await window.__settle(100);
                         const h1 = hb.getBoundingClientRect().height; if (!(h1 > h0 + 20)) out.push('Timer tab: dragging the line up did not grow the history (' + Math.round(h0) + ' → ' + Math.round(h1) + ')');
                         try { localStorage.removeItem('fw.tmSplit'); } catch (e) {} v.style.removeProperty('--tm-hist'); } }
+                    { // Up next (12/13 12:40): queued comma list at the bottom of the top area; ▶ starts it, ✕ drops it.
+                      if (!window.fwSwQueue) out.push('Up next: no fwSwQueue');
+                      else { window.fwSwQueue('Smoke q A, Smoke q B'); await window.__settle(1100);
+                        const qb = () => [...v.querySelectorAll('.cp-tm-now .cp-tm-qb')].find(b => /Smoke q A, Smoke q B/.test(b.textContent));
+                        const q = qb();
+                        if (!q || !/2 items/.test(q.textContent)) out.push('Up next: queued block not in the top area with its count');
+                        if ([...v.querySelectorAll('.cp-tm-hist .cp-tm-blk')].some(b => /Smoke q A/.test(b.textContent))) out.push('Up next: queued block also in the history');
+                        if (q) { const bid = q.dataset.bid; q.querySelector('[data-tm="qgo"]').click(); await window.__settle(1200);
+                          if (qb() || !v.querySelector('.cp-tm-topb') || !/Smoke q A/.test((v.querySelector('.cp-tm-topb') || {}).textContent || '')) out.push('Up next: ▶ did not start the block at the top');
+                          window.fwTimer.swStop(); await window.__settle(1100); window.fwSwDropBlock(bid); await window.__settle(1100); }
+                        window.fwSwQueue('Smoke q drop'); await window.__settle(1100);
+                        const q2 = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smoke q drop/.test(b.textContent));
+                        if (!q2) out.push('Up next: one-item queue not listed');
+                        else { q2.querySelector('[data-tm="qx"]').click(); await window.__settle(1100);
+                          if ([...v.querySelectorAll('.cp-tm-qb')].some(b => /Smoke q drop/.test(b.textContent))) out.push('Up next: ✕ did not remove it'); } } }
                     { const cog = v.querySelector('[data-tm="set"]'); // 12/13: lane switch lives behind ⚙ (bottom)
                       if (!cog) out.push('Timer tab: no ⚙ settings button'); else if (v.querySelector('[data-tm="lane"]')) out.push('Timer tab: lane switch shown without ⚙');
                       if (cog) { cog.click(); await window.__settle(150); } }

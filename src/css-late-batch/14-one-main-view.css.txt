@@ -177,4 +177,28 @@
   #calPanel .cp-sw[data-mode="idle"]{width:40px;}
   #calPanel .cp-sw button{width:30px;height:30px;}
   #calPanel .cp-sw .cp-sw-open{width:40px;height:40px;font-size:18px;}
+  /* Timer tab, compact (12/13, Julius: "if it's a big title… let it expand vertically and separate the days more… a button
+     near the bottom… that will roll up the previous entries… button smaller, the text box a little smaller for the phone").
+     Names wrap (name boxes are growing textareas); days get air above them; ▾ Earlier / ▴ Roll up pinned at the bottom. */
+  #calPanel.cp-full.cp-tmrtab:not(.cp-blmin) .cp-tmrv{display:flex;flex-direction:column;}
+  #calPanel .cp-tmrv > *{flex:0 0 auto;}
+  #calPanel :is(.cp-tm-row,.cp-tm-grp,.cp-tm-top) .cp-tm-nm,#calPanel .cp-tm-bn{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;}
+  #calPanel :is(.cp-tm-row,.cp-tm-grp) .cp-tm-main{align-items:flex-start;}
+  #calPanel .cp-tm-top{height:auto;min-height:32px;padding-top:2px;padding-bottom:2px;}
+  #calPanel :is(.cp-tm-in,.cp-tm-iin){resize:none;overflow:hidden;field-sizing:content;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;}
+  #calPanel .cp-tm-in{height:auto;min-height:24px;padding:2px 0;}
+  #calPanel .cp-tm-iin{height:auto;min-height:18px;}
+  #calPanel .cp-tm-day{margin-top:var(--g-gap-5);padding-top:var(--g-gap-2);font-size:var(--g-fs);}
+  #calPanel .cp-tm-lane + .cp-tm-day{margin-top:0;}
+  #calPanel .cp-tm-roll{all:unset;cursor:pointer;position:sticky;bottom:0;margin:auto auto 0;padding:2px var(--g-gap-4);border-radius:var(--g-pill);font-size:var(--g-fs-sm);color:var(--cp-muted,var(--muted));background:var(--cp-bg,var(--g-grey-900));border:1px solid var(--cp-line,var(--border));}
+  #calPanel .cp-tm-roll:hover{color:#ff8a3d;}
+  @media (max-width:720px){
+    #calPanel .cp-tm-top{min-height:28px;margin:1px 0 var(--g-gap-2);padding-left:var(--g-gap-2);}
+    #calPanel .cp-tm-top .cp-tm-btn{width:22px;height:22px;border-radius:var(--g-radius);font-size:var(--g-fs-sm);}
+    #calPanel .cp-tm-in{min-height:20px;padding:1px 0;}
+    #calPanel .cp-tm-btn.again{width:20px;height:20px;}
+    #calPanel .cp-tm-row{min-height:24px;}
+    #calPanel .cp-tm-grp{min-height:24px;}
+    #calPanel .cp-tm-roll{padding:1px var(--g-gap-3);}
+  }
 </style>

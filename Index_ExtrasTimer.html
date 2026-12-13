@@ -553,6 +553,16 @@
     if(v && v !== (inp.dataset.n || '')){ inp.dataset.n = v; itemName(id, v); }
   }
   const tmOpen = new Set(); // open Toggl-style groups ('date|name')
+  /* Roll up (12/13, Julius: "a button near the bottom of the timer section that will basically roll up the previous
+     entries… most of the view just the focus view for the tasks"): rolled = only the top bar + blocks still in play
+     (running, or started today with items left); the rest (earlier today, yesterday, older, gaps, lane toggle) sit
+     behind one small button pinned at the bottom. Remembered on this device (fw.tmRoll, default rolled). */
+  let tmRoll = (() => { try{ return localStorage.getItem('fw.tmRoll') !== '0'; }catch(e){ return true; } })();
+  function tmRollSet(on){ tmRoll = !!on; try{ localStorage.setItem('fw.tmRoll', tmRoll ? '1' : '0'); }catch(e){} }
+  window.fwTmRoll = on => { if(on !== undefined){ tmRollSet(on); const v = document.querySelector('.cp-tmrv'); if(v) v.dataset.k = ''; paint(); } return tmRoll; };
+  /* Long titles wrap (12/13): the name boxes are 1-row textareas that grow with their text (Enter still = save / start). */
+  const tmFS = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
+  function tmGrow(t){ if(tmFS || !t || !t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
   let gapOpen = ''; // 'a-b' of the gap whose name box is open
   const GAP_MIN = 15 * 60000;
   function todayGaps(list, now, todayD){
@@ -596,6 +606,7 @@
         if(a === 'stop') fwTimer.swStop();
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
+        else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
         else if(a === 'gap'){ const gr = b.closest('[data-gap]'); gapOpen = gapOpen === gr.dataset.gap ? '' : gr.dataset.gap; v.dataset.k = ''; paint(); const gi = v.querySelector('.cp-tm-gin'); if(gi){ try{ gi.focus(); gi.select(); }catch(x){} } return; }
         else if(a === 'gapsave'){ const gi = v.querySelector('.cp-tm-gin'), nm = gi ? gi.value.replace(/\s+/g, ' ').trim() : '', ab = gapOpen.split('-').map(Number);
@@ -608,7 +619,8 @@
           focusIid = itemAdd(bid, '', ''); v.dataset.k = ''; }
         paint();
       });
-      v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')) lDraft = e.target.value; });
+      v.addEventListener('input', e => { if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
+        if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')) lDraft = e.target.value; });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
@@ -632,7 +644,7 @@
     const units = rows.map(r => ({a: r.a, r})).concat(bl.map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
-    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
+    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + tmRoll + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
       '|' + bl.map(b => b.id + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
@@ -641,10 +653,13 @@
       v.dataset.k = key; v.dataset.cur = cur ? cur.id : '-';
       const curB = cur && cur.blk ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>' : '';
       let h = cur
-        ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><input class="cp-tm-in cp-tm-rn" type="text" enterkeyhint="done" autocomplete="off" aria-label="Rename" value="' + esc(cur.name) + '"><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span>' + curB + '</div>'
-        : '<div class="cp-tm-top"><input class="cp-tm-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
+        ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename">' + esc(cur.name) + '</textarea><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span>' + curB + '</div>'
+        : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
       const on = swShow();
-      h += '<div class="cp-tm-lane"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button></div>';
+      const todayD0 = laParts(now).date;
+      const keep = u => u.b && (u.b.run || (laParts(u.a).date === todayD0 && u.b.items.some(i => !i.done)));
+      const shown = tmRoll ? units.filter(keep) : units, hid = units.length - shown.length;
+      if(!tmRoll) h += '<div class="cp-tm-lane"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button></div>';
       let day = '';
       const todayD = laParts(now).date, yD = laParts(now - 864e5).date;
       /* Toggl-style groups (12/8, timer next step): plain entries with the same name on the same day show as one row
@@ -664,17 +679,17 @@
       const gaps = todayGaps(list, now, todayD), gapDone = new Set();
       const gapH = g => '<div class="cp-tm-gap" data-gap="' + g.a + '-' + g.b + '"><span class="cp-tm-gi" aria-hidden="true">🕳</span><div class="cp-tm-main"><span class="cp-tm-nm">Untracked</span><span class="cp-tm-when"><span class="cp-tm-t">' + hm(g.a) + '</span>–<span class="cp-tm-t">' + hm(g.b) + '</span></span></div>' +
         '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button></div>' +
-        (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><input class="cp-tm-in cp-tm-gin" type="text" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?" value="' + esc(gapGuess(g)) + '"><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
+        (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><textarea class="cp-tm-in cp-tm-gin" rows="1" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?">' + esc(gapGuess(g)) + '</textarea><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
-      units.forEach(u => {
+      shown.forEach(u => {
         const d = laParts(u.a).date;
-        if(d !== day){
+        if(d !== day && !tmRoll){
           day = d;
           const tot = list.filter(x => laParts(x.segs[0][0]).date === d).reduce((n, x) => n + x.ms, 0);
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
-        if(d === todayD) h += gapsBefore(u.a);
+        if(d === todayD && !tmRoll) h += gapsBefore(u.a);
         if(u.b){ // a timer block: title + total, then one item per line (done ✓ · running ● · waiting ○), + at the end
           /* 12/11 Julius ("make it so it's all one"): a block = one line (name · first start–last end or the running part ·
              total); tap the line = its parts (open state in tmOpen as 'b:' + id), same as a ×n group. */
@@ -691,7 +706,7 @@
             const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
             h += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
               '<span class="cp-tm-ck" aria-hidden="true">' + (st === 'done' ? '✓' : st === 'run' ? '' : '○') + '</span>' +
-              '<div class="cp-tm-main"><input class="cp-tm-iin" type="text" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '" value="' + esc(i.name) + '">' +
+              '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
               (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
               (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +
               (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
@@ -714,7 +729,9 @@
         h += rowH(r, false);
       });
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
+      if(units.length && (hid || !tmRoll)) h += '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Earlier · ' + hid : '▴ Roll up') + '</button>';
       v.innerHTML = h;
+      if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i) i.value = lDraft;
       if(focusIid){ const f = v.querySelector('.cp-tm-iin[data-iid="' + CSS.escape(focusIid) + '"]'); focusIid = '';
         if(f){ try{ f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest'}); }catch(e){} } }

@@ -40,8 +40,8 @@
     const rules = [];
     m.forEach((list, tid) => {
       const done = list.filter(x => x.done).length, open = list.filter(x => !x.done), next = open.length ? lkNext(list) : null;
-      let t = '📅' + (next ? ' ' + lkWhen(next) : '');
-      if(list.length > 1) t += ' · ' + done + '/' + list.length + ' ✓'; else if(done) t += ' ✓';
+      let t = next ? lkWhen(next) : ''; // just the date, no 📅 (Julius 2026-12-13)
+      if(list.length > 1) t += (t ? ' · ' : '') + done + '/' + list.length + ' ✓'; else if(done) t += (t ? ' ' : '') + '✓';
       rules.push('.check-line[data-tid="' + tid + '"]:not([data-rep]) > .check-text::after{content:' + JSON.stringify(t) + ';}');
     });
     const css = rules.length ? '.check-line[data-tid]:not([data-rep]) > .check-text::after{margin-left:6px;font-size:.74em;font-weight:600;color:var(--muted,#8a8f98);white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none;}\n.lk-hit{outline:2px solid #d99a00!important;outline-offset:1px;}\n' + rules.join('\n') : '';

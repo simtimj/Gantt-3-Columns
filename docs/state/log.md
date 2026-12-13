@@ -112,3 +112,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-12 · Event checkboxes 17 px everywhere (short phone cards too) + subject fill 60 % · 🧪 · README
 - 2026-12-12 · Big calendar Today / all-day list boxes 17 px (were 1.05em) · 🧪 · README
 - 2026-12-12 · One checkbox look for events + Tracks: 1.5 px outline, 80 % subject fill · 🧪 · README
+- 2026-12-13 · Event checkbox menu: ▶ Start timer / ➕ Add to timer replace Copy to Blocks; big colored 📥 Backlog + 🗑 Delete · 🧪 · notes "Event checkbox menu buttons"

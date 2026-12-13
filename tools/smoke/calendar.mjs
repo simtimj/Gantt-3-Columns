@@ -2084,6 +2084,11 @@ let fails = 0;
                         bk().querySelector('[data-tm="badd"]').click(); await window.__settle(250); I = its();
                         if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
                         else { document.activeElement.blur(); await window.__settle(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        // 12/12: event checkbox menu → ➕ Add to timer appends to the running block (not started)
+                        if (!window.fwSwRunning || !window.fwSwRunning()) out.push('add to timer: fwSwRunning sees no running entry');
+                        else { const na = window.fwSwAppend('Smoke add X'); await window.__settle(1100); I = its();
+                          if (na !== 1 || I.length !== 5 || I[4].querySelector('.cp-tm-iin').value !== 'Smoke add X' || !I[4].classList.contains('wait')) out.push('add to timer: not appended at the end as waiting (' + na + ', ' + I.length + ')');
+                          else { I[4].querySelector('.cp-tm-iin').value = ''; I[4].querySelector('.cp-tm-iin').focus(); document.activeElement.blur(); await window.__settle(1100); } }
                         // 12/11: the block's parts = one lane box; tap → block card with the parts; tap a part → its details card
                         const bars = [...p.querySelectorAll('.cp-swl-bar.blk')];
                         if (bars.length !== 1 || !bars[0].dataset.bid) out.push('timer block: not one lane box (' + bars.length + ')');
@@ -2469,8 +2474,14 @@ let fails = 0;
                 const line = document.createElement('div'); line.className = 'cp-ev'; line.dataset.ceId = 'evSendZ'; line.dataset.ceStart = String(st.getTime());
                 line.innerHTML = '<span class="cp-chk"></span>'; document.body.appendChild(line);
                 showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await window.__settle(100);
-                const b = [...document.querySelectorAll('.urg-picker button')].find(x => /Send to Backlog/.test(x.textContent));
-                if (!b) out.push('menu has no Send to Backlog');
+                // 12/12 (Julius): plain labels "📥 Backlog" / "🗑 Delete" as big colored buttons; ▶ Start timer replaces 🧱 Copy to Blocks.
+                const btns = [...document.querySelectorAll('.urg-picker button')], txt = btns.map(x => x.textContent.trim());
+                if (!txt.includes('🗑 Delete')) out.push('no plain 🗑 Delete: ' + txt.join(' | '));
+                if (txt.some(t => /Blocks|Google Calendar/.test(t))) out.push('old label left: ' + txt.join(' | '));
+                if (window.fwTimer && window.fwTimer.swStart && !txt.includes('▶ Start timer')) out.push('no ▶ Start timer: ' + txt.join(' | '));
+                const b = btns.find(x => x.textContent.trim() === '📥 Backlog');
+                if (!b) out.push('menu has no 📥 Backlog');
+                else if (!b.classList.contains('urg-act')) out.push('Backlog is not a big button');
                 else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));
                   if (api.getEvents().some(e => e.title === 'Send BL Z')) out.push('task still on the calendar');

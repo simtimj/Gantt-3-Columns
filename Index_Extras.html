@@ -226,31 +226,33 @@
       if(row.dataset.ceId) n.dataset.ceid = row.dataset.ceId + '|' + row.dataset.ceStart; // Cal Events box 3 (Schedule) finds it by this
       return n;
     };
-    function calToBlocks(row){
-      const pad = blocksPad();
-      if(!pad){ setStatus('Blocks isn’t loaded — open that day, then try again'); return; }
-      const n = calTaskLine(row); if(!n) return;
-      edit(pad,() => {
-        if(!pad.textContent.trim() && !pad.querySelector('input,img,hr')) pad.replaceChildren();
-        pad.appendChild(n);
-      });
-      if(typeof refreshCards === 'function') refreshCards(pad);
-      n.classList.add('urg-flash'); setTimeout(() => n.classList.remove('urg-flash'),1400);
-      setStatus('Copied to Blocks');
-    }
-    window.calToBlocks = calToBlocks;
     // Hold-menu button on every task outside Blocks (2026-11-04, Julius); replaces Reference's Send to Today.
+    // Calendar events (2026-12-12, Julius: "that's not blocks anymore"): ▶ Start timer, + ➕ Add to timer while one runs.
     window.tidMenuRow = function(p,line,owner,isCal){
       if(!isCal && (!owner || !owner.classList || owner.classList.contains('plan-pad'))) return;
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'urg-goto'; b.textContent = isCal ? '🧱 Copy to Blocks' : '🧱 Mirror in Blocks';
-      b.addEventListener('pointerdown',e => e.preventDefault());
-      b.addEventListener('click',() => {
-        hideUrgencyPicker();
-        if(isCal) calToBlocks(line);
-        else window.tidMirror(urgSubtree(line),owner,null,null,-(Number(line.dataset.level) || 0));
-      });
-      p.appendChild(b);
+      const mk = (txt,cls,fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'urg-goto' + (cls ? ' ' + cls : ''); b.textContent = txt;
+        b.addEventListener('pointerdown',e => e.preventDefault());
+        b.addEventListener('click',() => { hideUrgencyPicker(); fn(); });
+        return b;
+      };
+      if(!isCal){ p.appendChild(mk('🧱 Mirror in Blocks','',() => window.tidMirror(urgSubtree(line),owner,null,null,-(Number(line.dataset.level) || 0)))); return; }
+      if(!window.fwTimer || !fwTimer.swStart) return;
+      const title = () => (line.dataset.ceTitle || (line.querySelector('.ce-title') || {}).textContent || '').replace(/\s+/g,' ').trim();
+      const row = document.createElement('div'); row.className = 'urg-actrow';
+      row.appendChild(mk('▶ Start timer','urg-act urg-act-go',() => {
+        const nm = title(); if(!nm) return;
+        const n = window.fwSwBlock ? fwSwBlock(nm) : (fwTimer.swStart(nm), 1);
+        setStatus(n > 1 ? 'Timer block: ' + n + ' items · first started' : 'Timer started: ' + nm.slice(0,40));
+      }));
+      const run = window.fwSwRunning && fwSwRunning();
+      if(run && window.fwSwAppend) row.appendChild(mk('➕ Add to timer','urg-act urg-act-add',() => {
+        const nm = title(); if(!nm) return;
+        const n = fwSwAppend(nm);
+        setStatus(n ? 'Added to timer: ' + nm.slice(0,40) : 'No timer running');
+      }));
+      p.appendChild(row);
     };
   })();
 </script>

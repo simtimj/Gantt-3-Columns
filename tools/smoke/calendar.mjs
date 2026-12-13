@@ -2586,7 +2586,7 @@ let fails = 0;
                   if (!saved || saved.id !== 'evWatchZ') out.push('not saved: ' + JSON.stringify(saved));
                   const nl = document.querySelector('#calPanel .fc-timegrid-now-indicator-line'), pill = document.querySelector('#calPanel .cp-watch');
                   if (nl && !pill) out.push('no countdown under the now line');
-                  if (pill && !/^Walk in 2h( 1m)?$/.test(pill.textContent)) out.push('countdown text: ' + pill.textContent);
+                  if (pill && (pill.children.length !== 2 || pill.children[0].textContent !== 'Walk' || !/^in 2h( 1m)?$/.test(pill.children[1].textContent))) out.push('countdown text (title / time lines): ' + pill.textContent);
                   if (pill) { pill.click(); await window.__settle(100);
                     if (localStorage.getItem('fw.calWatch') || document.querySelector('#calPanel .cp-watch')) out.push('tap on the countdown did not stop watching'); } }
                 if (typeof hideUrgencyPicker === 'function') hideUrgencyPicker();

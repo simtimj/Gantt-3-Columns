@@ -298,6 +298,11 @@
   /* 12/13 22:21 (Julius: "I meant both lines, and make them slightly darker, just slightly"): both lines one soft off-white on dark, full text colour on light. */
   html[data-theme="dark"] .cp-watch{color:#e8eaed;}
   @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .cp-watch{color:#e8eaed;}}
+  /* 12/13 22:34 (Julius: "a little bit more attention on it… a blinking dot next to it. Slowly blinking"): red dot (the now line's colour) before the time, fades in and out every 2.4 s. */
+  .cp-watch > .cp-watch-when{display:inline-flex;align-items:center;gap:var(--g-gap-1);}
+  .cp-watch > .cp-watch-when::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--g-red);animation:cp-watch-blink 2.4s ease-in-out infinite;}
+  @keyframes cp-watch-blink{0%,100%{opacity:1;}50%{opacity:.15;}}
+  @media (prefers-reduced-motion: reduce){.cp-watch > .cp-watch-when::before{animation:none;}}
   .urg-picker .urg-watch{display:inline-flex;align-items:center;justify-content:center;}
   .urg-picker .urg-watch svg{width:14px;height:14px;display:block;}
   /* No grip on the divider (12/13 12:40, Julius: "you don't need to show the drag handle"): the plain line still drags. */

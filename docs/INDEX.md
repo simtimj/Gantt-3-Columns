@@ -8,11 +8,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
 | main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · src/css-late-batch/06-title-subtasks.css.txt:29 ×2 · +2 |
-|  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:100 |
+|  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:111 |
 | big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:46 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +17 |
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
 | 3D view (full screen) | `cp-full3` | Index_LateCssCal.html:165 ×15 · src/css-late-batch/04-app-name.css.txt:56 · src/cal-full/01-full-screen-calendar.js.txt:16 · src/cal-full/02-left-column-calendar-line.js.txt:11 · src/cal-view/03-keep-the-device-copy.html.txt:77 · +3 |
-|  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:155 |
+|  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:166 |
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · src/css-late-batch/05-fun-on-break.css.txt:12 ×2 · src/css-late-batch/06-title-subtasks.css.txt:22 ×9 · src/css-late-batch/07-tracks-sizes.css.txt:10 ×8 · src/css-late-gcal/04-urgency-groups-in-the.css.txt:57 ×5 |
 |  | `cp-equick` | Index_CalCard.html:136 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-title-subtasks.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +2 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
@@ -21,7 +21,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:73 · src/css-late-batch/03-recurring-title.css.txt:18 · +7 |
 |  | `kimItemMenu` | — (not found) |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:457 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
-|  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:155 |
+|  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:166 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:547 ×11 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
@@ -343,7 +343,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 39 | 338 |
+| src/css-late-batch/14-one-main-view.css.txt | 41 | 346 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -367,7 +367,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
 | src/cal-view/04-ignore-the-made-up.html.txt | 9 | 116 |
 | src/cal-view/05-urgency-group-labels-in.html.txt | 9 | 110 |
-| src/cal-view/06-title-fills-the-card.html.txt | 18 | 160 |
+| src/cal-view/06-title-fills-the-card.html.txt | 20 | 171 |
 | src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 107 |
 | src/cal-view/08-double-tap-gate-for.html.txt | 10 | 132 |
 | src/editors/01-script.html.txt | 11 | 269 |
@@ -835,6 +835,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 806 Faster open, round 2 (2026-12-13 10:11, Julius: "do all of that and try to find more things to speed this up… 
 - 817 Faster updates after a change (2026-12-13 20:45, Julius: "Is there any way of speeding up the updating process
 - 829 Auto Up next (2026-12-13 22:32, Julius: "certain calendar events and certain calendars, the repeating tasks… l
+- 837 Short events fit more title (2026-12-13 22:50, Julius: "when the calendar is pretty narrow, small events only 
 
 ## Functions (one per line: name file:line)
 
@@ -2757,7 +2758,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - cpFitWatch src/cal-view/06-title-fills-the-card.html.txt:5
 - cpFit src/cal-view/06-title-fills-the-card.html.txt:6
 - over src/cal-view/06-title-fills-the-card.html.txt:12
-- build src/cal-view/06-title-fills-the-card.html.txt:23
+- build src/cal-view/06-title-fills-the-card.html.txt:34
 
 ### src/cal-view/07-scroll-vs-pick-up.html.txt
 

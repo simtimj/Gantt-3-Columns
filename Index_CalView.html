@@ -609,11 +609,22 @@
         const over = () => m.scrollWidth > m.clientWidth + 1;
         if(m.clientWidth && over()){ el.classList.add('cp-tight1'); if(over()) el.classList.add('cp-tight2'); }
       }
+      // 12/13 (Julius: "small events only show one line when they could fit a couple"): a short card (one-row layout,
+      // <= 34 px) whose title is cut on its row wraps it onto every line the height fits (cp-wrapt; the time was already
+      // squeezed off that row), and the fit allows half a pixel instead of losing one, so 2 lines aren't lost to rounding.
+      el.classList.remove('cp-wrapt', 'cp-t1');
       const cs = getComputedStyle(main), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
       const lh = parseFloat(getComputedStyle(t).lineHeight) || 16;
+      if(el.clientHeight <= 34){
+        const wlh = Math.min(lh, (parseFloat(getComputedStyle(t).fontSize) || 12) * 1.12); // wrapped lines sit tight (desktop rows are 1.25)
+        const fit = Math.floor((el.clientHeight - pad + .5) / wlh);
+        const cut = el.clientWidth <= 44 ? t.scrollHeight > lh * 1.5 : t.scrollWidth > t.clientWidth + 1;
+        if(fit >= 2 && cut){ el.classList.add('cp-wrapt'); t.style.setProperty('--cp-wlh', wlh.toFixed(2) + 'px'); if(t.style.getPropertyValue('--cp-tl') !== String(fit)) t.style.setProperty('--cp-tl', String(fit)); return; }
+      }
       const stacked = m && m.offsetHeight && m.offsetTop > t.offsetTop; // time on its own line under the title
-      const room = el.clientHeight - pad - (stacked ? m.offsetHeight : 0) - 1;
+      const room = el.clientHeight - pad - (stacked ? m.offsetHeight : 0) + .5;
       const n = Math.max(1, Math.floor(room / lh));
+      el.classList.toggle('cp-t1', n === 1); // one line: cut the word itself ("Break…"), not a lone box + "…" when the word wraps past the checkbox
       if(t.style.getPropertyValue('--cp-tl') !== String(n)) t.style.setProperty('--cp-tl', String(n));
     } catch (e) {}
   }

@@ -334,4 +334,12 @@
   /* Up next parts under the title (12/13 21:05): one small muted line each, a hairline to their left. */
   #calPanel .cp-tm-qis{display:flex;flex-direction:column;margin:var(--g-gap-1) 0 0 var(--g-gap-1);padding-left:var(--g-gap-3);border-left:1px solid var(--cp-line,var(--border));}
   #calPanel .cp-tm-qi{font-size:var(--g-fs);line-height:1.35;color:var(--cp-muted,var(--muted));overflow-wrap:anywhere;}
+  /* Short events use their height (12/13, Julius: "small events only show one line when they could fit a couple"): wrapped
+     titles on stacked cards sit a little tighter (1.15), so a 30-min card fits 2 title lines over its time; a one-row
+     card whose title is cut wraps onto the lines its height fits (cpFit adds cp-wrapt), ellipsis on the last one. */
+  @container cpev (min-height:35px){ #calPanel .fc .fc-timegrid-event .cp-evc:not(.cp-ev-1) .cp-ev-t{line-height:1.15;} }
+  #calPanel .fc .fc-timegrid-event.cp-wrapt .cp-evb{display:block!important;white-space:normal!important;}
+  #calPanel .fc .fc-timegrid-event.cp-wrapt .cp-ev-t{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cp-tl,2);line-height:var(--cp-wlh,1.1)!important;white-space:normal!important;overflow:hidden;overflow-wrap:anywhere;word-break:normal;max-width:100%;}
+  #calPanel .fc .fc-timegrid-event.cp-wrapt .cp-ev-m{display:none!important;}
+  @container cpev (min-height:35px){ #calPanel .fc .fc-timegrid-event.cp-t1 .cp-evc:not(.cp-ev-1) .cp-ev-t{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;} }
 </style>

@@ -349,13 +349,14 @@
                       else { let I = its();
                         // 12/13: a running block = the top box (its whole text, editable) with its parts listed under it, not repeated below
                         if ((v.querySelector('.cp-tm-topb .cp-tm-bnm') || {}).value !== 'Smoke blk A, Smoke blk B, Smoke blk C') out.push('timer block: top box does not hold the whole text');
+                        if (v.querySelector('.cp-tm-top [data-tm="bnext"]')) out.push('timer block: top row still has a ✓ (12/13: dropped for room)');
                         if ([...v.querySelectorAll('.cp-tm-blk')].filter(b => /Smoke blk A, Smoke blk B/.test(b.textContent)).length !== 1) out.push('timer block: running block also drawn in the list');
                         if (!/\d+:\d\d/.test((bk().querySelector('[data-tmb]') || {}).textContent || '')) out.push('timer block: closed line has no total');
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
                         // 12/13: parts sit in one CSS-columns box (column-major flow when there's room)
                         { const ci = bk().querySelector('.cp-tm-its'); if (!ci || ci.querySelectorAll(':scope > .cp-tm-it').length !== 3 || getComputedStyle(ci).columnWidth === 'auto') out.push('timer block: parts not in the columns box'); }
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
-                        bk().querySelector('.cp-tm-top [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
+                        bk().querySelector('.cp-tm-it.run [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
                         if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');
                         const ib = I[1].querySelector('.cp-tm-iin'); ib.focus(); ib.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await window.__settle(250); I = its();
                         if (I.length !== 4 || !I[2].classList.contains('wait') || document.activeElement !== I[2].querySelector('.cp-tm-iin')) out.push('timer block: Enter did not add a focused item right after');
@@ -380,7 +381,7 @@
                             const ec = document.querySelector('.tm-cardwrap .tm-card:not(.tm-bcard)');
                             if (!ec || !/Smoke blk A/.test((ec.querySelector('.tm-c-name') || {}).value || '')) out.push('timer block: tapping a part did not open its details card');
                             const x = document.querySelector('.tm-cardwrap [data-tc="cancel"]'); if (x) x.click(); await window.__settle(100); } }
-                        bk().querySelector('.cp-tm-top [data-tm="bnext"]').click(); await window.__settle(1100);
+                        bk().querySelector('.cp-tm-it.run [data-tm="bnext"]').click(); await window.__settle(1100);
                         if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
                         const ids = its().map(i => i.dataset.iid); // read while the block is open at the top
                         window.fwTimer.swStop(); await window.__settle(200); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100);

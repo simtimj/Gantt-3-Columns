@@ -221,4 +221,10 @@
   /* Running block at the top (12/13): the block's box holds the top box (whole text) + its items; no double border. */
   #calPanel .cp-tm-topb{margin:2px 0 var(--g-gap-3);}
   #calPanel .cp-tm-topb > .cp-tm-top{border:0;margin:0;background:transparent;}
+  /* Running top box (12/13, Julius: "text a little smaller, stop button always on the top left… space efficient"):
+     ■ and the time pinned to the top row, name text 16 → 14 px. */
+  #calPanel .cp-tm-top.run{align-items:flex-start;padding-top:var(--g-gap-1);}
+  #calPanel .cp-tm-top.run > .cp-tm-btn.stop{margin-top:1px;}
+  #calPanel .cp-tm-top.run > .cp-tm-d{line-height:22px;}
+  #calPanel .cp-tm-rn{font-size:var(--g-fs-lg);line-height:1.3;}
 </style>

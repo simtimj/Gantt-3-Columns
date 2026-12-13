@@ -474,7 +474,7 @@
   const fadNew = fadEl.querySelector('[data-fad-new]');
   function fadAddOpen(focus){
     fadNew.hidden = false;
-    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadmic" data-fad-mic title="Say a task (tap again to stop)" aria-label="Say a task"' + (micOk() ? '' : ' hidden') + '>🎤</button><button type="button" class="cp-fadsplit" data-fad-split title="Split at commas into separate tasks" aria-label="Split into tasks" hidden>✂︎</button><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
+    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadmic" data-fad-mic title="Say a task (tap again to stop)" aria-label="Say a task"' + (micOk() ? '' : ' hidden') + '>🎤</button><button type="button" class="cp-fadsplit" data-fad-split title="Split at commas into separate tasks" aria-label="Split into tasks">✂︎</button><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
     splitShow(fadNew);
     if(focus !== false) fadNew.querySelector('[data-fad-in]').focus();
   }
@@ -482,11 +482,11 @@
   fadAddOpen(false);
   function fadAddSend(){ qaSend(fadNew.querySelector('[data-fad-in]'), viewStart); }
   /* Split button (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, because I bulk them —
-     wash dishes, wash hair, …"): ✂ shows in a quick add row once the text has a comma; tap = one all-day task per
+     wash dishes, wash hair, …"): ✂ sits in each quick add row (always shown since 12/13 evening, dim until the text has a comma: Julius couldn't find it while it was hidden); tap = one all-day task per
      comma piece (same split as the Timer's comma blocks, blkSplit), in typed order. Enter / ➤ still save the whole
      text as one task. A piece that fails to save goes back into the box. */
   function qaPieces(t){ return String(t || '').split(',').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean); }
-  function splitShow(row){ const i = row && row.querySelector('input'), b = row && row.querySelector('[data-fad-split],[data-qa-split]'); if(i && b) b.hidden = qaPieces(i.value).length < 2; }
+  function splitShow(row){ const i = row && row.querySelector('input'), b = row && row.querySelector('[data-fad-split],[data-qa-split]'); if(i && b) b.classList.toggle('cp-dim', qaPieces(i.value).length < 2); }
   function qaSplit(i, day){
     const names = qaPieces(i && i.value);
     if(names.length < 2){ qaSend(i, day); return; }
@@ -527,7 +527,7 @@
   function qaOpen(cell){
     qaClose(); const fr = cell.querySelector('.fc-daygrid-day-frame') || cell; qaDay = cell.dataset.date;
     qaRow = document.createElement('div'); qaRow.className = 'cp-fadnew cp-adqa'; qaRow.dataset.adqa = qaDay;
-    qaRow.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadsplit" data-qa-split title="Split at commas into separate tasks" aria-label="Split into tasks" hidden>✂︎</button><button type="button" class="cp-fadgo" data-qa-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-qa-x title="Close" aria-label="Close">✕</button>';
+    qaRow.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadsplit" data-qa-split title="Split at commas into separate tasks" aria-label="Split into tasks">✂︎</button><button type="button" class="cp-fadgo" data-qa-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-qa-x title="Close" aria-label="Close">✕</button>';
     fr.appendChild(qaRow); const i = qaRow.querySelector('input'); i.focus();
     qaRow.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); qaSend(i, qaDay); } else if(e.key === 'Escape'){ e.preventDefault(); qaClose(); } });
     qaRow.addEventListener('input', () => splitShow(qaRow));

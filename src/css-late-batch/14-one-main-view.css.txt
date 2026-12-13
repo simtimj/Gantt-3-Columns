@@ -203,5 +203,5 @@
   }
   /* Quick add ✂ split at commas (2026-12-13): same plain look as 🎤 / ➤, Google blue. */
   #calPanel .cp-fadsplit{appearance:none;border:0;background:transparent;color:var(--g-blue);font-size:var(--g-fs-lg);padding:2px 4px;cursor:pointer;}
-  #calPanel .cp-fadsplit[hidden]{display:none;}
+  #calPanel .cp-fadsplit.cp-dim{opacity:.45;}
 </style>

@@ -212,6 +212,7 @@
   }
   const delHide = new Set(); // events deleted on screen, waiting on their 10 s Undo (2026-12-02)
   const cacheGet = (s, e) => [...evById.values()].filter(x => overlaps(x, s, e) && !delHide.has(x.id));
+  window.fwCalCached = () => [...evById.values()].filter(x => !delHide.has(x.id)); // Auto Up next (12/13): the whole read window (≈ 1 week back, 2+ ahead), not just the days on screen
   const sig = list => list.map(x => JSON.stringify(x)).sort().join('\n');
   function cacheSave(){
     const t = todayLA(), s = addDays(t, -14), e = addDays(t, 35), days = {};

@@ -574,6 +574,21 @@
   const gapX = () => { try{ return JSON.parse(localStorage.getItem('fw.tmGapX') || '[]'); }catch(e){ return []; } };
   function gapXAdd(a){ const l = gapX().filter(x => x !== a); l.push(a); try{ localStorage.setItem('fw.tmGapX', JSON.stringify(l.slice(-60))); }catch(e){} }
   window.fwTmGaps = on => { if(on !== undefined){ tmGapsSet(on); const v = document.querySelector('.cp-tmrv'); if(v) v.dataset.k = ''; paint(); } return tmGaps(); };
+  function tmSplitApply(v){ let f = 0.45; try{ const n = parseFloat(localStorage.getItem('fw.tmSplit')); if(n > 0) f = n; }catch(e){}
+    v.style.setProperty('--tm-hist', Math.round(f * 1000) / 10 + '%'); }
+  function tmSplitWire(v){
+    tmSplitApply(v);
+    v.addEventListener('pointerdown', e => {
+      const sp = e.target.closest('.cp-tm-split'); if(!sp || e.button > 0) return;
+      e.preventDefault(); e.stopPropagation(); try{ sp.setPointerCapture(e.pointerId); }catch(x){}
+      sp.classList.add('drag'); let f = null;
+      const mv = ev => { const r = v.getBoundingClientRect(), ft = v.querySelector('.cp-tm-foot'), fh = ft ? ft.offsetHeight : 0;
+        f = Math.max(0.12, Math.min(0.85, (r.bottom - fh - ev.clientY) / Math.max(1, r.height))); v.style.setProperty('--tm-hist', Math.round(f * 1000) / 10 + '%'); };
+      const up = () => { sp.classList.remove('drag'); sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up);
+        if(f != null){ try{ localStorage.setItem('fw.tmSplit', String(Math.round(f * 1000) / 1000)); }catch(x){} } };
+      sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
+    });
+  }
   window.fwTmRoll = on => { if(on !== undefined){ tmRollSet(on); const v = document.querySelector('.cp-tmrv'); if(v) v.dataset.k = ''; paint(); } return tmRoll; };
   /* Long titles wrap (12/13): the name boxes are 1-row textareas that grow with their text (Enter still = save / start). */
   const tmFS = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
@@ -647,6 +662,7 @@
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
       });
+      tmSplitWire(v);
       holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
@@ -762,9 +778,13 @@
         }
         h += rowH(r, false);
       });
-      drawU(focusU, false);
-      if(!tmRoll) drawU(units.filter(u => !keep(u)), true);
-      if(tmRoll && todayU.length){ h += '<div class="cp-tm-tdy">'; drawU(todayU, true); h += '</div>'; }
+      /* 12/13 08:07 Julius ("a dividing line between the top half… what's active right now… below that line is the today,
+         yesterday… I can adjust it by clicking it and moving it around"): .cp-tm-now (top box + in-play blocks, scrolls) ·
+         a draggable line (.cp-tm-split) · .cp-tm-hist (rolled: today; open: every day). History height = --tm-hist on the
+         Timer tab (fw.tmSplit, share of the tab, default 45 %). */
+      h = '<div class="cp-tm-now">' + h; drawU(focusU, false); h += '</div>';
+      const histU = tmRoll ? todayU : units.filter(u => !keep(u));
+      if(histU.length){ h += '<div class="cp-tm-split" role="separator" aria-orientation="horizontal" aria-label="Drag to resize" title="Drag to resize"></div><div class="cp-tm-hist">'; drawU(histU, true); h += '</div>'; }
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
       if(tmSet) h += '<div class="cp-tm-set"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button>' +
         '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button></div>';

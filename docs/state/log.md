@@ -130,3 +130,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Timer: running block = top box with the whole comma text + its items under it · 🧪 · notes "Quick add ✂ split at commas"
 - 2026-12-13 · Timer top box: smaller text, ■ top left, no ✓ in the top row · 🧪 · notes "Quick add ✂ split at commas"
 - 2026-12-13 · Timer roll-up button words: ▾ Show past days (n) / ▴ Hide past days · 🧪 · notes "Timer tab compact"
+- 2026-12-13 · Timer: draggable line between active and history, titles full width (times under), top-left aligned, fewer part columns, brighter ✂ · 🧪 · notes "Timer tab compact"

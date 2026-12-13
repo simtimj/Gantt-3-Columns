@@ -155,14 +155,14 @@
   #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{left:-14px!important;top:-2px!important;width:22px!important;height:3px!important;border:0!important;border-radius:2px!important;
     background:color-mix(in srgb,var(--cp-evbg,var(--cp-muted)) 55%,white)!important;box-shadow:0 0 0 1px var(--cp-bg)!important;}
   /* Event checkbox menu (2026-12-12, Julius: "simple… Backlog… Delete… bigger buttons… colored… best practices on delete
-     buttons"): a row of big (40 px, phone tap size) colored buttons, centred labels. ▶ Start timer = blue fill (main action),
-     ➕ Add to timer = blue tint, 📥 Backlog = yellow tint, 🗑 Delete = red fill, always last and set apart by a gap. */
-  .urg-picker .urg-actrow{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:var(--g-gap-3);margin-top:var(--g-gap-3);}
-  .urg-picker .urg-act{flex:1 1 auto;margin:0;min-height:40px;padding:0 var(--g-gap-4);border-radius:var(--g-radius-lg);font-size:var(--g-fs-lg);font-weight:600;text-align:center;white-space:nowrap;}
+     buttons"): one row of colored buttons (12/13: sized to their text, 28 px, no emojis). Start timer = blue fill (main action),
+     Add to timer = blue tint, Backlog = yellow tint, Delete = red fill, always last. */
+  .urg-picker .urg-actrow{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:var(--g-gap-2);margin-top:var(--g-gap-3);}
+  .urg-picker .urg-act{flex:0 0 auto;margin:0;min-height:28px;padding:0 var(--g-gap-4);border-radius:var(--g-radius);font-size:var(--g-fs-md);font-weight:600;text-align:center;white-space:nowrap;}
+  .urg-picker:has(.urg-actrow){max-width:min(340px,calc(100vw - 16px));} /* 12/13 (Julius: "fit the size to its text… no emojis… all in one line") */
   .urg-picker .urg-act-go{background:var(--g-blue);border-color:var(--g-blue);color:#fff;}
   .urg-picker .urg-act-add{background:color-mix(in srgb,var(--g-blue) 16%,transparent);border-color:color-mix(in srgb,var(--g-blue) 55%,transparent);}
   .urg-picker .urg-act-bl{background:color-mix(in srgb,var(--g-urg-2) 18%,transparent);border-color:color-mix(in srgb,var(--g-urg-2) 60%,transparent);}
   .urg-picker .urg-act.urg-act-del{background:var(--g-red-dk);border-color:var(--g-red-dk);color:#fff;}
-  .urg-picker .urg-act-del:not(:first-child){margin-left:var(--g-gap-4);}
   .urg-picker .urg-act:active{filter:brightness(.9);}
 </style>

@@ -2480,12 +2480,13 @@ let fails = 0;
                 showUrgencyPicker(line.querySelector('.cp-chk'), 40, 40); await window.__settle(100);
                 // 12/12 (Julius): plain labels "📥 Backlog" / "🗑 Delete" as big colored buttons; ▶ Start timer replaces 🧱 Copy to Blocks.
                 const btns = [...document.querySelectorAll('.urg-picker button')], txt = btns.map(x => x.textContent.trim());
-                if (!txt.includes('🗑 Delete')) out.push('no plain 🗑 Delete: ' + txt.join(' | '));
+                if (!txt.includes('Delete')) out.push('no plain Delete: ' + txt.join(' | '));
                 if (txt.some(t => /Blocks|Google Calendar/.test(t))) out.push('old label left: ' + txt.join(' | '));
-                if (window.fwTimer && window.fwTimer.swStart && !txt.includes('▶ Start timer')) out.push('no ▶ Start timer: ' + txt.join(' | '));
-                const b = btns.find(x => x.textContent.trim() === '📥 Backlog');
-                if (!b) out.push('menu has no 📥 Backlog');
-                else if (!b.classList.contains('urg-act')) out.push('Backlog is not a big button');
+                if (window.fwTimer && window.fwTimer.swStart && !txt.includes('Start timer')) out.push('no Start timer: ' + txt.join(' | '));
+                const b = btns.find(x => x.textContent.trim() === 'Backlog');
+                if (!b) out.push('menu has no Backlog');
+                else if (!b.classList.contains('urg-act')) out.push('Backlog is not an action button');
+                const rows = document.querySelectorAll('.urg-picker .urg-actrow'); if (rows.length !== 1) out.push('action buttons not in one row (' + rows.length + ')');
                 else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));
                   if (api.getEvents().some(e => e.title === 'Send BL Z')) out.push('task still on the calendar');

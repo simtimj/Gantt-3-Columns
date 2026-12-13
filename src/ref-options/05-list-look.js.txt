@@ -51,7 +51,8 @@
     // for the calendar Backlog list. Delete (2026-11-13): asks once, then removes it from Google Calendar too. Delete sits last
     // (destructive action at the end, red).
     if(isCal && line && window.fwCalendar){
-      const row = document.createElement('div'); row.className = 'urg-actrow';
+      // 12/13 (Julius: "all in one line"): joins the timer row tidMenuRow just added, if there is one.
+      const prev = p.lastElementChild, row = prev && prev.classList.contains('urg-actrow') ? prev : document.createElement('div'); row.className = 'urg-actrow';
       const mk = (txt,cls,fn) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'urg-goto urg-act ' + cls; b.textContent = txt;
@@ -59,9 +60,9 @@
         b.addEventListener('click',() => { hideUrgencyPicker(); fn(); });
         row.appendChild(b);
       };
-      if(window.fwCalendar.canBacklog && window.fwCalendar.canBacklog(line)) mk('📥 Backlog','urg-act-bl',() => window.fwCalendar.sendToBacklog(line));
-      if(window.fwCalendar.askDeleteLine) mk('🗑 Delete','urg-del urg-act-del',() => window.fwCalendar.askDeleteLine(line));
-      if(row.childElementCount) p.appendChild(row);
+      if(window.fwCalendar.canBacklog && window.fwCalendar.canBacklog(line)) mk('Backlog','urg-act-bl',() => window.fwCalendar.sendToBacklog(line));
+      if(window.fwCalendar.askDeleteLine) mk('Delete','urg-del urg-act-del',() => window.fwCalendar.askDeleteLine(line));
+      if(row.childElementCount && row !== prev) p.appendChild(row);
     }
     // Delete the task + its subtasks (2026-10-27, Julius) — every checkbox, all columns.
     if(!isCal){

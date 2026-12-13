@@ -1837,6 +1837,15 @@ function tracksInboxAdd_(html, track, lines) {
   const bl = tracksBlocks_(html), blank = b => !/<input|<img/i.test(b) && !tracksText_(b), want = String(track).trim().toLowerCase();
   const heads = bl.map((b, i) => (/^<div\b[^>]*\bdata-tl="1"/i.test(b) && tracksText_(b).toLowerCase() === want) ? i : -1).filter(i => i >= 0);
   if (heads.length > 1) throw new Error(heads.length + ' tracks titled "' + track + '"');
+  /* Rename (2026-12-13, Julius: "change the names of those long ones… PT: STR… moon emoji and then… Mobility"): Lines =
+     "rename: New title" → only that track's title text changes (attributes, tasks, ↻ untick-all kept). */
+  const rn = String(lines || '').trim().match(/^rename:\s*(.+)$/i);
+  if (rn) {
+    if (!heads.length) throw new Error('no track titled "' + track + '" to rename');
+    const name = tracksEsc_(rn[1].trim()), h = bl[heads[0]];
+    bl[heads[0]] = /class="[^"]*check-line/.test(h) ? h.replace(/(<span class="check-text"[^>]*>)[\s\S]*?(<\/span>)/, '$1' + name + '$2') : h.replace(/^(<div\b[^>]*>)[\s\S]*(<\/div>)$/, '$1' + name + '$2');
+    return bl.join('');
+  }
   if (!heads.length) {
     const add = tracksLinesHtml_(lines, 1); if (!add) throw new Error('no "[ ] …" lines');
     const gap = bl.length && !blank(bl[bl.length - 1]) ? '<div><br></div>' : '';

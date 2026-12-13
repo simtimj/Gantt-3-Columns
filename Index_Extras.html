@@ -241,13 +241,13 @@
       if(!window.fwTimer || !fwTimer.swStart) return;
       const title = () => (line.dataset.ceTitle || (line.querySelector('.ce-title') || {}).textContent || '').replace(/\s+/g,' ').trim();
       const row = document.createElement('div'); row.className = 'urg-actrow';
-      row.appendChild(mk('▶ Start timer','urg-act urg-act-go',() => {
+      row.appendChild(mk('Start timer','urg-act urg-act-go',() => {
         const nm = title(); if(!nm) return;
         const n = window.fwSwBlock ? fwSwBlock(nm) : (fwTimer.swStart(nm), 1);
         setStatus(n > 1 ? 'Timer block: ' + n + ' items · first started' : 'Timer started: ' + nm.slice(0,40));
       }));
       const run = window.fwSwRunning && fwSwRunning();
-      if(run && window.fwSwAppend) row.appendChild(mk('➕ Add to timer','urg-act urg-act-add',() => {
+      if(run && window.fwSwAppend) row.appendChild(mk('Add to timer','urg-act urg-act-add',() => {
         const nm = title(); if(!nm) return;
         const n = fwSwAppend(nm);
         setStatus(n ? 'Added to timer: ' + nm.slice(0,40) : 'No timer running');

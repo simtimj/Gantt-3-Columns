@@ -117,3 +117,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Timer block parts in columns (Timer tab + block card, column-major) · 🧪 · README
 - 2026-12-13 · Calendar-linked task badge: date only, 📅 dropped · 🧪 · README
 - 2026-12-13 · Timeline: event boxes text-sized (1.1em) + centered on the title; right-after link = straight 3 px bar with a border · 🧪 · README
+- 2026-12-13 · Event checkbox menu buttons: sized to text, no emojis, one row · 🧪 · notes "Event checkbox menu buttons"

@@ -142,4 +142,14 @@
   /* 12/12 23:14 (Julius' screenshot): the big calendar's Today / all-day list boxes were still 1.05em (~15 px) → 17 px too. */
   #calPanel#calPanel.cp-full .cp-fai .cp-chk{width:17px!important;height:17px!important;margin-top:0!important;}
   #calPanel#calPanel.cp-full .cp-fai{min-height:20px;}
+  /* Timeline cards (12/12 23:49, Julius: "make sure the text is aligned with the checkbox"): the inline 17 px box sits centered
+     on the title's first line instead of hanging below it. */
+  #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk{vertical-align:middle!important;margin-top:-.15em!important;}
+  /* Right-after bracket (same message: "make sure it cuts through the borders… if they're really close, it basically erases
+     it"): the rail is drawn a bit lighter than the card with a thin page-colored edge, so it stays visible across same-color
+     cards that touch; its card sits above the one before it. */
+  #calPanel .fc .fc-timegrid-event-harness.cp-next{z-index:6!important;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{border-color:color-mix(in srgb,var(--cp-evbg,var(--cp-muted)) 70%,white)!important;
+    filter:drop-shadow(1px 0 0 var(--cp-bg)) drop-shadow(-1px 0 0 var(--cp-bg)) drop-shadow(0 1px 0 var(--cp-bg)) drop-shadow(0 -1px 0 var(--cp-bg));}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{background:color-mix(in srgb,var(--cp-evbg,var(--cp-muted)) 70%,white)!important;}
 </style>

@@ -474,36 +474,20 @@
   const fadNew = fadEl.querySelector('[data-fad-new]');
   function fadAddOpen(focus){
     fadNew.hidden = false;
-    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadmic" data-fad-mic title="Say a task (tap again to stop)" aria-label="Say a task"' + (micOk() ? '' : ' hidden') + '>🎤</button><button type="button" class="cp-fadsplit" data-fad-split title="Split at commas into separate tasks" aria-label="Split into tasks">✂︎</button><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
-    splitShow(fadNew);
+    if(!fadNew.firstChild) fadNew.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" data-fad-in type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadmic" data-fad-mic title="Say a task (tap again to stop)" aria-label="Say a task"' + (micOk() ? '' : ' hidden') + '>🎤</button><button type="button" class="cp-fadgo" data-fad-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-fad-x title="Clear" aria-label="Clear">✕</button>';
     if(focus !== false) fadNew.querySelector('[data-fad-in]').focus();
   }
-  const fadAddClose = () => { const i = fadNew.querySelector('[data-fad-in]'); if(i){ i.value = ''; i.blur(); } splitShow(fadNew); };
+  const fadAddClose = () => { const i = fadNew.querySelector('[data-fad-in]'); if(i){ i.value = ''; i.blur(); } };
   fadAddOpen(false);
   function fadAddSend(){ qaSend(fadNew.querySelector('[data-fad-in]'), viewStart); }
-  /* Split button (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, because I bulk them —
-     wash dishes, wash hair, …"): ✂ sits in each quick add row (always shown since 12/13 evening, dim until the text has a comma: Julius couldn't find it while it was hidden); tap = one all-day task per
-     comma piece (same split as the Timer's comma blocks, blkSplit), in typed order. Enter / ➤ still save the whole
-     text as one task. A piece that fails to save goes back into the box. */
-  function qaPieces(t){ return String(t || '').split(',').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean); }
-  function splitShow(row){ const i = row && row.querySelector('input'), b = row && row.querySelector('[data-fad-split],[data-qa-split]'); if(i && b) b.classList.toggle('cp-dim', qaPieces(i.value).length < 2); }
-  function qaSplit(i, day){
-    const names = qaPieces(i && i.value);
-    if(names.length < 2){ qaSend(i, day); return; }
-    if(!day || !canRun()){ i.focus(); return; }
-    i.value = ''; const ord0 = Date.now();
-    names.forEach((n, k) => { let v = n; // a stand-in box per piece: a failed save appends the piece back to the real box
-      qaSend({get value(){ return v; }, set value(x){ v = x; if(x) i.value = i.value ? i.value + ', ' + x : x; }, focus(){}}, day, ord0 + k); });
-    i.focus(); splitShow(i.parentNode); flash('Saved ' + names.length + ' tasks ✓');
-  }
   // Quick add send (full box + and the half calendar's hold, 2026-11-22): input's text → all-day task on `day`.
-  function qaSend(i, day, ord){
+  function qaSend(i, day){
     const title = (i && i.value || '').replace(/\s+/g, ' ').trim();
     if(!title || !day || !canRun()) { if(i) i.focus(); return; }
-    const ordNow = ord || Date.now(), opId = 'fq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const ordNow = Date.now(), opId = 'fq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     let tmp = null;
     if(cal) try { tmp = cal.addEvent({id: 'fqtmp-' + opId, title: title, start: day, allDay: true, editable: false, extendedProps: {fqTmp: true, ordKey: 0, ord: ordNow}}); } catch (e) {}
-    i.value = ''; i.focus(); flash('Saved ✓'); if(i.parentNode) splitShow(i.parentNode);
+    i.value = ''; i.focus(); flash('Saved ✓');
     const drop = () => { if(tmp) try { tmp.remove(); } catch (e) {} };
     google.script.run.withSuccessHandler(out => { placeReal(tmp, out, title, day); })
       .withFailureHandler(err => { drop(); if(!i.value) i.value = title; moveFail('Couldn’t save — ' + errText(err)); })
@@ -512,11 +496,9 @@
   fadEl.addEventListener('click', e => {
     if(e.target.closest('[data-fad-add]')){ e.stopPropagation(); fadAddOpen(); }
     else if(e.target.closest('[data-fad-mic]')){ e.stopPropagation(); if(mic) micStop(true); else micStart(); }
-    else if(e.target.closest('[data-fad-split]')){ e.stopPropagation(); if(mic) micStop(false); qaSplit(fadNew.querySelector('[data-fad-in]'), viewStart); }
     else if(e.target.closest('[data-fad-go]')){ e.stopPropagation(); if(mic) micStop(false); fadAddSend(); }
     else if(e.target.closest('[data-fad-x]')){ e.stopPropagation(); if(mic) micStop(false); fadAddClose(); }
   }, true);
-  fadNew.addEventListener('input', () => splitShow(fadNew));
   fadNew.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); fadAddSend(); } else if(e.key === 'Escape'){ e.preventDefault(); fadAddClose(); } });
   /* Hold to quick add (2026-11-22, Julius: "hold on the empty all-day area of the half calendar → create an event"):
      hold (fwHoldMs, finger still) on empty space in a day's all-day cell → the same blank row as the full box's +,
@@ -527,12 +509,11 @@
   function qaOpen(cell){
     qaClose(); const fr = cell.querySelector('.fc-daygrid-day-frame') || cell; qaDay = cell.dataset.date;
     qaRow = document.createElement('div'); qaRow.className = 'cp-fadnew cp-adqa'; qaRow.dataset.adqa = qaDay;
-    qaRow.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadsplit" data-qa-split title="Split at commas into separate tasks" aria-label="Split into tasks">✂︎</button><button type="button" class="cp-fadgo" data-qa-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-qa-x title="Close" aria-label="Close">✕</button>';
+    qaRow.innerHTML = '<span class="cp-chk" aria-hidden="true"></span><input class="cp-fadin" type="text" placeholder="New task…" enterkeyhint="send" autocomplete="off"><button type="button" class="cp-fadgo" data-qa-go title="Save" aria-label="Save">➤</button><button type="button" class="cp-fadx" data-qa-x title="Close" aria-label="Close">✕</button>';
     fr.appendChild(qaRow); const i = qaRow.querySelector('input'); i.focus();
     qaRow.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); qaSend(i, qaDay); } else if(e.key === 'Escape'){ e.preventDefault(); qaClose(); } });
-    qaRow.addEventListener('input', () => splitShow(qaRow));
     qaRow.addEventListener('pointerdown', e => e.stopPropagation()); // typing / buttons never start a hold, select or tap-to-create
-    qaRow.addEventListener('click', e => { e.stopPropagation(); if(e.target.closest('[data-qa-split]')) qaSplit(i, qaDay); else if(e.target.closest('[data-qa-go]')) qaSend(i, qaDay); else if(e.target.closest('[data-qa-x]')) qaClose(); });
+    qaRow.addEventListener('click', e => { e.stopPropagation(); if(e.target.closest('[data-qa-go]')) qaSend(i, qaDay); else if(e.target.closest('[data-qa-x]')) qaClose(); });
     if(navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
   }
   /* 2026-11-23 (Julius: "tapping an empty spot in the all-day section opens a quick add right there"): on the docked /

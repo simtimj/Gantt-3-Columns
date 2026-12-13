@@ -2118,7 +2118,22 @@ let fails = 0;
                         if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
                         window.fwTimer.swStop(); await window.__settle(200);
                         const ids = its().map(i => i.dataset.iid); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100);
-                        if (bk()) out.push('timer block: still listed after deleting its items'); } } }
+                        if (bk()) out.push('timer block: still listed after deleting its items'); }
+                      { // ✂ (12/13, Julius): comma text in the top box → a block, one item per piece, the first one runs.
+                        const sb = v.querySelector('[data-tm="split"]'), ti = v.querySelector('.cp-tm-in:not(.cp-tm-rn)');
+                        if (!sb || !ti || !sb.offsetParent) out.push('Timer ✂: no split button by the name box');
+                        else { if (!sb.classList.contains('cp-dim')) out.push('Timer ✂: not dim without a comma');
+                          ti.value = 'Split A,  split b ,'; ti.dispatchEvent(new Event('input', { bubbles: true }));
+                          if (sb.classList.contains('cp-dim')) out.push('Timer ✂: still dim after a comma');
+                          sb.click(); await window.__settle(1200);
+                          const run = v.querySelector('.cp-tm-top.run[data-bid]'), bid = run && run.dataset.bid;
+                          if (!run || (v.querySelector('.cp-tm-rn') || {}).value !== 'Split A') out.push('Timer ✂: first piece not running in a block: ' + ((v.querySelector('.cp-tm-top') || {}).outerHTML || '').slice(0, 160));
+                          window.fwTimer.swStop(); await window.__settle(1100);
+                          const bx = bid && v.querySelector('.cp-tm-blk[data-bid="' + bid + '"], [data-bid="' + bid + '"]:not(.cp-tm-top)');
+                          if (bx) { const h = bx.querySelector('.cp-tm-bh'); if (h && !bx.querySelector('[data-iid]')) { h.click(); await window.__settle(150); } }
+                          const ids = bx ? [...new Set([...v.querySelectorAll('[data-bid="' + bid + '"] [data-iid]')].map(i => i.dataset.iid))] : [];
+                          if (bid && ids.length !== 2) out.push('Timer ✂: block has ' + ids.length + ' items (want 2)');
+                          if (ids.length) { window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100); } } } } }
                   if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');
@@ -2788,16 +2803,6 @@ let fails = 0;
                 if (!esc.shown) errs.push('quick add: Esc hid the row (should stay shown)');
                 if (esc.val) errs.push('quick add: Esc did not clear the row');
                 if (!esc.full) errs.push('quick add: Esc on the row closed full screen');
-                // ✂ split (12/13, Julius): comma text → hidden until a comma, tap = one all-day task per piece, box cleared.
-                await pg.click('#calPanel [data-fad-in]'); await pg.keyboard.type('Wash dishes');
-                if (await pg.evaluate(() => { const b = document.querySelector('#calPanel [data-fad-split]'); return !b || !b.getClientRects().length || !b.classList.contains('cp-dim'); })) errs.push('quick add split: ✂ not shown dim before a comma');
-                await pg.keyboard.type(',  wash hair ,, Fold laundry');
-                const sp = await pg.evaluate(async () => { const b = document.querySelector('#calPanel [data-fad-split]'); if (b.classList.contains('cp-dim')) return '✂ still dim after a comma';
-                  b.click(); await window.__settle(900); const t = ['Wash dishes', 'wash hair', 'Fold laundry'], ev = Object.values(window.__cal.ev);
-                  const miss = t.filter(x => !ev.some(e => e.title === x && e.allDay && e.start === '2026-11-21')); if (miss.length) return 'missing ' + miss.join(' / ');
-                  if (ev.some(e => /,/.test(e.title || '') && /Wash dishes/.test(e.title))) return 'whole text saved too';
-                  if (document.querySelector('#calPanel [data-fad-in]').value) return 'box not cleared'; if (!b.classList.contains('cp-dim')) return '✂ not dim after the save'; return ''; });
-                if (sp) errs.push('quick add split: ' + sp);
                 // Mic (12/8): tap 🎤 → words fill the box as heard → tap again = saved as an all-day task.
                 const mr = await pg.evaluate(async () => {
                   const w = ms => new Promise(r => setTimeout(r, ms));

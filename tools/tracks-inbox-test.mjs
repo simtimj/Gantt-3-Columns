@@ -53,4 +53,12 @@ assert.equal(f.backups.length, 1, 'old Tracks backed up once');
 assert.ok(out.startsWith('<div data-tl="1" data-tcr="1">Work</div>' + L('Email', 0) + '<div><br></div>'), 'other tracks untouched');
 assert.equal(f.ctx.applyTracksInbox_(), 0, 'second run: nothing new');
 assert.equal(f.kim.rows[1][0].match(/↻ Morning/g).length, 1, 'never added twice');
-console.log('✓ Tracks Inbox: end of the named track at its level, ↻ parents folded, ticks, escaping, new track, errors, backup, never twice');
+{ // rename (12/13): only the title text changes; unknown track = error
+  const g = fixture('<div data-tl="1" data-tcr="5" data-tlon="o">↻ Long old name</div>' + L('Stretch', 1) + '<div><br></div>');
+  g.inbox.rows.push(['2026-12-13', '↻ long old name', 'rename: ↻ 🌙 Mobility & more', '']);
+  g.inbox.rows.push(['2026-12-13', 'Nope', 'rename: X', '']);
+  assert.equal(g.ctx.applyTracksInbox_(), 1, 'rename applied');
+  assert.equal(g.kim.rows[1][0], '<div data-tl="1" data-tcr="5" data-tlon="o">↻ 🌙 Mobility &amp; more</div>' + L('Stretch', 1) + '<div><br></div>', 'title renamed, rest kept');
+  assert.match(g.inbox.rows[2][3], /^error: no track titled/);
+}
+console.log('✓ Tracks Inbox: rename: New title, end of the named track at its level, ↻ parents folded, ticks, escaping, new track, errors, backup, never twice');

@@ -105,7 +105,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×43
+  - src/css-late-batch/14-one-main-view.css.txt ×44
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
@@ -342,7 +342,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 30 | 266 |
+| src/css-late-batch/14-one-main-view.css.txt | 31 | 267 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -446,7 +446,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/06-claude-items-can-be.gs.txt | 11 | 200 |
 | src/server/07-fun-list.gs.txt | 10 | 197 |
 | src/server/08-doneitemhtml.gs.txt | 10 | 204 |
-| src/server/09-sheet-intake.gs.txt | 15 | 263 |
+| src/server/09-sheet-intake.gs.txt | 16 | 272 |
 | src/server/10-syncconfirmcard.gs.txt | 13 | 260 |
 | src/server/11-note-html.gs.txt | 11 | 182 |
 | src/server/12-calendar-access.gs.txt | 11 | 175 |
@@ -3736,12 +3736,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - tracksBlocks_ src/server/09-sheet-intake.gs.txt:127
 - tracksLinesHtml_ src/server/09-sheet-intake.gs.txt:137
 - tracksInboxAdd_ src/server/09-sheet-intake.gs.txt:150
-- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:167
-- confirmRows_ src/server/09-sheet-intake.gs.txt:194
-- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:213
-- short src/server/09-sheet-intake.gs.txt:215
-- clip src/server/09-sheet-intake.gs.txt:216
-- render src/server/09-sheet-intake.gs.txt:225
+- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:176
+- confirmRows_ src/server/09-sheet-intake.gs.txt:203
+- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:222
+- short src/server/09-sheet-intake.gs.txt:224
+- clip src/server/09-sheet-intake.gs.txt:225
+- render src/server/09-sheet-intake.gs.txt:234
 
 ### src/server/10-syncconfirmcard.gs.txt
 

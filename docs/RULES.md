@@ -16,6 +16,7 @@ Open only the section you need: `grep -n "^## " docs/RULES.md`.
 ## Tracks Inbox (2026-12-12): adding tasks to a track without the app
 - Append a row to the **Tracks Inbox** tab of New Gantt Sheet (create it with headers Date · Track (exact title) · Lines · Status if missing): Date · Track (exact title; no match = a new track at the end) · Lines · Status (leave empty).
 - Lines = one task per line, `[ ] text` (or `[x] text`), 4 spaces = one level deeper; `[ ] ↻ …` parents come in folded and their ↻ unticks the whole group. Added at the end of that track at its task level, Tracks backed up first; Status `applied YYYY-MM-DD` or `error: …`. Within ~5 min (needs a deploy of the code that has it). Personal contents stay in the Sheet, never the repo.
+- Rename a track (2026-12-13): Track = its current exact title, Lines = `rename: New title` (one line). Only the title text changes; keep a leading ↻ if it should still untick all.
 
 ## Central Data Hub card (2026-10-29, Julius: permanent rule)
 

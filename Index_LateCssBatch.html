@@ -1305,7 +1305,8 @@
      gap between tasks so each one reads as one item, a bit more air above a sub-group (a task with subtasks), and track
      titles a little bigger + underlined ("make that font a little bit bigger… and put an underline under… the title"). */
   #kimScroll#kimScroll .kim-editor > .check-line > .check-text{display:flow-root;}
-  #kimScroll#kimScroll .kim-editor > .check-line:not([data-tl]){padding-block:var(--g-gap-1)!important;}
+  #kimScroll#kimScroll .kim-editor > .check-line:not([data-tl]){padding-block:1px!important;} /* 12/13 16:47 Julius: "shrink the margins around the cells" (was 2px) */
+  #kimScroll#kimScroll#kimScroll .kim-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){min-height:var(--g-gap-5)!important;} /* gap between tracks (was 30px) */
   #kimScroll#kimScroll .kim-editor > .check-line[data-tlsub]:not([data-tl]):not([data-level="0"]){margin-top:var(--g-gap-2)!important;}
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not(.check-line),
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])).check-line > .check-text{font-size:1.16em!important;text-decoration:underline!important;text-decoration-thickness:1px!important;text-underline-offset:3px!important;}

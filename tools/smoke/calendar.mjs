@@ -2086,18 +2086,18 @@ let fails = 0;
                       const n = window.fwSwBlock('Smoke blk A, Smoke blk B, Smoke blk C'); await window.__settle(1100);
                       const bk = () => [...v.querySelectorAll('.cp-tm-blk')].find(b => /Smoke blk A, Smoke blk B/.test(b.textContent));
                       const its = () => bk() ? [...bk().querySelectorAll('.cp-tm-it')] : [];
-                      const top = () => (v.querySelector('.cp-tm-rn') || {}).value;
+                      const top = () => (v.querySelector('.cp-tm-topb .cp-tm-it.run .cp-tm-iin') || v.querySelector('.cp-tm-rn') || {}).value;
                       if (n !== 3 || !bk()) out.push('timer block: not made (' + n + ')');
                       else { let I = its();
-                        // 12/11: a block = one line (closed); tap the line → its parts
-                        if (I.length) out.push('timer block: parts shown before tapping the block (' + I.length + ')');
+                        // 12/13: a running block = the top box (its whole text, editable) with its parts listed under it, not repeated below
+                        if ((v.querySelector('.cp-tm-topb .cp-tm-bnm') || {}).value !== 'Smoke blk A, Smoke blk B, Smoke blk C') out.push('timer block: top box does not hold the whole text');
+                        if ([...v.querySelectorAll('.cp-tm-blk')].filter(b => /Smoke blk A, Smoke blk B/.test(b.textContent)).length !== 1) out.push('timer block: running block also drawn in the list');
                         if (!/\d+:\d\d/.test((bk().querySelector('[data-tmb]') || {}).textContent || '')) out.push('timer block: closed line has no total');
-                        bk().querySelector('.cp-tm-bh').click(); await window.__settle(150); I = its();
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
                         // 12/13: parts sit in one CSS-columns box (column-major flow when there's room)
                         { const ci = bk().querySelector('.cp-tm-its'); if (!ci || ci.querySelectorAll(':scope > .cp-tm-it').length !== 3 || getComputedStyle(ci).columnWidth === 'auto') out.push('timer block: parts not in the columns box'); }
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
-                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
+                        bk().querySelector('.cp-tm-top [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
                         if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');
                         const ib = I[1].querySelector('.cp-tm-iin'); ib.focus(); ib.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await window.__settle(250); I = its();
                         if (I.length !== 4 || !I[2].classList.contains('wait') || document.activeElement !== I[2].querySelector('.cp-tm-iin')) out.push('timer block: Enter did not add a focused item right after');
@@ -2122,10 +2122,10 @@ let fails = 0;
                             const ec = document.querySelector('.tm-cardwrap .tm-card:not(.tm-bcard)');
                             if (!ec || !/Smoke blk A/.test((ec.querySelector('.tm-c-name') || {}).value || '')) out.push('timer block: tapping a part did not open its details card');
                             const x = document.querySelector('.tm-cardwrap [data-tc="cancel"]'); if (x) x.click(); await window.__settle(100); } }
-                        bk().querySelector('.cp-tm-bh [data-tm="bnext"]').click(); await window.__settle(1100);
+                        bk().querySelector('.cp-tm-top [data-tm="bnext"]').click(); await window.__settle(1100);
                         if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
-                        window.fwTimer.swStop(); await window.__settle(200);
-                        const ids = its().map(i => i.dataset.iid); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100);
+                        const ids = its().map(i => i.dataset.iid); // read while the block is open at the top
+                        window.fwTimer.swStop(); await window.__settle(200); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100);
                         if (bk()) out.push('timer block: still listed after deleting its items'); }
                       { // ✂ (12/13, Julius): comma text in the top box → a block, one item per piece, the first one runs.
                         const sb = v.querySelector('[data-tm="split"]'), ti = v.querySelector('.cp-tm-in:not(.cp-tm-rn)');
@@ -2134,8 +2134,8 @@ let fails = 0;
                           ti.value = 'Split A,  split b ,'; ti.dispatchEvent(new Event('input', { bubbles: true }));
                           if (sb.classList.contains('cp-dim')) out.push('Timer ✂: still dim after a comma');
                           sb.click(); await window.__settle(1200);
-                          const run = v.querySelector('.cp-tm-top.run[data-bid]'), bid = run && run.dataset.bid;
-                          if (!run || (v.querySelector('.cp-tm-rn') || {}).value !== 'Split A') out.push('Timer ✂: first piece not running in a block: ' + ((v.querySelector('.cp-tm-top') || {}).outerHTML || '').slice(0, 160));
+                          const run = v.querySelector('.cp-tm-top.run[data-bid]'), bid = run && run.dataset.bid, top0 = () => (v.querySelector('.cp-tm-topb .cp-tm-it.run .cp-tm-iin') || {}).value;
+                          if (!run || !/^Split A, split b/.test((v.querySelector('.cp-tm-bnm') || {}).value || '') || top0() !== 'Split A') out.push('Timer ✂: first piece not running in a block: ' + ((v.querySelector('.cp-tm-top') || {}).outerHTML || '').slice(0, 160));
                           window.fwTimer.swStop(); await window.__settle(1100);
                           const bx = bid && v.querySelector('.cp-tm-blk[data-bid="' + bid + '"], [data-bid="' + bid + '"]:not(.cp-tm-top)');
                           if (bx) { const h = bx.querySelector('.cp-tm-bh'); if (h && !bx.querySelector('[data-iid]')) { h.click(); await window.__settle(150); } }

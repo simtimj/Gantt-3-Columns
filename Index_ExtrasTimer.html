@@ -18,6 +18,9 @@
   /* Rename the running entry while it runs (12/6 13:16, Julius): typed in the ■ box, saved 500 ms after the last key. */
   let rnT = 0, rnId = '', rnVal = '';
   function renameSoon(id, val){ clearTimeout(rnT); rnId = id; rnVal = val; rnT = setTimeout(renameNow, 500); }
+  // Block name typed in the top box (12/13): saved 500 ms after the last key, same record as blkStart's name.
+  let bnT = 0;
+  function bnameSoon(bid, val){ clearTimeout(bnT); bnT = setTimeout(() => { const n = String(val).replace(/\s+/g, ' ').trim(); if(n && bid && window.fwTimer && fwTimer.swRec) fwTimer.swRec([{act: 'fix', id: bid, item: 'swbname', name: n}]); }, 500); }
   function renameNow(){ clearTimeout(rnT); const id = rnId, v = rnVal.replace(/\s+/g,' ').trim(); rnId = '';
     if(!id || !v || !window.fwTimer || !fwTimer.swEdit) return;
     const x = entries(Date.now()).find(q => q.id === id); if(x && x.name !== v) fwTimer.swEdit(id, {name: v}); }
@@ -638,7 +641,7 @@
         paint();
       });
       v.addEventListener('input', e => { if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
-        if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
+        if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
@@ -670,7 +673,14 @@
       if(typing && v.dataset.cur === (cur ? cur.id : '-')) return; // don't redraw under the cursor (same mode)
       v.dataset.k = key; v.dataset.cur = cur ? cur.id : '-';
       const curB = cur && cur.blk ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>' : '';
-      let h = cur
+      /* 12/13 Julius ("when it's split, I still want all the text to show in that big box… the input box is going to take
+         the place of the header box, and underneath it the divvied up stuff"): a running block = the top box holds the
+         block's whole text (editable = renames the block) + its total + ✓, and its items list right under it, always open.
+         The block isn't drawn again in the list below. */
+      const curBlk = cur && cur.blk ? bl.find(b => b.id === cur.blk) || null : null;
+      let h = curBlk
+        ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea><span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span>' + curB + '</div>' + itemsH(curBlk) + '</div>'
+        : cur
         ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename">' + esc(cur.name) + '</textarea><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span>' + curB + '</div>'
         : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into a block" title="Split at commas: one item each (a block)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
       const on = swShow();
@@ -702,6 +712,18 @@
         '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button><button type="button" class="cp-tm-btn again" data-tm="gapx" aria-label="Hide this" title="Hide this">✕</button></div>' +
         (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><textarea class="cp-tm-in cp-tm-gin" rows="1" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?">' + esc(gapGuess(g)) + '</textarea><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
+      function itemsH(b){ let o = '<div class="cp-tm-its">'; // hoisted: the top box uses it too
+          b.items.forEach(i => {
+            const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
+            o += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
+              '<span class="cp-tm-ck" aria-hidden="true">' + (st === 'done' ? '✓' : st === 'run' ? '' : '○') + '</span>' +
+              '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
+              (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
+              (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +
+              (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
+                : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') + '</div>';
+          });
+        return o + '</div><button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button>'; }
       const drawU = (arr, heads) => arr.forEach(u => {
         const d = laParts(u.a).date;
         if(d !== day && heads){
@@ -711,6 +733,7 @@
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
         if(d === todayD && heads) h += gapsBefore(u.a);
+        if(u.b && curBlk && u.b.id === curBlk.id) return; // drawn at the top (12/13)
         if(u.b){ // a timer block: title + total, then one item per line (done ✓ · running ● · waiting ○), + at the end
           /* 12/11 Julius ("make it so it's all one"): a block = one line (name · first start–last end or the running part ·
              total); tap the line = its parts (open state in tmOpen as 'b:' + id), same as a ×n group. */
@@ -722,18 +745,7 @@
               : b.items.some(i => !i.done) ? '<button type="button" class="cp-tm-btn go" data-tm="bgo" aria-label="Start the block" title="Start the next item">▶</button>' : '<span class="cp-tm-bdone" title="All done">✓</span>') + '</div>';
           if(!bo){ h += '</div>'; return; }
           /* 12/13 Julius: parts flow in columns when there's room (top to bottom, then the next column): .cp-tm-its = CSS columns. */
-          h += '<div class="cp-tm-its">';
-          b.items.forEach(i => {
-            const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
-            h += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
-              '<span class="cp-tm-ck" aria-hidden="true">' + (st === 'done' ? '✓' : st === 'run' ? '' : '○') + '</span>' +
-              '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
-              (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
-              (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +
-              (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
-                : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') + '</div>';
-          });
-          h += '</div><button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button></div>';
+          h += itemsH(b) + '</div>';
           return;
         }
         const r = u.r, k = gk(r), g = groups[k];

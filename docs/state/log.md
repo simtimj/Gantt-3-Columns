@@ -121,3 +121,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · mic ➤ slide-out faster (.25 → .12 s) · 🧪 · notes "＋ mic / ⏱ round 2"
 - 2026-12-13 · Event checkbox menu fitted to its contents + time estimates behind one ⏱ button · 🧪 · notes "Event checkbox menu buttons"
 - 2026-12-13 · Timer tab: names wrap, days spaced, ▾ Earlier / ▴ Roll up button (rolled by default), smaller on phone · 🧪 · notes "Timer tab compact"
+- 2026-12-13 · Quick add ✂: split comma text into separate all-day tasks · 🧪 · notes "Quick add ✂ split at commas"

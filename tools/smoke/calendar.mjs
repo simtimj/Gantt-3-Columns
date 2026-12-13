@@ -2787,6 +2787,16 @@ let fails = 0;
                 if (!esc.shown) errs.push('quick add: Esc hid the row (should stay shown)');
                 if (esc.val) errs.push('quick add: Esc did not clear the row');
                 if (!esc.full) errs.push('quick add: Esc on the row closed full screen');
+                // ✂ split (12/13, Julius): comma text → hidden until a comma, tap = one all-day task per piece, box cleared.
+                await pg.click('#calPanel [data-fad-in]'); await pg.keyboard.type('Wash dishes');
+                if (await pg.evaluate(() => !document.querySelector('#calPanel [data-fad-split]').hidden)) errs.push('quick add split: ✂ shown without a comma');
+                await pg.keyboard.type(',  wash hair ,, Fold laundry');
+                const sp = await pg.evaluate(async () => { const b = document.querySelector('#calPanel [data-fad-split]'); if (b.hidden) return 'no ✂ after a comma';
+                  b.click(); await window.__settle(900); const t = ['Wash dishes', 'wash hair', 'Fold laundry'], ev = Object.values(window.__cal.ev);
+                  const miss = t.filter(x => !ev.some(e => e.title === x && e.allDay && e.start === '2026-11-21')); if (miss.length) return 'missing ' + miss.join(' / ');
+                  if (ev.some(e => /,/.test(e.title || '') && /Wash dishes/.test(e.title))) return 'whole text saved too';
+                  if (document.querySelector('#calPanel [data-fad-in]').value) return 'box not cleared'; if (!b.hidden) return '✂ still shown'; return ''; });
+                if (sp) errs.push('quick add split: ' + sp);
                 // Mic (12/8): tap 🎤 → words fill the box as heard → tap again = saved as an all-day task.
                 const mr = await pg.evaluate(async () => {
                   const w = ms => new Promise(r => setTimeout(r, ms));

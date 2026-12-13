@@ -229,7 +229,7 @@
         const i = c.querySelector('input'); i.value = draft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
       } else c.innerHTML = '<button type="button" class="cp-sw-open" data-sw="open" title="Stopwatch" aria-label="Stopwatch">⏱</button>';
     }
-    swAlign(c);
+    if(!c.__swq){ c.__swq = 1; requestAnimationFrame(() => { c.__swq = 0; swAlign(c); }); } // after the paint: no forced layout mid-paint
     if(cur){ const t = c.querySelector('.cp-sw-t'); if(t) t.textContent = fmt(cur.ms);
       const n = c.querySelector('.cp-sw-name'); if(n && document.activeElement !== n && !(rnId === cur.id) && n.value !== cur.name) n.value = cur.name; }
   }

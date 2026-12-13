@@ -31,7 +31,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `listPaint` | Index_ExtrasTimer.html:376 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
-| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:74 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
+| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:87 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:104 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:232 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:516 · Index_CalTaskLog.html:254 ×3 |
@@ -60,9 +60,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:45 ×2 |
 |  | `wantLevel` | Index_CardsDrag.html:200 ×3 |
 |  | `tc-ghost` | Index_CardsDrag.html:133 ×2 · Index_LateCss.html:170 ×2 |
-| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:105 · src/editors/08-text-mode-right-click.js.txt:33 ×2 |
+| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:105 · src/editors/08-text-mode-right-click.js.txt:34 ×2 |
 |  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:66 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
-|  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:46 ×2 |
+|  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:104 · src/cards/12-tap-the.js.txt:61 |
@@ -105,7 +105,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×37
+  - src/css-late-batch/14-one-main-view.css.txt ×43
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
@@ -153,10 +153,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/08-tracks-lists-as-chips.css.txt ×2
   - src/css-late-batch/12-promote-in-the-full.css.txt ×3
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×2
-  - src/css-late-batch/14-one-main-view.css.txt ×6
+  - src/css-late-batch/14-one-main-view.css.txt ×7
   - src/cal-full/01-full-screen-calendar.js.txt ×6: openFull fswLeft closeOrHome
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: fadSoon
-  - src/cal-full/03-scheduled-which-calendars.js.txt ×14: fadRender row isArc
+  - src/cal-full/03-scheduled-which-calendars.js.txt ×15: fadCalsMenu fadRender row isArc
   - src/cal-full/04-today.js.txt ×5: fadFoldToggle hide fadClearDone
   - src/cal-full/05-quick-add.js.txt ×5: micFan fadAddOpen drop qaOpen
   - src/cal-full/06-all-day-tap-quick-add.js.txt ×12: qaRefocus fadOver fadMove fadAdTarget fadEnd up
@@ -342,10 +342,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 28 | 251 |
+| src/css-late-batch/14-one-main-view.css.txt | 30 | 266 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
-| src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
+| src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
 | src/cal-full/04-today.js.txt | 8 | 89 |
 | src/cal-full/05-quick-add.js.txt | 10 | 112 |
 | src/cal-full/06-all-day-tap-quick-add.js.txt | 9 | 83 |
@@ -376,7 +376,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/editors/05-checkbox-lines.js.txt | 10 | 324 |
 | src/editors/06-remove-the-old-persisted.js.txt | 11 | 216 |
 | src/editors/07-insert-line-above-below.js.txt | 9 | 195 |
-| src/editors/08-text-mode-right-click.js.txt | 5 | 85 |
+| src/editors/08-text-mode-right-click.js.txt | 5 | 86 |
 | src/css-dark/01-dark-base.css.txt | 9 | 100 |
 | src/css-dark/02-time-sections-in-today.css.txt | 8 | 32 |
 | src/css-dark/03-tight-urgent.css.txt | 8 | 95 |
@@ -495,7 +495,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 170 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 23 | 224 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 24 | 231 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -827,6 +827,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 757 Timer tab compact
 - 763 Quick add ✂ split at commas (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, beca
 - 769 Tracks text = copy, menu on checkbox (2026-12-13, Julius: "lock all that right click or hold click functionali
+- 782 Tracks format menu back + dense lists (2026-12-13 16:22, Julius: "I also want to be able to see that menu… to 
 
 ## Functions (one per line: name file:line)
 
@@ -2338,15 +2339,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/cal-full/03-scheduled-which-calendars.js.txt
 
-- fadMain src/cal-full/03-scheduled-which-calendars.js.txt:7
-- fadCalOn src/cal-full/03-scheduled-which-calendars.js.txt:8
-- fadCalsLoad src/cal-full/03-scheduled-which-calendars.js.txt:9
-- fadCalsSet src/cal-full/03-scheduled-which-calendars.js.txt:14
-- fadCalsMenu src/cal-full/03-scheduled-which-calendars.js.txt:18
-- fwFadCals src/cal-full/03-scheduled-which-calendars.js.txt:37
-- fadRender src/cal-full/03-scheduled-which-calendars.js.txt:38
-- row src/cal-full/03-scheduled-which-calendars.js.txt:71
-- isArc src/cal-full/03-scheduled-which-calendars.js.txt:77
+- fadMain src/cal-full/03-scheduled-which-calendars.js.txt:8
+- fadCalOn src/cal-full/03-scheduled-which-calendars.js.txt:9
+- fadCalsLoad src/cal-full/03-scheduled-which-calendars.js.txt:10
+- fadCalsSet src/cal-full/03-scheduled-which-calendars.js.txt:15
+- fadCalsMenu src/cal-full/03-scheduled-which-calendars.js.txt:19
+- fwFadCals src/cal-full/03-scheduled-which-calendars.js.txt:50
+- fadRender src/cal-full/03-scheduled-which-calendars.js.txt:51
+- row src/cal-full/03-scheduled-which-calendars.js.txt:84
+- isArc src/cal-full/03-scheduled-which-calendars.js.txt:90
 
 ### src/cal-full/04-today.js.txt
 

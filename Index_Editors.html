@@ -1757,8 +1757,9 @@
     document.addEventListener('contextmenu',e => {
       if(expandLabel(e.target)){ e.preventDefault(); cancelLongPress(); return; }
       if(urgencyCheckbox(e.target)){ e.preventDefault(); cancelLongPress(); return; }
-      // Tracks task text (12/13, Julius): the browser's / phone's own menu (copy / cut / paste); task menu = checkbox hold.
-      if(window.fwKimText && window.fwKimText(e.target)){ cancelLongPress(); return; }
+      // Tracks task text: the phone's own selection + Copy / Paste bar stays (12/13), and the format menu (bold, underline…)
+      // shows beside it again, like every other cell (12/13 16:22, Julius: "also want to be able to see that menu… to bold and
+      // then to underline"). Task actions stay on the checkbox hold. Mouse right-click while typing = the browser's menu (above).
       // Keep In Mind item cards (2026-12-02): a held task / Completed header gets its own menu, not the format one.
       if(!e.shiftKey && window.fwKimHold && window.fwKimHold(e.target,e.clientX,e.clientY)){ e.preventDefault(); cancelLongPress(); return; }
       const ed = editorFromTarget(e.target);
@@ -1779,7 +1780,7 @@
     document.addEventListener('touchstart',e => {
       cancelLongPress();
       if(e.touches.length !== 1) return;
-      if(urgencyCheckbox(e.target) || expandLabel(e.target) || (window.fwKimText && window.fwKimText(e.target))) return;
+      if(urgencyCheckbox(e.target) || expandLabel(e.target)) return;
       const ed = editorFromTarget(e.target);
       if(!ed) return;
       const t = e.touches[0];

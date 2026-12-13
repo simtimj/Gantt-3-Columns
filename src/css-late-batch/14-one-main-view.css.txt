@@ -247,4 +247,19 @@
   #calPanel .cp-tm-btn.split{color:var(--g-blue-dk);font-size:var(--g-fs-xl);}
   #calPanel .cp-tm-btn.split.cp-dim{opacity:.8;}
   html[data-theme=light] #calPanel .cp-tm-btn.split{color:var(--g-blue);}
+  /* Dense Tracks lists read easier (2026-12-13 16:22, Julius: "when the information is dense, like… my PT stretches… it just
+     feels super dense, and there's hesitation in using that"): wrapped text hangs beside its checkbox (not under it), a small
+     gap between tasks so each one reads as one item, a bit more air above a sub-group (a task with subtasks), and track
+     titles a little bigger + underlined ("make that font a little bit bigger… and put an underline under… the title"). */
+  #kimScroll#kimScroll .kim-editor > .check-line > .check-text{display:flow-root;}
+  #kimScroll#kimScroll .kim-editor > .check-line:not([data-tl]){padding-block:var(--g-gap-1)!important;}
+  #kimScroll#kimScroll .kim-editor > .check-line[data-tlsub]:not([data-tl]):not([data-level="0"]){margin-top:var(--g-gap-2)!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not(.check-line),
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])).check-line > .check-text{font-size:1.16em!important;text-decoration:underline!important;text-decoration-thickness:1px!important;text-underline-offset:3px!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])).check-line > .check-text{white-space:normal;overflow:visible;overflow-wrap:anywhere;} /* bigger title wraps, no "Mornin…" */
+  /* Scheduled ⚙ calendar menu (12/13 16:23, Julius: "list out all the calendars… not a full height box, but… scrollable… closer
+     together… but not too much"): capped height (scrolls), rows a bit tighter, calendars not loaded in ⚙ dimmed. */
+  .urg-picker[data-fad-cals]{max-height:min(55vh,340px)!important;overflow-y:auto;overscroll-behavior:contain;}
+  .urg-picker[data-fad-cals] .urg-goto{margin-top:var(--g-gap-1);padding:3px var(--g-gap-4);}
+  .urg-picker[data-fad-cals] .urg-goto.cp-fadoff{opacity:.55;}
 </style>

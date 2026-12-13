@@ -168,7 +168,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         row.querySelector('[data-kc-key="7"]').click(); await wait(60);
         if (ha.hasAttribute('data-kchiphid') || ha.offsetHeight === 0) out.push('chips: tap did not open the list');
         { const tx = ha.querySelector('.check-text'), cs = getComputedStyle(tx);
-          if (parseInt(cs.fontWeight) < 700 || /underline/.test(cs.textDecorationLine)) out.push('Tracks titles: want bold, no underline (12/8 19:19) (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
+          if (parseInt(cs.fontWeight) < 700 || !/underline/.test(cs.textDecorationLine)) out.push('Tracks titles: want bold + underlined (12/13 16:22) (' + cs.fontWeight + ' ' + cs.textDecorationLine + ')');
           { const nr = [...document.querySelectorAll('#kimScroll .kg-num-r')].find(n => n.textContent), ad = [...document.querySelectorAll('#kimScroll .kg-add')]; if (!nr) out.push('Tracks number: not drawn right of the buttons (12/8 22:11)'); else if (!ad.some(x => Math.abs(x.getBoundingClientRect().top - nr.getBoundingClientRect().top) < 12 && nr.getBoundingClientRect().left >= x.getBoundingClientRect().right + 6)) out.push('Tracks number: not ≥ 6 px right of its ＋'); }
           if (getComputedStyle(tx, '::before').display !== 'none') out.push('Tracks number: still before the title text'); }
         // Tracks cells (12/8 12:44): one container, no per-list boxes; caret in a task → one box over it + its subtasks.
@@ -445,6 +445,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       {
         // 12/13: task text = native select / copy (no app menu); the actions live in the checkbox hold menu.
         if (window.fwKimHold(f('KD b').querySelector('.check-text'), 5, 5) || !window.fwKimText || !window.fwKimText(f('KD b').querySelector('.check-text'))) out.push('task text still opens an app menu');
+        // 12/13 16:22: a touch hold on the text = the phone's own Copy bar (no preventDefault) + the format menu (Bold / Underline…) again.
+        { const tx = f('KD b').querySelector('.check-text'), r = tx.getBoundingClientRect(), cm = document.getElementById('contextMenu');
+          tx.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerType: 'touch', clientX: r.left + 5, clientY: r.top + 4}));
+          const ev = new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 4}); tx.dispatchEvent(ev); await wait(60);
+          if (ev.defaultPrevented) out.push('touch hold on Tracks text blocked the phone menu');
+          if (!cm || cm.hidden || !cm.querySelector('[data-ctx="bold"]')) out.push('touch hold on Tracks text: no format menu');
+          if (cm && !cm.hidden && typeof hideContextMenu === 'function') hideContextMenu(); else if (cm) cm.hidden = true; }
         const boxMenu = l => { const r = l.getBoundingClientRect(); showUrgencyPicker(l.querySelector(':scope > input[type=checkbox]'), r.left + 5, r.top + 4); return document.querySelector('.urg-picker'); };
         const holdPick = async (t, attr) => { const l = f(t); getSelection().removeAllRanges(); document.activeElement && document.activeElement.blur && document.activeElement.blur();
           const m = boxMenu(l); await wait(40); if (!m) { out.push('checkbox hold: no menu'); return; }

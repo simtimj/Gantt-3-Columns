@@ -1346,4 +1346,10 @@
   .cp-watch{position:absolute;right:var(--g-gap-2);top:var(--g-gap-1);z-index:5;pointer-events:auto;margin:0;padding:1px var(--g-gap-3);border:0;border-radius:var(--g-pill);background:var(--g-red);color:#fff;font:inherit;font-size:var(--g-fs-xs);font-weight:600;line-height:1.4;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;}
   .urg-picker .urg-watch{display:inline-flex;align-items:center;justify-content:center;}
   .urg-picker .urg-watch svg{width:14px;height:14px;display:block;}
+  /* Compact bottom cells (2026-12-13 20:37, Julius: "make the font smaller… everything a bit smaller… as compact as possible…
+     shrink down the count as well to match"): smaller text / padding / number badge, up to 3 columns (min 72px). */
+  #kimScroll#kimScroll > .kim-chips{grid-template-columns:repeat(auto-fill,minmax(max(72px,calc((100% - 8px) / 3)),1fr))!important;gap:var(--g-gap-1) var(--g-gap-2)!important;padding-top:var(--g-gap-2)!important;}
+  #kimScroll#kimScroll .kim-chip{font-size:var(--g-fs-sm);line-height:13px;padding:2px var(--g-gap-2);border-radius:var(--g-radius-sm);}
+  #kimScroll#kimScroll .kim-chip-c{font-size:var(--g-fs-xs);}
+  #kimScroll#kimScroll .kim-chip-n{min-width:12px;height:12px;line-height:12px;font-size:var(--g-fs-xs);margin-right:3px;}
 </style>

@@ -294,11 +294,10 @@
      the page's text colour (a little dimmed) + bold time, a thin halo of the page colour so it reads over events. */
   /* 12/13 22:01 (Julius: "doesn't need to be bold… a little whiter… doesn't need shadow"): same weight both lines, near full text colour, no halo. */
   .cp-watch{position:absolute;right:var(--g-gap-2);max-width:calc(100% - 2 * var(--g-gap-3));top:1px;z-index:5;pointer-events:auto;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--g-fs-xs);font-weight:500;line-height:1.25;text-align:right;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;}
-  .cp-watch > span{max-width:100%;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  /* 12/13 22:10 (Julius: "a little whiter… just whiter, that same line"): the time line only = pure white on dark, full text colour on light. */
-  .cp-watch > .cp-watch-when{opacity:1;}
-  html[data-theme="dark"] .cp-watch > .cp-watch-when{color:#fff;}
-  @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .cp-watch > .cp-watch-when{color:#fff;}}
+  .cp-watch > span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* 12/13 22:21 (Julius: "I meant both lines, and make them slightly darker, just slightly"): both lines one soft off-white on dark, full text colour on light. */
+  html[data-theme="dark"] .cp-watch{color:#e8eaed;}
+  @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .cp-watch{color:#e8eaed;}}
   .urg-picker .urg-watch{display:inline-flex;align-items:center;justify-content:center;}
   .urg-picker .urg-watch svg{width:14px;height:14px;display:block;}
   /* No grip on the divider (12/13 12:40, Julius: "you don't need to show the drag handle"): the plain line still drags. */

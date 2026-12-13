@@ -43,7 +43,7 @@
     '#aiFan{width:40px;height:40px}',
     '#aiFan [data-fan="x"]{display:none!important}',
     '#aiFan [data-fan="send"]{left:0;top:0;width:40px;height:40px;border-radius:11px;background:rgba(47,111,222,.42);color:#fff;border-color:rgba(160,195,255,.5);',
-    ' opacity:0;transform:translateX(0) scale(.85);transition:transform .25s cubic-bezier(.2,.9,.3,1),opacity .18s}',
+    ' opacity:0;transform:translateX(0) scale(.85);transition:transform .12s cubic-bezier(.2,.9,.3,1),opacity .08s}', /* 12/12 17:39 Julius: "make that animation faster" (.25 s → .12 s) */
     'body.ai-live #aiFan [data-fan="send"]{opacity:1;transform:translateX(-48px)}',
     '#aiSay{bottom:50px}',
     '#aiPanel{position:fixed;z-index:2147482995;left:0;right:0;bottom:0;height:min(72vh,560px);display:none;flex-direction:column;',

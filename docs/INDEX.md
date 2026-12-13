@@ -397,7 +397,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/ref-options/02-right-under-claude-suggested.js.txt | 8 | 145 |
 | src/ref-options/03-task-line-plus-the.js.txt | 8 | 139 |
 | src/ref-options/04-not-in-tracks.js.txt | 8 | 140 |
-| src/ref-options/05-list-look.js.txt | 9 | 144 |
+| src/ref-options/05-list-look.js.txt | 9 | 145 |
 | src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 156 |
 | src/ref-options/07-long-press-must-not.js.txt | 8 | 138 |
 | src/ref-options/08-single-column-swipe.js.txt | 7 | 148 |
@@ -487,7 +487,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/13-half-calendar.js.txt | 50 | 403 |
 | src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
-| src/smoke-calendar/16-restore.js.txt | 16 | 144 |
+| src/smoke-calendar/16-restore.js.txt | 17 | 145 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 131 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
@@ -2954,13 +2954,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/ref-options/05-list-look.js.txt
 
-- mk src/ref-options/05-list-look.js.txt:55
-- placeUrgPicker src/ref-options/05-list-look.js.txt:88
-- hideUrgCal src/ref-options/05-list-look.js.txt:98
-- showUrgCal src/ref-options/05-list-look.js.txt:99
-- iso src/ref-options/05-list-look.js.txt:105
-- btn src/ref-options/05-list-look.js.txt:106
-- draw src/ref-options/05-list-look.js.txt:113
+- mk src/ref-options/05-list-look.js.txt:56
+- placeUrgPicker src/ref-options/05-list-look.js.txt:89
+- hideUrgCal src/ref-options/05-list-look.js.txt:99
+- showUrgCal src/ref-options/05-list-look.js.txt:100
+- iso src/ref-options/05-list-look.js.txt:106
+- btn src/ref-options/05-list-look.js.txt:107
+- draw src/ref-options/05-list-look.js.txt:114
 
 ### src/ref-options/06-clears-highlight-left-by.js.txt
 

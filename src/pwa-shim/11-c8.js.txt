@@ -70,13 +70,54 @@
           };
           document.body.appendChild(b);
         }
-        if (reg.waiting) offer(reg.waiting);
+        /* Auto-update (2026-12-13, Julius: "speed up the updating process"): a new version used to wait for the
+           "↻ Update ready" tap or for every app window to close, so the phone needed two close/reopens. Now it is
+           taken by itself, at a safe moment only: (a) found within 20 s of opening / coming back, before any tap or
+           key; or (b) when the app goes to the background. Either way: flush saves, wait (≤ 10 s) until nothing is
+           unsaved, never with text typed in an input box (quick add, AI box), at most once a minute. Else the button
+           stays the way it was. */
+        var freshAt = Date.now(), touched = false;
+        var mark = function () { touched = true; };
+        document.addEventListener('pointerdown', mark, true); document.addEventListener('keydown', mark, true);
+        var boxBusy = function () {
+          var a = document.activeElement;
+          return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit)$/i.test(a.type))) && a.value);
+        };
+        var autoTake = function (w, why) {
+          if (!w || reloading || !navigator.serviceWorker.controller || boxBusy()) return;
+          try { if (Date.now() - (+sessionStorage.getItem('fw.autoUpd') || 0) < 60000) return; } catch (e) {}
+          try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {}
+          var t0 = Date.now();
+          var wait = function () {
+            if (reloading || boxBusy()) return;
+            if (why === 'open' && touched) return; // he started using it: the button / next background takes it
+            var busy = false; try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
+            if (busy) { if (Date.now() - t0 < 10000) setTimeout(wait, 150); return; }
+            try { sessionStorage.setItem('fw.autoUpd', String(Date.now())); sessionStorage.setItem('fw.updTap', String(t0)); } catch (e) {}
+            var done = function () { if (reloading) return; reloading = true; location.reload(); };
+            w.addEventListener('statechange', function () { if (w.state === 'activated') done(); });
+            wantReload = true; w.postMessage('skipWaiting');
+            setTimeout(function () { if (navigator.serviceWorker.controller === w || w.state === 'activated') done(); }, 4000);
+          };
+          if (why === 'hide') wait(); else setTimeout(wait, 50); // the background can freeze the page soon
+        };
+        window.__fwAutoUpd = { take: function (why) { autoTake(reg.waiting, why || 'hide'); } }; // smoke test hook
+        var ready = function (w) {
+          offer(w);
+          if (!document.hidden && !touched && Date.now() - freshAt < 20000) autoTake(w, 'open');
+          else if (document.hidden) autoTake(w, 'hide');
+        };
+        if (reg.waiting) ready(reg.waiting);
         reg.addEventListener('updatefound', function () {
           var w = reg.installing;
-          if (w) w.addEventListener('statechange', function () { if (w.state === 'installed') offer(w); });
+          if (w) w.addEventListener('statechange', function () { if (w.state === 'installed') ready(w); });
         });
         var check = function () { if (!document.hidden && navigator.onLine) reg.update().catch(function () {}); };
-        document.addEventListener('visibilitychange', check);
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) { if (reg.waiting) autoTake(reg.waiting, 'hide'); return; }
+          freshAt = Date.now(); touched = false; check();
+          if (reg.waiting) autoTake(reg.waiting, 'open'); // found earlier, background take didn't finish
+        });
         setInterval(check, 10 * 60 * 1000);
       }).catch(function (e) { console.warn('SW', e); });
     });

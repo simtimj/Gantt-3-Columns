@@ -53,17 +53,19 @@ jobs:
         run: bash tools/pwa-api/deploy.sh
 
   # PWA front end → GitHub Pages (https://simtimj.github.io/Gantt-3-Columns/).
+  # Runs at the same time as the Apps Script push (2026-12-13, faster updates): it used to wait for it (~35 s).
+  # It only needs the router URL, which is fixed in tools/pwa-api/project.json (build-pwa.mjs reads it).
   pages:
-    needs: deploy
-    if: github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: write
       id-token: write
+      actions: write # last resort below: start a fresh run of this workflow
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.pages2.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: true
@@ -72,21 +74,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # Same gate as the deploy job: a script with a syntax error never reaches the phone.
+      - name: Syntax check
+        run: node tools/check.mjs
+        env:
+          CHECK_NO_INDEX: '1'
       - name: Build PWA
         run: |
           npm install --no-save --no-audit --no-fund esbuild@0.25.12
           node tools/build-pwa.mjs dist
-        env:
-          PWA_API_URL: ${{ needs.deploy.outputs.api_url }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-      # deploy-pages sometimes can't see the just-uploaded artifact yet ("Found 0 artifact(s)", 2026-11-21 twice):
-      # wait and try once more instead of failing the run.
+      # Stuck publishes (2026-12-13, PR 97): deploy-pages sat 10 min twice on one artifact, and re-running the job
+      # fails ("Multiple artifacts named github-pages"); only a fresh run worked. Normal publishes take 15 s – 2.5 min.
+      # So: give up on the first try after 3 min, then publish a fresh copy under a new artifact name (= a new
+      # deployment, like a fresh run); if that fails too, start a fresh run of the whole workflow (once).
       - id: pages
         continue-on-error: true
         uses: actions/deploy-pages@v4
+        with:
+          timeout: 180000
       - if: steps.pages.outcome == 'failure'
-        run: sleep 30
-      - if: steps.pages.outcome == 'failure'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          name: github-pages-retry
+      - id: pages2
+        if: steps.pages.outcome == 'failure'
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-retry
+          timeout: 300000
+      - name: Start a fresh run (publish still failing)
+        if: failure() && steps.pages.outcome == 'failure' && github.event_name == 'push'
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/deploy.yaml/dispatches" -f ref=main
+        env:
+          GH_TOKEN: ${{ github.token }}

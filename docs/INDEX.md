@@ -438,7 +438,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/pwa-shim/08-offline-calendar-edits.js.txt | 9 | 114 |
 | src/pwa-shim/09-gaunt-ai.js.txt | 9 | 137 |
 | src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
-| src/pwa-shim/11-c8.js.txt | 5 | 85 |
+| src/pwa-shim/11-c8.js.txt | 8 | 126 |
 | src/server/01-pwa-api.gs.txt | 10 | 184 |
 | src/server/02-speed-plan.gs.txt | 11 | 218 |
 | src/server/03-save-day-pads.gs.txt | 11 | 203 |
@@ -470,7 +470,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 17 | 179 |
+| tools/smoke/pwa.mjs | 20 | 205 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -833,6 +833,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 795 Watch an event countdown (2026-12-13 09:47, Julius: "click that event… a button, like a crosshair, which is ba
 - 799 Faster open from the home screen (2026-12-13, Julius: "it takes a while to open… a couple second delay… kind o
 - 806 Faster open, round 2 (2026-12-13 10:11, Julius: "do all of that and try to find more things to speed this up… 
+- 815 Faster updates after a change (2026-12-13 20:45, Julius: "Is there any way of speeding up the updating process
 
 ## Functions (one per line: name file:line)
 
@@ -3605,7 +3606,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - go src/pwa-shim/11-c8.js.txt:55
 - done src/pwa-shim/11-c8.js.txt:58
 - wait src/pwa-shim/11-c8.js.txt:63
-- check src/pwa-shim/11-c8.js.txt:78
+- mark src/pwa-shim/11-c8.js.txt:80
+- boxBusy src/pwa-shim/11-c8.js.txt:82
+- autoTake src/pwa-shim/11-c8.js.txt:86
+- wait src/pwa-shim/11-c8.js.txt:91
+- done src/pwa-shim/11-c8.js.txt:97
+- __fwAutoUpd src/pwa-shim/11-c8.js.txt:104
+- ready src/pwa-shim/11-c8.js.txt:105
+- check src/pwa-shim/11-c8.js.txt:115
 
 ### src/server/01-pwa-api.gs.txt
 

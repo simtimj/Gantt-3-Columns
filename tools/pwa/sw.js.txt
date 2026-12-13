@@ -1,6 +1,6 @@
 /* Gantt PWA service worker (2026-11-21). Built by tools/build-pwa.mjs; BUILD changes with every page change.
    The app shell opens from cache (fast, works offline). Server calls go to script.google.com and are never
-   cached. A new version waits until the page's "↻ Update ready" button says go. */
+   cached. A new version waits until the page says go (auto-update at a safe moment, or the "↻ Update ready" tap). */
 var BUILD = '__BUILD__';
 var CACHE = 'gantt-' + BUILD;
 var SHELL = __SHELL__;

@@ -149,3 +149,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Watch countdown: subtle gray text instead of the red pill · 🧪 · notes "Watch an event countdown"
 - 2026-12-13 · Watch countdown: two lines (title / time), brighter · 🧪 · notes "Watch an event countdown"
 - 2026-12-13 · Auto-update v2: no tap cancel, bubble shows every step + version time · 🧪 · notes "Faster updates after a change"
+- 2026-12-13 · Watch countdown: not bold, whiter, no shadow · 🧪 · notes "Watch an event countdown"

@@ -38,7 +38,7 @@
         if(!last) return; const i = last.textContent.lastIndexOf('↻'); if(i < 0 || last.textContent.slice(i + 1).trim()) return;
         const tail = last.splitText(i); tail.textContent = tail.textContent.replace(/\s+$/, '');
         last.textContent = last.textContent.replace(/[\s\u00a0]+$/, ''); if(!last.textContent) last.remove();
-        const sp = document.createElement('span'); sp.setAttribute('data-krc', ''); sp.setAttribute('contenteditable', 'false'); sp.title = 'Uncheck all'; sp.textContent = '↻';
+        const sp = document.createElement('span'); sp.setAttribute('data-krc', ''); sp.setAttribute('contenteditable', 'false'); sp.title = 'Uncheck all'; sp.innerHTML = '<i>↻</i>'; // inner inline-block: a flex title's underline doesn't reach it
         tail.replaceWith(sp);
       });
     }

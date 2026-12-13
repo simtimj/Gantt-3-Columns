@@ -114,3 +114,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-12 · One checkbox look for events + Tracks: 1.5 px outline, 80 % subject fill · 🧪 · README
 - 2026-12-13 · Event checkbox menu: ▶ Start timer / ➕ Add to timer replace Copy to Blocks; big colored 📥 Backlog + 🗑 Delete · 🧪 · notes "Event checkbox menu buttons"
 - 2026-12-13 · Timer block parts in columns (Timer tab + block card, column-major) · 🧪 · README
+- 2026-12-13 · Calendar-linked task badge: date only, 📅 dropped · 🧪 · README

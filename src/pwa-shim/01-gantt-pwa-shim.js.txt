@@ -1,7 +1,7 @@
 /* Gantt PWA shim (2026-11-21, docs/NOTES.md H). Injected first in the hosted page by tools/build-pwa.mjs.
    - google.script.run → fetch to the "Gantt API" router (POST text/plain, so no CORS preflight), with the app key.
    - Main page: the last data seen on this device opens at once (if it's for today), then fwSync(true) catches up.
-   - Offline: read-only + banner. Service worker updates: "↻ Update ready" button, never an auto-reload.
+   - Offline: read-only + banner. Service worker updates: taken by themselves at a safe moment (open / background, 12/13), else "↻ Update ready".
    - Database step (2026-11-22, NOTES H3): with a Firebase config, Keep In Mind reads/writes Firestore directly
      (Google sign-in, his account only), works offline (Firestore queues the edits) and syncs live.
    - Days (2026-11-22, NOTES H4): Today / Notes / Plan / Thoughts save to a doc per day, newest wins per section,

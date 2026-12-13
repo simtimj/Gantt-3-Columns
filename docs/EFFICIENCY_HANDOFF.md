@@ -326,3 +326,5 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 ## Bulk ↑ batched (2026-12-11, implemented + tested in functions-test / smoke, not yet tested live)
 - ↑ saves on the tap (was after the 10 s Undo). Several Tracks / Focus ↑ taps (or drops) within 1 s = one `calPanelCreateMany` call and one month-doc write instead of one call + one queued transaction each (Julius saw ~5 s for a few). Re-check: Julius taps ↑ on 3–4 tasks; a lone ↑ should turn real in ~1–2 s, a burst ~1 s later. Notes 2026-12 "Bulk ↑ batched".
 
+## Faster updates after a change (2026-12-13, implemented + tested in smoke pwa, not yet tested live)
+- Pages publish in parallel with the Apps Script push (~35 s sooner); stuck deploy-pages: 3 min timeout → fresh artifact → fresh run. PWA takes a new version by itself at a safe moment (open/return before any tap, or going to the background). Details: docs/notes/2026-12.md "Faster updates after a change".

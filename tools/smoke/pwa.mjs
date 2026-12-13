@@ -32,7 +32,7 @@ if (only('pwa')) {
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const errs = [], calls = []; let netOff = false;
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'America/Los_Angeles', serviceWorkers: 'allow' });
-  await ctx.route('https://api.test/**', async route => {
+  const apiStub = async route => {
     if (netOff) return route.abort('internetdisconnected');
     const req = JSON.parse(route.request().postData() || '{}'); calls.push(req.fn);
     if (req.k !== 'smokekey') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: false, auth: true, e: 'Wrong or missing app key' }) });
@@ -41,7 +41,8 @@ if (only('pwa')) {
       : req.fn === 'trackerSync' ? { accepted: [], recs: [], seq: 0 }
       : req.fn === 'getMainCalendarEvents' ? { date: req.a[0], events: [{ id: 'e1', calId: 'c', start: 0, title: 'Sample event', allDay: true, done: false }] } : null;
     route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, r }) });
-  });
+  };
+  await ctx.route('https://api.test/**', apiStub);
   const pg = await ctx.newPage(); await H.fastClock(pg);
   pg.on('pageerror', e => errs.push('page error: ' + e.message + (process.env.SMOKE_DEBUG ? '\n' + e.stack : '')));
   // 1) First open with the setup link: key saved + stripped, data loaded through the API.
@@ -170,9 +171,34 @@ if (only('pwa')) {
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'smokekey'));
   await pg.goto(base + 'tracker.html'); await H.settle(pg, 1500);
   if (!(await pg.evaluate(() => document.title === 'Time Tracker' && !!document.getElementById('tabs')))) errs.push('tracker.html did not open');
-  await ctx.close(); srv.close();
+  await ctx.close();
+  // 5) Auto-update (12/13): a new version is taken by itself, no "↻ Update ready" tap or close/reopen; (a) just opened,
+  // untouched → reloads into it; (b) text in an input box → waits; it goes once the box is empty and the app is left.
+  { const c2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, serviceWorkers: 'allow' });
+    await c2.route('https://api.test/**', apiStub);
+    const p2 = await c2.newPage(); p2.on('pageerror', e => errs.push('auto-update page error: ' + e.message));
+    const swFile = path.join(dist, 'sw.js'), swOrig = fs.readFileSync(swFile, 'utf8');
+    const ver = n => fs.writeFileSync(swFile, swOrig + '\n// smoke v' + n + '\n');
+    const reloaded = () => p2.evaluate(() => !window.__smokeMark);
+    const markAndUpdate = () => p2.evaluate(() => { window.__smokeMark = 1; return navigator.serviceWorker.getRegistration().then(r => r.update()); });
+    const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return Date.now() - t; } catch (e) {} await new Promise(ok => setTimeout(ok, 100)); } return -1; };
+    await p2.goto(base + '#k=smokekey'); await p2.evaluate(() => navigator.serviceWorker.ready);
+    await p2.reload(); await p2.waitForFunction(() => !!navigator.serviceWorker.controller && !!window.__fwAutoUpd, null, { timeout: 15000 });
+    ver(1); await markAndUpdate();
+    const msA = await until(async () => (await reloaded()) && await p2.evaluate(() => !!window.__fwAutoUpd), 12000);
+    if (msA < 0) errs.push('auto-update: a new version found right after opening did not reload by itself');
+    const btn = await p2.evaluate(() => !!document.getElementById('pwaUpdate'));
+    if (msA >= 0 && btn) errs.push('auto-update: after reloading, the "Update ready" button still shows');
+    await p2.evaluate(() => { const i = document.createElement('input'); i.id = 'smokeBox'; document.body.appendChild(i); i.value = 'half typed'; i.focus(); });
+    ver(2); await markAndUpdate(); await new Promise(ok => setTimeout(ok, 3000));
+    if (await reloaded()) errs.push('auto-update: reloaded while text was typed in an input box');
+    await p2.evaluate(() => { const i = document.getElementById('smokeBox'); i.value = ''; sessionStorage.removeItem('fw.autoUpd'); window.__fwAutoUpd.take('hide'); });
+    if (await until(reloaded, 10000) < 0) errs.push('auto-update: leaving the app with an update waiting did not take it');
+    fs.writeFileSync(swFile, swOrig); await c2.close();
+    if (process.env.SMOKE_DEBUG) console.log('auto-update: open → new version in', msA, 'ms'); }
+  srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa:\n  ' + errs.join('\n  ')); }
-  else console.log('✓ pwa: setup link + API shim + opens from stored data then syncs + offline read-only + key box + tracker');
+  else console.log('✓ pwa: setup link + API shim + opens from stored data then syncs + offline read-only + key box + tracker + auto-update');
 }
 return fails;
 }

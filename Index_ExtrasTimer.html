@@ -183,6 +183,21 @@
   function itemName(id, name){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swname', name: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 120)}]); }
   function itemDrop(id){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swdel', value: 1}]); }
   window.fwSwBlock = title => { try{ return blkStart(title); }catch(e){ console.error(e); return 0; } };
+  /* Event checkbox menu → ➕ Add to timer (2026-12-12, Julius: "add to timer if a timer is already running and I want to append it"):
+     the event joins the running entry as block item(s), not started (the running one keeps going). Running item already in a
+     block → appended at its end; a plain running entry → becomes a block (its own name as the title) with the event after it. */
+  function swRunning(){ return entries(Date.now()).find(x => x.run) || null; }
+  function swAppend(title){
+    const T = window.fwTimer, run = swRunning(); if(!T || !T.swRec || !run) return 0;
+    const names = blkSplit(title); if(!names.length) return 0;
+    const f = lastF[run.id] || {}, bid0 = f.swblk ? String(f.swblk.name || '') : '';
+    if(bid0 && blkOf(bid0)){ let after = ''; names.forEach(n => { after = itemAdd(bid0, after || null, n); }); return names.length; }
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: run.name.slice(0, 120)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}];
+    names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 2}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
+    T.swRec(recs); return names.length;
+  }
+  window.fwSwRunning = () => { try{ return swRunning(); }catch(e){ return null; } };
+  window.fwSwAppend = title => { try{ return swAppend(title); }catch(e){ console.error(e); return 0; } };
   // Split a time span into per-day pieces in Pacific time (minutes from midnight).
   function pieces(a, b){
     const out = []; let t = a;
@@ -490,7 +505,7 @@
       '<div class="tm-c-bt">' + esc(b.name || 'Block') + '</div>' +
       '<div class="tm-c-tot" data-bct="tot"></div>' +
       '<div class="tm-c-meta">' + (st.length ? hm(b.a) + ' – ' + (end ? hm(end) : 'now') + ' · ' : '') + b.items.length + ' parts</div>' +
-      '<div class="tm-c-parts">' + b.items.map(i => { const x = i.x, k = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
+      '<div class="tm-c-parts' + (b.items.length > 5 ? ' cols' : '') + '">' + b.items.map(i => { const x = i.x, k = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
         return '<button type="button" class="tm-c-part ' + k + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
           '<span class="tm-c-pn">' + esc(i.name || 'Item') + '</span>' + (x ? '<span class="tm-c-pw">' + hm(x.segs[0][0]) + '–' + (x.run ? 'now' : hm(x.segs[x.segs.length - 1][1])) + '</span><span class="tm-c-pd" data-bcp="' + esc(i.id) + '"></span>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="tm-c-ac"><span></span>' + (b.run ? '<button type="button" class="tm-c-btn save" data-tc="bnext">✓ Next</button>' : b.items.some(i => !i.done) ? '<button type="button" class="tm-c-btn cont" data-tc="bgo">▶ Start</button>' : '') + '</div>';
@@ -666,6 +681,8 @@
             (b.run ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
               : b.items.some(i => !i.done) ? '<button type="button" class="cp-tm-btn go" data-tm="bgo" aria-label="Start the block" title="Start the next item">▶</button>' : '<span class="cp-tm-bdone" title="All done">✓</span>') + '</div>';
           if(!bo){ h += '</div>'; return; }
+          /* 12/13 Julius: parts flow in columns when there's room (top to bottom, then the next column): .cp-tm-its = CSS columns. */
+          h += '<div class="cp-tm-its">';
           b.items.forEach(i => {
             const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
             h += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
@@ -676,7 +693,7 @@
               (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
                 : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') + '</div>';
           });
-          h += '<button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button></div>';
+          h += '</div><button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button></div>';
           return;
         }
         const r = u.r, k = gk(r), g = groups[k];

@@ -889,6 +889,13 @@
   html[data-theme=light] #calPanel .cp-tm-it + .cp-tm-it{border-top-color:rgba(0,0,0,.07);}
   html[data-theme=light] #calPanel .cp-tm-it.run .cp-tm-d{color:#c5541a;}
   html[data-theme=light] #calPanel :is(.cp-tm-it.done .cp-tm-ck,.cp-tm-bdone){color:#188038;}
+  /* 12/13 Julius: a split block's parts go in columns when there's room, filled top to bottom then the next column
+     (CSS columns = column-major). Timer tab: as many 13em columns as fit; details card: 2 columns from 6 parts, 1 on a narrow phone. */
+  #calPanel .cp-tm-its{column-width:13em;column-gap:var(--g-gap-3);column-rule:1px solid rgba(255,255,255,.06);}
+  #calPanel .cp-tm-its > .cp-tm-it{break-inside:avoid;}
+  .tm-c-parts.cols{display:block;column-width:13em;column-gap:var(--g-gap-3);width:min(28em,calc(100vw - 48px));}
+  .tm-c-parts.cols > .tm-c-part{display:flex;box-sizing:border-box;width:100%;break-inside:avoid;}
+  html[data-theme=light] #calPanel .cp-tm-its{column-rule-color:rgba(0,0,0,.07);}
   /* ↑ promote in the full calendar's All day box (12/7): Unordered row → end of Ordered; same look as Prev / Focus ↑ */
   #calPanel .cp-fai .cp-faup{align-self:center;margin-left:auto;}
   /* Tracks friction batch (12/7, Julius; notes/2026-12 "Tracks friction batch — main view"). Dark first, phone + desktop. */
@@ -1189,14 +1196,27 @@
   /* 12/12 23:14 (Julius' screenshot): the big calendar's Today / all-day list boxes were still 1.05em (~15 px) → 17 px too. */
   #calPanel#calPanel.cp-full .cp-fai .cp-chk{width:17px!important;height:17px!important;margin-top:0!important;}
   #calPanel#calPanel.cp-full .cp-fai{min-height:20px;}
-  /* Timeline cards (12/12 23:49, Julius: "make sure the text is aligned with the checkbox"): the inline 17 px box sits centered
-     on the title's first line instead of hanging below it. */
+  /* Timeline event boxes (12/13 00:06, Julius: "a little bit smaller… more compact. Make [them] the size of the text"): 1.1em on
+     every calendar card (Tracks and the big calendar's Today list keep 17 px), centered on the title's first line (12/12 23:49:
+     "make sure the text is aligned with the checkbox"). The invisible press area around the box stays. */
+  #calPanel .fc .cp-chk,#calPanel .fc .fc-timegrid-event .cp-chk,#calPanel .fc .cp-tiny .cp-chk{width:1.1em!important;height:1.1em!important;}
   #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk{vertical-align:middle!important;margin-top:-.15em!important;}
-  /* Right-after bracket (same message: "make sure it cuts through the borders… if they're really close, it basically erases
-     it"): the rail is drawn a bit lighter than the card with a thin page-colored edge, so it stays visible across same-color
-     cards that touch; its card sits above the one before it. */
+  /* Right-after link (12/12 23:49 + 12/13 00:06, Julius: "I can't see it… just make a straight line… connecting them. You may
+     have to put a border on that"): the bracket is now one straight 3 px bar along this card's top edge, reaching left across the
+     gap into the card it follows; light (card color + white) with a 1 px page-colored border, drawn above both cards. */
   #calPanel .fc .fc-timegrid-event-harness.cp-next{z-index:6!important;}
-  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{border-color:color-mix(in srgb,var(--cp-evbg,var(--cp-muted)) 70%,white)!important;
-    filter:drop-shadow(1px 0 0 var(--cp-bg)) drop-shadow(-1px 0 0 var(--cp-bg)) drop-shadow(0 1px 0 var(--cp-bg)) drop-shadow(0 -1px 0 var(--cp-bg));}
-  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{background:color-mix(in srgb,var(--cp-evbg,var(--cp-muted)) 70%,white)!important;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{content:none!important;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{left:-14px!important;top:-2px!important;width:22px!important;height:3px!important;border:0!important;border-radius:2px!important;
+    background:color-mix(in srgb,var(--cp-evbg,var(--cp-muted)) 55%,white)!important;box-shadow:0 0 0 1px var(--cp-bg)!important;}
+  /* Event checkbox menu (2026-12-12, Julius: "simple… Backlog… Delete… bigger buttons… colored… best practices on delete
+     buttons"): a row of big (40 px, phone tap size) colored buttons, centred labels. ▶ Start timer = blue fill (main action),
+     ➕ Add to timer = blue tint, 📥 Backlog = yellow tint, 🗑 Delete = red fill, always last and set apart by a gap. */
+  .urg-picker .urg-actrow{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:var(--g-gap-3);margin-top:var(--g-gap-3);}
+  .urg-picker .urg-act{flex:1 1 auto;margin:0;min-height:40px;padding:0 var(--g-gap-4);border-radius:var(--g-radius-lg);font-size:var(--g-fs-lg);font-weight:600;text-align:center;white-space:nowrap;}
+  .urg-picker .urg-act-go{background:var(--g-blue);border-color:var(--g-blue);color:#fff;}
+  .urg-picker .urg-act-add{background:color-mix(in srgb,var(--g-blue) 16%,transparent);border-color:color-mix(in srgb,var(--g-blue) 55%,transparent);}
+  .urg-picker .urg-act-bl{background:color-mix(in srgb,var(--g-urg-2) 18%,transparent);border-color:color-mix(in srgb,var(--g-urg-2) 60%,transparent);}
+  .urg-picker .urg-act.urg-act-del{background:var(--g-red-dk);border-color:var(--g-red-dk);color:#fff;}
+  .urg-picker .urg-act-del:not(:first-child){margin-left:var(--g-gap-4);}
+  .urg-picker .urg-act:active{filter:brightness(.9);}
 </style>

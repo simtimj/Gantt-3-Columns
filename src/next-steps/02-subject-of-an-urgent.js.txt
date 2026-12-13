@@ -127,6 +127,7 @@
     }
     renderUrgent();
   };
+  var urgStale = false, urgIO = null; // renderUrgent: hidden on the one view → drawn when it shows (12/13)
   function renderUrgent(){
     try{ renderDueBlocks(); }catch(e){}
     const tree = document.getElementById('referenceTree');
@@ -141,6 +142,16 @@
     }
     { const host = document.getElementById('urgTabScroll'); // opened on the 🔴 tab → lives there (2026-11-15)
       if(host && urgInTab() && panel.parentNode !== host){ urgHome = urgHome || document.createComment('urgentPanel home'); panel.parentNode.insertBefore(urgHome, panel); host.appendChild(panel); } }
+    /* Drawn only when it can be seen (2026-12-13, Julius: "speed is the most important"). Speed Log on his phone: the
+       open draw spent 0.39–0.5 s here (init.rs.urgent), the biggest single step, and every edit redrew it again. On the
+       PWA's one view (fw-oneview) the list only shows on the 🔴 tab, so while it is hidden it is only marked stale;
+       an IntersectionObserver draws it the moment it shows (🔴 tab opened, or the old view comes back). */
+    if(document.documentElement.classList.contains('fw-oneview') && !panel.getClientRects().length){
+      urgStale = true;
+      if(!urgIO && window.IntersectionObserver){ urgIO = new IntersectionObserver(es => { if(urgStale && es.some(x => x.isIntersecting)) renderUrgent(); }); urgIO.observe(panel); }
+      return;
+    }
+    urgStale = false;
     // Editing a task's text right in the panel: don't rebuild under the cursor;
     // it redraws when you leave the line (2026-10-27, Julius).
     const editing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#urgentPanel .urg-text[contenteditable="true"]');

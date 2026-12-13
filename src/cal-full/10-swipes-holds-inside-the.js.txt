@@ -23,12 +23,18 @@
       const t0 = Date.now(), ws0 = document.getElementById('workspace');
       let quietT = 0, capT = 0, mo = null;
       const done = () => { clearTimeout(quietT); clearTimeout(capT); try { mo && mo.disconnect(); } catch (e) {}
-        document.removeEventListener('scroll', poke, true); window.fwBootDone(); };
+        document.removeEventListener('scroll', poke, true);
+        // 12/13 (option A): put the now line in place here, under the cover, instead of the pageshow jump racing the
+        // reveal (it landed before or after full screen, so the first look differed run to run), then show next frame.
+        try { followNow(true); } catch (e) {}
+        requestAnimationFrame(() => window.fwBootDone()); };
       /* Faster open (2026-12-13, Julius: "a couple second delay… jumps around views… clunky"): the quiet wait was reset
          by changes nobody can see (an attribute set to the value it already had, text in hidden parts such as the Plan
          header), so it often ran to its end. Only changes that can show count now; the calendar font must be in too,
-         so the text doesn't swap to it after the cover lifts. */
-      const poke = () => { clearTimeout(quietT); quietT = setTimeout(fontsIn, Date.now() - t0 < 150 ? 450 : 300); };
+         so the text doesn't swap to it after the cover lifts.
+         12/13 (option A, Julius: "look into what can optimize it further"): quiet 300 → 120 ms (450 → 200 ms in the
+         first 150 ms). The wait was mostly idle; the one late move it caught (scroll to now) is now done in done(). */
+      const poke = () => { clearTimeout(quietT); quietT = setTimeout(fontsIn, Date.now() - t0 < 150 ? 200 : 120); };
       const fontsIn = () => { let ok = true; try { ok = document.fonts.status === 'loaded'; } catch (e) {} if(ok || Date.now() - t0 > 2500) done(); else document.fonts.ready.then(() => poke()); };
       const shows = r => { const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
         if(r.type === 'attributes' && el && el.getAttribute(r.attributeName) === r.oldValue) return false;

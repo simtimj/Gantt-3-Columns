@@ -122,17 +122,20 @@
     ed.addEventListener('click', e => {
       const h = e.target.closest && e.target.closest('[data-render-kd]');
       if(h && ed.contains(h)){ e.preventDefault(); e.stopPropagation(); if(kdHeld){ kdHeld = false; return; } kdFoldFlip(h); return; }
-      // ↻ title: a tap on the ↻ itself (its first ~1.6em) resets; elsewhere it's normal text editing.
+      // ↻ (12/13 17:10: a ringed button at the end of the text): a tap on it resets; elsewhere it's normal text editing.
+      // A ↻ still at the start (the line being typed in) keeps the old spot: the first ~22 px of the text.
       let line = e.target; while(line && line.parentElement !== ed) line = line.parentElement;
-      if(line && kimRecurLine(line)){ // ↻ task: a tap on its ↻ (the first ~22 px of the text) = uncheck it and its subtasks
+      const onRecur = () => { const q = kimRecurRect(line);
+        if(q) return e.clientX >= q.left - 8 && e.clientX <= q.right + 8 && e.clientY >= q.top - 6 && e.clientY <= q.bottom + 6;
+        const tx = line.querySelector(':scope > .check-text'), tr = (tx || line).getBoundingClientRect(), pl = tx ? 0 : parseFloat(getComputedStyle(line).paddingLeft) || 0;
+        return e.clientX >= tr.left - 4 && e.clientX <= tr.left + pl + 22; };
+      if(line && kimRecurLine(line)){ // ↻ task: uncheck it and its subtasks
         if(e.target.closest && e.target.closest('input')) return;
-        const tx = line.querySelector(':scope > .check-text'), tr = tx && tx.getBoundingClientRect();
-        if(!tr || e.clientX < tr.left - 4 || e.clientX > tr.left + 22) return;
+        if(!onRecur()) return;
         e.preventDefault(); e.stopPropagation(); kimUncheckAll(line); return;
       }
       if(!line || !kimRecurring(line)) return;
-      const r = line.getBoundingClientRect(), pl = parseFloat(getComputedStyle(line).paddingLeft) || 0;
-      if(e.clientX - r.left > pl + 22) return;
+      if(!onRecur()) return;
       e.preventDefault(); e.stopPropagation(); recurReset(line);
     });
 

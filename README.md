@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Tracks: arrow on the left, ↻ button at the end, drag the bottom cells** (2026-12-13 later): a track title's ▾ / ▸ fold arrow now sits left of the title (the pill keeps just the count); a subtask's ▾ sits left of its checkbox. A ↻ moves to the end of its title / task text with a small round border (tap it = uncheck all). Bottom track cells (chips) follow the tracks' order; hold one and drag it onto another = move that track there (hold and let go = color, as before).
 - 🧪 **Tracks: tighter cells + rename a track from the Sheet** (2026-12-13 later): less space around each task line and between tracks. Tracks Inbox row with Lines = `rename: New title` renames that track (tasks, ↻ untick-all kept).
 - 🧪 **Tracks: format menu back + easier dense lists** (2026-12-13 later): hold a task's text on the phone → the phone's Copy / Paste bar **and** the app's format menu (Bold · Underline · Strike · Indent…) again. Track titles (Dailies…) a little bigger, underlined, wrap instead of "Mornin…". Long lists: wrapped text hangs beside its checkbox (not under it), a small gap between tasks, a bit more air above a sub-group.
 - 🧪 **Scheduled ⚙ calendar menu lists every calendar** (2026-12-13): tap "Scheduled · n" → all your calendars (from ⚙ calendars), in a box that scrolls instead of filling the screen, rows a little tighter; calendars not turned on in ⚙ are dimmed (none of their events are loaded).

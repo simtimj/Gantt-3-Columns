@@ -1320,4 +1320,19 @@
      a size down, tighter padding, so the New task… box gets the width. */
   #calPanel .cp-fadmic,#calPanel .cp-fadgo,#calPanel .cp-fadx{font-size:var(--g-fs);padding:1px 3px;}
   #calPanel .cp-fadmic.cp-micon{box-shadow:0 0 0 2px rgba(234,67,53,.35);}
+  /* Tracks fold arrow on the left (2026-12-13 17:10, Julius: "put it on the left side of the text, like typically"): titles get
+     a left pad for the drawn ▾ / ▸ (.kg-arr, 03-paint-groups), the count pill keeps just n/m; a subtask's ▾ sits in its indent,
+     left of the checkbox. ↻ = a small ring at the end of the text (.kg-rc: "a little border… circle border"). */
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd]){padding-left:var(--g-gap-5)!important;padding-left:calc(var(--g-gap-5) + var(--g-gap-1))!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd])::before{content:attr(data-tlv)!important;}
+  #kimScroll .kg-arr{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;width:var(--g-gap-5);text-align:center;font-size:var(--g-fs-md);line-height:1;color:var(--g-blue-dk);}
+  html[data-theme=light] #kimScroll .kg-arr{color:var(--g-blue);}
+  #kimScroll .kg-rc{position:absolute;z-index:2;pointer-events:none;box-sizing:border-box;border:1px solid var(--g-grey-500);border-radius:var(--g-pill);}
+  html[data-theme=light] #kimScroll .kg-rc{border-color:var(--g-grey-700);}
+  #kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon]{position:relative;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon]::before{position:absolute!important;left:-17px!important;top:0!important;order:0!important;margin:0!important;padding:0!important;width:16px!important;text-align:center!important;line-height:20px!important;}
+  /* Chip drag (12/13 17:11): the held chip lifts, the drop spot shows a bar on that side of the chip under the finger. */
+  #kimScroll .kim-chip[data-kc-drag],.kim-chips .kim-chip[data-kc-drag]{opacity:.6;outline:1px dashed var(--g-blue-dk);}
+  .kim-chip[data-kc-drop="before"]{box-shadow:inset 3px 0 0 var(--g-blue-dk)!important;}
+  .kim-chip[data-kc-drop="after"]{box-shadow:inset -3px 0 0 var(--g-blue-dk)!important;}
 </style>

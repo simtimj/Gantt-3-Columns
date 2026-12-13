@@ -1406,9 +1406,12 @@
     function hit(e){
       const t = e.target && e.target.closest ? e.target.closest('[data-tlon]') : null;
       if(!t || !t.parentElement || !t.parentElement.matches('.day-editor,.journal-editor,.plan-editor,.ref-cell,.thought-editor,.kim-editor')) return null;
-      // Tracks subtask fold (12/9 22:23): drawn at the line's very right (left of the ↑), so only that spot toggles it.
+      // Tracks subtask fold: left of the line since 12/13 17:10 (Julius: "on the left side of the text, like typically"), in its indent.
       if(t.hasAttribute('data-tlsub') && t.parentElement.matches('#kimScroll .kim-editor')){ const r = t.getBoundingClientRect();
-        return e.clientX >= r.right - 26 && e.clientX <= r.right + 1 && e.clientY <= r.top + 24 ? t : null; }
+        return e.clientX >= r.left - 20 && e.clientX <= r.left + 1 && e.clientY >= r.top - 2 && e.clientY <= r.top + 24 ? t : null; }
+      // Tracks title fold arrow: in the title's left padding (12/13 17:10); the count pill after the text still toggles too (below).
+      if(window.fwKimArrLeft && window.fwKimArrLeft(t)){ const r = t.getBoundingClientRect(), pl = parseFloat(getComputedStyle(t).paddingLeft) || 0;
+        if(e.clientX >= r.left - 4 && e.clientX <= r.left + pl + 2 && e.clientY <= r.top + 24) return t; }
       // The button sits right after the text: find where the text ends.
       let right = -Infinity;
       t.childNodes.forEach(n => {

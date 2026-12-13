@@ -65,8 +65,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
-| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:104 · src/cards/12-tap-the.js.txt:61 |
-|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
+| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:104 · src/cards/12-tap-the.js.txt:64 |
+|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 ×2 · src/cards/10-title-folds.js.txt:100 · +8 |
 | hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:218 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:37 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
@@ -87,7 +87,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/tracks/01-load-save.js.txt ×1
   - src/tracks/03-paint-groups.js.txt ×4: boxOf paintGroups kcNumOf
   - src/tracks/08-chips-setup.js.txt ×3: kcSave
-  - src/tracks/10-chips-layout.js.txt ×11: kcLayout kcHoldOff fwKimChipColor fwKimMinimize fwKimChipLayout
+  - src/tracks/10-chips-layout.js.txt ×13: kcLayout kcDropAt fwKimChipMove kcEnd fwKimChipColor fwKimMinimize fwKimChipLayout
   - src/tracks/12-tapped-cell.js.txt ×8: paint soon
   - src/cards/03-explicit-tag-at-the.js.txt ×2: cardEditors refreshCards
   - src/cards/06-title-lines.js.txt ×2: plainBox foldCovered
@@ -105,7 +105,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×44
+  - src/css-late-batch/14-one-main-view.css.txt ×55
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
@@ -306,14 +306,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/Server.gs | 4 | 96 |
 | src/tracks/01-load-save.js.txt | 11 | 177 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
-| src/tracks/03-paint-groups.js.txt | 17 | 179 |
+| src/tracks/03-paint-groups.js.txt | 19 | 200 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
-| src/tracks/05-recurring.js.txt | 3 | 29 |
-| src/tracks/06-item-menu.js.txt | 13 | 157 |
+| src/tracks/05-recurring.js.txt | 5 | 56 |
+| src/tracks/06-item-menu.js.txt | 13 | 160 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
-| src/tracks/10-chips-layout.js.txt | 9 | 99 |
+| src/tracks/10-chips-layout.js.txt | 12 | 129 |
 | src/tracks/11-new-track-wiring.js.txt | 3 | 49 |
 | src/tracks/12-tapped-cell.js.txt | 3 | 46 |
 | src/cards/01-script.html.txt | 8 | 151 |
@@ -327,7 +327,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/09-done-count-on-the.js.txt | 9 | 136 |
 | src/cards/10-title-folds.js.txt | 9 | 123 |
 | src/cards/11-list-mini-blank-lines.js.txt | 10 | 132 |
-| src/cards/12-tap-the.js.txt | 9 | 112 |
+| src/cards/12-tap-the.js.txt | 9 | 115 |
 | src/cards/13-subject-editor-in-options.js.txt | 8 | 131 |
 | src/css-late-batch/01-from-index-layout.html.txt | 9 | 101 |
 | src/css-late-batch/02-history-log-title-left.css.txt | 8 | 91 |
@@ -342,7 +342,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 31 | 271 |
+| src/css-late-batch/14-one-main-view.css.txt | 33 | 286 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -493,9 +493,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 131 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
-| src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
+| src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 170 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 24 | 231 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 25 | 238 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -2031,8 +2031,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - up src/tracks/03-paint-groups.js.txt:54
 - fwKimMoveTrack src/tracks/03-paint-groups.js.txt:62
 - paintGroups src/tracks/03-paint-groups.js.txt:63
-- blank src/tracks/03-paint-groups.js.txt:67
-- kcNumOf src/tracks/03-paint-groups.js.txt:98
+- blank src/tracks/03-paint-groups.js.txt:68
+- kcNumOf src/tracks/03-paint-groups.js.txt:99
+- kimArrLeft src/tracks/03-paint-groups.js.txt:198
+- fwKimArrLeft src/tracks/03-paint-groups.js.txt:199
 
 ### src/tracks/04-completed.js.txt
 
@@ -2052,17 +2054,21 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/tracks/05-recurring.js.txt
 
-- kimRecurring src/tracks/05-recurring.js.txt:5
-- kimRecurring src/tracks/05-recurring.js.txt:6
-- recurGroup src/tracks/05-recurring.js.txt:7
-- untickLines src/tracks/05-recurring.js.txt:10
-- set src/tracks/05-recurring.js.txt:14
-- after src/tracks/05-recurring.js.txt:15
-- recurReset src/tracks/05-recurring.js.txt:21
-- kimRecurLine src/tracks/05-recurring.js.txt:25
-- kimUncheckAll src/tracks/05-recurring.js.txt:26
-- kimTickedIn src/tracks/05-recurring.js.txt:27
-- fwKimUncheckAll src/tracks/05-recurring.js.txt:28
+- kimRecurring src/tracks/05-recurring.js.txt:7
+- kimRecurring src/tracks/05-recurring.js.txt:8
+- recurGroup src/tracks/05-recurring.js.txt:9
+- untickLines src/tracks/05-recurring.js.txt:12
+- set src/tracks/05-recurring.js.txt:16
+- after src/tracks/05-recurring.js.txt:17
+- recurReset src/tracks/05-recurring.js.txt:23
+- kimRecurLine src/tracks/05-recurring.js.txt:27
+- recurBox src/tracks/05-recurring.js.txt:28
+- kimRecurRect src/tracks/05-recurring.js.txt:30
+- fwKimRecurRect src/tracks/05-recurring.js.txt:37
+- kimRecurToEnd src/tracks/05-recurring.js.txt:40
+- kimUncheckAll src/tracks/05-recurring.js.txt:53
+- kimTickedIn src/tracks/05-recurring.js.txt:54
+- fwKimUncheckAll src/tracks/05-recurring.js.txt:55
 
 ### src/tracks/06-item-menu.js.txt
 
@@ -2082,6 +2088,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwKimUnbox src/tracks/06-item-menu.js.txt:83
 - fwKimText src/tracks/06-item-menu.js.txt:97
 - fwKimHold src/tracks/06-item-menu.js.txt:105
+- onRecur src/tracks/06-item-menu.js.txt:128
 
 ### src/tracks/07-focus-pins.js.txt
 
@@ -2108,11 +2115,17 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/tracks/10-chips-layout.js.txt
 
 - kcLayout src/tracks/10-chips-layout.js.txt:1
-- kcSoon src/tracks/10-chips-layout.js.txt:52
-- kcHoldOff src/tracks/10-chips-layout.js.txt:59
-- fwKimChipColor src/tracks/10-chips-layout.js.txt:72
-- fwKimMinimize src/tracks/10-chips-layout.js.txt:90
-- fwKimChipLayout src/tracks/10-chips-layout.js.txt:98
+- kcSoon src/tracks/10-chips-layout.js.txt:53
+- kcHoldOff src/tracks/10-chips-layout.js.txt:63
+- kcHead src/tracks/10-chips-layout.js.txt:64
+- kcDropAt src/tracks/10-chips-layout.js.txt:65
+- kcClearMarks src/tracks/10-chips-layout.js.txt:67
+- kcMoveChip src/tracks/10-chips-layout.js.txt:68
+- fwKimChipMove src/tracks/10-chips-layout.js.txt:75
+- kcEnd src/tracks/10-chips-layout.js.txt:91
+- fwKimChipColor src/tracks/10-chips-layout.js.txt:102
+- fwKimMinimize src/tracks/10-chips-layout.js.txt:120
+- fwKimChipLayout src/tracks/10-chips-layout.js.txt:128
 
 ### src/tracks/11-new-track-wiring.js.txt
 
@@ -2284,11 +2297,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/cards/12-tap-the.js.txt
 
 - hit src/cards/12-tap-the.js.txt:7
-- __tlFoldAt src/cards/12-tap-the.js.txt:58
-- editorOf src/cards/12-tap-the.js.txt:71
-- run src/cards/12-tap-the.js.txt:83
-- applyColorMode src/cards/12-tap-the.js.txt:102
-- setUrgMark src/cards/12-tap-the.js.txt:107
+- __tlFoldAt src/cards/12-tap-the.js.txt:61
+- editorOf src/cards/12-tap-the.js.txt:74
+- run src/cards/12-tap-the.js.txt:86
+- applyColorMode src/cards/12-tap-the.js.txt:105
+- setUrgMark src/cards/12-tap-the.js.txt:110
 
 ### src/cards/13-subject-editor-in-options.js.txt
 

@@ -3,7 +3,7 @@
        (data-tl="1") + its lines down to the empty line. Open = the 🎯 Focus block (📌 pinned) + lists he tapped (this
        device, fw.kimChipOpen); every other list hides (data-kchiphid, render-only, stripped on save) and shows as a chip in
        a row below the editor (.kim-chips, outside the editor, travels with #kimScroll into the task log). Chip order =
-       newest first by data-tcr (saved creation stamp; titles there at load without one get small numbers in their current order).
+       newest first by data-tcr until 12/13; since then the tracks' own order, and hold + drag a chip = reorder (10-chips-layout).
        The − on an open list's title = minimize back to a chip (fwKimMinimize, called by the fold tap). The list holding
        the caret never hides. */
     /* Chips off (2026-12-08 10:13, Julius: "too stylized, causing issues… start from simplicity… keep expand / collapse"):

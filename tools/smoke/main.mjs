@@ -144,7 +144,24 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         const chipTxt = () => [...row.querySelectorAll('.kim-chip-t')].map(c => c.textContent);
         if (!ha.hasAttribute('data-kchiphid') || !ha.nextElementSibling.hasAttribute('data-kchiphid')) out.push('chips: closed list not hidden');
         const ct = chipTxt(), ia = ct.indexOf('Chip old'), ib = ct.indexOf('Chip new');
-        if (ia < 0 || ib < 0 || ib > ia) out.push('chips: not shown newest first ' + JSON.stringify(ct));
+        if (ia < 0 || ib < 0 || ib < ia) out.push('chips: not in the tracks\' order ' + JSON.stringify(ct)); // 12/13: was newest first
+        // 12/13 17:11: hold a chip + drag it onto another = that track moves there (title + lines); Undo restores.
+        { const order = () => [...ed.children].filter(n => n.hasAttribute('data-kc-q') && n.getAttribute('data-tl')).map(n => n.textContent.trim()).join(',');
+          const ca = row.querySelector('[data-kc-key="7"]'), cb = row.querySelector('[data-kc-key="9"]'), ra = ca.getBoundingClientRect(), rb = cb.getBoundingClientRect();
+          const pe = (t, el, x, y) => el.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, clientX: x, clientY: y}));
+          pe('pointerdown', ca, ra.left + 4, ra.top + 4); await wait(520);
+          if (!ca.hasAttribute('data-kc-drag')) out.push('chip drag: hold did not lift the chip');
+          pe('pointermove', document, ra.left + 14, ra.top + 10); pe('pointermove', document, rb.right - 3, rb.top + rb.height / 2);
+          if (cb.getAttribute('data-kc-drop') !== 'after') out.push('chip drag: no drop mark on the target');
+          pe('pointerup', document, rb.right - 3, rb.top + rb.height / 2); await wait(80);
+          if (order() !== 'Chip new,Chip old') out.push('chip drag: tracks not reordered (' + order() + ')');
+          { const ct2 = chipTxt(); if (ct2.indexOf('Chip new') > ct2.indexOf('Chip old')) out.push('chip drag: chips not reordered ' + JSON.stringify(ct2)); }
+          if (!ed.querySelector('[data-kc-q="a"]').nextElementSibling || !/Chip old task/.test(ed.querySelector('[data-kc-q="a"]').nextElementSibling.textContent)) out.push('chip drag: the track lost its lines');
+          if (document.querySelector('.kc-pop')) out.push('chip drag: color picker opened on a drag');
+          window.fwKimChipMove('7', '9', false); await wait(60); if (order() !== 'Chip old,Chip new') out.push('chip move back: ' + order());
+          // the moves made their own gap lines: mark them like the test's own so the cleanup removes them too
+          { const a0 = ed.querySelector('[data-kc-q="a"]'); let n = a0 && a0.previousElementSibling; while (n && isEmptyLine(n)) { n.setAttribute('data-kc-q', ''); n = n.previousElementSibling; }
+            for (let m = a0; m; m = m.nextElementSibling) { if (isEmptyLine(m)) m.setAttribute('data-kc-q', ''); if (m.getAttribute('data-kc-q') === 'b') { for (let z = m.nextElementSibling; z && (isEmptyLine(z) || /Chip new task/.test(z.textContent)); z = z.nextElementSibling) if (isEmptyLine(z)) z.setAttribute('data-kc-q', ''); break; } } } }
         if (typeof cardCleanHtml === 'function' && /data-kchiphid/.test(cardCleanHtml(ed))) out.push('chips: hidden mark saved');
         // 12/6: each chip shows done/total; the row is a 3-column grid that grows down.
         { const c7 = row.querySelector('[data-kc-key="7"] .kim-chip-c'); if (!c7 || c7.textContent !== '0/1') out.push('chips: no done/total count (' + (c7 && c7.textContent) + ')'); }
@@ -481,8 +498,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">KD daily</div>' + L('↻ KD stretch', 1) + L('KD s1', 2, false, true) + L('KD s2', 2, false, true) + L('KD s3', 2) + L('KD mon', 1) + L('KD m1', 2, false, true));
         refreshCards(ed); window.fwKimDoneLayout(); await wait(60);
         const ticks = ts => ts.map(t => f(t) && f(t).classList.contains('done') ? 1 : 0).join('');
-        const st = f('↻ KD stretch'), tr = st.querySelector('.check-text').getBoundingClientRect();
-        st.querySelector('.check-text').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: tr.left + 6, clientY: tr.top + 4}));
+        // 12/13 17:10: a leading ↻ moves to the end of the text and gets a ring; the tap is on that ring.
+        if (window.kimRepaintGroups) window.kimRepaintGroups(); await wait(80);
+        const st = [...ed.querySelectorAll('.check-line')].find(l => /KD stretch/.test(l.textContent));
+        if (!st || st.textContent.trim() !== 'KD stretch ↻') out.push('↻ not moved to the end (' + (st && st.textContent.trim()) + ')');
+        if (!document.querySelector('#kimScroll .kg-rc')) out.push('↻: no ring drawn');
+        const tr = window.fwKimRecurRect(st) || st.querySelector('.check-text').getBoundingClientRect();
+        st.querySelector('.check-text').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: tr.left + tr.width / 2, clientY: tr.top + tr.height / 2}));
         await wait(60);
         if (ticks(['KD s1', 'KD s2', 'KD m1']) !== '001') out.push('↻ tap: ticks ' + ticks(['KD s1', 'KD s2', 'KD m1']));
         else if (typeof window.fwUndo === 'function' && window.fwUndo.current && window.fwUndo.current()) { window.fwUndo.undo(); await wait(60); if (ticks(['KD s1', 'KD s2']) !== '11') out.push('↻ tap: Undo did not re-tick'); if (window.fwUndo.flush) window.fwUndo.flush(); }
@@ -498,10 +520,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         { const tail = document.createElement('div'); tail.innerHTML = '<br>'; ed.appendChild(tail); ed.focus(); const r = document.createRange(); r.setStart(tail, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
           const dt = new DataTransfer(); dt.setData('text/plain', '[ ] ↻ KD pa\n    [ ] KD pb\n[ ] KD pc');
           ed.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true})); await wait(60);
-          const pa = f('↻ KD pa'); if (!pa) out.push('paste: no ↻ task'); else if (pa.dataset.fold !== '1') out.push('paste: ↻ task not folded');
+          const pa = f('↻ KD pa') || f('KD pa ↻'); if (!pa) out.push('paste: no ↻ task'); else if (pa.dataset.fold !== '1') out.push('paste: ↻ task not folded');
           if (f('KD pc') && f('KD pc').dataset.fold === '1') out.push('paste: plain task folded');
-          captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD p[abc]$/.test(n.textContent.trim()) || n === tail).forEach(n => n.remove()); finishEditorEdit(ed); }
-        captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD (daily|stretch|s\d|mon|m1)$/.test(n.textContent.trim())).forEach(n => n.remove()); finishEditorEdit(ed); window.fwKimDoneLayout(); await wait(40);
+          captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD p[abc]( ↻)?$/.test(n.textContent.trim()) || n === tail).forEach(n => n.remove()); finishEditorEdit(ed); }
+        captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD (daily|stretch|s\d|mon|m1)( ↻)?$/.test(n.textContent.trim())).forEach(n => n.remove()); finishEditorEdit(ed); window.fwKimDoneLayout(); await wait(40);
       }
       // 12/9 always-open line: a list with only completed work gets an empty task line between the title and Completed;
       // not saved while empty, not counted; typed in = a normal task (and no second empty line).
@@ -525,10 +547,12 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       // ↻ recurring category: ticks stay in place (no Completed); a tap on the ↻ unticks all.
       ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">↻ KD daily</div>' + L('KD r1', 1, false, true) + L('KD r2', 1));
       refreshCards(ed); window.fwKimDoneLayout(); await wait(80);
-      const rt = [...ed.children].find(n => /↻ KD daily/.test(n.textContent));
+      if (window.kimRepaintGroups) window.kimRepaintGroups(); await wait(80);
+      const rt = [...ed.children].find(n => /KD daily ↻/.test(n.textContent));
+      if (!rt) out.push('recurring title: ↻ not moved to the end');
       if (rt.nextElementSibling !== f('KD r1') || (rt.nextElementSibling && rt.nextElementSibling.matches('[data-render-kd]'))) out.push('recurring: tick moved / got a Completed section');
-      { const r = rt.getBoundingClientRect(), pl = parseFloat(getComputedStyle(rt).paddingLeft) || 0;
-        rt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + pl + 4, clientY: r.top + r.height / 2 })); await wait(80); }
+      { const r = window.fwKimRecurRect(rt) || rt.getBoundingClientRect();
+        rt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); await wait(80); }
       if (f('KD r1').classList.contains('done')) out.push('recurring: ↻ tap did not untick');
       if (window.fwUndo && window.fwUndo.flush) window.fwUndo.flush();
       captureBeforeEdit(ed); { const kill = [rt.previousElementSibling]; for (let n = rt; n && (n.textContent.trim() || n.matches('.check-line')); n = n.nextElementSibling) kill.push(n); kill.forEach(x => x && x.remove()); } finishEditorEdit(ed);

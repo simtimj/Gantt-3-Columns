@@ -63,7 +63,8 @@
     function paintGroups(){
       kgRaf = 0;
       if(!scroller || scroller.offsetParent === null) return;
-      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add,.kg-cnt,.kg-num)').forEach(b => b.remove());
+      scroller.querySelectorAll(':scope > :is(.kg-box,.kg-pin,.kg-add,.kg-cnt,.kg-num,.kg-arr,.kg-rc)').forEach(b => b.remove());
+      kimRecurToEnd();
       const blank = n => !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
       const groups = []; let cur = null;
       [...ed.children].forEach(n => {
@@ -115,7 +116,7 @@
         const add = document.createElement('button'); add.type = 'button'; add.className = 'kg-add'; add.textContent = '+';
         add.title = 'Add a task to this group'; add.setAttribute('aria-label', 'Add a task to this group'); add.tabIndex = -1; add.setAttribute('data-kim-add', '');
         // In the 20 px gap (24 until 12/3 23:55) before the fold pill at the row's right end (2026-12-03: it used to overlap the pill's count).
-        let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlv ? (a.dataset.tlon === 'c' ? '▸ ' : '▾ ') + a.dataset.tlv : a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
+        let pillW = 0; if(a.hasAttribute('data-tlon')){ const ps = getComputedStyle(a, '::before'); kgMeas.style.font = ps.font; kgMeas.style.padding = ps.padding; kgMeas.textContent = a.dataset.tlv ? (kimArrLeft(a) ? '' : a.dataset.tlon === 'c' ? '▸ ' : '▾ ') + a.dataset.tlv : a.dataset.tlon === 'c' ? '+  ' + (a.dataset.tlinfo || '') : '−' + (a.dataset.tlcnt ? '  ' + a.dataset.tlcnt : ''); pillW = kgMeas.getBoundingClientRect().width + 2; }
         // 12/5 (Julius): count pill right after the title text, ＋ after the pill with a little space (row keeps 20 px right padding for it).
         const padR = parseFloat(getComputedStyle(a).paddingRight) || 0;
         // A wrapped plain title fills the row up to the count (its text box is wider than its glyphs): the count ends at the padding (12/5).
@@ -132,13 +133,19 @@
         if(!a.classList.contains('check-line') && a.getAttribute('data-tl') === '1'){
           const midY = tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop;
           if(pillW && a.dataset.tlv){
-            const c = document.createElement('span'); c.className = 'kg-cnt'; c.textContent = (a.dataset.tlon === 'c' ? '▸ ' : '▾ ') + a.dataset.tlv; c.style.height = c.style.lineHeight = Math.round(Math.min(Math.max(tr.height, r.height), 26)) - 2 + 'px'; // arrow = open / closed; fills its line (12/8 21:33)
+            const c = document.createElement('span'); c.className = 'kg-cnt'; c.textContent = a.dataset.tlv; // arrow moved left of the title (12/13 17:10) c.style.height = c.style.lineHeight = Math.round(Math.min(Math.max(tr.height, r.height), 26)) - 2 + 'px'; // arrow = open / closed; fills its line (12/8 21:33)
             if(a.dataset.tlok === '1') c.dataset.ok = '1';
             const cx = wrapped ? r.right - padR - pillW - 6 : tr.right + 8;
             c.style.left = (cx - sr.left + scroller.scrollLeft) + 'px'; c.style.top = midY + 'px';
             scroller.appendChild(c);
           }
         }
+        /* Fold arrow left of the title (2026-12-13 17:10, Julius: "put it on the left side of the text, like typically… typical
+           drop downs"): ▾ / ▸ in the title's left padding (CSS), drawn here, pointer-events none; the tap code in Index_Cards
+           (hit) toggles on that spot. The count pill keeps just the n/m. */
+        if(kimArrLeft(a)){ const ar = document.createElement('span'); ar.className = 'kg-arr'; ar.textContent = a.dataset.tlon === 'c' ? '▸' : '▾';
+          ar.style.left = (r.left - sr.left + scroller.scrollLeft) + 'px'; ar.style.top = (tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop) + 'px';
+          scroller.appendChild(ar); }
         /* Number right of the buttons (12/8 22:11, Julius: "that number should be on the right side of all those buttons…
            a little space… it's screwing up the indent"): every top title, 10 px after the ＋; the CSS number before the
            title text is gone (end of LateCssBatch), so titles line up with their tasks. */
@@ -174,5 +181,19 @@
         box._a = a; box._b = b; if(a.getAttribute('data-tl') === '1') lastBox = box; else lastBox = null; // the active one (caret inside) gets its border (fwKimCellPaint, 12/8 21:40)
         scroller.appendChild(box);
       });
+      /* ↻ as a small round button at the end of the text (2026-12-13 17:10, Julius: "put it at the end of the text and put a
+         little border around it… it isn't too obvious… just the size it is with a border. Circle border"): a ring drawn over
+         the trailing ↻ (pointer-events none); the tap on it (06-item-menu click) = uncheck all. */
+      [...ed.children].forEach(n => {
+        if(getComputedStyle(n).display === 'none' || !(kimRecurring(n) || kimRecurLine(n))) return;
+        const q = kimRecurRect(n); if(!q) return;
+        const ring = document.createElement('span'); ring.className = 'kg-rc'; const d = Math.round(Math.max(q.width + 3, q.height + 1));
+        ring.style.width = ring.style.height = d + 'px';
+        ring.style.left = (q.left + q.width / 2 - d / 2 - sr.left + scroller.scrollLeft) + 'px'; ring.style.top = (q.top + q.height / 2 - d / 2 - sr.top + scroller.scrollTop) + 'px';
+        scroller.appendChild(ring);
+      });
       if(window.fwKimCellPaint) try { window.fwKimCellPaint(); } catch (e) {}
     }
+    // Plain Tracks titles with a fold (not the Focus pin / Completed header / checkbox titles): arrow on the left.
+    function kimArrLeft(a){ return !!a && a.parentElement === ed && a.getAttribute('data-tl') === '1' && !a.classList.contains('check-line') && a.hasAttribute('data-tlon') && !!a.dataset.tlv && !a.hasAttribute('data-render-kd'); }
+    window.fwKimArrLeft = kimArrLeft;

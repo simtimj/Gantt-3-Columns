@@ -21,7 +21,7 @@
           // Count like Prev / the title pill (12/6, Julius: "include the count of tasks… complete out of total"): done/total of its task lines.
           const tasks = g.slice(1).filter(n => n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-kopen'));
           const done = tasks.filter(n => n.classList.contains('done') || (n.querySelector(':scope > input[type=checkbox]') || {}).checked).length;
-          chips.push({key, title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done, tasks.length), ok: tasks.length > 0 && done === tasks.length,
+          chips.push({key, head: g[0], title: kcTitle(g[0]) || 'Untitled', at: Number(key) || 0, cnt: tlFrac(done, tasks.length), ok: tasks.length > 0 && done === tasks.length,
             col: /^#[0-9a-f]{6}$/i.test(g[0].getAttribute('data-tbc') || '') ? g[0].getAttribute('data-tbc') : ''});
         });
         ed.querySelectorAll(':scope > [data-kchiphid]').forEach(n => { if(!hidden.has(n)) n.removeAttribute('data-kchiphid'); });
@@ -29,7 +29,8 @@
         // Numbers = the open lists' order on screen (same rule as the title's blue number, kcn counter).
         { const tops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !hidden.has(n) && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0'));
           openHeads.forEach(c => { c.num = tops.indexOf(c.head) + 1; }); }
-        chips.sort((a, b) => b.at - a.at);
+        // Chips in the tracks' own order (2026-12-13 17:11, Julius: hold + drag a chip = reorder; was newest first).
+        { const all = [...ed.children]; chips.forEach(c => { c.pos = all.indexOf(c.head); }); chips.sort((a, b) => a.pos - b.pos); }
         const sig = chips.map(c => c.key + '\u0001' + c.title + '\u0001' + c.cnt + '\u0001' + c.col + '\u0001' + (c.on ? 'o' + c.num : '')).join('\u0002') + '\u0002+';
         if(kcRow.dataset.sig !== sig){
           kcRow.dataset.sig = sig; kcRow.replaceChildren();
@@ -55,19 +56,48 @@
     ed.addEventListener('focusout', () => kcSoon(300));
     /* Hold a chip = pick its color (12/6, Julius: "click the cell when it's minimized… then I can assign a color"); a tap
        still opens the list. Same picker + saved data-tbc as the title's 🎨 color, so it syncs. */
-    let kcHoldT = 0, kcHeld = null, kcAt = null;
+    /* Hold a chip, then: let go = color picker; move = drag it to another spot (2026-12-13 17:11, Julius: "click, hold, and drag to
+       change the orders of the… track title cells"). The drop moves the whole track (title + lines) before / after the chip it
+       lands on, same Undo as the number drag. A move before the hold = a normal scroll / no action. */
+    let kcHoldT = 0, kcHeld = null, kcAt = null, kcArmed = null, kcDrag = null;
     const kcHoldOff = () => { clearTimeout(kcHoldT); kcHoldT = 0; };
+    const kcHead = b => b && b.dataset.kcKey ? ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]') : null;
+    const kcDropAt = (x, y) => { const el = document.elementFromPoint(x, y), t = el && el.closest && el.closest('.kim-chip'); if(!t || t.dataset.kcAdd || !kcRow.contains(t) || (kcDrag && t === kcDrag.b)) return null;
+      const r = t.getBoundingClientRect(); return {t, after: x > r.left + r.width / 2}; };
+    const kcClearMarks = () => kcRow.querySelectorAll('[data-kc-drop],[data-kc-drag]').forEach(n => { n.removeAttribute('data-kc-drop'); n.removeAttribute('data-kc-drag'); });
+    function kcMoveChip(b, t, after){
+      const h = kcHead(b), th = kcHead(t); if(!h || !th || h === th || typeof kimMoveTrack !== 'function') return;
+      const tops = [...ed.children].filter(n => n.getAttribute('data-tl') === '1' && !n.hasAttribute('data-kpin') && !n.hasAttribute('data-render-kd') && !n.hasAttribute('data-tlsub') && (!n.dataset.level || n.dataset.level === '0'));
+      const from = tops.indexOf(h), ti = tops.indexOf(th); if(from < 0 || ti < 0) return;
+      let k = ti + (after ? 1 : 0); if(from < k) k--; // index among the others → its new spot
+      kimMoveTrack(h, tops, k); kcLayout(); repaint();
+    }
+    window.fwKimChipMove = (fromKey, toKey, after) => kcMoveChip(kcRow.querySelector('.kim-chip[data-kc-key="' + CSS.escape(String(fromKey)) + '"]'), kcRow.querySelector('.kim-chip[data-kc-key="' + CSS.escape(String(toKey)) + '"]'), !!after);
     kcRow.addEventListener('pointerdown', e => {
       const b = e.target.closest('.kim-chip'); if(!b) return;
       if(b.dataset.kcAdd){ e.preventDefault(); return; } // keeps the caret / keyboard; no color hold on ＋ Track
-      e.preventDefault(); kcHeld = null; kcAt = {x: e.clientX, y: e.clientY}; kcHoldOff();
-      kcHoldT = setTimeout(() => { kcHoldT = 0; kcHeld = b;
-        const h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(b.dataset.kcKey) + '"]');
-        if(h && typeof kimColorPicker === 'function'){ try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} const r = b.getBoundingClientRect(); kimColorPicker(ed, h, {x: r.left, y: r.bottom + 4}); }
-      }, 450);
+      e.preventDefault(); kcHeld = null; kcArmed = null; kcDrag = null; kcAt = {x: e.clientX, y: e.clientY}; kcHoldOff();
+      kcHoldT = setTimeout(() => { kcHoldT = 0; kcArmed = b; b.setAttribute('data-kc-drag', ''); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }, 450);
     });
-    kcRow.addEventListener('pointermove', e => { if(kcHoldT && kcAt && Math.hypot(e.clientX - kcAt.x, e.clientY - kcAt.y) > 10) kcHoldOff(); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kcRow.addEventListener(t, kcHoldOff));
+    document.addEventListener('touchmove', e => { if(kcArmed) e.preventDefault(); }, {passive: false, capture: true}); // held chip: the finger drags it, not the page
+    document.addEventListener('pointermove', e => {
+      if(kcHoldT && kcAt && Math.hypot(e.clientX - kcAt.x, e.clientY - kcAt.y) > 10){ kcHoldOff(); return; }
+      if(!kcArmed) return;
+      if(!kcDrag && Math.hypot(e.clientX - kcAt.x, e.clientY - kcAt.y) > 8) kcDrag = {b: kcArmed};
+      if(!kcDrag) return;
+      e.preventDefault(); kcRow.querySelectorAll('[data-kc-drop]').forEach(n => n.removeAttribute('data-kc-drop'));
+      const d = kcDropAt(e.clientX, e.clientY); kcDrag.to = d; if(d) d.t.setAttribute('data-kc-drop', d.after ? 'after' : 'before');
+    }, true);
+    const kcEnd = e => {
+      kcHoldOff(); const b = kcArmed, d = kcDrag; kcArmed = null; kcDrag = null;
+      if(!b) return; kcClearMarks();
+      if(e.type === 'pointercancel') return;
+      kcHeld = b; // the click after this press is not a tap
+      if(d){ if(d.to) kcMoveChip(b, d.to.t, d.to.after); return; }
+      const h = kcHead(b); // held still → its color
+      if(h && typeof kimColorPicker === 'function'){ const r = b.getBoundingClientRect(); kimColorPicker(ed, h, {x: r.left, y: r.bottom + 4}); }
+    };
+    document.addEventListener('pointerup', kcEnd, true); document.addEventListener('pointercancel', kcEnd, true);
     kcRow.addEventListener('contextmenu', e => { if(e.target.closest('.kim-chip')) e.preventDefault(); });
     window.fwKimChipColor = key => { const b = kcRow.querySelector('.kim-chip[data-kc-key="' + CSS.escape(String(key)) + '"]'), h = ed.querySelector(':scope > [data-tcr="' + CSS.escape(String(key)) + '"]'); if(b && h) kimColorPicker(ed, h, {x: 10, y: 10}); return !!(b && h); };
     kcRow.addEventListener('click', e => {

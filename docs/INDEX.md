@@ -27,7 +27,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:768 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:81 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:611 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:183 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:626 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:183 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:376 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
@@ -131,7 +131,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×5
   - src/css-late-batch/10-start-now-in-the.css.txt ×3
   - src/css-late-batch/12-promote-in-the-full.css.txt ×3
-  - src/css-late-batch/14-one-main-view.css.txt ×21
+  - src/css-late-batch/14-one-main-view.css.txt ×22
   - src/cal-full/01-full-screen-calendar.js.txt ×12: fullWkSync openFull openNewest fullStep closeOrHome
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: flApply
   - src/cal-full/05-quick-add.js.txt ×1: micTap
@@ -178,12 +178,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
-  - Index_ExtrasTimer.html ×69: holdMenu ctl iinSave todayGaps listPaint keep rowH gapH +2
+  - Index_ExtrasTimer.html ×74: holdMenu ctl iinSave tmSplitWire mv todayGaps listPaint keep +4
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×40
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
-  - src/css-late-batch/14-one-main-view.css.txt ×37
+  - src/css-late-batch/14-one-main-view.css.txt ×55
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×6: prevMove dropBacklog blSendReqs blSendMany
   - Index_CalTaskLog.html ×17: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend
@@ -287,7 +287,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 28 | 454 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 70 | 794 |
+| Index_ExtrasTimer.html | 72 | 814 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -342,7 +342,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 26 | 231 |
+| src/css-late-batch/14-one-main-view.css.txt | 28 | 251 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
@@ -485,7 +485,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 55 | 436 |
+| src/smoke-calendar/13-half-calendar.js.txt | 56 | 442 |
 | src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 17 | 148 |
@@ -1524,20 +1524,24 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - gapX Index_ExtrasTimer.html:574
 - gapXAdd Index_ExtrasTimer.html:575
 - fwTmGaps Index_ExtrasTimer.html:576
-- fwTmRoll Index_ExtrasTimer.html:577
-- tmGrow Index_ExtrasTimer.html:580
-- todayGaps Index_ExtrasTimer.html:583
-- gapGuess Index_ExtrasTimer.html:594
-- gapFill Index_ExtrasTimer.html:604
-- listPaint Index_ExtrasTimer.html:610
-- keep Index_ExtrasTimer.html:689
-- gk Index_ExtrasTimer.html:699
-- rowH Index_ExtrasTimer.html:701
-- gapH Index_ExtrasTimer.html:712
-- gapsBefore Index_ExtrasTimer.html:715
-- itemsH Index_ExtrasTimer.html:716
-- drawU Index_ExtrasTimer.html:728
-- fwSwPaint Index_ExtrasTimer.html:787
+- tmSplitApply Index_ExtrasTimer.html:577
+- tmSplitWire Index_ExtrasTimer.html:579
+- mv Index_ExtrasTimer.html:585
+- up Index_ExtrasTimer.html:587
+- fwTmRoll Index_ExtrasTimer.html:592
+- tmGrow Index_ExtrasTimer.html:595
+- todayGaps Index_ExtrasTimer.html:598
+- gapGuess Index_ExtrasTimer.html:609
+- gapFill Index_ExtrasTimer.html:619
+- listPaint Index_ExtrasTimer.html:625
+- keep Index_ExtrasTimer.html:705
+- gk Index_ExtrasTimer.html:715
+- rowH Index_ExtrasTimer.html:717
+- gapH Index_ExtrasTimer.html:728
+- gapsBefore Index_ExtrasTimer.html:731
+- itemsH Index_ExtrasTimer.html:732
+- drawU Index_ExtrasTimer.html:744
+- fwSwPaint Index_ExtrasTimer.html:807
 
 ### Index_Layout.html
 

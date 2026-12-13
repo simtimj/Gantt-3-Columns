@@ -343,7 +343,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 38 | 324 |
+| src/css-late-batch/14-one-main-view.css.txt | 38 | 328 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -362,7 +362,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/search/06-time-of-day-daily.js.txt | 3 | 55 |
 | src/search/07-fun-for-later.js.txt | 15 | 189 |
 | src/search/08-hourly-weather.js.txt | 9 | 139 |
-| src/cal-view/01-zoom-guides.html.txt | 12 | 165 |
+| src/cal-view/01-zoom-guides.html.txt | 12 | 169 |
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
 | src/cal-view/04-ignore-the-made-up.html.txt | 9 | 116 |
@@ -2665,8 +2665,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - watchLeft src/cal-view/01-zoom-guides.html.txt:119
 - watchSet src/cal-view/01-zoom-guides.html.txt:123
 - watchPaint src/cal-view/01-zoom-guides.html.txt:128
-- watchSoon src/cal-view/01-zoom-guides.html.txt:147
-- fwCalWatch src/cal-view/01-zoom-guides.html.txt:152
+- watchSoon src/cal-view/01-zoom-guides.html.txt:151
+- fwCalWatch src/cal-view/01-zoom-guides.html.txt:156
 
 ### src/cal-view/02-sweep-on-app-load.html.txt
 

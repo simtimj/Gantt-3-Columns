@@ -140,8 +140,12 @@
       pill.addEventListener('click', e => { e.stopPropagation(); watchSet(null); });
       line.appendChild(pill);
     }
-    const t = String(watch.title || 'Event').trim(), txt = (t.length > 22 ? t.slice(0, 21) + '…' : t) + ' in ' + watchLeft(left);
-    if(pill.textContent !== txt) pill.textContent = txt;
+    // Two lines (12/13 21:35, Julius: "text first line, and then second line will be the time stuff"); the CSS cuts the title with … at the column width.
+    const t = String(watch.title || 'Event').trim(), when = 'in ' + watchLeft(left);
+    if(pill.dataset.t !== t || pill.dataset.w !== when){
+      pill.dataset.t = t; pill.dataset.w = when; pill.textContent = '';
+      [t, when].forEach((x, i) => { const s = document.createElement('span'); s.className = i ? 'cp-watch-when' : 'cp-watch-t'; s.textContent = x; pill.appendChild(s); });
+    }
   }
   let watchRaf = 0;
   const watchSoon = () => { cancelAnimationFrame(watchRaf); watchRaf = requestAnimationFrame(() => { try { watchPaint(); } catch (e) {} }); };

@@ -61,7 +61,18 @@
     const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor, .thought-editor'); if(!ed) return false; // + Focus / Thinking pad (12/5 16:40, Julius: same in the Focus area)
     let line = sc; while(line && line.parentElement !== ed) line = line.parentElement;
     if(!line || line === ed || !line.classList || !line.classList.contains('check-line')) return false;
-    if((line.textContent || '').replace(/[\s\u200b\u00a0]/g, '')) return false; // only an emptied card
+    if((line.textContent || '').replace(/[\s\u200b\u00a0]/g, '')){
+      // Tracks (12/13, Julius): caret at the very start of a task's text = Backspace drops only the checkbox (→ a plain title line).
+      const tx = line.querySelector(':scope > .check-text');
+      if(!ed.matches('#kimScroll .kim-editor') || !window.fwKimUnbox || !tx) return false;
+      if(sc === line){ if(r.startOffset > [...line.childNodes].indexOf(tx)) return false; } // caret between the box and the text
+      else { if(!tx.contains(sc)) return false;
+        const pre = document.createRange(); pre.selectNodeContents(tx); pre.setEnd(r.startContainer, r.startOffset);
+        if(pre.toString().replace(/[\u200b\ufeff]/g, '')) return false; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      if(window.fwKimUnbox(line)) ed.dispatchEvent(new Event('input', {bubbles: true}));
+      return true;
+    }
     let pv = line.previousElementSibling; while(pv && (pv.hasAttribute('data-tlhid') || pv.hasAttribute('data-render-kd') || getComputedStyle(pv).display === 'none')) pv = pv.previousElementSibling;
     let nx = line.nextElementSibling; while(nx && (nx.hasAttribute('data-tlhid') || nx.hasAttribute('data-render-kd') || getComputedStyle(nx).display === 'none')) nx = nx.nextElementSibling;
     e.preventDefault(); e.stopImmediatePropagation();

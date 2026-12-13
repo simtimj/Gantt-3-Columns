@@ -615,6 +615,8 @@
         p.appendChild(xb);
       }
     }
+    // Tracks task actions (12/13: the text's hold menu moved here) = ↑ Send · ↻ Uncheck all · 🗄 Archive · 🗑 Delete.
+    if(!isCal && line && window.fwKimBoxItems && owner && owner.matches('#kimScroll .kim-editor')) window.fwKimBoxItems(p,line);
     // → Tomorrow (2026-12-03, Julius): calendar checkbox hold moves the event to tomorrow (same time if timed).
     if(isCal && line && window.fwCalendar && window.fwCalendar.canTomorrow && window.fwCalendar.canTomorrow(line)){
       const tm = document.createElement('button');

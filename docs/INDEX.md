@@ -7,9 +7,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
-| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:54 ×2 · src/css-late-batch/06-title-subtasks.css.txt:29 ×2 · +2 |
+| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · src/css-late-batch/06-title-subtasks.css.txt:29 ×2 · +2 |
 |  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:96 |
-| big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:47 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +16 |
+| big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:46 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +16 |
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
 | 3D view (full screen) | `cp-full3` | Index_LateCssCal.html:165 ×15 · src/css-late-batch/04-app-name.css.txt:56 · src/cal-full/01-full-screen-calendar.js.txt:16 · src/cal-full/02-left-column-calendar-line.js.txt:11 · src/cal-view/03-keep-the-device-copy.html.txt:77 · +3 |
 |  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:150 |
@@ -18,8 +18,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-title-subtasks.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 |
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
-|  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:91 · src/css-late-batch/03-recurring-title.css.txt:19 · +7 |
-|  | `kimItemMenu` | src/tracks/06-item-menu.js.txt:76 ×2 |
+|  | `cp-kimv` | Index_CalTaskLog.html:56 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:73 · src/css-late-batch/03-recurring-title.css.txt:18 · +7 |
+|  | `kimItemMenu` | — (not found) |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:457 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:150 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:14 ×3 · Index_CalTaskLog.html:547 ×11 |
@@ -40,7 +40,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:252 · Index_CalPlan.html:381 · Index_Calendar.html:231 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:386 · src/server/03-save-day-pads.gs.txt:111 |
-|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +18 |
+|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +19 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:473 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:70 ×3 · tools/pwa/ai.js.txt:245 |
@@ -57,24 +57,24 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:104 |
 | PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 |  | `INDEX_PARTS` | src/server/03-save-day-pads.gs.txt:111 ×2 |
-| hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:44 ×2 |
-|  | `wantLevel` | Index_CardsDrag.html:197 ×3 |
-|  | `tc-ghost` | Index_CardsDrag.html:130 ×2 · Index_LateCss.html:170 ×2 |
-| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:103 · src/editors/08-text-mode-right-click.js.txt:31 ×2 |
-|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:94 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
-|  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:44 ×2 |
-| indent / outdent | `changeIndent` | src/tracks/06-item-menu.js.txt:21 ×2 · src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
-|  | `kimItemIndent` | src/tracks/06-item-menu.js.txt:20 ×3 |
-| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:93 · src/cards/12-tap-the.js.txt:61 |
+| hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:45 ×2 |
+|  | `wantLevel` | Index_CardsDrag.html:200 ×3 |
+|  | `tc-ghost` | Index_CardsDrag.html:133 ×2 · Index_LateCss.html:170 ×2 |
+| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:105 · src/editors/08-text-mode-right-click.js.txt:33 ×2 |
+|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:66 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:110 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
+|  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:46 ×2 |
+| indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
+|  | `kimItemIndent` | — (not found) |
+| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:104 · src/cards/12-tap-the.js.txt:61 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 · src/cards/10-title-folds.js.txt:100 · +8 |
-| hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:218 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:36 ×2 · Index_Layout.html:129 ×2 · +7 |
+| hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:218 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:37 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
 
 - **tracks** (kim-editor, kimScroll, kim-chip, kim-tcell, kg-box, fwKimChipLayout, fwKimMinimize)
   - Index.html ×1: fwTheme
   - Index_CalTaskLog.html ×7: kimRender kimDetach kimLay kimWatch kimSend
-  - Index_CardsDrag.html ×4: editorOf typing begin placeIndicator
+  - Index_CardsDrag.html ×6: editorOf startPoint holdTarget begin placeIndicator
   - Index_CardsPanes.html ×1: end
   - Index_CssRef.html ×11
   - Index_Extras.html ×4: q liveLines add draw
@@ -92,7 +92,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cards/03-explicit-tag-at-the.js.txt ×2: cardEditors refreshCards
   - src/cards/06-title-lines.js.txt ×2: plainBox foldCovered
   - src/cards/10-title-folds.js.txt ×3: plainHead
-  - src/cards/11-list-mini-blank-lines.js.txt ×1: kimBackspaceCard
+  - src/cards/11-list-mini-blank-lines.js.txt ×2: kimBackspaceCard
   - src/cards/12-tap-the.js.txt ×8: hit __tlFoldAt editorOf
   - src/css-late-batch/01-from-index-layout.html.txt ×1
   - src/css-late-batch/02-history-log-title-left.css.txt ×8
@@ -112,7 +112,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/sync/03-auto-restore.js.txt ×3: pickMode hitAt
   - src/sync/04-belt-and-braces.js.txt ×1: rootOf
   - src/ref-options/03-task-line-plus-the.js.txt ×2: submit
-  - src/ref-options/04-not-in-tracks.js.txt ×1
+  - src/ref-options/04-not-in-tracks.js.txt ×2: picked
   - src/ref-options/06-clears-highlight-left-by.js.txt ×1: kimTodayOk
   - src/main/01-script.html.txt ×1: applyTypographySettings
   - src/main/05-prefer-live-loaded-data.js.txt ×1: appendDayRow
@@ -279,7 +279,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalPlan.html | 36 | 435 |
 | Index_CalTaskLog.html | 62 | 711 |
 | Index_Calendar.html | 34 | 432 |
-| Index_CardsDrag.html | 26 | 449 |
+| Index_CardsDrag.html | 27 | 452 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 22 | 531 |
 | Index_CssMisc.html | 41 | 444 |
@@ -309,7 +309,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/03-paint-groups.js.txt | 17 | 179 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 3 | 29 |
-| src/tracks/06-item-menu.js.txt | 12 | 160 |
+| src/tracks/06-item-menu.js.txt | 13 | 157 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
@@ -326,12 +326,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/08-header-line-runs-edge.js.txt | 8 | 123 |
 | src/cards/09-done-count-on-the.js.txt | 9 | 136 |
 | src/cards/10-title-folds.js.txt | 9 | 123 |
-| src/cards/11-list-mini-blank-lines.js.txt | 9 | 121 |
+| src/cards/11-list-mini-blank-lines.js.txt | 10 | 132 |
 | src/cards/12-tap-the.js.txt | 9 | 112 |
 | src/cards/13-subject-editor-in-options.js.txt | 8 | 131 |
 | src/css-late-batch/01-from-index-layout.html.txt | 9 | 101 |
 | src/css-late-batch/02-history-log-title-left.css.txt | 8 | 91 |
-| src/css-late-batch/03-recurring-title.css.txt | 8 | 74 |
+| src/css-late-batch/03-recurring-title.css.txt | 8 | 73 |
 | src/css-late-batch/04-app-name.css.txt | 8 | 70 |
 | src/css-late-batch/05-fun-on-break.css.txt | 8 | 82 |
 | src/css-late-batch/06-title-subtasks.css.txt | 9 | 79 |
@@ -376,7 +376,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/editors/05-checkbox-lines.js.txt | 10 | 324 |
 | src/editors/06-remove-the-old-persisted.js.txt | 11 | 216 |
 | src/editors/07-insert-line-above-below.js.txt | 9 | 195 |
-| src/editors/08-text-mode-right-click.js.txt | 5 | 83 |
+| src/editors/08-text-mode-right-click.js.txt | 5 | 85 |
 | src/css-dark/01-dark-base.css.txt | 9 | 100 |
 | src/css-dark/02-time-sections-in-today.css.txt | 8 | 32 |
 | src/css-dark/03-tight-urgent.css.txt | 8 | 95 |
@@ -397,7 +397,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/ref-options/01-script.html.txt | 11 | 196 |
 | src/ref-options/02-right-under-claude-suggested.js.txt | 8 | 145 |
 | src/ref-options/03-task-line-plus-the.js.txt | 9 | 139 |
-| src/ref-options/04-not-in-tracks.js.txt | 9 | 150 |
+| src/ref-options/04-not-in-tracks.js.txt | 9 | 152 |
 | src/ref-options/05-list-look.js.txt | 9 | 145 |
 | src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 156 |
 | src/ref-options/07-long-press-must-not.js.txt | 8 | 138 |
@@ -482,7 +482,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/07-phase.js.txt | 14 | 157 |
 | src/smoke-calendar/08-scroll-the-timeline-so.js.txt | 14 | 135 |
 | src/smoke-calendar/09-plan-rows-timeline-unfold.js.txt | 15 | 158 |
-| src/smoke-calendar/10-linked-tasks.js.txt | 21 | 189 |
+| src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
 | src/smoke-calendar/13-half-calendar.js.txt | 51 | 412 |
@@ -495,7 +495,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 15 | 149 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 170 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 22 | 218 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 23 | 224 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -826,6 +826,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 751 ＋ mic / ⏱ round 2 (2026-12-12 16:05, Julius: "the timer button… cut off by the border… more uniform… a little 
 - 757 Timer tab compact
 - 763 Quick add ✂ split at commas (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, beca
+- 769 Tracks text = copy, menu on checkbox (2026-12-13, Julius: "lock all that right click or hold click functionali
 
 ## Functions (one per line: name file:line)
 
@@ -1215,28 +1216,28 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - editorOf Index_CardsDrag.html:4
 - tcGripPlace Index_CardsDrag.html:10
 - startPoint Index_CardsDrag.html:11
-- holdCancel Index_CardsDrag.html:37
-- holdTarget Index_CardsDrag.html:44
-- typing Index_CardsDrag.html:48
-- holdStart Index_CardsDrag.html:70
-- holdReady Index_CardsDrag.html:79
-- block Index_CardsDrag.html:110
-- begin Index_CardsDrag.html:117
-- beginCal Index_CardsDrag.html:150
-- finishCal Index_CardsDrag.html:176
-- wantLevel Index_CardsDrag.html:197
-- urgRowSrc Index_CardsDrag.html:205
-- urgTargetAt Index_CardsDrag.html:213
-- targetAt Index_CardsDrag.html:243
-- move Index_CardsDrag.html:275
-- placeIndicator Index_CardsDrag.html:282
-- scrollerAt Index_CardsDrag.html:324
-- autoScroll Index_CardsDrag.html:333
-- finish Index_CardsDrag.html:345
-- mode Index_CardsDrag.html:434
-- get Index_CardsDrag.html:435
-- show Index_CardsDrag.html:436
-- apply Index_CardsDrag.html:437
+- holdCancel Index_CardsDrag.html:38
+- holdTarget Index_CardsDrag.html:45
+- typing Index_CardsDrag.html:52
+- holdStart Index_CardsDrag.html:73
+- holdReady Index_CardsDrag.html:82
+- block Index_CardsDrag.html:113
+- begin Index_CardsDrag.html:120
+- beginCal Index_CardsDrag.html:153
+- finishCal Index_CardsDrag.html:179
+- wantLevel Index_CardsDrag.html:200
+- urgRowSrc Index_CardsDrag.html:208
+- urgTargetAt Index_CardsDrag.html:216
+- targetAt Index_CardsDrag.html:246
+- move Index_CardsDrag.html:278
+- placeIndicator Index_CardsDrag.html:285
+- scrollerAt Index_CardsDrag.html:327
+- autoScroll Index_CardsDrag.html:336
+- finish Index_CardsDrag.html:348
+- mode Index_CardsDrag.html:437
+- get Index_CardsDrag.html:438
+- show Index_CardsDrag.html:439
+- apply Index_CardsDrag.html:440
 
 ### Index_CardsPanes.html
 
@@ -2058,16 +2059,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kAfterEdit src/tracks/06-item-menu.js.txt:10
 - kUndo src/tracks/06-item-menu.js.txt:11
 - kTakeOut src/tracks/06-item-menu.js.txt:15
-- kimItemIndent src/tracks/06-item-menu.js.txt:20
-- kimItemDelete src/tracks/06-item-menu.js.txt:29
-- kArchHead src/tracks/06-item-menu.js.txt:36
-- kimItemArchive src/tracks/06-item-menu.js.txt:37
-- kimItemEdit src/tracks/06-item-menu.js.txt:54
-- fwKimAddTo src/tracks/06-item-menu.js.txt:58
-- kimItemMenu src/tracks/06-item-menu.js.txt:76
-- item src/tracks/06-item-menu.js.txt:81
-- inArch src/tracks/06-item-menu.js.txt:83
-- fwKimHold src/tracks/06-item-menu.js.txt:103
+- kimItemDelete src/tracks/06-item-menu.js.txt:20
+- kArchHead src/tracks/06-item-menu.js.txt:27
+- kimItemArchive src/tracks/06-item-menu.js.txt:28
+- fwKimAddTo src/tracks/06-item-menu.js.txt:45
+- fwKimBoxItems src/tracks/06-item-menu.js.txt:68
+- add src/tracks/06-item-menu.js.txt:70
+- inArch src/tracks/06-item-menu.js.txt:76
+- fwKimUnbox src/tracks/06-item-menu.js.txt:83
+- fwKimText src/tracks/06-item-menu.js.txt:97
+- fwKimHold src/tracks/06-item-menu.js.txt:105
 
 ### src/tracks/07-focus-pins.js.txt
 
@@ -2260,12 +2261,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - hiddenEditBlocked src/cards/11-list-mini-blank-lines.js.txt:26
 - kimBackspaceCard src/cards/11-list-mini-blank-lines.js.txt:58
-- __fwKimBsDel src/cards/11-list-mini-blank-lines.js.txt:76
-- titleEditDone src/cards/11-list-mini-blank-lines.js.txt:81
-- toggleTitleLine src/cards/11-list-mini-blank-lines.js.txt:87
-- toggleTitleFold src/cards/11-list-mini-blank-lines.js.txt:93
-- hideTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:100
-- showTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:101
+- __fwKimBsDel src/cards/11-list-mini-blank-lines.js.txt:87
+- titleEditDone src/cards/11-list-mini-blank-lines.js.txt:92
+- toggleTitleLine src/cards/11-list-mini-blank-lines.js.txt:98
+- toggleTitleFold src/cards/11-list-mini-blank-lines.js.txt:104
+- hideTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:111
+- showTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:112
 
 ### src/cards/12-tap-the.js.txt
 

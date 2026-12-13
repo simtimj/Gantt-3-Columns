@@ -524,8 +524,8 @@
     window.fwKimUncheckAll = kimUncheckAll;
     /* Keep In Mind item cards (2026-12-02, Julius: "click a completed section → fold / unfold; hold → the delete
        option… each entry a card: hold → delete or archive, hold-drag to other sections; keep the plain look").
-       Tap Completed · n = fold / unfold; hold it = the Fold / Delete all menu. Hold a task line (not the one you're typing
-       in) = 🗑 Delete · 🗄 Archive · ✎ Edit (· ➜ send in the full calendar); moving keeps the shared hold-drag.
+       Tap Completed · n = fold / unfold; hold it = the Fold / Delete all menu. Hold a task's checkbox (12/13: was the text)
+       = its menu with 🗑 Delete · 🗄 Archive (· ➜ send in the full calendar); hold the checkbox + move = drag.
        Archive = the item moves to the top of a folded "🗄 Archive" title section at the bottom of Keep In Mind
        (data-karch, saved, syncs; drag it back out to restore). Delete / Archive get the 10 s Undo. */
     const kLv = n => Number(n.getAttribute('data-level')) || 0;
@@ -540,15 +540,6 @@
       const before = nodes[0].previousElementSibling, after = nodes[nodes.length - 1].nextElementSibling;
       nodes.forEach(n => n.remove());
       if(before && after && isBlankK(before) && isBlankK(after)) after.remove();
-    }
-    function kimItemIndent(line, d){
-      if(!line || !ed.contains(line) || typeof changeIndent !== 'function') return;
-      const nodes = kUnit(line);
-      if(d < 0 && kLv(line) < 1) return;
-      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
-      nodes.forEach(n => changeIndent(n, d));
-      if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
-      kAfterEdit();
     }
     function kimItemDelete(line){
       if(!line || !ed.contains(line)) return;
@@ -575,10 +566,6 @@
       kAfterEdit();
       kUndo('kim-item-arch', '🗄 Archived' + (name ? ' · ' + name : ''), snap);
     }
-    function kimItemEdit(line){
-      const tx = line.querySelector(':scope > .check-text') || line;
-      try { ed.focus({preventScroll: true}); const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (err) {}
-    }
     window.fwKimAddTo = head => {
       if(!head || !ed.contains(head)) return;
       if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
@@ -596,45 +583,55 @@
       try { line.scrollIntoView({block: 'nearest'}); } catch (err) {}
       kAfterEdit();
     };
-    let kMenuAt = 0, kMenuLine = null;
-    function kimItemMenu(line, x, y){
-      if(typeof hideUrgencyPicker === 'function') hideUrgencyPicker();
-      document.querySelectorAll('.kd-menu').forEach(m => m.remove());
-      try { getSelection().removeAllRanges(); } catch (err) {}
-      const m = document.createElement('div'); m.className = 'urg-picker fx-menu kd-menu kim-item-menu'; m.setAttribute('data-kim-item-menu', '');
-      const item = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; if(attr) b.setAttribute(attr, '');
-        b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', e => { e.stopPropagation(); m.remove(); if(typeof urgPicker !== 'undefined' && urgPicker === m) urgPicker = null; fn(); }); m.appendChild(b); };
-      const inArch = (() => { for(let p = line.previousElementSibling; p && !isBlankK(p); p = p.previousElementSibling) if(p.hasAttribute('data-karch')) return true; return false; })();
-      item('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
-      if(!inArch) item('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
-      item('✎ Edit text', () => kimItemEdit(line), 'data-kim-edit');
-      { const nt = kUnit(line).length > 1 ? kimTickedIn(line) : 0; if(nt) item('↻ Uncheck all (' + nt + ')', () => kimUncheckAll(line), 'data-kim-uncheck'); }
-      // Indent / outdent on the phone (12/5, Julius: "indent the tasks if I want to"); the task moves with its subtasks. Tab / Shift+Tab on a keyboard.
-      if(kLv(line) < 6) item('→ Indent', () => kimItemIndent(line, 1), 'data-kim-indent');
-      if(kLv(line) > 0) item('← Outdent', () => kimItemIndent(line, -1), 'data-kim-outdent');
-      if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') item('↑ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
-      // Checkbox hold now sends to today (12/5), so the urgency / subject menu lives here too (right-click on the box also opens it).
-      { const cb = line.querySelector(':scope > input[type=checkbox]') || line.querySelector('input[type=checkbox]');
-        if(cb && typeof showUrgencyPicker === 'function') item('🎨 Urgency / subject', () => showUrgencyPicker(cb, x, y), 'data-kim-urg'); }
-      document.body.appendChild(m);
-      m.style.position = 'fixed'; m.style.zIndex = 100001;
-      if(typeof placeUrgPicker === 'function') placeUrgPicker(m, x, y);
-      else { m.style.left = Math.max(6, Math.min(innerWidth - (m.offsetWidth || 180) - 6, x - 10)) + 'px'; m.style.top = Math.max(6, y + 8) + 'px'; }
-      try { urgPicker = m; } catch (err) {} // a drag (or a tap outside) closes it like the other pickers
-      kMenuAt = Date.now(); kMenuLine = line;
-    }
+    let kMenuAt = 0;
+    /* Menu on the checkbox only (2026-12-13, Julius: "when I hold click the cell itself, I should be able to have the copy, cut,
+       paste… lock all that right click or hold click functionality to the checkbox alone"). Holding / right-clicking a task's
+       text = the phone's / browser's own selection + Copy / Cut / Paste; the task actions moved into the checkbox hold menu
+       (showUrgencyPicker calls this): 🗑 Delete · 🗄 Archive · ↻ Uncheck all · ↑ Send to the day on screen. Already there:
+       📌 Today, Indent / Outdent, urgency, due, ⏱, subject, title line. ✎ Edit text dropped (tap the text). */
+    window.fwKimBoxItems = (p, line) => {
+      if(!p || !line || line.parentElement !== ed || !kName(line)) return;
+      const add = (label, fn, attr) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto'; b.textContent = label; b.setAttribute(attr, '');
+        b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
+        b.addEventListener('click', e => { e.stopPropagation(); if(typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); fn(); }); p.appendChild(b); };
+      if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') add('↑ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
+      { const nt = kUnit(line).length > 1 ? kimTickedIn(line) : 0; if(nt) add('↻ Uncheck all (' + nt + ')', () => kimUncheckAll(line), 'data-kim-uncheck'); }
+      if(line.dataset.tl === '1') return; // titles: "🗑 Delete section" is already in the menu
+      const inArch = (() => { for(let q = line.previousElementSibling; q && !isBlankK(q); q = q.previousElementSibling) if(q.hasAttribute('data-karch')) return true; return false; })();
+      if(!inArch) add('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
+      add('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
+    };
+    /* Backspace at the start of a task's text = drop just its checkbox (2026-12-13, Julius: "go before the S… backspace to get
+       rid of the checkbox… sometimes I want to just have a title line"): the line becomes a plain title (data-tl, same text, same
+       indent, open), so its subtasks group under it. Called from the Backspace handler in Index_Cards (kimBackspaceCard). */
+    window.fwKimUnbox = line => {
+      if(!line || line.parentElement !== ed || !line.classList.contains('check-line')) return null;
+      const tx = line.querySelector(':scope > .check-text'); if(!tx || !(tx.textContent || '').replace(/[\s\u200b\u00a0]/g, '')) return null;
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      const h = document.createElement('div'); h.setAttribute('data-tl', '1'); h.setAttribute('data-tcr', String(Date.now())); h.innerHTML = tx.innerHTML;
+      ['data-level', 'data-tbc', 'data-urg'].forEach(a => { const v = line.getAttribute(a); if(v && v !== '0') h.setAttribute(a, v); });
+      line.replaceWith(h);
+      try { const st = kcOpen(); st.add(h.getAttribute('data-tcr')); kcSave(st); } catch (e) {}
+      try { const r = document.createRange(), first = h.firstChild; if(first && first.nodeType === 3) r.setStart(first, 0); else r.setStart(h, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {}
+      if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
+      kAfterEdit();
+      return h;
+    };
+    // Task text in Tracks = native selection / browser menu (the hold / right-click code in Index_Editors skips its own menus).
+    window.fwKimText = target => {
+      const el = target && (target.nodeType === 1 ? target : target.parentElement);
+      if(!el || !el.closest || !ed.contains(el) || el.closest('input,[data-render-kd]')) return false;
+      const line = el.closest('.check-line');
+      return !!(line && line.parentElement === ed);
+    };
     // Called by the hold / right-click menu code (Index_Editors) before the text-format menu: true = handled here.
+    // Only the Completed · n header now; task lines = fwKimText (native) and the checkbox menu.
     window.fwKimHold = (target, x, y) => {
       const el = target && (target.nodeType === 1 ? target : target.parentElement);
       if(!el || !el.closest || !ed.contains(el)) return false;
       const h = el.closest('[data-render-kd]');
       if(h){ if(Date.now() - kMenuAt > 700){ kMenuAt = Date.now(); kdMenu(h, x, y); } return true; }
-      const line = el.closest('.check-line');
-      if(!line || line.parentElement !== ed || !kName(line)) return false;
-      // 12/5 (Julius: "I can't click the Tracks tasks for that menu"): the line you're typing in gets the task menu too (was the text menu); ✎ Edit text is in it.
-      if(kMenuLine === line && Date.now() - kMenuAt < 800 && document.querySelector('[data-kim-item-menu]')) return true;
-      kimItemMenu(line, x, y);
-      return true;
+      return false;
     };
     // Completed · n: hold = its menu (tap folds, below).
     let kdHoldT = 0, kdHeld = false;

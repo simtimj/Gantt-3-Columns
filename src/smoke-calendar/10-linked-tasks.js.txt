@@ -111,8 +111,9 @@
           const lane = document.querySelector('#calPanel .fc-timegrid-slot-lane[data-time="14:00:00"]'), col = document.querySelector('#calPanel .fc-timegrid-col[data-date="2026-11-20"]');
           if (!src || !lane || !col) return null;
           const sc = lane.closest('.fc-scroller'); sc.scrollTop += lane.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2;
-          const s = src.querySelector('.check-text').getBoundingClientRect(), l = lane.getBoundingClientRect(), c = col.getBoundingClientRect();
-          return { sx: s.left + Math.min(40, s.width / 2), sy: s.top + s.height / 2, tx: c.left + c.width / 2, ty: l.top + 3, vis: s.width > 0 && s.top >= 0 && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth && !!document.elementFromPoint(s.left + Math.min(40, s.width / 2), s.top + s.height / 2) };
+          // 12/13: in Tracks the checkbox is the drag handle (text hold = native select / copy).
+          const s = src.querySelector(':scope > input[type=checkbox]').getBoundingClientRect(), l = lane.getBoundingClientRect(), c = col.getBoundingClientRect();
+          return { sx: s.left + s.width / 2, sy: s.top + s.height / 2, tx: c.left + c.width / 2, ty: l.top + 3, vis: s.width > 0 && s.top >= 0 && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth && !!document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2) };
         });
         if (!pts || !pts.vis) errs.push('linked drag: source line not on screen (' + JSON.stringify(pts) + ') ' + JSON.stringify(await pg.evaluate(() => window.__probe)));
         else {
@@ -129,7 +130,7 @@
           if (r.n !== before + 1 || !r.two) errs.push('linked drag: ' + JSON.stringify(r) + ' (before ' + before + ')');
           if (!r.kept) errs.push('linked drag: the line left its cell');
         }
-        // Tracks hold + drag sideways = indent, Keep-style (12/10): caret in the line still drags; the line stays put.
+        // Tracks hold the checkbox + drag sideways = indent, Keep-style (12/10; checkbox since 12/13): caret in the line still drags; the line stays put.
         {
           const sp = await pg.evaluate(async () => {
             const w = ms => new Promise(r => setTimeout(r, ms));
@@ -139,8 +140,8 @@
             ln.setAttribute('data-sidetest', '');
             const t = ln.querySelector('.check-text') || ln, rg = document.createRange(); rg.selectNodeContents(t); rg.collapse(false);
             try { ln.parentElement.focus({preventScroll: true}); } catch (e) {} const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); await w(80);
-            const r = t.getBoundingClientRect();
-            return { x: r.left + Math.min(30, r.width / 2), y: r.top + r.height / 2, lv: Number(ln.dataset.level) || 0, prevTxt: (ln.previousElementSibling.textContent || '').trim() };
+            const r = ln.querySelector(':scope > input[type=checkbox]').getBoundingClientRect(); // 12/13: drag from the checkbox
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2, lv: Number(ln.dataset.level) || 0, prevTxt: (ln.previousElementSibling.textContent || '').trim() };
           });
           if (!sp) errs.push('Tracks sideways drag: no Tracks task line on screen');
           else {

@@ -34,6 +34,18 @@
     ' opacity:0;transform:translateY(6px);transition:opacity .15s,transform .2s;pointer-events:none}',
     'body.ai-live #aiSay:not(:empty){opacity:1;transform:none}',
     'html.cal-card-open #aiFan,body.ai-open #aiFan,html.ai-docked #aiFan{display:none}',
+    /* Round 2 (2026-12-12 16:05, Julius: "make the buttons a little bit smaller… change the icon to the mic… don't do the
+       glowing red, just a light shade of red… get rid of the X button… the send button to the left of it in the same
+       shape… a slide out send"): 40 px; mic icon always; listening = soft red tint, no pulse; ➤ = same rounded square
+       sliding out from behind ＋ to its left; no ✕. ⏱ matches (LateCssBatch last block + Index_ExtrasTimer swAlign). */
+    '#aiFab{width:40px;height:40px;border-radius:11px}',
+    'body.ai-live #aiFab{background:rgba(234,120,140,.28);border-color:rgba(255,170,185,.55);color:#ffd5dc;animation:none;box-shadow:0 3px 10px rgba(0,0,0,.22)}',
+    '#aiFan{width:40px;height:40px}',
+    '#aiFan [data-fan="x"]{display:none!important}',
+    '#aiFan [data-fan="send"]{left:0;top:0;width:40px;height:40px;border-radius:11px;background:rgba(47,111,222,.42);color:#fff;border-color:rgba(160,195,255,.5);',
+    ' opacity:0;transform:translateX(0) scale(.85);transition:transform .25s cubic-bezier(.2,.9,.3,1),opacity .18s}',
+    'body.ai-live #aiFan [data-fan="send"]{opacity:1;transform:translateX(-48px)}',
+    '#aiSay{bottom:50px}',
     '#aiPanel{position:fixed;z-index:2147482995;left:0;right:0;bottom:0;height:min(72vh,560px);display:none;flex-direction:column;',
     ' background:var(--panel,#1b1e24);color:var(--text,#e8eaed);border-top:1px solid var(--border,#3a3f48);border-radius:14px 14px 0 0;',
     ' box-shadow:0 -8px 30px rgba(0,0,0,.4);font:15px/1.4 system-ui,-apple-system,sans-serif}',
@@ -89,12 +101,13 @@
   fan.innerHTML = '<div id="aiSay"></div><button type="button" data-fan="send" title="Send" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z" fill="currentColor"/></svg></button>' +
     '<button type="button" data-fan="x" title="Cancel" aria-label="Cancel">✕</button>';
   var say = fan.querySelector('#aiSay');
+  fab.innerHTML = MICI; // 12/12 16:05: the button shows the mic (its tap listens)
   function mount() { if (!document.body) return setTimeout(mount, 50); document.body.appendChild(fab); document.body.appendChild(fan); document.body.appendChild(panel); restore(); }
   // Listening state from the calendar's quick add mic (Index_CalFull micEv): ＋ turns into a pulsing mic, ➤ / ✕ fan out.
   window.addEventListener('fw-qa-mic', function (e) {
     var d = e.detail || {}, on = !!d.on, was = document.body.classList.contains('ai-live');
     document.body.classList.toggle('ai-live', on);
-    if (on !== was) { fab.innerHTML = on ? MICI : PLUS; fab.setAttribute('aria-label', on ? 'Stop and save' : 'Quick add a task'); fab.title = on ? 'Listening — tap to stop and save' : 'Quick add a task'; }
+    if (on !== was) {  fab.setAttribute('aria-label', on ? 'Stop and save' : 'Quick add a task'); fab.title = on ? 'Listening — tap to stop and save' : 'Quick add a task'; }
     say.textContent = on ? d.text || '' : '';
   });
   fan.addEventListener('click', function (e) {

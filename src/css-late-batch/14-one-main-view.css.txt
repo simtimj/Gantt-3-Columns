@@ -153,4 +153,10 @@
   .urg-picker .urg-act.urg-act-del{background:var(--g-red-dk);border-color:var(--g-red-dk);color:#fff;}
   .urg-picker .urg-act-del:not(:first-child){margin-left:var(--g-gap-4);}
   .urg-picker .urg-act:active{filter:brightness(.9);}
+  /* ⏱ + ＋ round 2 (2026-12-12 16:05, Julius: "the timer button… cut off by the border… more uniform… a little bit
+     smaller"): both 40 px; ⏱ stays inside the timeline (swAlign raises ＋ to it instead of pushing ⏱ past the edge). */
+  #calPanel .fc-view-harness > .cp-sw{height:40px;border-radius:11px;}
+  #calPanel .cp-sw[data-mode="idle"]{width:40px;}
+  #calPanel .cp-sw button{width:30px;height:30px;}
+  #calPanel .cp-sw .cp-sw-open{width:40px;height:40px;font-size:18px;}
 </style>

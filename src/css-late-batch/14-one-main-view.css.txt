@@ -190,13 +190,22 @@
   #calPanel .cp-tm-iin{height:auto;min-height:18px;}
   #calPanel .cp-tm-day{margin-top:var(--g-gap-5);padding-top:var(--g-gap-2);font-size:var(--g-fs);}
   #calPanel .cp-tm-lane + .cp-tm-day{margin-top:0;}
-  #calPanel .cp-tm-roll{all:unset;cursor:pointer;position:sticky;bottom:0;margin:auto auto 0;padding:2px var(--g-gap-4);border-radius:var(--g-pill);font-size:var(--g-fs-sm);color:var(--cp-muted,var(--muted));background:var(--cp-bg,var(--g-grey-900));border:1px solid var(--cp-line,var(--border));}
+  #calPanel .cp-tm-roll{all:unset;cursor:pointer;padding:2px var(--g-gap-4);border-radius:var(--g-pill);font-size:var(--g-fs-sm);color:var(--cp-muted,var(--muted));background:var(--cp-bg,var(--g-grey-900));border:1px solid var(--cp-line,var(--border));}
   #calPanel .cp-tm-roll:hover{color:#ff8a3d;}
   /* 12/13 05:35 Julius ("today should be on the bottom half… a lot of room for the current task"): rolled up, today's
      finished entries = a box pinned to the bottom, at most half the tab (scrolls inside); ▾ Earlier = past days only. */
   #calPanel .cp-tmrv > .cp-tm-tdy{flex:0 1 auto;min-height:0;max-height:50%;overflow:auto;margin-top:auto;padding-top:var(--g-gap-2);border-top:1px solid var(--cp-line,var(--border));}
   #calPanel .cp-tm-tdy > .cp-tm-day:first-child{margin-top:0;}
-  #calPanel .cp-tm-tdy + .cp-tm-roll{margin-top:var(--g-gap-2);}
+  #calPanel .cp-tm-foot{position:sticky;bottom:0;margin-top:auto;display:flex;justify-content:center;gap:var(--g-gap-2);padding-top:var(--g-gap-1);}
+  #calPanel :is(.cp-tm-tdy,.cp-tm-set) + .cp-tm-foot{margin-top:var(--g-gap-2);}
+  /* ⚙ timer settings (12/13 05:37): the Calendar lane / Untracked time switches, just above the bottom buttons. */
+  #calPanel .cp-tm-cog{padding:1px var(--g-gap-3);font-size:var(--g-fs);}
+  #calPanel .cp-tm-cog[aria-expanded="true"]{color:#ff8a3d;border-color:rgba(255,138,61,.55);}
+  #calPanel .cp-tm-set{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g-gap-2);margin-top:auto;padding-top:var(--g-gap-2);}
+  #calPanel .cp-tm-tdy + .cp-tm-set{margin-top:var(--g-gap-2);}
+  #calPanel .cp-tm-set button{all:unset;cursor:pointer;font-size:var(--g-fs-sm);padding:1px var(--g-gap-3);border-radius:var(--g-pill);border:1px solid var(--cp-line,var(--border));color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-tm-set button[aria-pressed="true"]{color:#ffb27a;border-color:rgba(255,138,61,.55);}
+  html[data-theme=light] #calPanel .cp-tm-set button[aria-pressed="true"]{color:#c5541a;}
   @media (max-width:720px){
     #calPanel .cp-tm-top{min-height:28px;margin:1px 0 var(--g-gap-2);padding-left:var(--g-gap-2);}
     #calPanel .cp-tm-top .cp-tm-btn{width:22px;height:22px;border-radius:var(--g-radius);font-size:var(--g-fs-sm);}

@@ -2007,6 +2007,9 @@ let fails = 0;
                       if (window.fwTmRoll() || v.querySelector('.cp-tm-tdy') || !/Roll up/.test((v.querySelector('[data-tm="roll"]') || {}).textContent || '')) out.push('Timer roll-up: unrolled view wrong (box left or no ▴ Roll up)'); }
                     if (again) { const nm = again.querySelector('.cp-tm-nm'), wh = again.querySelector('.cp-tm-when');
                       if (nm && wh && Math.abs(nm.getBoundingClientRect().top - wh.getBoundingClientRect().top) > 6) out.push('Timer tab: history row not one line'); }
+                    { const cog = v.querySelector('[data-tm="set"]'); // 12/13: lane switch lives behind ⚙ (bottom)
+                      if (!cog) out.push('Timer tab: no ⚙ settings button'); else if (v.querySelector('[data-tm="lane"]')) out.push('Timer tab: lane switch shown without ⚙');
+                      if (cog) { cog.click(); await window.__settle(150); } }
                     { const lb = v.querySelector('[data-tm="lane"]'); // lane toggle hides / shows the calendar lane
                       if (!lb) out.push('Timer tab: no calendar lane toggle');
                       else { lb.click(); await window.__settle(1100); if (p.querySelector('.cp-swl')) out.push('Timer tab: lane Off still shows lines');
@@ -2022,6 +2025,8 @@ let fails = 0;
                         [...v.querySelectorAll('.cp-tm-grp')].find(r => /Grp T/.test(r.textContent)).querySelector('.cp-tm-gn').click(); await window.__settle(1100);
                         if (v.querySelector('.cp-tm-row.cp-tm-sub')) out.push('Timer groups: closing left the entries'); } }
                     // Untracked gaps (12/8): an entry 2 h ago (20 min long) + the one just made = a gap row; + → name → an entry fills it.
+                    { const gb = v.querySelector('[data-tm="gaps"]'); if (!gb) out.push('Timer ⚙: no Untracked time switch'); else if (!window.fwTmGaps()) { gb.click(); await window.__settle(150); }
+                      if (!window.fwTmGaps()) out.push('Timer ⚙: Untracked switch did not turn it on'); }
                     { const T = window.fwTimer, n0 = Date.now(), gid = T.rid('sw-');
                       T.swRec([{act: 'start', id: gid, name: 'Gap A'}, {act: 'finish', id: gid}, {act: 'fix', id: gid, item: 'swa', value: n0 - 7200e3, name: 'Gap A'}, {act: 'fix', id: gid, item: 'swb', value: n0 - 6000e3, name: 'Gap A'}]);
                       await window.__settle(1100);
@@ -2031,7 +2036,10 @@ let fails = 0;
                         const gi = v.querySelector('.cp-tm-gin'); if (!gi) out.push('Timer gaps: + did not open the name box');
                         else { gi.value = 'Filled gap'; v.querySelector('[data-tm="gapsave"]').click(); await window.__settle(1200);
                           if (!window.__fwGapFills) out.push('Timer gaps: save did not fill');
-                          const fr = [...v.querySelectorAll('.cp-tm-row')].find(r => /Filled gap/.test(r.textContent)); if (!fr) out.push('Timer gaps: filled entry not listed'); } } }
+                          const fr = [...v.querySelectorAll('.cp-tm-row')].find(r => /Filled gap/.test(r.textContent)); if (!fr) out.push('Timer gaps: filled entry not listed'); } }
+                      { const g2 = v.querySelector('.cp-tm-gap'); // ✕ hides one untracked row (12/13)
+                        if (g2) { const k = g2.dataset.gap; g2.querySelector('[data-tm="gapx"]').click(); await window.__settle(150);
+                          if (v.querySelector('.cp-tm-gap[data-gap="' + k + '"]')) out.push('Timer gaps: ✕ did not hide the row'); } } }
                     // 12/7: tap a row → edit card: rename + start 30 min earlier (end stays) → Save; duration typed → end moves; hold a row = delete, Undo.
                     const rowOf = re => [...v.querySelectorAll('.cp-tm-row')].find(r => re.test(r.textContent));
                     const chg = (el, val) => { el.value = val; el.dispatchEvent(new Event('change', {bubbles: true})); };

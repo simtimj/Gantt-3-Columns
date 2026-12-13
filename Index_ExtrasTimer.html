@@ -186,6 +186,22 @@
   function itemName(id, name){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swname', name: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 120)}]); }
   function itemDrop(id){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swdel', value: 1}]); }
   window.fwSwBlock = title => { try{ return blkStart(title); }catch(e){ console.error(e); return 0; } };
+  /* Up next (12/13 12:40, Julius: "lined up tasks that I've already set up… calendar events… a collection of tasks separated by
+     the commas… have it ready the day before… then pop it and then go… if I don't get to it, then I can get to it later"):
+     a queued block = a block none of whose items has started (same fix events as blkStart, no start). It's listed at the
+     bottom of the Timer tab's top area, any day, until ▶ starts its first open item or ✕ drops it. No commas = one item. */
+  const blkQueued = b => !b.items.some(i => i.x) && b.items.some(i => !i.done);
+  function blkQueue(title){
+    const T = window.fwTimer; if(!T || !T.swRec) return 0;
+    const t = String(title || '').replace(/\s+/g, ' ').trim(), names = blkSplit(t); if(!names.length) return 0;
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, 300)}];
+    names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
+    T.swRec(recs); return names.length;
+  }
+  function blkQGo(bid){ const b = blkOf(bid), nx = b && b.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
+  function blkDrop(bid){ const b = blkOf(bid); if(b && window.fwTimer) fwTimer.swRec(b.items.map(i => ({act: 'fix', id: i.id, item: 'swdel', value: 1}))); }
+  window.fwSwDropBlock = bid => { try{ blkDrop(bid); }catch(e){ console.error(e); } };
+  window.fwSwQueue = title => { try{ return blkQueue(title); }catch(e){ console.error(e); return 0; } };
   /* Event checkbox menu → ➕ Add to timer (2026-12-12, Julius: "add to timer if a timer is already running and I want to append it"):
      the event joins the running entry as block item(s), not started (the running one keeps going). Running item already in a
      block → appended at its end; a plain running entry → becomes a block (its own name as the title) with the event after it. */
@@ -670,6 +686,9 @@
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
+        else if(a === 'queue'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n); v.dataset.k = ''; }
+        else if(a === 'qgo' && bid) blkQGo(bid);
+        else if(a === 'qx' && bid) blkDrop(bid);
         else if(a === 'set'){ tmSet = !tmSet; v.dataset.k = ''; }
         else if(a === 'gaps'){ tmGapsSet(!tmGaps()); v.dataset.k = ''; }
         else if(a === 'gapx'){ const gr = b.closest('[data-gap]'); if(gr){ gapXAdd(gr.dataset.gap.split('-')[0]); if(gapOpen === gr.dataset.gap) gapOpen = ''; } v.dataset.k = ''; }
@@ -707,7 +726,8 @@
     }
     const bl = blocks(list), inBlk = new Set(); bl.forEach(b => b.items.forEach(i => inBlk.add(i.id)));
     const rows = list.filter(x => !inBlk.has(x.id)).map(x => ({x, a: x.segs[0][0], b: x.segs[x.segs.length - 1][1]}));
-    const units = rows.map(r => ({a: r.a, r})).concat(bl.map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
+    const qd = bl.filter(blkQueued).sort((p, q) => (p.at || 0) - (q.at || 0)); // Up next (12/13): not in the day lists
+    const units = rows.map(r => ({a: r.a, r})).concat(bl.filter(b => !blkQueued(b)).map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
     const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
@@ -727,7 +747,7 @@
         ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea><span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span></div>' + itemsH(curBlk) + '</div>'
         : cur
         ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename">' + esc(cur.name) + '</textarea><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
-        : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into a block" title="Split at commas: one item each (a block)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
+        : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into a block" title="Split at commas: one item each (a block)">✂︎</button><button type="button" class="cp-tm-btn later" data-tm="queue" aria-label="Add to Up next" title="Add to Up next (start it later)">⏭</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
       const on = swShow();
       const todayD0 = laParts(now).date;
       const keep = u => u.b && (u.b.run || (laParts(u.a).date === todayD0 && u.b.items.some(i => !i.done)));
@@ -810,7 +830,13 @@
          yesterday… I can adjust it by clicking it and moving it around"): .cp-tm-now (top box + in-play blocks, scrolls) ·
          a draggable line (.cp-tm-split) · .cp-tm-hist (rolled: today; open: every day). History height = --tm-hist on the
          Timer tab (fw.tmSplit, share of the tab, default 45 %). */
-      h = '<div class="cp-tm-now">' + h; drawU(focusU, false); h += '</div>';
+      h = '<div class="cp-tm-now">' + h; drawU(focusU, false);
+      if(qd.length){ h += '<div class="cp-tm-q"><div class="cp-tm-qh">Up next</div>';
+        qd.forEach(b => { const n = b.items.filter(i => !i.done).length;
+          h += '<div class="cp-tm-qb" data-bid="' + esc(b.id) + '"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + (n > 1 ? '<span class="cp-tm-when">' + n + ' items</span>' : '') + '</div>' +
+            '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button></div>'; });
+        h += '</div>'; }
+      h += '</div>';
       const histU = tmRoll ? todayU : units.filter(u => !keep(u));
       if(histU.length){ h += '<div class="cp-tm-split" role="separator" aria-orientation="horizontal" aria-label="Drag to resize" title="Drag to resize"></div><div class="cp-tm-hist">'; drawU(histU, true); h += '</div>'; }
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';

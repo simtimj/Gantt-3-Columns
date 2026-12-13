@@ -140,3 +140,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Faster PWA open: libs + font early, no docked build first, smarter reveal, font cached · 🧪 · notes "Faster open from the home screen"
 - 2026-12-13 · Tracks: subtask ▾ between checkbox and text, ↻ smaller grey round button with a gap · 🧪 · notes "Tracks format menu back + dense lists"
 - 2026-12-13 · Faster PWA open round 2: old view not laid out, one calendar build, quick reveal + now-line fix, Next Steps drawn when shown, Speed Log shown · 🧪 · notes "Faster open, round 2"
+- 2026-12-13 · Tracks ↻ button smaller/greyer/further, no title underline under it · 🧪 · notes "Tracks format menu back + dense lists"

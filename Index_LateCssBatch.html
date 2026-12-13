@@ -1329,8 +1329,10 @@
   html[data-theme=light] #kimScroll .kg-arr{color:var(--g-blue);}
   /* ↻ button (18:47 Julius: "centered and a little bit smaller and a little grayer and a little further… can't be too close to the
      text"): the trailing ↻ is wrapped at paint in a render-only span (data-krc, unwrapped on save) drawn as a small grey circle. */
-  #kimScroll .kim-editor [data-krc]{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:1.45em;height:1.45em;margin-left:var(--g-gap-3);vertical-align:middle;position:relative;top:-1px;font-size:.78em;line-height:1;font-weight:400;text-decoration:none;color:var(--g-grey-500);border:1px solid var(--g-grey-700);border-radius:var(--g-pill);cursor:pointer;-webkit-user-select:none;user-select:none;}
-  html[data-theme=light] #kimScroll .kim-editor [data-krc]{color:var(--g-grey-700);border-color:var(--g-grey-300);}
+  #kimScroll .kim-editor [data-krc]{display:inline-block;text-align:center;box-sizing:border-box;width:1.6em;height:1.6em;line-height:calc(1.6em - 2px)!important;margin-left:var(--g-gap-5);vertical-align:middle;position:relative;top:-1px;font-size:.68em;font-weight:400;text-decoration:none!important;color:var(--g-grey-700);border:1px solid var(--g-grey-800);border-radius:var(--g-pill);cursor:pointer;-webkit-user-select:none;user-select:none;}
+  html[data-theme=light] #kimScroll .kim-editor [data-krc]{color:var(--g-grey-500);border-color:var(--g-grey-300);}
+  #kimScroll .kim-editor [data-tl] > [data-krc]{font-size:.62em;}
+  #kimScroll .kim-editor [data-krc] > i{display:inline-block;font-style:normal;text-decoration:none;} /* 19:04 Julius: no visible change → smaller, greyer, further than PR 94 */
   #kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon]{position:relative;}
   /* 18:47 Julius: "to the left of the text, not… the checkbox": the subtask ▾ sits between the checkbox and the text. */
   #kimScroll#kimScroll#kimScroll .kim-editor > .check-line[data-tlsub][data-tlon]::before{position:absolute!important;left:19px!important;top:0!important;order:0!important;margin:0!important;padding:0!important;width:12px!important;text-align:center!important;line-height:20px!important;}

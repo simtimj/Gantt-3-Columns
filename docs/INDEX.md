@@ -27,8 +27,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:768 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:81 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:567 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 |
-|  | `listPaint` | Index_ExtrasTimer.html:354 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:582 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 |
+|  | `listPaint` | Index_ExtrasTimer.html:369 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:250 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:74 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
@@ -283,10 +283,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Css.html | 22 | 531 |
 | Index_CssMisc.html | 41 | 444 |
 | Index_CssRef.html | 38 | 529 |
-| Index_Extras.html | 28 | 452 |
+| Index_Extras.html | 28 | 454 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 60 | 716 |
+| Index_ExtrasTimer.html | 62 | 731 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -341,7 +341,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 12 | 130 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 18 | 146 |
+| src/css-late-batch/14-one-main-view.css.txt | 19 | 157 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
@@ -397,7 +397,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/ref-options/02-right-under-claude-suggested.js.txt | 8 | 145 |
 | src/ref-options/03-task-line-plus-the.js.txt | 8 | 139 |
 | src/ref-options/04-not-in-tracks.js.txt | 8 | 140 |
-| src/ref-options/05-list-look.js.txt | 9 | 146 |
+| src/ref-options/05-list-look.js.txt | 9 | 144 |
 | src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 156 |
 | src/ref-options/07-long-press-must-not.js.txt | 8 | 138 |
 | src/ref-options/08-single-column-swipe.js.txt | 7 | 148 |
@@ -484,10 +484,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 189 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 49 | 396 |
+| src/smoke-calendar/13-half-calendar.js.txt | 50 | 401 |
 | src/smoke-calendar/14-cells.js.txt | 16 | 129 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
-| src/smoke-calendar/16-restore.js.txt | 16 | 138 |
+| src/smoke-calendar/16-restore.js.txt | 16 | 144 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 131 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
@@ -821,6 +821,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 735 Open cover leaked the calendar panel (2026-12-12, Julius: "when I start up the app, it's still kind of jumping
 - 739 Tracks ▾ folds in place (2026-12-12, Julius: "When I collapse the task list on tracks, the very top things suc
 - 744 Drag a track by its number (2026-12-12, Julius picked "Whole tracks": "click and drag to reorder where a speci
+- 747 Event checkbox menu buttons (2026-12-13, Julius: "delete is just delete… just backlog… bigger buttons… colored
 
 ## Functions (one per line: name file:line)
 
@@ -1334,27 +1335,27 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - tidMirror Index_Extras.html:185
 - lvl Index_Extras.html:201
 - calTaskLine Index_Extras.html:220
-- calToBlocks Index_Extras.html:229
-- calToBlocks Index_Extras.html:241
-- tidMenuRow Index_Extras.html:243
-- isTitle Index_Extras.html:264
-- isBlank Index_Extras.html:265
-- groups Index_Extras.html:266
-- divInk Index_Extras.html:278
-- draw Index_Extras.html:283
-- schedule Index_Extras.html:307
-- isNext Index_Extras.html:313
-- blkPaint Index_Extras.html:314
-- todayIso Index_Extras.html:333
-- ensureNext Index_Extras.html:334
-- boxTitle Index_Extras.html:381
-- shown Index_Extras.html:382
-- boxes Index_Extras.html:384
-- marks Index_Extras.html:395
-- draw Index_Extras.html:406
-- schedule Index_Extras.html:434
-- tboxPaint Index_Extras.html:440
-- tboxTitle Index_Extras.html:448
+- tidMenuRow Index_Extras.html:231
+- mk Index_Extras.html:233
+- title Index_Extras.html:242
+- isTitle Index_Extras.html:266
+- isBlank Index_Extras.html:267
+- groups Index_Extras.html:268
+- divInk Index_Extras.html:280
+- draw Index_Extras.html:285
+- schedule Index_Extras.html:309
+- isNext Index_Extras.html:315
+- blkPaint Index_Extras.html:316
+- todayIso Index_Extras.html:335
+- ensureNext Index_Extras.html:336
+- boxTitle Index_Extras.html:383
+- shown Index_Extras.html:384
+- boxes Index_Extras.html:386
+- marks Index_Extras.html:397
+- draw Index_Extras.html:408
+- schedule Index_Extras.html:436
+- tboxPaint Index_Extras.html:442
+- tboxTitle Index_Extras.html:450
 
 ### Index_ExtrasBlocks.html
 
@@ -1477,44 +1478,48 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - itemName Index_ExtrasTimer.html:183
 - itemDrop Index_ExtrasTimer.html:184
 - fwSwBlock Index_ExtrasTimer.html:185
-- pieces Index_ExtrasTimer.html:187
-- yAt Index_ExtrasTimer.html:195
-- ctl Index_ExtrasTimer.html:204
-- swAlign Index_ExtrasTimer.html:224
-- wire Index_ExtrasTimer.html:232
-- go Index_ExtrasTimer.html:255
-- pushApply Index_ExtrasTimer.html:269
-- pushSoon Index_ExtrasTimer.html:283
-- paint Index_ExtrasTimer.html:288
-- hm Index_ExtrasTimer.html:361
-- hhmm Index_ExtrasTimer.html:363
-- laMs Index_ExtrasTimer.html:364
-- durIn Index_ExtrasTimer.html:374
-- closeCard Index_ExtrasTimer.html:384
-- openCard Index_ExtrasTimer.html:385
-- q Index_ExtrasTimer.html:410
-- cardB Index_ExtrasTimer.html:431
-- cardOk Index_ExtrasTimer.html:432
-- cardFill Index_ExtrasTimer.html:433
-- set Index_ExtrasTimer.html:435
-- cardChange Index_ExtrasTimer.html:444
-- cardSave Index_ExtrasTimer.html:459
-- cardTick Index_ExtrasTimer.html:471
-- closeBlk Index_ExtrasTimer.html:484
-- bcardHtml Index_ExtrasTimer.html:485
-- bcardKey Index_ExtrasTimer.html:498
-- openBlkCard Index_ExtrasTimer.html:499
-- bcardTick Index_ExtrasTimer.html:521
-- iinSave Index_ExtrasTimer.html:530
-- todayGaps Index_ExtrasTimer.html:539
-- gapGuess Index_ExtrasTimer.html:550
-- gapFill Index_ExtrasTimer.html:560
-- listPaint Index_ExtrasTimer.html:566
-- gk Index_ExtrasTimer.html:633
-- rowH Index_ExtrasTimer.html:635
-- gapH Index_ExtrasTimer.html:646
-- gapsBefore Index_ExtrasTimer.html:649
-- fwSwPaint Index_ExtrasTimer.html:709
+- swRunning Index_ExtrasTimer.html:189
+- swAppend Index_ExtrasTimer.html:190
+- fwSwRunning Index_ExtrasTimer.html:199
+- fwSwAppend Index_ExtrasTimer.html:200
+- pieces Index_ExtrasTimer.html:202
+- yAt Index_ExtrasTimer.html:210
+- ctl Index_ExtrasTimer.html:219
+- swAlign Index_ExtrasTimer.html:239
+- wire Index_ExtrasTimer.html:247
+- go Index_ExtrasTimer.html:270
+- pushApply Index_ExtrasTimer.html:284
+- pushSoon Index_ExtrasTimer.html:298
+- paint Index_ExtrasTimer.html:303
+- hm Index_ExtrasTimer.html:376
+- hhmm Index_ExtrasTimer.html:378
+- laMs Index_ExtrasTimer.html:379
+- durIn Index_ExtrasTimer.html:389
+- closeCard Index_ExtrasTimer.html:399
+- openCard Index_ExtrasTimer.html:400
+- q Index_ExtrasTimer.html:425
+- cardB Index_ExtrasTimer.html:446
+- cardOk Index_ExtrasTimer.html:447
+- cardFill Index_ExtrasTimer.html:448
+- set Index_ExtrasTimer.html:450
+- cardChange Index_ExtrasTimer.html:459
+- cardSave Index_ExtrasTimer.html:474
+- cardTick Index_ExtrasTimer.html:486
+- closeBlk Index_ExtrasTimer.html:499
+- bcardHtml Index_ExtrasTimer.html:500
+- bcardKey Index_ExtrasTimer.html:513
+- openBlkCard Index_ExtrasTimer.html:514
+- bcardTick Index_ExtrasTimer.html:536
+- iinSave Index_ExtrasTimer.html:545
+- todayGaps Index_ExtrasTimer.html:554
+- gapGuess Index_ExtrasTimer.html:565
+- gapFill Index_ExtrasTimer.html:575
+- listPaint Index_ExtrasTimer.html:581
+- gk Index_ExtrasTimer.html:648
+- rowH Index_ExtrasTimer.html:650
+- gapH Index_ExtrasTimer.html:661
+- gapsBefore Index_ExtrasTimer.html:664
+- fwSwPaint Index_ExtrasTimer.html:724
 
 ### Index_Layout.html
 
@@ -2949,12 +2954,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### src/ref-options/05-list-look.js.txt
 
-- placeUrgPicker src/ref-options/05-list-look.js.txt:90
-- hideUrgCal src/ref-options/05-list-look.js.txt:100
-- showUrgCal src/ref-options/05-list-look.js.txt:101
-- iso src/ref-options/05-list-look.js.txt:107
-- btn src/ref-options/05-list-look.js.txt:108
-- draw src/ref-options/05-list-look.js.txt:115
+- mk src/ref-options/05-list-look.js.txt:55
+- placeUrgPicker src/ref-options/05-list-look.js.txt:88
+- hideUrgCal src/ref-options/05-list-look.js.txt:98
+- showUrgCal src/ref-options/05-list-look.js.txt:99
+- iso src/ref-options/05-list-look.js.txt:105
+- btn src/ref-options/05-list-look.js.txt:106
+- draw src/ref-options/05-list-look.js.txt:113
 
 ### src/ref-options/06-clears-highlight-left-by.js.txt
 

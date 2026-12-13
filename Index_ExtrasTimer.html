@@ -183,6 +183,21 @@
   function itemName(id, name){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swname', name: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 120)}]); }
   function itemDrop(id){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swdel', value: 1}]); }
   window.fwSwBlock = title => { try{ return blkStart(title); }catch(e){ console.error(e); return 0; } };
+  /* Event checkbox menu → ➕ Add to timer (2026-12-12, Julius: "add to timer if a timer is already running and I want to append it"):
+     the event joins the running entry as block item(s), not started (the running one keeps going). Running item already in a
+     block → appended at its end; a plain running entry → becomes a block (its own name as the title) with the event after it. */
+  function swRunning(){ return entries(Date.now()).find(x => x.run) || null; }
+  function swAppend(title){
+    const T = window.fwTimer, run = swRunning(); if(!T || !T.swRec || !run) return 0;
+    const names = blkSplit(title); if(!names.length) return 0;
+    const f = lastF[run.id] || {}, bid0 = f.swblk ? String(f.swblk.name || '') : '';
+    if(bid0 && blkOf(bid0)){ let after = ''; names.forEach(n => { after = itemAdd(bid0, after || null, n); }); return names.length; }
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: run.name.slice(0, 120)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}];
+    names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 2}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
+    T.swRec(recs); return names.length;
+  }
+  window.fwSwRunning = () => { try{ return swRunning(); }catch(e){ return null; } };
+  window.fwSwAppend = title => { try{ return swAppend(title); }catch(e){ console.error(e); return 0; } };
   // Split a time span into per-day pieces in Pacific time (minutes from midnight).
   function pieces(a, b){
     const out = []; let t = a;

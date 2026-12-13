@@ -345,6 +345,11 @@
                         bk().querySelector('[data-tm="badd"]').click(); await window.__settle(250); I = its();
                         if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
                         else { document.activeElement.blur(); await window.__settle(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        // 12/12: event checkbox menu → ➕ Add to timer appends to the running block (not started)
+                        if (!window.fwSwRunning || !window.fwSwRunning()) out.push('add to timer: fwSwRunning sees no running entry');
+                        else { const na = window.fwSwAppend('Smoke add X'); await window.__settle(1100); I = its();
+                          if (na !== 1 || I.length !== 5 || I[4].querySelector('.cp-tm-iin').value !== 'Smoke add X' || !I[4].classList.contains('wait')) out.push('add to timer: not appended at the end as waiting (' + na + ', ' + I.length + ')');
+                          else { I[4].querySelector('.cp-tm-iin').value = ''; I[4].querySelector('.cp-tm-iin').focus(); document.activeElement.blur(); await window.__settle(1100); } }
                         // 12/11: the block's parts = one lane box; tap → block card with the parts; tap a part → its details card
                         const bars = [...p.querySelectorAll('.cp-swl-bar.blk')];
                         if (bars.length !== 1 || !bars[0].dataset.bid) out.push('timer block: not one lane box (' + bars.length + ')');

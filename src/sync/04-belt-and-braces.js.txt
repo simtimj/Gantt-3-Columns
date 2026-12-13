@@ -88,7 +88,7 @@
   /* Task cards (2026-10-27) are drawn with render-only data-tc* attributes; never save them. */
   const CARD_ATTRS = ['data-tc','data-tchead','data-tcrel','data-tcstep','data-tccat','data-tcdrag','data-tcfocus','data-blk','data-blkn','data-blkph','data-tbf','data-tbl'];
   function cardCleanHtml(el){
-    if(!el.querySelector('input[data-wired],[data-tbf],[data-tbl],[data-tc],[data-tccat],[data-tcdrag],[data-tcfocus],[data-blk],[data-blkn],[data-blkph],[data-render-due],[data-render-kd],[data-kdhid],[data-kchiphid],[data-kcfirst],[data-kfocus],[data-kfocusend],[data-tlon],[data-tlhid],[data-tsf],[data-kopen],.tc-holdready')) return el.innerHTML;
+    if(!el.querySelector('[data-krc],input[data-wired],[data-tbf],[data-tbl],[data-tc],[data-tccat],[data-tcdrag],[data-tcfocus],[data-blk],[data-blkn],[data-blkph],[data-render-due],[data-render-kd],[data-kdhid],[data-kchiphid],[data-kcfirst],[data-kfocus],[data-kfocusend],[data-tlon],[data-tlhid],[data-tsf],[data-kopen],.tc-holdready')) return el.innerHTML;
     const c = el.cloneNode(true);
     c.querySelectorAll('input[data-wired]').forEach(cb=>cb.removeAttribute('data-wired'));
     c.querySelectorAll('.tc-holdready').forEach(n => n.classList.remove('tc-holdready')); // hold-to-drag ring is render-only
@@ -103,6 +103,7 @@
     c.querySelectorAll('[data-tc],[data-tccat],[data-tcdrag],[data-tcfocus],[data-blk],[data-blkn],[data-blkph]').forEach(n => CARD_ATTRS.forEach(a => n.removeAttribute(a)));
     c.querySelectorAll('[data-tbl]').forEach(n => { n.style.removeProperty('--tbs'); if(!n.getAttribute('style')) n.removeAttribute('style'); });
     c.querySelectorAll('[data-tbf],[data-tbl]').forEach(n => CARD_ATTRS.forEach(a => n.removeAttribute(a)));
+    c.querySelectorAll('[data-krc]').forEach(n => n.replaceWith(document.createTextNode(' ' + n.textContent))); // Tracks ↻ button (12/13 18:47) is render-only
     return c.innerHTML;
   }
   function saveDay(date){

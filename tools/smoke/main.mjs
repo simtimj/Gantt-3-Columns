@@ -501,8 +501,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         // 12/13 17:10: a leading ↻ moves to the end of the text and gets a ring; the tap is on that ring.
         if (window.kimRepaintGroups) window.kimRepaintGroups(); await wait(80);
         const st = [...ed.querySelectorAll('.check-line')].find(l => /KD stretch/.test(l.textContent));
-        if (!st || st.textContent.trim() !== 'KD stretch ↻') out.push('↻ not moved to the end (' + (st && st.textContent.trim()) + ')');
-        if (!document.querySelector('#kimScroll .kg-rc')) out.push('↻: no ring drawn');
+        if (!st || !/^KD stretch ?↻$/.test(st.textContent.trim())) out.push('↻ not moved to the end (' + (st && st.textContent.trim()) + ')');
+        // 18:47: the ↻ is a render-only round button (span data-krc), saved as plain " ↻".
+        if (!st || !st.querySelector('[data-krc]')) out.push('↻: no round button');
+        else if (typeof cardCleanHtml === 'function' && (/data-krc/.test(cardCleanHtml(ed)) || !/KD stretch ↻/.test(cardCleanHtml(ed)))) out.push('↻ button saved / text not restored');
         const tr = window.fwKimRecurRect(st) || st.querySelector('.check-text').getBoundingClientRect();
         st.querySelector('.check-text').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: tr.left + tr.width / 2, clientY: tr.top + tr.height / 2}));
         await wait(60);
@@ -520,10 +522,10 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         { const tail = document.createElement('div'); tail.innerHTML = '<br>'; ed.appendChild(tail); ed.focus(); const r = document.createRange(); r.setStart(tail, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
           const dt = new DataTransfer(); dt.setData('text/plain', '[ ] ↻ KD pa\n    [ ] KD pb\n[ ] KD pc');
           ed.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true})); await wait(60);
-          const pa = f('↻ KD pa') || f('KD pa ↻'); if (!pa) out.push('paste: no ↻ task'); else if (pa.dataset.fold !== '1') out.push('paste: ↻ task not folded');
+          const pa = f('↻ KD pa') || f('KD pa ↻') || f('KD pa↻'); if (!pa) out.push('paste: no ↻ task'); else if (pa.dataset.fold !== '1') out.push('paste: ↻ task not folded');
           if (f('KD pc') && f('KD pc').dataset.fold === '1') out.push('paste: plain task folded');
-          captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD p[abc]( ↻)?$/.test(n.textContent.trim()) || n === tail).forEach(n => n.remove()); finishEditorEdit(ed); }
-        captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD (daily|stretch|s\d|mon|m1)( ↻)?$/.test(n.textContent.trim())).forEach(n => n.remove()); finishEditorEdit(ed); window.fwKimDoneLayout(); await wait(40);
+          captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD p[abc]( ?↻)?$/.test(n.textContent.trim()) || n === tail).forEach(n => n.remove()); finishEditorEdit(ed); }
+        captureBeforeEdit(ed); [...ed.children].filter(n => /^(↻ )?KD (daily|stretch|s\d|mon|m1)( ?↻)?$/.test(n.textContent.trim())).forEach(n => n.remove()); finishEditorEdit(ed); window.fwKimDoneLayout(); await wait(40);
       }
       // 12/9 always-open line: a list with only completed work gets an empty task line between the title and Completed;
       // not saved while empty, not counted; typed in = a normal task (and no second empty line).
@@ -548,7 +550,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">↻ KD daily</div>' + L('KD r1', 1, false, true) + L('KD r2', 1));
       refreshCards(ed); window.fwKimDoneLayout(); await wait(80);
       if (window.kimRepaintGroups) window.kimRepaintGroups(); await wait(80);
-      const rt = [...ed.children].find(n => /KD daily ↻/.test(n.textContent));
+      const rt = [...ed.children].find(n => /KD daily ?↻/.test(n.textContent));
       if (!rt) out.push('recurring title: ↻ not moved to the end');
       if (rt.nextElementSibling !== f('KD r1') || (rt.nextElementSibling && rt.nextElementSibling.matches('[data-render-kd]'))) out.push('recurring: tick moved / got a Completed section');
       { const r = window.fwKimRecurRect(rt) || rt.getBoundingClientRect();

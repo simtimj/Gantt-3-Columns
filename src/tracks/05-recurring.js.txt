@@ -26,8 +26,25 @@
        it and every subtask under it (10 s Undo). Any task with ticked subtasks: hold → ↻ Uncheck all (same thing, no ↻ needed). */
     function kimRecurLine(n){ return !!n && !!n.classList && n.classList.contains('check-line') && !n.hasAttribute('data-tl') && RECUR_RE.test(((n.querySelector(':scope > .check-text')) || n).textContent || ''); }
     const recurBox = n => (n.querySelector && n.querySelector(':scope > .check-text')) || n;
-    // The trailing ↻'s glyph box (for the ring + its tap), or null.
+    /* ↻ button (2026-12-13 18:47): the trailing ↻ of a recurring title / task goes in a render-only <span data-krc
+       contenteditable=false> (grey circle, CSS); cardCleanHtml unwraps it on save. Skips the line with the caret. */
+    function kimRecurWrap(){
+      const sel = getSelection(), an = sel && sel.rangeCount && document.activeElement === ed ? sel.anchorNode : null;
+      ed.querySelectorAll('[data-krc]').forEach(s => { const n = s.closest('.kim-editor > *'); if(!n || !(kimRecurring(n) || kimRecurLine(n)) || s.textContent !== '↻' || (an && n.contains(an)) || s.nextSibling && (s.nextSibling.textContent || '').trim()) s.replaceWith(document.createTextNode(s.textContent)); });
+      [...ed.children].forEach(n => {
+        if((an && n.contains(an)) || n.hasAttribute('data-render-kd') || !(kimRecurring(n) || kimRecurLine(n)) || recurBox(n).querySelector('[data-krc]')) return;
+        const w = document.createTreeWalker(recurBox(n), NodeFilter.SHOW_TEXT); let last = null;
+        for(let t = w.nextNode(); t; t = w.nextNode()) if(t.textContent.trim()) last = t;
+        if(!last) return; const i = last.textContent.lastIndexOf('↻'); if(i < 0 || last.textContent.slice(i + 1).trim()) return;
+        const tail = last.splitText(i); tail.textContent = tail.textContent.replace(/\s+$/, '');
+        last.textContent = last.textContent.replace(/[\s\u00a0]+$/, ''); if(!last.textContent) last.remove();
+        const sp = document.createElement('span'); sp.setAttribute('data-krc', ''); sp.setAttribute('contenteditable', 'false'); sp.title = 'Uncheck all'; sp.textContent = '↻';
+        tail.replaceWith(sp);
+      });
+    }
+    // The trailing ↻'s glyph box (for the tap), or null.
     function kimRecurRect(n){
+      const sp = recurBox(n).querySelector('[data-krc]'); if(sp){ const r = sp.getBoundingClientRect(); if(r.width) return r; }
       const w = document.createTreeWalker(recurBox(n), NodeFilter.SHOW_TEXT); let last = null;
       for(let t = w.nextNode(); t; t = w.nextNode()) if(t.textContent.trim()) last = t;
       if(!last) return null; const i = last.textContent.lastIndexOf('↻'); if(i < 0 || last.textContent.slice(i + 1).trim()) return null;

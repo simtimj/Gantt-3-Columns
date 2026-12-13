@@ -86,6 +86,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - tools/pwa/ai.js.txt ×1: vtrackAdd
   - src/tracks/01-load-save.js.txt ×1
   - src/tracks/03-paint-groups.js.txt ×4: boxOf paintGroups kcNumOf
+  - src/tracks/05-recurring.js.txt ×1: kimRecurWrap
   - src/tracks/08-chips-setup.js.txt ×3: kcSave
   - src/tracks/10-chips-layout.js.txt ×13: kcLayout kcDropAt fwKimChipMove kcEnd fwKimChipColor fwKimMinimize fwKimChipLayout
   - src/tracks/12-tapped-cell.js.txt ×8: paint soon
@@ -105,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×55
+  - src/css-late-batch/14-one-main-view.css.txt ×56
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
@@ -306,9 +307,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/Server.gs | 4 | 96 |
 | src/tracks/01-load-save.js.txt | 11 | 177 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
-| src/tracks/03-paint-groups.js.txt | 19 | 200 |
+| src/tracks/03-paint-groups.js.txt | 18 | 190 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
-| src/tracks/05-recurring.js.txt | 5 | 56 |
+| src/tracks/05-recurring.js.txt | 7 | 73 |
 | src/tracks/06-item-menu.js.txt | 13 | 160 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
@@ -342,7 +343,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 34 | 291 |
+| src/css-late-batch/14-one-main-view.css.txt | 34 | 295 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -389,7 +390,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/sync/01-script.html.txt | 12 | 417 |
 | src/sync/02-align-the-top-border.js.txt | 9 | 115 |
 | src/sync/03-auto-restore.js.txt | 8 | 132 |
-| src/sync/04-belt-and-braces.js.txt | 8 | 127 |
+| src/sync/04-belt-and-braces.js.txt | 8 | 128 |
 | src/sync/05-runtime-wiring-markers-must.js.txt | 8 | 166 |
 | src/sync/06-structural-lines.js.txt | 9 | 180 |
 | src/sync/07-newer-app-version-pushed.js.txt | 11 | 185 |
@@ -495,7 +496,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 170 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 25 | 238 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 25 | 240 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -2046,8 +2047,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - paintGroups src/tracks/03-paint-groups.js.txt:63
 - blank src/tracks/03-paint-groups.js.txt:68
 - kcNumOf src/tracks/03-paint-groups.js.txt:99
-- kimArrLeft src/tracks/03-paint-groups.js.txt:198
-- fwKimArrLeft src/tracks/03-paint-groups.js.txt:199
+- kimArrLeft src/tracks/03-paint-groups.js.txt:188
+- fwKimArrLeft src/tracks/03-paint-groups.js.txt:189
 
 ### src/tracks/04-completed.js.txt
 
@@ -2076,12 +2077,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - recurReset src/tracks/05-recurring.js.txt:23
 - kimRecurLine src/tracks/05-recurring.js.txt:27
 - recurBox src/tracks/05-recurring.js.txt:28
-- kimRecurRect src/tracks/05-recurring.js.txt:30
-- fwKimRecurRect src/tracks/05-recurring.js.txt:37
-- kimRecurToEnd src/tracks/05-recurring.js.txt:40
-- kimUncheckAll src/tracks/05-recurring.js.txt:53
-- kimTickedIn src/tracks/05-recurring.js.txt:54
-- fwKimUncheckAll src/tracks/05-recurring.js.txt:55
+- kimRecurWrap src/tracks/05-recurring.js.txt:31
+- kimRecurRect src/tracks/05-recurring.js.txt:46
+- fwKimRecurRect src/tracks/05-recurring.js.txt:54
+- kimRecurToEnd src/tracks/05-recurring.js.txt:57
+- kimUncheckAll src/tracks/05-recurring.js.txt:70
+- kimTickedIn src/tracks/05-recurring.js.txt:71
+- fwKimUncheckAll src/tracks/05-recurring.js.txt:72
 
 ### src/tracks/06-item-menu.js.txt
 
@@ -2915,7 +2917,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - unlock src/sync/04-belt-and-braces.js.txt:9
 - go src/sync/04-belt-and-braces.js.txt:11
 - cardCleanHtml src/sync/04-belt-and-braces.js.txt:90
-- saveDay src/sync/04-belt-and-braces.js.txt:108
+- saveDay src/sync/04-belt-and-braces.js.txt:109
 
 ### src/sync/05-runtime-wiring-markers-must.js.txt
 

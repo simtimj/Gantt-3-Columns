@@ -138,3 +138,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · ✓🎤 Just did button (left of ＋): dictate → Timer entry done now, optional "for 10 minutes" · 🧪 · notes "Just did button"
 - 2026-12-13 · Watch an event: crosshair in the event menu → countdown pill under the now line · 🧪 · notes "Watch an event countdown"
 - 2026-12-13 · Faster PWA open: libs + font early, no docked build first, smarter reveal, font cached · 🧪 · notes "Faster open from the home screen"
+- 2026-12-13 · Tracks: subtask ▾ between checkbox and text, ↻ smaller grey round button with a gap · 🧪 · notes "Tracks format menu back + dense lists"

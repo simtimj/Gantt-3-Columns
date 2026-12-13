@@ -560,7 +560,8 @@
      entries… most of the view just the focus view for the tasks"): rolled = only the top bar + blocks still in play
      (running, or started today with items left); the rest (earlier today, yesterday, older, gaps, lane toggle) sit
      behind one small button pinned at the bottom. Remembered on this device (fw.tmRoll, default rolled).
-     05:35: today stays out of Earlier: its entries sit in a box in the bottom half (.cp-tm-tdy); Earlier = past days. */
+     05:35: today stays out of Earlier: its entries sit in a box in the bottom half (.cp-tm-tdy); Earlier = past days.
+     07:57 labels: ▾ Show past days (n) / ▴ Hide past days ("a little more descriptive"). */
   let tmRoll = (() => { try{ return localStorage.getItem('fw.tmRoll') !== '0'; }catch(e){ return true; } })();
   function tmRollSet(on){ tmRoll = !!on; try{ localStorage.setItem('fw.tmRoll', tmRoll ? '1' : '0'); }catch(e){} }
   /* ⚙ settings (12/13 05:37 Julius: "make a cog for settings, and that calendar lane… put it in there"): a ⚙ beside the
@@ -767,7 +768,7 @@
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
       if(tmSet) h += '<div class="cp-tm-set"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button>' +
         '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button></div>';
-      h += '<div class="cp-tm-foot">' + (units.length && (hid || !tmRoll) ? '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Earlier · ' + hid : '▴ Roll up') + '</button>' : '') +
+      h += '<div class="cp-tm-foot">' + (units.length && (hid || !tmRoll) ? '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Show past days (' + hid + ')' : '▴ Hide past days') + '</button>' : '') +
         '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
       v.innerHTML = h;
       if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);

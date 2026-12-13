@@ -260,9 +260,9 @@
                       const tb = v.querySelector('.cp-tm-tdy'), rb = v.querySelector('[data-tm="roll"]');
                       if (!tb || ![...tb.querySelectorAll('.cp-tm-row')].some(r => /Smoke timer row/.test(r.textContent))) out.push('Timer roll-up: today\'s entry not in the today box while rolled');
                       else if (tb.getBoundingClientRect().height > v.clientHeight * 0.55) out.push('Timer roll-up: today box taller than half the tab (' + Math.round(tb.getBoundingClientRect().height) + ' of ' + v.clientHeight + ')');
-                      if (rb && !/Earlier/.test(rb.textContent)) out.push('Timer roll-up: rolled button is not ▾ Earlier');
+                      if (rb && !/Show past days/.test(rb.textContent)) out.push('Timer roll-up: rolled button is not ▾ Earlier');
                       window.fwTmRoll(false); await window.__settle(1100);
-                      if (window.fwTmRoll() || v.querySelector('.cp-tm-tdy') || !/Roll up/.test((v.querySelector('[data-tm="roll"]') || {}).textContent || '')) out.push('Timer roll-up: unrolled view wrong (box left or no ▴ Roll up)'); }
+                      if (window.fwTmRoll() || v.querySelector('.cp-tm-tdy') || !/Hide past days/.test((v.querySelector('[data-tm="roll"]') || {}).textContent || '')) out.push('Timer roll-up: unrolled view wrong (box left or no ▴ Roll up)'); }
                     if (again) { const nm = again.querySelector('.cp-tm-nm'), wh = again.querySelector('.cp-tm-when');
                       if (nm && wh && Math.abs(nm.getBoundingClientRect().top - wh.getBoundingClientRect().top) > 6) out.push('Timer tab: history row not one line'); }
                     { const cog = v.querySelector('[data-tm="set"]'); // 12/13: lane switch lives behind ⚙ (bottom)

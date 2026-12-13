@@ -125,3 +125,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Quick add ✂ always shown (dim until a comma) · 🧪 · notes "Quick add ✂ split at commas"
 - 2026-12-13 · Tracks: text hold = native copy/paste; task menu + drag on the checkbox; Backspace at text start = title line · 🧪 · notes "Tracks text = copy, menu on checkbox"
 - 2026-12-13 · ✂ moved from the calendar quick add to the Timer box (comma text → a block, one item each) · 🧪 · notes "Quick add ✂ split at commas"
+- 2026-12-13 · Timer roll-up: today stays out of ▾ Earlier, sits in a bottom-half box · 🧪 · notes "Timer tab compact"

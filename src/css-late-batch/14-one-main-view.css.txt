@@ -192,6 +192,11 @@
   #calPanel .cp-tm-lane + .cp-tm-day{margin-top:0;}
   #calPanel .cp-tm-roll{all:unset;cursor:pointer;position:sticky;bottom:0;margin:auto auto 0;padding:2px var(--g-gap-4);border-radius:var(--g-pill);font-size:var(--g-fs-sm);color:var(--cp-muted,var(--muted));background:var(--cp-bg,var(--g-grey-900));border:1px solid var(--cp-line,var(--border));}
   #calPanel .cp-tm-roll:hover{color:#ff8a3d;}
+  /* 12/13 05:35 Julius ("today should be on the bottom half… a lot of room for the current task"): rolled up, today's
+     finished entries = a box pinned to the bottom, at most half the tab (scrolls inside); ▾ Earlier = past days only. */
+  #calPanel .cp-tmrv > .cp-tm-tdy{flex:0 1 auto;min-height:0;max-height:50%;overflow:auto;margin-top:auto;padding-top:var(--g-gap-2);border-top:1px solid var(--cp-line,var(--border));}
+  #calPanel .cp-tm-tdy > .cp-tm-day:first-child{margin-top:0;}
+  #calPanel .cp-tm-tdy + .cp-tm-roll{margin-top:var(--g-gap-2);}
   @media (max-width:720px){
     #calPanel .cp-tm-top{min-height:28px;margin:1px 0 var(--g-gap-2);padding-left:var(--g-gap-2);}
     #calPanel .cp-tm-top .cp-tm-btn{width:22px;height:22px;border-radius:var(--g-radius);font-size:var(--g-fs-sm);}

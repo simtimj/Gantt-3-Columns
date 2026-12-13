@@ -556,7 +556,8 @@
   /* Roll up (12/13, Julius: "a button near the bottom of the timer section that will basically roll up the previous
      entries… most of the view just the focus view for the tasks"): rolled = only the top bar + blocks still in play
      (running, or started today with items left); the rest (earlier today, yesterday, older, gaps, lane toggle) sit
-     behind one small button pinned at the bottom. Remembered on this device (fw.tmRoll, default rolled). */
+     behind one small button pinned at the bottom. Remembered on this device (fw.tmRoll, default rolled).
+     05:35: today stays out of Earlier: its entries sit in a box in the bottom half (.cp-tm-tdy); Earlier = past days. */
   let tmRoll = (() => { try{ return localStorage.getItem('fw.tmRoll') !== '0'; }catch(e){ return true; } })();
   function tmRollSet(on){ tmRoll = !!on; try{ localStorage.setItem('fw.tmRoll', tmRoll ? '1' : '0'); }catch(e){} }
   window.fwTmRoll = on => { if(on !== undefined){ tmRollSet(on); const v = document.querySelector('.cp-tmrv'); if(v) v.dataset.k = ''; paint(); } return tmRoll; };
@@ -662,7 +663,10 @@
       const on = swShow();
       const todayD0 = laParts(now).date;
       const keep = u => u.b && (u.b.run || (laParts(u.a).date === todayD0 && u.b.items.some(i => !i.done)));
-      const shown = tmRoll ? units.filter(keep) : units, hid = units.length - shown.length;
+      /* 12/13 05:35 Julius: "Earlier… should not include today, but today should be on the bottom half… a lot of room for the
+         current task": rolled = focus blocks on top, today's other entries in a box in the bottom half, ▾ Earlier = past days. */
+      const focusU = tmRoll ? units.filter(keep) : [], todayU = tmRoll ? units.filter(u => !keep(u) && laParts(u.a).date === todayD0) : [];
+      const shown = tmRoll ? focusU : units, hid = units.length - focusU.length - todayU.length;
       if(!tmRoll) h += '<div class="cp-tm-lane"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button></div>';
       let day = '';
       const todayD = laParts(now).date, yD = laParts(now - 864e5).date;
@@ -685,15 +689,15 @@
         '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button></div>' +
         (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><textarea class="cp-tm-in cp-tm-gin" rows="1" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?">' + esc(gapGuess(g)) + '</textarea><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
-      shown.forEach(u => {
+      const drawU = (arr, heads) => arr.forEach(u => {
         const d = laParts(u.a).date;
-        if(d !== day && !tmRoll){
+        if(d !== day && heads){
           day = d;
           const tot = list.filter(x => laParts(x.segs[0][0]).date === d).reduce((n, x) => n + x.ms, 0);
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
-        if(d === todayD && !tmRoll) h += gapsBefore(u.a);
+        if(d === todayD && heads) h += gapsBefore(u.a);
         if(u.b){ // a timer block: title + total, then one item per line (done ✓ · running ● · waiting ○), + at the end
           /* 12/11 Julius ("make it so it's all one"): a block = one line (name · first start–last end or the running part ·
              total); tap the line = its parts (open state in tmOpen as 'b:' + id), same as a ×n group. */
@@ -732,6 +736,8 @@
         }
         h += rowH(r, false);
       });
+      drawU(shown, !tmRoll);
+      if(tmRoll && todayU.length){ h += '<div class="cp-tm-tdy">'; drawU(todayU, true); h += '</div>'; }
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
       if(units.length && (hid || !tmRoll)) h += '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Earlier · ' + hid : '▴ Roll up') + '</button>';
       v.innerHTML = h;

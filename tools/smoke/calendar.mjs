@@ -1998,13 +1998,13 @@ let fails = 0;
                     if (!again || !again.querySelector('[data-tm="again"]')) out.push('Timer tab: finished entry not a row with ▶');
                     if (!v.querySelector('.cp-tm-day')) out.push('Timer tab: no day header');
                     if (!window.fwTmRoll) out.push('Timer roll-up: no fwTmRoll');
-                    else { window.fwTmRoll(true); await window.__settle(1100); // 12/13: rolled = finished entries behind ▾ Earlier
-                      const rb = v.querySelector('[data-tm="roll"]');
-                      if ([...v.querySelectorAll('.cp-tm-row')].some(r => /Smoke timer row/.test(r.textContent)) || v.querySelector('.cp-tm-day')) out.push('Timer roll-up: finished entry still shown while rolled');
-                      if (!rb || !/Earlier/.test(rb.textContent)) out.push('Timer roll-up: no ▾ Earlier button');
-                      else { rb.click(); await window.__settle(1100);
-                        if (window.fwTmRoll() || ![...v.querySelectorAll('.cp-tm-row')].some(r => /Smoke timer row/.test(r.textContent))) out.push('Timer roll-up: ▾ Earlier did not show the entries');
-                        if (!/Roll up/.test((v.querySelector('[data-tm="roll"]') || {}).textContent || '')) out.push('Timer roll-up: no ▴ Roll up button when open'); } }
+                    else { window.fwTmRoll(true); await window.__settle(1100); // 12/13 05:35: rolled = today's entries in a bottom-half box, ▾ Earlier = past days
+                      const tb = v.querySelector('.cp-tm-tdy'), rb = v.querySelector('[data-tm="roll"]');
+                      if (!tb || ![...tb.querySelectorAll('.cp-tm-row')].some(r => /Smoke timer row/.test(r.textContent))) out.push('Timer roll-up: today\'s entry not in the today box while rolled');
+                      else if (tb.getBoundingClientRect().height > v.clientHeight * 0.55) out.push('Timer roll-up: today box taller than half the tab (' + Math.round(tb.getBoundingClientRect().height) + ' of ' + v.clientHeight + ')');
+                      if (rb && !/Earlier/.test(rb.textContent)) out.push('Timer roll-up: rolled button is not ▾ Earlier');
+                      window.fwTmRoll(false); await window.__settle(1100);
+                      if (window.fwTmRoll() || v.querySelector('.cp-tm-tdy') || !/Roll up/.test((v.querySelector('[data-tm="roll"]') || {}).textContent || '')) out.push('Timer roll-up: unrolled view wrong (box left or no ▴ Roll up)'); }
                     if (again) { const nm = again.querySelector('.cp-tm-nm'), wh = again.querySelector('.cp-tm-when');
                       if (nm && wh && Math.abs(nm.getBoundingClientRect().top - wh.getBoundingClientRect().top) > 6) out.push('Timer tab: history row not one line'); }
                     { const lb = v.querySelector('[data-tm="lane"]'); // lane toggle hides / shows the calendar lane

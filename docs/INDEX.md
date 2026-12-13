@@ -179,12 +179,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
-  - Index_ExtrasTimer.html ×78: holdMenu ctl iinSave tmSplitWire mv todayGaps listPaint keep +4
+  - Index_ExtrasTimer.html ×79: holdMenu ctl iinSave tmSplitWire mv todayGaps listPaint keep +4
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×40
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
-  - src/css-late-batch/14-one-main-view.css.txt ×67
+  - src/css-late-batch/14-one-main-view.css.txt ×69
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×6: prevMove dropBacklog blSendReqs blSendMany
   - Index_CalTaskLog.html ×17: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend
@@ -288,7 +288,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 29 | 460 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 77 | 868 |
+| Index_ExtrasTimer.html | 78 | 870 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -343,7 +343,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 37 | 319 |
+| src/css-late-batch/14-one-main-view.css.txt | 38 | 324 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -833,7 +833,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 795 Watch an event countdown (2026-12-13 09:47, Julius: "click that event… a button, like a crosshair, which is ba
 - 799 Faster open from the home screen (2026-12-13, Julius: "it takes a while to open… a couple second delay… kind o
 - 806 Faster open, round 2 (2026-12-13 10:11, Julius: "do all of that and try to find more things to speed this up… 
-- 815 Faster updates after a change (2026-12-13 20:45, Julius: "Is there any way of speeding up the updating process
+- 817 Faster updates after a change (2026-12-13 20:45, Julius: "Is there any way of speeding up the updating process
 
 ## Functions (one per line: name file:line)
 
@@ -1559,7 +1559,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - gapsBefore Index_ExtrasTimer.html:779
 - itemsH Index_ExtrasTimer.html:780
 - drawU Index_ExtrasTimer.html:792
-- fwSwPaint Index_ExtrasTimer.html:861
+- fwSwPaint Index_ExtrasTimer.html:863
 
 ### Index_Layout.html
 

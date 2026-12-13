@@ -681,7 +681,7 @@
         /* ✂ (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, because I bulk them";
            "it was supposed to go in the timer"): the top box's text split at commas → a block, one item per piece, first
            one starts (blkStart, same as ▶ on an event with commas). One piece = a plain entry like ▶. Dim until a comma. */
-        else if(a === 'split'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n) return; lDraft = ''; if(i){ i.value = ''; i.blur(); } if(window.fwSwBlock) window.fwSwBlock(n); else fwTimer.swStart(n); }
+        else if(a === 'split'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n); v.dataset.k = ''; } // 12/13 21:05 Julius: ✂ = into Up next (staging), not started
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
@@ -747,7 +747,7 @@
         ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea><span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span></div>' + itemsH(curBlk) + '</div>'
         : cur
         ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename">' + esc(cur.name) + '</textarea><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
-        : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into a block" title="Split at commas: one item each (a block)">✂︎</button><button type="button" class="cp-tm-btn later" data-tm="queue" aria-label="Add to Up next" title="Add to Up next (start it later)">⏭</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
+        : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas into Up next: the whole text as the title, one part per comma (▶ there starts it)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
       const on = swShow();
       const todayD0 = laParts(now).date;
       const keep = u => u.b && (u.b.run || (laParts(u.a).date === todayD0 && u.b.items.some(i => !i.done)));
@@ -833,7 +833,9 @@
       h = '<div class="cp-tm-now">' + h; drawU(focusU, false);
       if(qd.length){ h += '<div class="cp-tm-q"><div class="cp-tm-qh">Up next</div>';
         qd.forEach(b => { const n = b.items.filter(i => !i.done).length;
-          h += '<div class="cp-tm-qb" data-bid="' + esc(b.id) + '"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + (n > 1 ? '<span class="cp-tm-when">' + n + ' items</span>' : '') + '</div>' +
+          // 12/13 21:05: the title (whole text) + its parts listed under it
+          const its = b.items.length > 1 ? '<div class="cp-tm-qis">' + b.items.filter(i => !i.done).map(i => '<span class="cp-tm-qi">' + esc(i.name || 'Item') + '</span>').join('') + '</div>' : '';
+          h += '<div class="cp-tm-qb" data-bid="' + esc(b.id) + '"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + its + '</div>' +
             '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button></div>'; });
         h += '</div>'; }
       h += '</div>';

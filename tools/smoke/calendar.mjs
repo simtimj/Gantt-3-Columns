@@ -2018,7 +2018,7 @@ let fails = 0;
                       else { window.fwSwQueue('Smoke q A, Smoke q B'); await window.__settle(1100);
                         const qb = () => [...v.querySelectorAll('.cp-tm-now .cp-tm-qb')].find(b => /Smoke q A, Smoke q B/.test(b.textContent));
                         const q = qb();
-                        if (!q || !/2 items/.test(q.textContent)) out.push('Up next: queued block not in the top area with its count');
+                        if (!q || q.querySelectorAll('.cp-tm-qi').length !== 2) out.push('Up next: queued block not in the top area with its 2 parts');
                         if ([...v.querySelectorAll('.cp-tm-hist .cp-tm-blk')].some(b => /Smoke q A/.test(b.textContent))) out.push('Up next: queued block also in the history');
                         if (q) { const bid = q.dataset.bid; q.querySelector('[data-tm="qgo"]').click(); await window.__settle(1200);
                           if (qb() || !v.querySelector('.cp-tm-topb') || !/Smoke q A/.test((v.querySelector('.cp-tm-topb') || {}).textContent || '')) out.push('Up next: ▶ did not start the block at the top');
@@ -2162,21 +2162,21 @@ let fails = 0;
                           if (!r2 || r2.name !== 'Smoke did B' || fx(r2.id, 'swa') || !ev.some(e => e.blk === r2.id && e.act === 'finish')) out.push('just did: zero-length entry not finished at now');
                           if (T.replay().cur !== run) out.push('just did: the running timer stopped');
                           T.swStop(); [run, r1 && r1.id, r2 && r2.id].filter(Boolean).forEach(id => T.swDel(id)); await window.__settle(1100); } }
-                      { // ✂ (12/13, Julius): comma text in the top box → a block, one item per piece, the first one runs.
+                      { // ✂ (12/13, Julius): comma text in the top box → a queued block in Up next, one item per piece.
                         const sb = v.querySelector('[data-tm="split"]'), ti = v.querySelector('.cp-tm-in:not(.cp-tm-rn)');
                         if (!sb || !ti || !sb.offsetParent) out.push('Timer ✂: no split button by the name box');
                         else { if (!sb.classList.contains('cp-dim')) out.push('Timer ✂: not dim without a comma');
                           ti.value = 'Split A,  split b ,'; ti.dispatchEvent(new Event('input', { bubbles: true }));
                           if (sb.classList.contains('cp-dim')) out.push('Timer ✂: still dim after a comma');
-                          sb.click(); await window.__settle(1200);
-                          const run = v.querySelector('.cp-tm-top.run[data-bid]'), bid = run && run.dataset.bid, top0 = () => (v.querySelector('.cp-tm-topb .cp-tm-it.run .cp-tm-iin') || {}).value;
-                          if (!run || !/^Split A, split b/.test((v.querySelector('.cp-tm-bnm') || {}).value || '') || top0() !== 'Split A') out.push('Timer ✂: first piece not running in a block: ' + ((v.querySelector('.cp-tm-top') || {}).outerHTML || '').slice(0, 160));
-                          window.fwTimer.swStop(); await window.__settle(1100);
-                          const bx = bid && v.querySelector('.cp-tm-blk[data-bid="' + bid + '"], [data-bid="' + bid + '"]:not(.cp-tm-top)');
-                          if (bx) { const h = bx.querySelector('.cp-tm-bh'); if (h && !bx.querySelector('[data-iid]')) { h.click(); await window.__settle(150); } }
-                          const ids = bx ? [...new Set([...v.querySelectorAll('[data-bid="' + bid + '"] [data-iid]')].map(i => i.dataset.iid))] : [];
-                          if (bid && ids.length !== 2) out.push('Timer ✂: block has ' + ids.length + ' items (want 2)');
-                          if (ids.length) { window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100); } } } } }
+                          sb.click(); await window.__settle(1200); // 12/13 21:05 Julius: ✂ = into Up next (title + its parts), nothing starts
+                          const q = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Split A, split b/.test((b.querySelector('.cp-tm-bn') || {}).textContent || ''));
+                          if (window.fwTimer.replay().cur) out.push('Timer ✂: something started (should only queue)');
+                          if (!q) out.push('Timer ✂: split text not in Up next');
+                          else { const parts = [...q.querySelectorAll('.cp-tm-qi')].map(x => x.textContent.trim());
+                            if (parts.join('|') !== 'Split A|split b') out.push('Timer ✂: Up next parts wrong: ' + parts.join('|'));
+                            if (ti.value || (v.querySelector('.cp-tm-in:not(.cp-tm-rn)') || {}).value) out.push('Timer ✂: name box not cleared');
+                            if (v.querySelector('[data-tm="queue"]')) out.push('Timer ✂: separate ⏭ button still shown');
+                            window.fwSwDropBlock(q.dataset.bid); await window.__settle(1100); } } } } }
                   if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');

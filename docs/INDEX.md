@@ -341,7 +341,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 19 | 157 |
+| src/css-late-batch/14-one-main-view.css.txt | 21 | 169 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 11 | 107 |
@@ -473,7 +473,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
 | src/smoke-calendar/01-smoke-suite-calendar.js.txt | 15 | 107 |
-| src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 15 | 133 |
+| src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 16 | 135 |
 | src/smoke-calendar/03-dark-mode-solid-fill.js.txt | 14 | 139 |
 | src/smoke-calendar/04-error-retry.js.txt | 18 | 163 |
 | src/smoke-calendar/05-focus-follows-the-calendar.js.txt | 14 | 138 |

@@ -1213,7 +1213,13 @@
      Add to timer = blue tint, Backlog = yellow tint, Delete = red fill, always last. */
   .urg-picker .urg-actrow{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:var(--g-gap-2);margin-top:var(--g-gap-3);}
   .urg-picker .urg-act{flex:0 0 auto;margin:0;min-height:28px;padding:0 var(--g-gap-4);border-radius:var(--g-radius);font-size:var(--g-fs-md);font-weight:600;text-align:center;white-space:nowrap;}
-  .urg-picker:has(.urg-actrow){max-width:min(340px,calc(100vw - 16px));} /* 12/13 (Julius: "fit the size to its text… no emojis… all in one line") */
+  /* Event menu = as wide as its contents (12/13 01:56, Julius: "a lot of empty space on the right… shrink it down widthwise"):
+     min-content width, the button row and menu lines kept on one line so they set it; time picks folded behind one ⏱ button. */
+  .urg-picker.urg-fit{width:min-content;max-width:calc(100vw - 16px);}
+  .urg-picker.urg-fit .urg-actrow{flex-wrap:nowrap;}
+  .urg-picker.urg-fit .urg-goto{white-space:nowrap;}
+  .urg-picker .urg-dur-fold:not(.open) .urg-dur-pick:not(.urg-dur-tog){display:none;}
+  .urg-picker .urg-dur-tog{white-space:nowrap;}
   .urg-picker .urg-act-go{background:var(--g-blue);border-color:var(--g-blue);color:#fff;}
   .urg-picker .urg-act-add{background:color-mix(in srgb,var(--g-blue) 16%,transparent);border-color:color-mix(in srgb,var(--g-blue) 55%,transparent);}
   .urg-picker .urg-act-bl{background:color-mix(in srgb,var(--g-urg-2) 18%,transparent);border-color:color-mix(in srgb,var(--g-urg-2) 60%,transparent);}

@@ -82,8 +82,18 @@
       const pick = m => {
         setDur(line,m);
         durRow.querySelectorAll('.urg-dur-pick').forEach(x => x.classList.toggle('on', Number(x.dataset.m) === durMin(m)));
-        metaChanged();
+        metaChanged(); picked();
       };
+      // Calendar events (12/13, Julius: "shrink down the time estimate into a single button, so I can press it to open up
+      // that button options"): one ⏱ button (shows the length once set); tap → the picks; a pick closes them again.
+      let tog = null;
+      const togText = () => '⏱ ' + (durMin(line.dataset.dur) ? durLabel(line.dataset.dur) : 'Time');
+      if(isCal){
+        durRow.classList.add('urg-dur-fold'); lab.remove();
+        tog = mk(togText(),'How long it takes',() => durRow.classList.toggle('open'));
+        tog.className = 'urg-dur-pick urg-dur-tog' + (cur ? ' on' : '');
+      }
+      const picked = () => { if(!tog) return; tog.textContent = togText(); tog.classList.toggle('on', !!durMin(line.dataset.dur)); durRow.classList.remove('open'); };
       quick.forEach(m => { const b = mk(durLabel(m),m + ' min',() => pick(m === durMin(line.dataset.dur) ? 0 : m),m === cur); b.dataset.m = m; });
       const other = mk(cur && quick.indexOf(cur) < 0 ? durLabel(cur) : '…','Other length (minutes)',() => {
         const v = window.prompt('How long? e.g. 90, 1h 30m, 15h (empty = none)',durLabel(line.dataset.dur) || '');

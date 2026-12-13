@@ -24,7 +24,7 @@ self.addEventListener('message', function (e) { if (e.data === 'skipWaiting') se
 
 // Calendar libraries (2026-11-23, speed step A): FullCalendar / Luxon come from jsdelivr at pinned versions, so a copy
 // never goes stale; kept on the device (own cache, survives app updates) so the calendar paints without the network.
-var LIBS = 'libs-v1';
+var LIBS = 'libs-v1', FONTS = 'fonts-v1';
 function isPinnedLib(url) { return url.hostname === 'cdn.jsdelivr.net' && /\/npm\/[^/]*@\d[^/]*\//.test(url.pathname); }
 
 self.addEventListener('fetch', function (e) {
@@ -33,6 +33,20 @@ self.addEventListener('fetch', function (e) {
     e.respondWith(caches.open(LIBS).then(function (c) {
       return c.match(req).then(function (hit) {
         return hit || fetch(req).then(function (res) { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; });
+      });
+    }));
+    return;
+  }
+  // Calendar font (2026-12-13, faster open): Google Fonts used to come over the network on every cold open, and the
+  // text swapped to it after the page showed. Font files are versioned (never change): device copy first. The small
+  // stylesheet: device copy first too, refreshed in the background for next time.
+  if (req.method === 'GET' && (url.hostname === 'fonts.gstatic.com' || url.hostname === 'fonts.googleapis.com')) {
+    e.respondWith(caches.open(FONTS).then(function (c) {
+      return c.match(req).then(function (hit) {
+        var net = function () { return fetch(req).then(function (res) { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; }); };
+        if (!hit) return net();
+        if (url.hostname === 'fonts.googleapis.com') e.waitUntil(net().catch(function () {}));
+        return hit;
       });
     }));
     return;

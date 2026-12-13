@@ -24,14 +24,25 @@
      Same conditions as homeCal (main page, https, not a test browser unless fw.homeCalTest).
      12/12 (Julius: "still kind of jumping around through several views"): `body *` too. The 📅 panel's own
      `visibility:visible` (body.cal-open #calPanel, the slide-in) beat the body-only rule, so the panel sliding in, the
-     dock and the switch to full screen all showed through the cover. */
+     dock and the switch to full screen all showed through the cover.
+     12/13: no transitions / animations under the cover either (the panel's slide-in only cost time nobody saw). */
   (function () {
     if (PAGE !== 'index' || window.fwOldView) return;
     if ((navigator.webdriver || location.protocol !== 'https:') && ls.get('fw.homeCalTest') !== '1') return;
-    var de = document.documentElement; de.classList.add('fw-bootcal');
+    var de = document.documentElement; de.classList.add('fw-bootcal', 'fw-oneview'); // 12/13: one view from the first line, so the old view's docked calendar is never built (Index_CalView dockTo)
     var st = document.createElement('style'); st.id = 'fwBootCss';
-    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body,html.fw-bootcal body *{visibility:hidden!important}';
+    st.textContent = 'html.fw-bootcal{background:#1f1f1f}html.fw-bootcal[data-theme=light]{background:#fff}html.fw-bootcal body,html.fw-bootcal body *{visibility:hidden!important;transition:none!important;animation:none!important}';
     (document.head || de).appendChild(st);
+    /* Faster home-screen open (2026-12-13, Julius: "takes a while to open… a couple second delay… feels clunky"): the
+       calendar's libraries and its font used to be asked for only after the whole page had run (homeCal → open →
+       loadLibs), one library after the other. Ask for all of them now, in parallel with the page (they come from the
+       device copy, sw.js), so the full calendar is built and the cover lifts sooner. Same URLs as Index_Calendar LIBS /
+       cpFont, so loadLibs reuses these downloads (and skips the font link it would add). */
+    ['luxon@3.4.4/build/global/luxon.min.js', 'fullcalendar@6.1.15/index.global.min.js', '@fullcalendar/luxon3@6.1.15/index.global.min.js'].forEach(function (u) {
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'https://cdn.jsdelivr.net/npm/' + u; (document.head || de).appendChild(l);
+    });
+    var fl = document.createElement('link'); fl.id = 'cpFont'; fl.rel = 'stylesheet';
+    fl.href = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap'; (document.head || de).appendChild(fl);
     var done = false;
     window.fwBootDone = function () { if (done) return; done = true; de.classList.remove('fw-bootcal'); };
     setTimeout(window.fwBootDone, 10000); // 12/1 22:10: room for the settle wait in Index_Calendar homeCal

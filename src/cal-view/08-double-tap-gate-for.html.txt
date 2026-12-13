@@ -83,14 +83,18 @@
   function saveDockTop(){ const sc = mount.querySelector('.fc-timegrid .fc-scroller-liquid-absolute'); if(sc) dockTop = sc.scrollTop; }
   function restoreDockTop(){ const sc = mount.querySelector('.fc-timegrid .fc-scroller-liquid-absolute'); if(sc && dockTop >= 0) sc.scrollTop = dockTop; }
   function dockReady(){ return !!cal && !dockFailed; }
+  /* One main view (PWA home = full calendar, fw-oneview from the shim) never shows the docked calendar. Building it there
+     first made every open draw the calendar small, then slide it in, then go full screen (2026-12-13, Julius: "a couple
+     second delay… jumps around views"); now the first build is the full one (homeCal). */
+  const noDock = () => document.documentElement.classList.contains('fw-oneview') && !full;
   function prepareDock(){
-    if(cal || dockLoading || dockFailed || !canRun()) return;
+    if(cal || dockLoading || dockFailed || !canRun() || noDock()) return;
     dockLoading = true;
     loadLibs().then(() => { dockLoading = false; if(!cal && !isOpen()){ build(); } if(window.fwCeRedraw) window.fwCeRedraw(); })
       .catch(() => { dockLoading = false; dockFailed = true; });
   }
   function dockTo(host, date){
-    if(!host || isOpen()) return false;
+    if(!host || isOpen() || noDock()) return false;
     if(!cal){ prepareDock(); return false; }
     if(blFirstDock){ blFirstDock = false; if(!blEl.hidden){ blEl.hidden = true; } } // start with the backlog shut in the column
     docked = true;

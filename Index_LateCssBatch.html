@@ -1365,10 +1365,6 @@
   #calPanel .cp-tm-now > *{flex:0 0 auto;}
   #calPanel .cp-tm-q{margin-top:auto;padding-top:var(--g-gap-3);}
   #calPanel .cp-tm-qh{font-size:var(--g-fs-sm);font-weight:600;color:var(--cp-muted,var(--muted));padding:0 0 var(--g-gap-1) 2px;}
-  #calPanel .cp-tm-qb{display:flex;align-items:flex-start;gap:var(--g-gap-3);padding:var(--g-gap-1) 2px var(--g-gap-1) var(--g-gap-3);margin-bottom:var(--g-gap-2);border-radius:var(--g-radius-lg);border:1px dashed var(--cp-line,var(--border));}
-  #calPanel .cp-tm-qb > .cp-tm-main{flex-direction:column;align-items:flex-start;gap:0;}
-  #calPanel .cp-tm-qb .cp-tm-bn{width:100%;font-size:var(--g-fs-md);}
-  #calPanel .cp-tm-qb > .cp-tm-btn{width:22px;height:22px;font-size:var(--g-fs-sm);}
   .urg-picker .urg-act-q{background:color-mix(in srgb,var(--g-urg-0) 18%,transparent);border-color:color-mix(in srgb,var(--g-urg-0) 55%,transparent);}
   .urg-picker .urg-act-auto[aria-pressed="false"]{opacity:.55;}
   .urg-picker .urg-act-auto[aria-pressed="true"]{background:color-mix(in srgb,var(--g-urg-0) 18%,transparent);border-color:color-mix(in srgb,var(--g-urg-0) 55%,transparent);}
@@ -1385,9 +1381,7 @@
      whiter"): 1.5 px, square ends, light grey on dark. */
   #calPanel .cp-tm-split::before{top:6px;height:1.5px;border-radius:0;background:var(--g-grey-300);}
   html[data-theme=light] #calPanel .cp-tm-split::before{background:var(--g-grey-500);}
-  /* Up next parts under the title (12/13 21:05): one small muted line each, a hairline to their left. */
-  #calPanel .cp-tm-qis{display:flex;flex-direction:column;margin:var(--g-gap-1) 0 0 var(--g-gap-1);padding-left:var(--g-gap-3);border-left:1px solid var(--cp-line,var(--border));}
-  #calPanel .cp-tm-qi{font-size:var(--g-fs);line-height:1.35;color:var(--cp-muted,var(--muted));overflow-wrap:anywhere;}
+  /* Up next blocks (12/14): drawn like the day-list blocks (.cp-tm-blk), no own rules. */
   /* Short events use their height (12/13, Julius: "small events only show one line when they could fit a couple"): wrapped
      titles on stacked cards sit a little tighter (1.15), so a 30-min card fits 2 title lines over its time; a one-row
      card whose title is cut wraps onto the lines its height fits (cpFit adds cp-wrapt), ellipsis on the last one. */

@@ -179,12 +179,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
-  - Index_ExtrasTimer.html ×80: holdMenu autoSetHtml ctl iinSave tmSplitWire mv todayGaps listPaint +5
+  - Index_ExtrasTimer.html ×81: holdMenu autoSetHtml ctl iinSave tmSplitWire mv todayGaps listPaint +5
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×40
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
-  - src/css-late-batch/14-one-main-view.css.txt ×70
+  - src/css-late-batch/14-one-main-view.css.txt ×65
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×6: prevMove dropBacklog blSendReqs blSendMany
   - Index_CalTaskLog.html ×17: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend
@@ -288,7 +288,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 29 | 466 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 85 | 933 |
+| Index_ExtrasTimer.html | 85 | 935 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -343,7 +343,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 41 | 347 |
+| src/css-late-batch/14-one-main-view.css.txt | 40 | 341 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -837,6 +837,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 829 Auto Up next (2026-12-13 22:32, Julius: "certain calendar events and certain calendars, the repeating tasks… l
 - 837 Short events fit more title (2026-12-13 22:50, Julius: "when the calendar is pretty narrow, small events only 
 - 843 Auto Up next, check + fix (2026-12-13 23:38, Julius: "Can you check that? I don't know if it's working properl
+- 848 Up next = real blocks (2026-12-14 00:57, Julius: "just show it as a block like in the previous days. So I can 
 
 ## Functions (one per line: name file:line)
 
@@ -1580,7 +1581,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - gapsBefore Index_ExtrasTimer.html:842
 - itemsH Index_ExtrasTimer.html:843
 - drawU Index_ExtrasTimer.html:855
-- fwSwPaint Index_ExtrasTimer.html:926
+- fwSwPaint Index_ExtrasTimer.html:928
 
 ### Index_Layout.html
 

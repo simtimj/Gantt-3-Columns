@@ -156,3 +156,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Watch countdown: slowly blinking red dot by the time · 🧪 · notes "Watch an event countdown"
 - 2026-12-13 · Short events: titles wrap to the lines the card height fits (narrow columns) · 🧪 · notes "Short events fit more title"
 - 2026-12-13 · Auto Up next fix: reads the whole calendar copy (tomorrow too), 10-min re-check, ⚙ next-load line, [] dropped · 🧪 · notes "Auto Up next, check + fix"
+- 2026-12-14 · Up next blocks drawn like day-list blocks (▶ per item, editable) · 🧪 · notes "Up next = real blocks"

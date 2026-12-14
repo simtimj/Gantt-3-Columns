@@ -70,6 +70,22 @@
               n = await st(); if (n.ord !== '1 Order two' || !/Order one$/.test(n.un)) errs.push('order: back to Unordered gave ' + JSON.stringify(n));
               await upTap('Order one'); await settle(400); // ↑ with an Ordered task already there → appended, existing order kept
               n = await st(); if (n.ord !== '1 Order two|2 Order one' || /Order one/.test(n.un)) errs.push('order: ↑ append gave ' + JSON.stringify(n));
+              // Nest by hand (2026-12-14 15:43): hold + drag right = under the row above; left = out; hold + let go, then tap = under that one.
+              { const parOf = () => pg.evaluate(() => (Object.values(window.__cal.ev).find(e => e.title === 'Order one') || {}).par || '');
+                const isSub = () => pg.evaluate(() => { const r = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].find(x => x.querySelector('.cp-ev-t').textContent === 'Order one'); return !!r && r.classList.contains('cp-sub'); });
+                const pid = await pg.evaluate(() => (Object.values(window.__cal.ev).find(e => e.title === 'Order two') || {}).eventId);
+                let f = await pos('Order one'); await drag(f, { x: f.x + 70, y: f.y });
+                if (await parOf() !== pid || !await isSub()) errs.push('nest: drag right did not put Order one under Order two (' + await parOf() + ')');
+                f = await pos('Order one'); await drag(f, { x: f.x - 70 > 2 ? f.x - 70 : 2, y: f.y });
+                if (await parOf() || await isSub()) errs.push('nest: drag left did not take it out');
+                f = await pos('Order one');
+                if (name === 'phone') { const cdp = await pg.context().newCDPSession(pg); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: f.x, y: f.y }] }); await pg.waitForTimeout(900); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+                else { await pg.mouse.move(f.x, f.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up(); }
+                await settle(200);
+                if (!await pg.evaluate(() => window.fwSub.picked())) errs.push('nest: hold + let go did not start the pick');
+                else { const t = await pos('Order two'); if (name === 'phone') await pg.touchscreen.tap(t.x, t.y); else await pg.mouse.click(t.x, t.y); await settle(400);
+                  if (await parOf() !== pid) errs.push('nest: hold, then tap Order two did not put it under'); }
+                await pg.evaluate(() => { const e = Object.values(window.__cal.ev).find(x => x.title === 'Order one'); if (e) window.fwSub.set(e.id, ''); }); await settle(300); }
               await pg.evaluate(() => window.fwCalendar.api().today());
             }
             // Quick add in the All day box (2026-11-15, Julius): + → blank row → type → Enter = all-day task on the day shown.

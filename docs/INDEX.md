@@ -31,7 +31,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `listPaint` | Index_ExtrasTimer.html:470 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
-| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:56 |
+| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:12 · src/cal-full/06-all-day-tap-quick-add.js.txt:91 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:107 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:232 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:519 · Index_CalTaskLog.html:254 ×3 |
@@ -160,7 +160,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cal-full/03-scheduled-which-calendars.js.txt ×15: fadCalsMenu fadRender row isArc
   - src/cal-full/04-today.js.txt ×5: fadFoldToggle hide fadClearDone
   - src/cal-full/05-quick-add.js.txt ×5: micFan fadAddOpen drop qaOpen
-  - src/cal-full/06-all-day-tap-quick-add.js.txt ×12: qaRefocus fadOver fadMove fadAdTarget fadEnd up
+  - src/cal-full/06-all-day-tap-quick-add.js.txt ×16: qaRefocus fadOver fadMove fadAdTarget fadRowOf fadSideways fadEnd up
   - src/cal-full/08-typing-in-linked-line.js.txt ×2: dayLab
   - src/cal-full/09-pure-part.js.txt ×1: fwCalendar
   - src/cal-view/07-scroll-vs-pick-up.html.txt ×1: tb
@@ -279,7 +279,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 36 | 435 |
 | Index_CalTaskLog.html | 63 | 720 |
-| Index_Calendar.html | 40 | 499 |
+| Index_Calendar.html | 40 | 500 |
 | Index_CardsDrag.html | 27 | 452 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 22 | 531 |
@@ -343,13 +343,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 42 | 358 |
+| src/css-late-batch/14-one-main-view.css.txt | 42 | 361 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 124 |
 | src/cal-full/04-today.js.txt | 8 | 89 |
 | src/cal-full/05-quick-add.js.txt | 10 | 115 |
-| src/cal-full/06-all-day-tap-quick-add.js.txt | 9 | 83 |
+| src/cal-full/06-all-day-tap-quick-add.js.txt | 12 | 118 |
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 14 | 193 |
 | src/cal-full/09-pure-part.js.txt | 9 | 92 |
@@ -491,7 +491,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
-| src/smoke-calendar/18-full-screen-all-day.js.txt | 14 | 131 |
+| src/smoke-calendar/18-full-screen-all-day.js.txt | 17 | 147 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
@@ -841,6 +841,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 851 ＋⏱ Add to timer (2026-12-13 20:53, Julius: "another button… not right next to [▶]… appends the event name to t
 - 858 Subtasks under tasks (2026-12-14 07:52, Julius: "the event section, I should be able to place things like subt
 - 866 Back-to-back links on every pair (2026-12-14 07:50, Julius: "some of them aren't working… a small little diago
+- 872 Subtasks: nest by hand in the All day box (2026-12-14 15:43, Julius: "nest it using… holding and clicking, or 
 
 ## Functions (one per line: name file:line)
 
@@ -1229,17 +1230,17 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - subSet Index_Calendar.html:367
 - subPick Index_Calendar.html:381
 - subPickEnd Index_Calendar.html:385
-- fwSub Index_Calendar.html:397
-- addSch Index_Calendar.html:398
-- schOrig Index_Calendar.html:406
-- canRun Index_Calendar.html:407
-- bgRefresh Index_Calendar.html:410
-- redrawWhenSafe Index_Calendar.html:422
-- refetchFresh Index_Calendar.html:433
-- cacheReplace Index_Calendar.html:441
-- fetchRange Index_Calendar.html:448
-- warmUp Index_Calendar.html:481
-- fmtWhen Index_Calendar.html:488
+- fwSub Index_Calendar.html:398
+- addSch Index_Calendar.html:399
+- schOrig Index_Calendar.html:407
+- canRun Index_Calendar.html:408
+- bgRefresh Index_Calendar.html:411
+- redrawWhenSafe Index_Calendar.html:423
+- refetchFresh Index_Calendar.html:434
+- cacheReplace Index_Calendar.html:442
+- fetchRange Index_Calendar.html:449
+- warmUp Index_Calendar.html:482
+- fmtWhen Index_Calendar.html:489
 
 ### Index_CardsDrag.html
 
@@ -2468,10 +2469,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - qaRefocus src/cal-full/06-all-day-tap-quick-add.js.txt:23
 - fadOver src/cal-full/06-all-day-tap-quick-add.js.txt:30
 - fadMove src/cal-full/06-all-day-tap-quick-add.js.txt:38
-- fadAdTarget src/cal-full/06-all-day-tap-quick-add.js.txt:46
-- fadEnd src/cal-full/06-all-day-tap-quick-add.js.txt:55
-- move src/cal-full/06-all-day-tap-quick-add.js.txt:74
-- up src/cal-full/06-all-day-tap-quick-add.js.txt:75
+- fadAdTarget src/cal-full/06-all-day-tap-quick-add.js.txt:47
+- fadRowOf src/cal-full/06-all-day-tap-quick-add.js.txt:61
+- fadRaw src/cal-full/06-all-day-tap-quick-add.js.txt:62
+- fadIndentTarget src/cal-full/06-all-day-tap-quick-add.js.txt:63
+- fadSideways src/cal-full/06-all-day-tap-quick-add.js.txt:70
+- fadSubApply src/cal-full/06-all-day-tap-quick-add.js.txt:80
+- fadEnd src/cal-full/06-all-day-tap-quick-add.js.txt:85
+- move src/cal-full/06-all-day-tap-quick-add.js.txt:109
+- up src/cal-full/06-all-day-tap-quick-add.js.txt:110
 
 ### src/cal-full/07-task-calendar-linked.js.txt
 

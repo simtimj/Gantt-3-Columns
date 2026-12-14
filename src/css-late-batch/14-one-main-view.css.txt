@@ -354,4 +354,7 @@
   #calPanel .cp-subof{color:var(--cp-muted);font-size:var(--g-fs-sm);}
   .cp-subpick #calPanel .cp-fai:not(.cp-done),.cp-subpick #calPanel .cp-prevr:not(.cp-prevdone){outline:1px dashed var(--g-blue-dk);outline-offset:-1px;}
   .urg-picker .urg-act-sub{background:color-mix(in srgb,var(--g-blue-dk) 14%,transparent);border-color:color-mix(in srgb,var(--g-blue-dk) 50%,transparent);}
+  /* Drag sideways to nest (2026-12-14 15:43): right = the row it goes under gets a blue outline; left = the row itself dashed. */
+  #calPanel .cp-fai.cp-fa-par{outline:2px solid var(--g-blue-dk);outline-offset:-2px;}
+  #calPanel .cp-fai.cp-fa-outd{outline:1px dashed var(--g-blue-dk);outline-offset:-1px;}
 </style>

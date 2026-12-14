@@ -33,10 +33,11 @@
     const ar = !sr && e.target.closest && e.target.closest('#calPanel .cp-fai[data-fa-drag]'); // open all-day row → reorder (2026-11-15)
     const r = sr || ar || (e.target.closest && e.target.closest('#calPanel [data-bl-drag]'));
     fadDrag = (!full || !r || e.target.closest('[data-bl-x]') || (e.pointerType === 'mouse' && e.button !== 0)) ? null
-      : {id: r.dataset.blid, fad: !!(sr || ar), sch: sr ? Number(sr.dataset.fa) : -1, ad: ar ? Number(ar.dataset.fa) : -1, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: Date.now(), mouse: e.pointerType === 'mouse', live: false};
+      : {id: r.dataset.blid, fad: !!(sr || ar), sch: sr ? Number(sr.dataset.fa) : -1, ad: ar ? Number(ar.dataset.fa) : -1, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: Date.now(), mouse: e.pointerType === 'mouse', live: false, tgt: e.target};
   }, true);
   const fadMove = (x, y) => { const d = fadDrag; if(!d) return; d.x = x; d.y = y;
     if(!d.live && Math.hypot(x - d.x0, y - d.y0) > 10){ if(d.mouse || Date.now() - d.t0 >= window.fwHoldMs()) d.live = true; else { fadDrag = null; return; } }
+    if(d.live && d.ad >= 0 && fadSideways(d)) return;
     if(d.live && d.ad >= 0){ const t = fadAdTarget(d); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
       if(t && t.el){ t.el.classList.add('cp-fa-ins'); if(t.after) t.el.classList.add('cp-fa-ins-b'); } return; }
     if(d.live) fadEl.classList.toggle('cp-fad-over', fadOver(x, y)); };
@@ -52,7 +53,41 @@
     for(const r of ords){ const b = r.getBoundingClientRect(); if(d.y < b.bottom) return {el: r, ev: fadList[Number(r.dataset.fa)], after: d.y > b.top + b.height / 2, ord: true}; }
     const ub = ug.getBoundingClientRect(); return d.y < ub.top + ub.height / 2 ? ordEnd : un;
   }
+  /* Nest by hand (2026-12-14 15:43, Julius: "holding and clicking, or holding and dragging slightly to the right as an
+     indent… in the events section"). A held open row dragged sideways (≥ 36 px across, < 24 px up / down, so it stays on
+     its own line) = indent / outdent instead of a reorder: right = under the task above it at the same level (that row
+     gets a blue outline), left = one level out (to its parent's parent, or top level). Hold + let go without moving =
+     ↳ pick mode (then tap the parent), same as the checkbox menu's ↳. */
+  const fadRowOf = d => fadEl.querySelector('.cp-fai[data-fa="' + d.ad + '"]');
+  const fadRaw = ev => ev ? (evById.get(ev.id) || ev.extendedProps) : null;
+  function fadIndentTarget(d){ // the row above at the same depth, inside the same group (stops at a header / shallower row)
+    const me = fadRowOf(d); if(!me) return null; const dep = Number(me.dataset.faD) || 0;
+    for(let r = me.previousElementSibling; r; r = r.previousElementSibling){
+      if(!r.classList.contains('cp-fai')) return null; const rd = Number(r.dataset.faD) || 0;
+      if(rd < dep) return null; if(rd === dep) return r.classList.contains('cp-done') || r.classList.contains('cp-falife') ? null : r; }
+    return null;
+  }
+  function fadSideways(d){
+    const dx = d.x - d.x0, dy = d.y - d.y0, side = Math.abs(dx) >= 36 && Math.abs(dy) < 24 ? (dx > 0 ? 'in' : 'out') : '';
+    fadEl.querySelectorAll('.cp-fa-par,.cp-fa-outd').forEach(el => el.classList.remove('cp-fa-par', 'cp-fa-outd'));
+    d.sub = ''; d.subEl = null; if(!side) return false;
+    fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
+    const x = fadRaw(fadList[d.ad]); if(!x) return true;
+    if(side === 'in'){ const t = fadIndentTarget(d); if(t){ d.sub = 'in'; d.subEl = t; t.classList.add('cp-fa-par'); } }
+    else if(x.par){ d.sub = 'out'; const me = fadRowOf(d); if(me) me.classList.add('cp-fa-outd'); }
+    return true;
+  }
+  function fadSubApply(d){
+    const x = fadRaw(fadList[d.ad]); if(!x) return;
+    if(d.sub === 'in' && d.subEl){ const p = fadRaw(fadList[Number(d.subEl.dataset.fa)]); if(p && p.eventId) subSet(x, p.eventId); }
+    else if(d.sub === 'out'){ const pr = [...evById.values()].find(y => y && String(y.eventId) === String(x.par) && !y.recurring); subSet(x, (pr && pr.par) || ''); }
+  }
   const fadEnd = () => { const d = fadDrag; fadDrag = null; if(fadHeld){ fadHeld = false; setTimeout(fadRender, 0); } fadEl.classList.remove('cp-fad-over'); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
+    fadEl.querySelectorAll('.cp-fa-par,.cp-fa-outd').forEach(el => el.classList.remove('cp-fa-par', 'cp-fa-outd'));
+    if(d && d.live && d.ad >= 0 && d.sub){ fadSubApply(d); return; }
+    // Held still, then let go (not on the checkbox, whose hold = menu) → ↳ pick mode.
+    if(d && !d.live && d.ad >= 0 && Date.now() - d.t0 >= window.fwHoldMs() && Math.hypot(d.x - d.x0, d.y - d.y0) <= 10 && !(d.tgt && d.tgt.closest && d.tgt.closest('.cp-chk'))){
+      const x = fadRaw(fadList[d.ad]); if(x && !x.done){ subPick(x, fadRowOf(d)); if(navigator.vibrate) try { navigator.vibrate(15); } catch (err) {} } return; }
     if(d && d.live && d.ad >= 0){ const t = fadAdTarget(d), ev = fadList[d.ad]; if(t && ev) adPlace(ev, t.ev, t.after, viewStart, t.ord); return; }
     if(d && d.live && d.sch >= 0){ // a Scheduled row let go over the all-day part of the box = unscheduled
       const hit = document.elementsFromPoint(d.x, d.y).some(el => { const r = el.closest && el.closest('.cp-fasch'); return r && fadEl.contains(r) && Number(r.dataset.fa) !== d.sch; }); // over another Scheduled row = stays (never the dragged row itself)

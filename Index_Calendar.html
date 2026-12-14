@@ -377,14 +377,15 @@
       .calPanelSetOrder([{eventId: x.eventId, startMs: x.startMs, calId: x.calId, ord: Number(x.ord) || 0, par}]);
   }
   // ↳ Under: the next tap on a task (All day box, calendar, Prev) becomes the parent; a tap anywhere else cancels.
-  let subPickX = null;
-  function subPick(x){
+  let subPickX = null, subPickSkip = null; // subPickSkip: {el, until} = the click that ends a hold on that row isn't the pick
+  function subPick(x, holdEl){
     if(!x || !x.allDay || x.recurring || !x.editable || x.done){ flash('Only open all-day tasks can go under another'); return; }
-    subPickX = x; document.documentElement.classList.add('cp-subpick'); flash('Tap the task to put “' + String(x.title || '').slice(0, 30) + '” under');
+    subPickX = x; subPickSkip = holdEl ? {el: holdEl, until: Date.now() + 700} : null; document.documentElement.classList.add('cp-subpick'); flash('Tap the task to put “' + String(x.title || '').slice(0, 30) + '” under');
   }
-  const subPickEnd = () => { subPickX = null; document.documentElement.classList.remove('cp-subpick'); };
+  const subPickEnd = () => { subPickX = null; subPickSkip = null; document.documentElement.classList.remove('cp-subpick'); };
   document.addEventListener('click', e => {
     if(!subPickX) return;
+    if(subPickSkip && Date.now() < subPickSkip.until && subPickSkip.el.contains(e.target)){ subPickSkip = null; e.preventDefault(); e.stopPropagation(); return; }
     const x = subPickX; subPickEnd(); e.preventDefault(); e.stopPropagation();
     const r = e.target.closest && e.target.closest('[data-ce-id],[data-prev-id]'), d = (r && r.dataset) || {};
     const p = !r ? null : d.prevId ? evById.get(d.prevId) : rawOf(d.ceId, d.ceStart);
@@ -394,7 +395,7 @@
     for(let q = p, n = 0; q && n < 20; n++){ if(String(q.eventId) === String(x.eventId)){ flash('That one is under it already'); return; } q = q.par ? [...evById.values()].find(y => y && String(y.eventId) === String(q.par) && !y.recurring) : null; }
     subSet(x, p.eventId);
   }, true);
-  window.fwSub = {nest: subNest, kids: id => subKids(evById.get(id)).map(y => y.id), set: (id, par) => subSet(evById.get(id), par), pick: id => subPick(evById.get(id)), picking: () => !!subPickX}; // smoke hook
+  window.fwSub = {nest: subNest, kids: id => subKids(evById.get(id)).map(y => y.id), set: (id, par) => subSet(evById.get(id), par), pick: id => subPick(evById.get(id)), picked: () => subPickX && subPickX.id, picking: () => !!subPickX}; // smoke hook
   function addSch(list){
     const out = list.slice();
     list.forEach(f => { const x = f.extendedProps || {}; if(f.allDay || !x.sched) return;

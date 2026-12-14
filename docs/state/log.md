@@ -164,3 +164,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-14 · Nest landing line while dragging sideways in the All day box · 🧪 · notes "Nest landing line"
 - 2026-12-14 · Subtasks: any depth (cap of 3 removed) · 🧪 · notes "Subtasks: nest by hand"
 - 2026-12-14 · Timer Up next: ○ left of an item = done with no time (✓ again = undo) · 🧪 · notes "Done without time"
+- 2026-12-14 · Task log tabs bigger (26 px, wider, 16 px icons) + strip vertical padding trimmed · 🧪 · CSS end of src/css-late-batch/14

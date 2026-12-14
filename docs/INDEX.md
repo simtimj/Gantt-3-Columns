@@ -27,7 +27,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:768 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:81 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:756 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:183 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:67 ×2 · Index_ExtrasTimer.html:756 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:470 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:82 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
@@ -343,7 +343,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 41 | 348 |
+| src/css-late-batch/14-one-main-view.css.txt | 41 | 351 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 13 | 120 |
@@ -366,7 +366,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
 | src/cal-view/04-ignore-the-made-up.html.txt | 9 | 116 |
-| src/cal-view/05-urgency-group-labels-in.html.txt | 9 | 110 |
+| src/cal-view/05-urgency-group-labels-in.html.txt | 12 | 132 |
 | src/cal-view/06-title-fills-the-card.html.txt | 20 | 171 |
 | src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 107 |
 | src/cal-view/08-double-tap-gate-for.html.txt | 10 | 132 |
@@ -474,8 +474,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
-| src/smoke-calendar/01-smoke-suite-calendar.js.txt | 15 | 107 |
-| src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 16 | 135 |
+| src/smoke-calendar/01-smoke-suite-calendar.js.txt | 15 | 109 |
+| src/smoke-calendar/02-phase-an-undated-tasks.js.txt | 17 | 142 |
 | src/smoke-calendar/03-dark-mode-solid-fill.js.txt | 14 | 139 |
 | src/smoke-calendar/04-error-retry.js.txt | 18 | 163 |
 | src/smoke-calendar/05-focus-follows-the-calendar.js.txt | 14 | 138 |
@@ -838,6 +838,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 837 Short events fit more title (2026-12-13 22:50, Julius: "when the calendar is pretty narrow, small events only 
 - 843 Auto Up next, check + fix (2026-12-13 23:38, Julius: "Can you check that? I don't know if it's working properl
 - 848 Up next = real blocks (2026-12-14 00:57, Julius: "just show it as a block like in the previous days. So I can 
+- 851 ＋⏱ Add to timer (2026-12-13 20:53, Julius: "another button… not right next to [▶]… appends the event name to t
+- 858 Back-to-back links on every pair (2026-12-14 07:50, Julius: "some of them aren't working… a small little diago
 
 ## Functions (one per line: name file:line)
 
@@ -2751,16 +2753,18 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - cpGroupsSoon src/cal-view/05-urgency-group-labels-in.html.txt:4
 - cpEvOf src/cal-view/05-urgency-group-labels-in.html.txt:9
 - cpOvl src/cal-view/05-urgency-group-labels-in.html.txt:10
-- cpGroups src/cal-view/05-urgency-group-labels-in.html.txt:25
-- cpGapsSoon src/cal-view/05-urgency-group-labels-in.html.txt:41
-- gapFmt src/cal-view/05-urgency-group-labels-in.html.txt:42
-- cpGaps src/cal-view/05-urgency-group-labels-in.html.txt:43
-- gapFit src/cal-view/05-urgency-group-labels-in.html.txt:60
-- adScroller src/cal-view/05-urgency-group-labels-in.html.txt:70
-- adLayout src/cal-view/05-urgency-group-labels-in.html.txt:74
-- move src/cal-view/05-urgency-group-labels-in.html.txt:98
-- up src/cal-view/05-urgency-group-labels-in.html.txt:100
-- adReset src/cal-view/05-urgency-group-labels-in.html.txt:109
+- cpCol src/cal-view/05-urgency-group-labels-in.html.txt:34
+- cpLink src/cal-view/05-urgency-group-labels-in.html.txt:35
+- cpGroups src/cal-view/05-urgency-group-labels-in.html.txt:47
+- cpGapsSoon src/cal-view/05-urgency-group-labels-in.html.txt:63
+- gapFmt src/cal-view/05-urgency-group-labels-in.html.txt:64
+- cpGaps src/cal-view/05-urgency-group-labels-in.html.txt:65
+- gapFit src/cal-view/05-urgency-group-labels-in.html.txt:82
+- adScroller src/cal-view/05-urgency-group-labels-in.html.txt:92
+- adLayout src/cal-view/05-urgency-group-labels-in.html.txt:96
+- move src/cal-view/05-urgency-group-labels-in.html.txt:120
+- up src/cal-view/05-urgency-group-labels-in.html.txt:122
+- adReset src/cal-view/05-urgency-group-labels-in.html.txt:131
 
 ### src/cal-view/06-title-fills-the-card.html.txt
 

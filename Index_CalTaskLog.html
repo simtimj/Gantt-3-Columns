@@ -37,7 +37,9 @@
       if(tk || tb){
         e.stopPropagation();
         // 2026-11-26 (Julius): tapping a tab never minimizes; only the ▾ on the left does.
-        fullTabSet(tk || 'bl'); panel.classList.remove('cp-blmin'); lsSet('fw.calFullBlMin', '0'); return;
+        fullTabSet(tk || 'bl'); panel.classList.remove('cp-blmin'); lsSet('fw.calFullBlMin', '0');
+        if(tk === 'tmr' && window.fwFadTimer) window.fwFadTimer('tap'); // ⏱ = grow the task log up (again = back)
+        return;
       }
       if(e.target.closest('[data-bl-selmode]')){ e.stopPropagation(); blSelSet(!blSel); }
       else if(e.target.closest('[data-bl-sort]')){ e.stopPropagation(); lsSet('fw.blSort', lsGet('fw.blSort') === 'date' ? 'urg' : 'date'); blRender(); }
@@ -79,6 +81,7 @@
     if(t === 'kim') kimRender(); else kimDetach();
     if(t === 'focus') focRender(); else focDetach();
     if(t === 'buy') buyRender(); else buyDetach();
+    if(t !== 'tmr' && window.fwFadTimer) window.fwFadTimer(false); // leaving ⏱ = the saved All day / task log split again
     if(t === 'tmr' && window.fwSwPaint) window.fwSwPaint(); // list drawn by the Stopwatch script (Index_Extras) into .cp-tmrv
     if(t === 'prev'){ prevJump = true; prevLoad(); }
     if(t === 'bl') blRender(); // 12/2 23:18 (Julius: tapping BL after Prev sometimes looked minimized): redraw the list on switch

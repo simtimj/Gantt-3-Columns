@@ -1996,6 +1996,12 @@ let fails = 0;
               else if (window.fwTimer && window.fwTimer.swStart) { tt.click(); await window.__settle(150);
                 const v = p.querySelector('.cp-tmrv');
                 if (!p.classList.contains('cp-tmrtab') || !v || !v.offsetParent) out.push('Timer tab did not open');
+                else if (window.fwFadTimer && p.querySelector('.cp-body.bl-open') && (() => { // 12/14: ⏱ tap grows the task log up; All day keeps a strip; again = back
+                  const fa = p.querySelector('.cp-fad'), g = p.querySelector('.cp-fadgrip'), hA = fa && fa.getBoundingClientRect().height;
+                  const bad = !window.fwFadTimer.on() ? 'not grown' : !(hA >= 100) ? 'All day strip gone (' + Math.round(hA) + 'px)' : !g || !g.offsetParent ? 'line not draggable' : '';
+                  if (bad) out.push('Timer tab grow: ' + bad);
+                  tt.click(); const back = !window.fwFadTimer.on(); tt.click(); if (!back) out.push('Timer tab grow: second tap did not go back');
+                  window.fwFadTimer(false); return false; })()) {}
                 else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await window.__settle(1100); }
                   if (window.fwTmRoll) window.fwTmRoll(false); // the checks below read the full list (rolled-up test after ■)
                   // 12/13 ＋⏱: not running → added to the name box, comma-joined, block preview under it

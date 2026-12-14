@@ -332,16 +332,45 @@
     const mode = cur ? 'run' : open ? 'edit' : 'idle';
     if(c.dataset.mode !== mode || (cur && c.dataset.id !== cur.id)){
       c.dataset.mode = mode; c.dataset.id = cur ? cur.id : ''; c.dataset.bid = cur && cur.blk ? cur.blk : '';
-      if(mode === 'run') c.innerHTML = '<button type="button" class="cp-sw-stop" data-sw="stop" title="Stop" aria-label="Stop">■</button><input class="cp-sw-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Rename" value="' + esc(cur.name) + '"><span class="cp-sw-t"></span>' +
-        (cur.blk ? '<button type="button" class="cp-sw-next" data-sw="next" title="Done · next item" aria-label="Done, next item">✓</button>' : '');
+      if(mode === 'run') c.innerHTML = '<button type="button" class="cp-sw-stop" data-sw="stop" title="Stop" aria-label="Stop">■</button><input class="cp-sw-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Rename" value="' + esc(cur.name) + '">' +
+        (cur.blk ? '<button type="button" class="cp-sw-next" data-sw="next" title="Done · next item" aria-label="Done, next item">✓</button>' : '') +
+        '<div class="cp-sw-add"></div>';
       else if(mode === 'edit'){
         c.innerHTML = '<input class="cp-sw-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"><button type="button" class="cp-sw-go" data-sw="go" title="Start" aria-label="Start">▶</button>';
         const i = c.querySelector('input'); i.value = draft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
       } else c.innerHTML = '<button type="button" class="cp-sw-open" data-sw="open" title="Stopwatch" aria-label="Stopwatch">⏱</button>';
     }
+    if(mode === 'run') addPaint(c); else if(addOpen){ addOpen = false; aDraft = ''; }
     if(!c.__swq){ c.__swq = 1; requestAnimationFrame(() => { c.__swq = 0; swAlign(c); }); } // after the paint: no forced layout mid-paint
-    if(cur){ const t = c.querySelector('.cp-sw-t'); if(t) t.textContent = fmt(cur.ms);
-      const n = c.querySelector('.cp-sw-name'); if(n && document.activeElement !== n && !(rnId === cur.id) && n.value !== cur.name) n.value = cur.name; }
+    if(cur){ const n = c.querySelector('.cp-sw-name'); if(n && document.activeElement !== n && !(rnId === cur.id) && n.value !== cur.name) n.value = cur.name; }
+  }
+  /* Append row above ■ (2026-12-14, Julius: "append new task… above that stop box… left… add new task by text… plus…
+     appended to the currently running timer… to the right… the same except with the mic… press the button, say it,
+     close it, it's in there now"). Running only. ＋ = a small input in the row (Enter / ✓ = fwSwAppend, Esc / empty
+     blur = close); 🎤 = ai.js fwMicTo (tap, speak, tap again or a pause = appended). The running time readout next
+     to ■ was removed the same day (Julius: "unnecessary"); the lane label still shows it. */
+  let addOpen = false, aDraft = '';
+  const MICI = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V20h2v-2.1a7 7 0 0 0 6-6.9z" fill="currentColor"/></svg>';
+  function addPaint(c){
+    const r = c.querySelector(':scope > .cp-sw-add'); if(!r) return;
+    const mic = typeof window.fwMicTo === 'function' && !!(window.fwMicOk && window.fwMicOk());
+    const want = addOpen ? 'in' : mic ? 'bm' : 'b'; if(r.dataset.v === want) return; r.dataset.v = want;
+    if(addOpen){
+      r.innerHTML = '<input class="cp-sw-ain" type="text" enterkeyhint="done" autocomplete="off" placeholder="Add to this timer…" aria-label="Task to add to the running timer"><button type="button" class="cp-sw-aok" data-sw="addok" title="Add" aria-label="Add">✓</button>';
+      const i = r.querySelector('input'); i.value = aDraft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
+    } else {
+      r.innerHTML = '<button type="button" class="cp-sw-at" data-sw="addt" title="Add a task to this timer (type)" aria-label="Add a task to the running timer">＋</button>' +
+        (mic ? '<button type="button" class="cp-sw-am" data-sw="addm" title="Add a task to this timer (say it; tap again to save)" aria-label="Say a task to add to the running timer">' + MICI + '</button>' : '');
+    }
+  }
+  function addSave(c){
+    const t = aDraft.trim(); addOpen = false; aDraft = '';
+    if(t && swRunning()){ window.fwSwAppend(t); try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){} }
+    addPaint(c); paint();
+  }
+  function addMic(c, b){
+    if(typeof window.fwMicTo !== 'function') return;
+    window.fwMicTo(text => { if(text && swRunning()){ window.fwSwAppend(text); try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){} paint(); } }, b);
   }
   /* ⏱ lines up with the ＋ button (2026-12-12, Julius: "line up those buttons… it's basically just different size"): both
      46 px (CSS, LateCssBatch last block); the bottoms match by measuring, since ＋ is fixed to the screen and ⏱ sits in
@@ -368,15 +397,20 @@
       else if(a === 'go') go(c);
       else if(a === 'stop'){ window.fwTimer && fwTimer.swStop(); paint(); }
       else if(a === 'next' && c.dataset.bid){ blkNext(c.dataset.bid); paint(); }
+      else if(a === 'addt'){ addOpen = true; addPaint(c); }
+      else if(a === 'addok') addSave(c);
+      else if(a === 'addm') addMic(c, b);
     });
-    c.addEventListener('input', e => { if(e.target.matches('.cp-sw-in')) draft = e.target.value; else if(e.target.matches('.cp-sw-name')) renameSoon(c.dataset.id, e.target.value); });
+    c.addEventListener('input', e => { if(e.target.matches('.cp-sw-ain')){ aDraft = e.target.value; return; } if(e.target.matches('.cp-sw-in')) draft = e.target.value; else if(e.target.matches('.cp-sw-name')) renameSoon(c.dataset.id, e.target.value); });
     c.addEventListener('focusout', e => { if(e.target.matches('.cp-sw-name') && rnId) renameNow(); });
     c.addEventListener('keydown', e => {
+      if(e.target.matches('.cp-sw-ain')){ if(e.key === 'Enter'){ e.preventDefault(); addSave(c); } else if(e.key === 'Escape'){ e.preventDefault(); addOpen = false; aDraft = ''; addPaint(c); } return; }
       if(e.target.matches('.cp-sw-name') && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); renameNow(); e.target.blur(); return; }
       if(!e.target.matches('.cp-sw-in')) return;
       if(e.key === 'Enter'){ e.preventDefault(); go(c); }
       else if(e.key === 'Escape'){ open = false; draft = ''; paint(); }
     });
+    c.addEventListener('focusout', e => { if(e.target.matches('.cp-sw-ain')) setTimeout(() => { if(addOpen && !c.contains(document.activeElement) && !aDraft.trim()){ addOpen = false; addPaint(c); } }, 150); });
     c.addEventListener('focusout', () => setTimeout(() => {
       if(open && !c.contains(document.activeElement) && !draft.trim()){ open = false; paint(); }
     }, 150));

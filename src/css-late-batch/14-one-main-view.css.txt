@@ -372,4 +372,17 @@
   #calPanel .cp-tm-nb:focus-within{border-color:rgba(255,138,61,.55);}
   #calPanel .cp-tm-nbin{flex:1;min-width:0;box-sizing:border-box;min-height:18px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--g-fs);padding:0;resize:none;}
   #calPanel .cp-tm-nbin::placeholder{color:var(--cp-muted,var(--muted));}
+  /* Timer append row above ■ (2026-12-14, Julius): ＋ type · 🎤 say → added to the running timer (Index_ExtrasTimer addPaint).
+     Same glass look as the ⏱ bar; sits just above it, left-aligned. */
+  #calPanel .cp-sw > .cp-sw-add{position:absolute;left:-1px;bottom:calc(100% + var(--g-gap-3));display:flex;gap:var(--g-gap-3);align-items:center;}
+  #calPanel .cp-sw > .cp-sw-add > button{width:40px;height:40px;border-radius:11px;font-size:20px;color:inherit;background:color-mix(in srgb,var(--g-grey-900) 45%,transparent);border:1px solid rgba(232,234,237,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.22);}
+  #calPanel .cp-sw > .cp-sw-add > button.on{background:rgba(52,168,83,.32);border-color:rgba(150,230,170,.6);color:#d4f5dc;}
+  #calPanel .cp-sw > .cp-sw-add > .cp-sw-ain{width:min(220px,calc(100vw - 150px));height:40px;box-sizing:border-box;padding:0 var(--g-gap-4);border-radius:11px;border:1px solid rgba(255,138,61,.55);outline:0;color:inherit;font:inherit;font-size:var(--g-fs-xl);background:color-mix(in srgb,var(--g-grey-900) 80%,transparent);}
+  #calPanel .cp-sw > .cp-sw-add > .cp-sw-aok{background:#81c995;color:#0d2a16;font-weight:700;}
+  html[data-theme=light] #calPanel .cp-sw > .cp-sw-add > button{background:rgba(255,255,255,.5);border-color:rgba(60,64,67,.25);}
+  html[data-theme=light] #calPanel .cp-sw > .cp-sw-add > .cp-sw-ain{background:rgba(255,255,255,.92);}
+  /* Event menus over the floating buttons (2026-12-14, Julius: an event near the bottom opens its menu "behind it and it's
+     unreadable"): the hold / checkbox menu (.urg-picker, z 3000) went under ＋ / ✓🎤 (z ~2^31) and the ⏱ bar. They hide
+     while a menu is open (same as html.cal-card-open); raising the menu instead would bury its date / time pickers. */
+  html:has(body > .urg-picker) :is(#aiFab,#aiFan,#calPanel .fc-view-harness > .cp-sw){visibility:hidden!important;}
 </style>

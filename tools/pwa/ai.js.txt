@@ -53,7 +53,7 @@
     ' background:color-mix(in srgb,var(--panel,#1b1e24) 45%,transparent);border-color:color-mix(in srgb,var(--text,#e8eaed) 22%,transparent);box-shadow:0 3px 10px rgba(0,0,0,.22);transition:opacity .1s}',
     'body.ai-live #aiFan [data-fan="did"]{opacity:0;pointer-events:none}',
     'body.ai-did #aiFan [data-fan="did"]{background:rgba(52,168,83,.32);border-color:rgba(150,230,170,.6);color:#d4f5dc}',
-    'body.ai-did #aiSay:not(:empty){opacity:1;transform:none}',
+    'body.ai-did #aiSay:not(:empty),body.ai-say #aiSay:not(:empty){opacity:1;transform:none}',
     'body #calPanel .fc-view-harness > .cp-sw{max-width:calc(100% - 118px)}', /* a running ⏱ bar stops short of ✓🎤 */
     '#aiPanel{position:fixed;z-index:2147482995;left:0;right:0;bottom:0;height:min(72vh,560px);display:none;flex-direction:column;',
     ' background:var(--panel,#1b1e24);color:var(--text,#e8eaed);border-top:1px solid var(--border,#3a3f48);border-radius:14px 14px 0 0;',
@@ -124,24 +124,32 @@
   });
   // ✓🎤 just did: its own listener; words show in #aiSay; tap again / the recognizer's own end = save (fwSwDid).
   var didRec = null;
-  function didStart() {
+  // cb / btn (2026-12-14): another button can borrow this listener (fwMicTo: timer append 🎤); the words go to cb, btn gets .on.
+  function didStart(cb, btn) {
     var R = window.__fwMicFake || window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || didRec) return;
     var r; try { r = new R(); } catch (e) { return; }
-    var d = { rec: r, text: '', save: true }; didRec = d;
+    var d = { rec: r, text: '', save: true, cb: cb || null, btn: btn || null }; didRec = d;
     r.lang = 'en-US'; r.interimResults = true; r.continuous = true;
     r.onresult = function (ev) { if (didRec !== d) return; var t = ''; for (var k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; d.text = t.replace(/\s+/g, ' ').trim(); say.textContent = d.text; };
     r.onerror = function (ev) { if (ev && ev.error === 'not-allowed') say.textContent = 'Microphone blocked'; };
     r.onend = function () { didEnd(d); };
     try { r.start(); } catch (e) { didRec = null; return; }
-    document.body.classList.add('ai-did'); say.textContent = ''; didB.setAttribute('aria-label', 'Stop and save');
+    say.textContent = '';
+    if (d.cb) { document.body.classList.add('ai-say'); if (d.btn) d.btn.classList.add('on'); }
+    else { document.body.classList.add('ai-did'); didB.setAttribute('aria-label', 'Stop and save'); }
   }
   function didEnd(d) {
     if (didRec !== d) return; didRec = null;
-    document.body.classList.remove('ai-did'); say.textContent = ''; didB.setAttribute('aria-label', 'Record a task you just did');
-    if (d.save && d.text && typeof window.fwSwDid === 'function') window.fwSwDid(d.text);
+    document.body.classList.remove('ai-did', 'ai-say'); say.textContent = ''; didB.setAttribute('aria-label', 'Record a task you just did');
+    if (d.btn) d.btn.classList.remove('on');
+    if (!d.save || !d.text) return;
+    if (d.cb) { try { d.cb(d.text); } catch (e) { console.error(e); } }
+    else if (typeof window.fwSwDid === 'function') window.fwSwDid(d.text);
   }
   function didStop() { var d = didRec; if (!d) return; try { d.rec.stop(); } catch (e) { didEnd(d); } setTimeout(function () { didEnd(d); }, 1500); }
   window.fwDidTap = function () { if (didRec) didStop(); else didStart(); };
+  window.fwMicOk = function () { return !!(window.__fwMicFake || window.SpeechRecognition || window.webkitSpeechRecognition); };
+  window.fwMicTo = function (cb, btn) { if (didRec) didStop(); else didStart(cb, btn); };
   if (!(window.__fwMicFake || window.SpeechRecognition || window.webkitSpeechRecognition)) didB.style.display = 'none';
   fan.addEventListener('click', function (e) {
     if (e.target.closest('[data-fan="did"]')) { e.stopPropagation(); window.fwDidTap(); return; }

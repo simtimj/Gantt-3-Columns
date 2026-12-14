@@ -96,6 +96,18 @@
                   if (!await until(() => window.fwTimer.events().some(e => e.act === 'fix' && e.item === 'swname' && e.name === 'Light the fireplace'))) out.push('stopwatch: rename while running not saved');
                   rn.blur();
                   if (!await until(() => /Light the fireplace/.test((panel.querySelector('.cp-swl-lab') || {}).textContent || ''))) out.push('stopwatch: rename not on the ember label'); } }
+              { // 12/14: no time readout beside ■; ＋ above ■ → type → Enter = appended to the running timer
+                if (sw().querySelector('.cp-sw-t')) out.push('stopwatch: running time readout still beside ■');
+                const at = sw().querySelector('.cp-sw-add [data-sw="addt"]');
+                if (!at) out.push('stopwatch: no ＋ append button above ■');
+                else { at.click(); await until(() => sw().querySelector('.cp-sw-ain')); const ai = sw().querySelector('.cp-sw-ain');
+                  if (!ai) out.push('stopwatch: ＋ did not open the append input');
+                  else { const ap0 = window.fwSwAppend, got = []; window.fwSwAppend = t => { got.push(t); return 1; }; // stubbed: later checks want a plain entry
+                    ai.value = 'Kindling'; ai.dispatchEvent(new Event('input', {bubbles: true}));
+                    ai.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+                    window.fwSwAppend = ap0;
+                    if (got.join() !== 'Kindling') out.push('stopwatch: ＋ append did not reach fwSwAppend: ' + got.join());
+                    if (!await until(() => sw().querySelector('.cp-sw-add [data-sw="addt"]'))) out.push('stopwatch: append row did not close after Enter'); } } }
               { // 12/11: tap the RUNNING lane box → details card (● Running, ■ Stop) → Stop ends the entry
                 const rb = panel.querySelector('.cp-swl-bar.on[data-id]');
                 if (!rb) out.push('stopwatch: no running lane box to tap');

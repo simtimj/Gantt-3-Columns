@@ -2229,7 +2229,7 @@ let fails = 0;
                             if (ti.value || (v.querySelector('.cp-tm-in:not(.cp-tm-rn)') || {}).value) out.push('Timer ✂: name box not cleared');
                             if (v.querySelector('[data-tm="queue"]')) out.push('Timer ✂: separate ⏭ button still shown');
                             window.fwSwDropBlock(q.dataset.bid); await window.__settle(1100); } } } } }
-                  if (tt.getBoundingClientRect().height > 22.5) out.push('task log tabs not smaller (' + tt.getBoundingClientRect().height + ' px)'); }
+                  if (Math.abs(tt.getBoundingClientRect().height - 26) > 1) out.push('task log tabs not 26 px (12/14, Julius: bigger to tap) (' + tt.getBoundingClientRect().height + ' px)'); }
                 p.querySelector('[data-bl-tab="kim"]').click(); await w(80); } }
             const pt = p.querySelector('[data-bl-tab="prev"]');
             if (!pt || !pt.offsetParent) out.push('no Prev tab');

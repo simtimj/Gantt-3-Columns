@@ -41,7 +41,9 @@ let fails = 0;
           // A real overlap (Walk 3 – 4 am, inside Sleep) and a 10-minute event touching Sleep's end (Pills 7:45 – 7:55).
           put({eventId:'wk-'+nx,title:'Walk',allDay:false,start:iso(nx+'T03:00'),end:iso(nx+'T04:00'),startMs:ms(nx+'T03:00'),color:'#33b679',colorId:'2',cal:'Main',calId:'main',editable:true});
           put({eventId:'pl-'+nx,title:'Pills',allDay:false,start:iso(nx+'T07:45'),end:iso(nx+'T07:55'),startMs:ms(nx+'T07:45'),color:'#f6bf26',colorId:'5',cal:'Main',calId:'main',editable:true});
-          put({eventId:'br-'+nx,title:'Breakfast',allDay:false,start:iso(nx+'T07:55'),end:iso(nx+'T08:30'),startMs:ms(nx+'T07:55'),color:'#f4511e',colorId:'6',cal:'Main',calId:'main',editable:true});}
+          put({eventId:'br-'+nx,title:'Breakfast',allDay:false,start:iso(nx+'T07:55'),end:iso(nx+'T08:30'),startMs:ms(nx+'T07:55'),color:'#f4511e',colorId:'6',cal:'Main',calId:'main',editable:true});
+          // A chain of three 10-minute blocks (2026-12-14, Julius: "2 to 2:10, 2:10 to 2:20, 2:20 to 2:30… each linked").
+          [['Chain A','11:00','11:10','#039be5'],['Chain B','11:10','11:20','#33b679'],['Chain C','11:20','11:30','#d50000']].forEach(([n,a,b,c],i)=>put({eventId:'ch'+i+'-'+nx,title:n,allDay:false,start:iso(nx+'T'+a),end:iso(nx+'T'+b),startMs:ms(nx+'T'+a),color:c,colorId:'',cal:'Main',calId:'main',editable:true}));}
           put({eventId:'g-'+d,title:'Gig',allDay:false,start:t('19','00'),end:t('21','00'),startMs:ms(t('19','00')),color:'#33b679',colorId:'',cal:'Events',calId:'events',editable:false});}
         return {start:a[0],end:a[1],events:window.__calEmpty?[]:Object.values(S.ev).concat(window.__calManyAllDay&&(window.__mDay=window.fwCalendar.api().view.activeStart.toISOString().slice(0,10))?Array.from({length:30},(_,i)=>({id:'m'+i+'|x',eventId:'m'+i,title:'Many '+i,allDay:true,start:window.__mDay,end:L.fromISO(window.__mDay).plus({days:1}).toISODate(),startMs:ms(window.__mDay),color:'#3f51b5',colorId:(window.__mDone||{})['m'+i]??i%5===4?'8':'9',done:(window.__mDone||{})['m'+i]??i%5===4,urg:['1','2','3',''][i%4]||undefined,cat:i%2?'code':'',cal:'Main',calId:'main',editable:true})):[]).filter(e=>e.start.slice(0,10)<a[1]&&(e.allDay?e.end:e.end.slice(0,10))>=a[0]).map(e=>Object.assign({},e)),failed:[]};}
       const r=a[0]||{},shape=e=>{e.title=r.title;e.allDay=!!r.allDay;e.start=r.allDay?r.start:iso(r.start);e.end=r.allDay?r.end:iso(r.end);e.startMs=ms(e.start);return e;};
@@ -174,7 +176,7 @@ let fails = 0;
       { const bb = await pg.evaluate(async () => { const out = [], a = window.fwCalendar.api(), wait = ms => new Promise(r => setTimeout(r, ms));
           a.changeView('timeGridDay'); a.gotoDate(luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 3}).toISODate()); a.scrollToTime('00:00');
           let el = t => [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => x.textContent.includes(t));
-          for (let i = 0; i < 60 && !(el('Meditate') && el('Sleep') && el('Walk') && el('Pills')); i++) await wait(50);
+          for (let i = 0; i < 60 && !(el('Meditate') && el('Sleep') && el('Walk') && el('Pills') && el('Chain C')); i++) await wait(50);
           await window.__settle(150);
           // 12/12 (Julius): timed-card title centered on its 17 px box
           [...document.querySelectorAll('#calPanel .fc-timegrid-event .cp-chkin')].map(v => { const c = v.querySelector('.cp-chk'), t = v.querySelector('.cp-ev-t'); if (!c || !t || !t.firstChild) return null; const n = document.createTreeWalker(t, NodeFilter.SHOW_TEXT).nextNode(); if (!n) return null; const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, 1); const f = r.getClientRects()[0], cr = c.getBoundingClientRect(); return [t.textContent.slice(0,8), Math.round((cr.top + cr.height/2 - f.top - f.height/2)*10)/10]; }).forEach(x => { if (x && Math.abs(x[1]) > 1.5) out.push('timeline box off its title line by ' + x[1] + ' px (' + x[0] + ')'); });
@@ -195,7 +197,14 @@ let fails = 0;
             if (off(P)) out.push('short event got offset: ' + ins(P));
             if (off(B) && !B.parentElement.classList.contains('cp-next')) out.push('right-after event offset without the cp-next mark');
             if (B.parentElement.classList.contains('cp-next') && getComputedStyle(B, '::after').content === 'none') out.push('right-after event has no link line');
-            if (S.parentElement.classList.contains('cp-next') || W.parentElement.classList.contains('cp-next')) out.push('cp-next on a real overlap / long event');
+            if (W.parentElement.classList.contains('cp-next')) out.push('cp-next on a real overlap (Walk)');
+            // 2026-12-14: every back-to-back pair is linked (stacked too), and a chain links each step with a diagonal bar.
+            const nx = x => x && x.parentElement.classList.contains('cp-next');
+            if (!nx(S)) out.push('stacked back-to-back (Meditate → Sleep) has no link');
+            for (const t of ['Chain B', 'Chain C']) { const c = el(t); if (!c) { out.push(t + ' not drawn'); continue; }
+              if (!nx(c)) out.push(t + ': back-to-back chain step has no link');
+              else { const tr = getComputedStyle(c, '::after').transform; if (!tr || tr === 'none') out.push(t + ': link bar not diagonal'); } }
+            if (nx(el('Chain A'))) out.push('Chain A linked with nothing before it');
             // Zoomed out, a short event covering the next one keeps a page-colored edge (2026-11-21 12:48, Julius: "they merge into one").
             if (!/rgb/.test(getComputedStyle(P).boxShadow || '')) out.push('short event has no edge ring: ' + getComputedStyle(P).boxShadow); }
           a.today(); a.scrollToTime('08:00'); await window.__settle(300); return out; });

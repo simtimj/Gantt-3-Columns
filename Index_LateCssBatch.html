@@ -1200,13 +1200,16 @@
      "make sure the text is aligned with the checkbox"). The invisible press area around the box stays. */
   #calPanel .fc .cp-chk,#calPanel .fc .fc-timegrid-event .cp-chk,#calPanel .fc .cp-tiny .cp-chk{width:1.1em!important;height:1.1em!important;}
   #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk{vertical-align:middle!important;margin-top:-.15em!important;}
-  /* Right-after link (12/12 23:49 + 12/13 00:06, Julius: "I can't see it… just make a straight line… connecting them. You may
-     have to put a border on that"): the bracket is now one straight 3 px bar along this card's top edge, reaching left across the
-     gap into the card it follows; light (card color + white) with a 1 px page-colored border, drawn above both cards. */
+  /* Right-after link (12/12 23:49 + 12/13 00:06 straight bar; 2026-12-14 Julius: "a small little diagonal bar… a mix" of
+     the two colors): every back-to-back pair, stacked or side by side. cpLink (src/cal-view/05) puts a short slash across
+     the seam via --cn-x/y (center, card px), --cn-l (length), --cn-r (angle); gradient from the earlier card's color
+     (--cn-a) into this one's (--cn-b), both lightened, with a page-colored edge so it reads over either card. */
   #calPanel .fc .fc-timegrid-event-harness.cp-next{z-index:6!important;}
   #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{content:none!important;}
-  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{left:-14px!important;top:-2px!important;width:22px!important;height:3px!important;border:0!important;border-radius:2px!important;
-    background:color-mix(in srgb,var(--cp-evbg,var(--cp-muted)) 55%,white)!important;box-shadow:0 0 0 1px var(--cp-bg)!important;}
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{left:calc(var(--cn-x,0px) - var(--cn-l,14px) / 2)!important;top:calc(var(--cn-y,0px) - 1.5px)!important;
+    width:var(--cn-l,14px)!important;height:3px!important;border:0!important;border-radius:2px!important;transform:rotate(var(--cn-r,35deg));transform-origin:50% 50%;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--cn-a,var(--cp-muted)) 70%,white),color-mix(in srgb,var(--cn-b,var(--cp-evbg,var(--cp-muted))) 70%,white))!important;
+    box-shadow:0 0 0 1px var(--cp-bg)!important;}
   /* Event checkbox menu (2026-12-12, Julius: "simple… Backlog… Delete… bigger buttons… colored… best practices on delete
      buttons"): one row of colored buttons (12/13: sized to their text, 28 px, no emojis). Start timer = blue fill (main action),
      Add to timer = blue tint, Backlog = yellow tint, Delete = red fill, always last. */

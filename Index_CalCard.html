@@ -125,7 +125,8 @@
         '<div class="cp-da"><button type="submit" class="cp-primary" data-cal-qsave>Save</button><button type="button" data-cal-qcancel>Cancel</button></div></div></form>';
     } else {
       h += '<div class="cp-etitle">' + dotH + '<span' + (x.done ? ' class="cp-edone"' : '') + '>' + esc(ev.title) + '</span></div>';
-      h += '<div class="cp-ewhen">' + esc(fmtWhen(ev)) + (x.recurring ? '<br><span class="cp-emuted">Repeats</span>' : '') + '</div>';
+      // ＋⏱ (12/13 20:53, Julius: another button, not next to ▶): right end of the time line; adds the title to the timer text / running block, comma-joined.
+      h += '<div class="cp-ewhen">' + (ed && window.fwSwAddText ? '<button type="button" data-cal-act="swadd" class="cp-eqswadd" title="Add this title to the timer (comma-joined; running = added to its block)" aria-label="Add to timer">＋⏱</button>' : '') + esc(fmtWhen(ev)) + (x.recurring ? '<br><span class="cp-emuted">Repeats</span>' : '') + '</div>';
     }
     if(evListed(ev)) h += '<div class="cp-elist">' + evItems(ev.title).map(i => '<div class="cp-eli">' + esc(i) + '</div>').join('') + '</div>'; // list look (12/8)
     if(x.location) h += row('place', linkify(x.location));
@@ -273,6 +274,8 @@
     else if(a === 'swgo'){ const nm = sheetEv.title || ''; if(window.fwTimer && fwTimer.swStart){ // commas = a timer block, one item each (12/7)
       const n = window.fwSwBlock ? fwSwBlock(nm) : (fwTimer.swStart(nm), 1); sheetClose();
       flash(n > 1 ? 'Timer block: ' + n + ' items · first started' : 'Timer started: ' + nm.slice(0, 40)); } }
+    else if(a === 'swadd'){ const nm = sheetEv.title || '', r = window.fwSwAddText ? fwSwAddText(nm) : null; sheetClose();
+      flash(!r ? 'Could not add to timer' : r.run ? 'Added to running timer: ' + nm.slice(0, 40) : 'In timer box (' + r.n + (r.n === 1 ? ' item' : ' items') + '): ' + nm.slice(0, 30)); }
     else if(a === 'colorfold'){ const g = t.closest('.cp-ecfold'); if(g){ const o = g.classList.toggle('open'); t.setAttribute('aria-expanded', o ? 'true' : 'false'); } }
     else if(a === 'color'){ cardColor(sheetEv, t.dataset.c || ''); const g = t.closest('.cp-ecfold'); if(g){ g.classList.remove('open'); const tg = g.querySelector('.cp-ectog'); if(tg){ tg.setAttribute('aria-expanded', 'false'); if(t.style.getPropertyValue('--sw')) tg.style.setProperty('--sw', t.style.getPropertyValue('--sw')); } } }
     else if(a === 'dup'){ const x = sheetEv.extendedProps; cardMore = false; cardRun('calPanelDuplicateEvent', {calId: x.calId, eventId: x.eventId, startMs: x.startMs}, 'Duplicated ✓', r => r && r.eventId ? {eventId: r.eventId, startMs: r.startMs} : null); }

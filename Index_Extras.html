@@ -258,12 +258,12 @@
         const ab = mk(fwSwAutoOn(cid, eid) ? 'Auto ✓' : 'Auto','urg-act urg-act-auto',() => { const on = !fwSwAutoOn(cid, eid); fwSwAutoSet(cid, eid, on); ab.setAttribute('aria-pressed', on); setStatus(on ? 'Auto: loads into Up next each time' : 'Auto off for this event'); });
         ab.setAttribute('aria-pressed', fwSwAutoOn(cid, eid)); ab.title = 'Load this repeating event into Up next by itself'; row.appendChild(ab);
       }
-      const run = window.fwSwRunning && fwSwRunning();
-      if(run && window.fwSwAppend) row.appendChild(mk('Add to timer','urg-act urg-act-add',() => {
+      // 12/13 20:53: works with or without a running timer (fwSwAddText: not running = into the timer text, comma-joined).
+      if(window.fwSwAddText) row.appendChild(Object.assign(mk('＋⏱','urg-act urg-act-add',() => {
         const nm = title(); if(!nm) return;
-        const n = fwSwAppend(nm);
-        setStatus(n ? 'Added to timer: ' + nm.slice(0,40) : 'No timer running');
-      }));
+        const r = fwSwAddText(nm);
+        setStatus(!r ? 'Could not add to timer' : r.run ? 'Added to running timer: ' + nm.slice(0,40) : 'In timer box: ' + nm.slice(0,40));
+      }), {title: 'Add to timer (comma-joined)'}));
       p.appendChild(row);
     };
   })();

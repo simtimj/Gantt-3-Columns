@@ -1989,6 +1989,13 @@ let fails = 0;
                 if (!p.classList.contains('cp-tmrtab') || !v || !v.offsetParent) out.push('Timer tab did not open');
                 else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await window.__settle(1100); }
                   if (window.fwTmRoll) window.fwTmRoll(false); // the checks below read the full list (rolled-up test after ■)
+                  // 12/13 ＋⏱: not running → added to the name box, comma-joined, block preview under it
+                  if (window.fwSwAddText) { const i0 = v.querySelector('.cp-tm-in'); if (i0) { i0.value = 'Smoke pv A,'; i0.dispatchEvent(new Event('input', { bubbles: true })); }
+                    const r1 = window.fwSwAddText('Smoke pv B'), r2 = window.fwSwAddText('Smoke pv C'); await window.__settle(150);
+                    const i1 = v.querySelector('.cp-tm-in'), pv = v.querySelector('.cp-tm-pv');
+                    if (!r1 || r1.run || !r2 || r2.n !== 3 || !i1 || i1.value !== 'Smoke pv A, Smoke pv B, Smoke pv C') out.push('add to timer (idle): text not comma-joined: ' + (i1 && i1.value));
+                    else if (!pv || pv.hidden || pv.querySelectorAll('.cp-tm-pvi').length !== 3 || !i1.closest('.cp-tm-top').classList.contains('cp-tm-haspv')) out.push('add to timer (idle): no block preview');
+                    if (i1){ i1.value = ''; i1.dispatchEvent(new Event('input', { bubbles: true })); await window.__settle(50); if (pv && !pv.hidden) out.push('add to timer (idle): preview stays after clearing'); } }
                   const inp = v.querySelector('.cp-tm-in');
                   if (!inp) out.push('Timer tab: no name box');
                   else { inp.value = 'Smoke timer row'; inp.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="go"]').click(); await window.__settle(1200);
@@ -2575,7 +2582,8 @@ let fails = 0;
                 else if (!b.classList.contains('urg-act')) out.push('Backlog is not an action button');
                 { const pk = document.querySelector('.urg-picker'), tg = pk.querySelector('.urg-dur-tog'), w = pk.getBoundingClientRect().width;
                   if (!tg) out.push('no single ⏱ time button'); else if ([...pk.querySelectorAll('.urg-dur-pick:not(.urg-dur-tog):not(.urg-watch)')].some(x => x.offsetParent)) out.push('time picks shown before tapping ⏱');
-                  if (w > 260) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
+                  // 12/13: +30 px for the always-on ＋⏱ (Add to timer)
+                  if (w > 290) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
                 const rows = document.querySelectorAll('.urg-picker .urg-actrow'); if (rows.length !== 1) out.push('action buttons not in one row (' + rows.length + ')');
                 else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));

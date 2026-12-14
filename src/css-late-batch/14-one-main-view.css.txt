@@ -337,4 +337,11 @@
   #calPanel .fc .fc-timegrid-event.cp-wrapt .cp-ev-t{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cp-tl,2);line-height:var(--cp-wlh,1.1)!important;white-space:normal!important;overflow:hidden;overflow-wrap:anywhere;word-break:normal;max-width:100%;}
   #calPanel .fc .fc-timegrid-event.cp-wrapt .cp-ev-m{display:none!important;}
   @container cpev (min-height:35px){ #calPanel .fc .fc-timegrid-event.cp-t1 .cp-evc:not(.cp-ev-1) .cp-ev-t{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;} }
+  /* ＋ Timer preview (12/13): idle box with 2+ comma parts = block look, line under the box, one part per row. */
+  #calPanel .cp-tm-top.cp-tm-haspv{border-bottom:1px solid var(--cp-line,var(--border));}
+  #calPanel .cp-tm-pv{margin:0 0 var(--g-gap-3);padding:0 0 0 var(--g-gap-3);}
+  #calPanel .cp-tm-pvi{display:flex;align-items:center;gap:var(--g-gap-2);min-height:22px;font-size:var(--g-fs);}
+  #calPanel .cp-tm-pvi + .cp-tm-pvi{border-top:1px solid rgba(255,255,255,.06);}
+  #calPanel .cp-tm-pvo{width:12px;color:var(--cp-muted);font-size:var(--g-fs-xs);}
+  #calPanel .cp-ewhen > .cp-eqswadd{float:right;margin:0 0 0 var(--g-gap-3);border:1px solid var(--cp-line);background:transparent;color:var(--cp-text);border-radius:var(--g-pill);padding:2px 8px;font-size:var(--g-fs);cursor:pointer;}
 </style>

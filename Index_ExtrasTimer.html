@@ -267,17 +267,34 @@
      the event joins the running entry as block item(s), not started (the running one keeps going). Running item already in a
      block → appended at its end; a plain running entry → becomes a block (its own name as the title) with the event after it. */
   function swRunning(){ return entries(Date.now()).find(x => x.run) || null; }
+  /* Comma join (2026-12-13, Julius: "check if there's a comma before that. If not, add one"): "a" + "b" → "a, b";
+     "a," + "b" → "a, b"; empty + "b" → "b". */
+  function joinC(a, b){ a = String(a || '').replace(/\s+$/, ''); b = String(b || '').replace(/\s+/g, ' ').trim(); if(!b) return a; return !a.trim() ? b : /,$/.test(a) ? a + ' ' + b : a + ', ' + b; }
   function swAppend(title){
     const T = window.fwTimer, run = swRunning(); if(!T || !T.swRec || !run) return 0;
     const names = blkSplit(title); if(!names.length) return 0;
-    const f = lastF[run.id] || {}, bid0 = f.swblk ? String(f.swblk.name || '') : '';
-    if(bid0 && blkOf(bid0)){ let after = ''; names.forEach(n => { after = itemAdd(bid0, after || null, n); }); return names.length; }
-    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: run.name.slice(0, 120)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}];
+    const f = lastF[run.id] || {}, bid0 = f.swblk ? String(f.swblk.name || '') : '', b0 = bid0 && blkOf(bid0);
+    // 12/13: the block title (the big top box) gets the appended text too, so it always shows the whole comma list.
+    if(b0){ let after = ''; names.forEach(n => { after = itemAdd(bid0, after || null, n); }); T.swRec([{act: 'fix', id: bid0, item: 'swbname', name: joinC(b0.name, title).slice(0, 240)}]); return names.length; }
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: joinC(run.name, title).slice(0, 240)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}];
     names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 2}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
     T.swRec(recs); return names.length;
   }
   window.fwSwRunning = () => { try{ return swRunning(); }catch(e){ return null; } };
   window.fwSwAppend = title => { try{ return swAppend(title); }catch(e){ console.error(e); return 0; } };
+  /* ＋ Timer (2026-12-13 20:53, Julius: "another button… not right next to [▶]… appends the event name to the timer input
+     bar, whether it's running or not… list them out as you would in a block"): running → swAppend (block items + title);
+     not running → added to the "What are you doing?" text (Timer tab + ⏱ box), comma-joined; the Timer tab shows the
+     text as a block preview (box = title, line, one part per row) until ▶ / ✂. Returns {n, run} or null. */
+  function swAddText(title){
+    const t = String(title || '').replace(/\s+/g, ' ').trim(); if(!t) return null;
+    if(swRunning()) return {n: swAppend(t), run: true};
+    lDraft = joinC(lDraft, t); draft = joinC(draft, t);
+    const v = document.querySelector('#calPanel .cp-tmrv'); if(v) v.dataset.k = '';
+    const c = document.querySelector('#calPanel .cp-sw[data-mode="edit"] .cp-sw-in'); if(c) c.value = draft;
+    paint(); return {n: blkSplit(lDraft).length, run: false};
+  }
+  window.fwSwAddText = title => { try{ return swAddText(title); }catch(e){ console.error(e); return null; } };
   // Split a time span into per-day pieces in Pacific time (minutes from midnight).
   function pieces(a, b){
     const out = []; let t = a;
@@ -727,6 +744,14 @@
   }
   window.fwSwDidParse = didParse;
   window.fwSwDid = text => { try{ return didAdd(text); }catch(e){ console.error(e); return null; } };
+  // Block preview under the idle box (12/13): 2+ comma parts → box underlined, parts listed below (like a block's items).
+  function pvPaint(v){
+    const pv = v.querySelector('.cp-tm-pv'), top = pv && pv.previousElementSibling; if(!pv) return;
+    const parts = blkSplit(lDraft), on = parts.length > 1;
+    pv.hidden = !on; if(top) top.classList.toggle('cp-tm-haspv', on);
+    const h = on ? parts.map(n => '<div class="cp-tm-pvi"><span class="cp-tm-pvo" aria-hidden="true">○</span><span class="cp-tm-nm">' + esc(n) + '</span></div>').join('') : '';
+    if(pv.innerHTML !== h) pv.innerHTML = h;
+  }
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;
@@ -767,7 +792,7 @@
         paint();
       });
       v.addEventListener('input', e => { if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
-        if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
+        if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; if(!e.target.matches('.cp-tm-gin')) pvPaint(v); const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
@@ -810,7 +835,7 @@
         ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea><span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span></div>' + itemsH(curBlk) + '</div>'
         : cur
         ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename">' + esc(cur.name) + '</textarea><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
-        : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas into Up next: the whole text as the title, one part per comma (▶ there starts it)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div>';
+        : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas into Up next: the whole text as the title, one part per comma (▶ there starts it)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div><div class="cp-tm-pv" hidden></div>';
       const on = swShow();
       const todayD0 = laParts(now).date;
       const keep = u => u.b && (u.b.run || (laParts(u.a).date === todayD0 && u.b.items.some(i => !i.done)));
@@ -913,7 +938,7 @@
         '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
       v.innerHTML = h;
       if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);
-      const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i) i.value = lDraft; { const sb = v.querySelector('[data-tm="split"]'); if(sb) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); }
+      const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i){ i.value = lDraft; if(!tmFS) tmGrow(i); } pvPaint(v); { const sb = v.querySelector('[data-tm="split"]'); if(sb) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); }
       if(focusIid){ const f = v.querySelector('.cp-tm-iin[data-iid="' + CSS.escape(focusIid) + '"]'); focusIid = '';
         if(f){ try{ f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest'}); }catch(e){} } }
     }

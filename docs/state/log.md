@@ -159,3 +159,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-14 · Up next blocks drawn like day-list blocks (▶ per item, editable) · 🧪 · notes "Up next = real blocks"
 - 2026-12-13 · ＋⏱ Add to timer: card + checkbox menu, idle = comma-joined into the timer box with block preview, running = into the block + title · 🧪 · notes "＋⏱ Add to timer"
 - 2026-12-14 · Subtasks under all-day tasks (↳ in the checkbox menu, nested in All day box + Prev, ↑ moves the group) · 🧪 · notes "Subtasks under tasks"
+- 2026-12-14 · Back-to-back links: every touching pair (chains, stacked) gets a diagonal two-color bar · 🧪 · notes "Back-to-back links on every pair"

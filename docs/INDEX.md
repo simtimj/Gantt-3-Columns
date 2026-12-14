@@ -179,10 +179,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
-  - Index_ExtrasTimer.html ×84: holdMenu autoSetHtml ctl iinSave tmSplitWire mv todayGaps pvPaint +6
+  - Index_ExtrasTimer.html ×85: holdMenu autoSetHtml ctl iinSave tmSplitWire mv todayGaps pvPaint +6
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
-  - src/css-late-batch/11-timer-tab-edit-in.css.txt ×40
+  - src/css-late-batch/11-timer-tab-edit-in.css.txt ×41
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
   - src/css-late-batch/14-one-main-view.css.txt ×70
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
@@ -288,7 +288,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 29 | 466 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 87 | 960 |
+| Index_ExtrasTimer.html | 88 | 965 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -340,7 +340,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/08-tracks-lists-as-chips.css.txt | 9 | 80 |
 | src/css-late-batch/09-stopwatch-on-the-main.css.txt | 7 | 57 |
 | src/css-late-batch/10-start-now-in-the.css.txt | 8 | 70 |
-| src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 137 |
+| src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
 | src/css-late-batch/14-one-main-view.css.txt | 43 | 365 |
@@ -486,7 +486,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 63 | 496 |
+| src/smoke-calendar/13-half-calendar.js.txt | 64 | 507 |
 | src/smoke-calendar/14-cells.js.txt | 19 | 151 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
@@ -843,6 +843,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 866 Back-to-back links on every pair (2026-12-14 07:50, Julius: "some of them aren't working… a small little diago
 - 872 Subtasks: nest by hand in the All day box (2026-12-14 15:43, Julius: "nest it using… holding and clicking, or 
 - 877 Nest landing line (2026-12-14 08:21, Julius: "an indicator… when I click and hold and drag… a line to indicate
+- 882 Done without time (2026-12-14 16:49, Julius: "click on the left of it like a checkbox… to mark it as done with
 
 ## Functions (one per line: name file:line)
 
@@ -1598,14 +1599,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwSwDid Index_ExtrasTimer.html:746
 - pvPaint Index_ExtrasTimer.html:748
 - listPaint Index_ExtrasTimer.html:755
-- keep Index_ExtrasTimer.html:841
-- gk Index_ExtrasTimer.html:851
-- rowH Index_ExtrasTimer.html:853
-- gapH Index_ExtrasTimer.html:864
-- gapsBefore Index_ExtrasTimer.html:867
-- itemsH Index_ExtrasTimer.html:868
-- drawU Index_ExtrasTimer.html:880
-- fwSwPaint Index_ExtrasTimer.html:953
+- keep Index_ExtrasTimer.html:843
+- gk Index_ExtrasTimer.html:853
+- rowH Index_ExtrasTimer.html:855
+- gapH Index_ExtrasTimer.html:866
+- gapsBefore Index_ExtrasTimer.html:869
+- itemsH Index_ExtrasTimer.html:870
+- drawU Index_ExtrasTimer.html:885
+- fwSwPaint Index_ExtrasTimer.html:958
 
 ### Index_Layout.html
 

@@ -895,11 +895,13 @@
          Timer tab (fw.tmSplit, share of the tab, default 45 %). */
       h = '<div class="cp-tm-now">' + h; drawU(focusU, false);
       if(qd.length){ h += '<div class="cp-tm-q"><div class="cp-tm-qh">Up next</div>';
-        qd.forEach(b => { const n = b.items.filter(i => !i.done).length;
-          // 12/13 21:05: the title (whole text) + its parts listed under it
-          const its = b.items.length > 1 ? '<div class="cp-tm-qis">' + b.items.filter(i => !i.done).map(i => '<span class="cp-tm-qi">' + esc(i.name || 'Item') + '</span>').join('') + '</div>' : '';
-          h += '<div class="cp-tm-qb" data-bid="' + esc(b.id) + '"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + its + '</div>' +
-            '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button></div>'; });
+        /* 12/14 00:57 Julius: "just show it as a block like in the previous days. So I can just press play": a queued block
+           = the same block as in the day lists (▸ title, ▶ starts the first item, items with their own ▶ and editable names),
+           open by default (tap the title to fold: 'b:' + id in tmOpen = folded here), + ✕ to drop it. */
+        qd.forEach(b => { const bo = !tmOpen.has('b:' + b.id);
+          h += '<div class="cp-tm-blk cp-tm-qb' + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><span class="cp-tm-bc" aria-hidden="true">' + (bo ? '▾' : '▸') + '</span><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span></div>' +
+            '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button></div>' +
+            (bo ? itemsH(b) : '') + '</div>'; });
         h += '</div>'; }
       h += '</div>';
       const histU = tmRoll ? todayU : units.filter(u => !keep(u));

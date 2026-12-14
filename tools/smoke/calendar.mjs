@@ -49,7 +49,7 @@ let fails = 0;
         const e=put(shape({eventId:'n'+(++S.n),color:'#039be5',colorId:'',cal:'Main',calId:'main',editable:true,reminders:0}));if(r.allDay)e.ord=r.ord||Date.now();if(r.tid){e.tid=r.tid;e.tt=e.title;}S.ops[r.opId]=e.eventId;return e;}
       if(m==='calPanelCreateMany'){const rs=(a[0]||[]).map(q=>{try{return {ok:true,r:window.__calSrv('calPanelCreateEvent',[q])};}catch(e){return {ok:false,e:String(e.message||e)};}});return {ok:rs.every(x=>x.ok),results:rs};}
       if(m==='calRetitleLinked'){(a[0]||[]).forEach(x=>{const e=S.ev[x.eventId];if(e){e.title=x.title;e.tt=x.title;}});return {ok:true,failed:[]};}
-      if(m==='calPanelSetOrder'){(a[0]||[]).forEach(x=>{if(S.ev[x.eventId])S.ev[x.eventId].ord=x.ord;});return {ok:true,failed:[]};}
+      if(m==='calPanelSetOrder'){(a[0]||[]).forEach(x=>{if(S.ev[x.eventId]){S.ev[x.eventId].ord=x.ord;if(typeof x.par==='string')S.ev[x.eventId].par=x.par;}});return {ok:true,failed:[]};}
       if(m==='calPanelUpdateEvent'){const e=S.ev[r.eventId];if(!e)throw new Error('Event not found');if(e.recurring||!e.editable)throw new Error('Repeating events are read-only here');delete S.ev[r.eventId];return put(shape(e));}
       // Phase 3b: move / resize in place (same id); Graphite (done) is locked; plan links follow the new start.
       const relink=e=>{const link=e.eventId+'@'+e.startMs;(S.plan||[]).forEach(x=>{if(String(x.event).split('@')[0]===e.eventId)x.event=link;});if(e.tag){S.planEv=S.planEv||{};S.planEv['tid:'+e.tag]=link;}return link;};
@@ -2262,6 +2262,27 @@ let fails = 0;
                     window.fwUndo.undo(); await window.__settle(250);
                     { const ro = p.querySelector('[data-prev-id="' + CSS.escape(id2) + '"]');
                       if (!ro || ro.querySelector('input').checked || window.__calls.filter(c => c[0] === 'setCalendarEventDone').length > n0) out.push('Prev tick: Undo did not keep it open'); } } }
+                // Subtasks (2026-12-14): nest order; a child sits under its parent in Prev; ↑ on the parent moves both.
+                { const ng = window.fwSub.nest([{eventId: 'p'}, {eventId: 'c', par: 'p'}, {eventId: 'q'}, {eventId: 'g', par: 'c'}, {eventId: 'x', par: 'y'}, {eventId: 'l1', par: 'l2'}, {eventId: 'l2', par: 'l1'}], x => x).map(n => n.it.eventId + n.d).join(' ');
+                  if (ng !== 'p0 c1 g2 q0 x0 l10 l20') out.push('subtasks: nest order ' + ng);
+                  const L = luxon.DateTime, Z = 'America/Los_Angeles', yd = L.now().setZone(Z).minus({days: 2}).toISODate(), S = window.__cal, ms = L.fromISO(yd, {zone: Z}).toMillis();
+                  ['sp', 'sc', 'sd'].forEach((k, i) => { const e = {eventId: k + '-' + yd, title: ['Resume', 'Fix up resume', 'Old step'][i], allDay: true, start: yd, end: L.fromISO(yd).plus({days: 1}).toISODate(), startMs: ms, color: '#3f51b5', colorId: i === 2 ? '8' : '9', done: i === 2, cal: 'Main', calId: 'main', editable: true, ord: i + 1};
+                    if (i) e.par = 'sp-' + yd; e.id = e.eventId + '|' + ms; S.ev[e.eventId] = e; });
+                  window.fwCalendar.refresh(); await window.__settle(600); pt.click(); await w(60); pt.click(); await window.__settle(200);
+                  const pr = p.querySelector('[data-prev-id="sp-' + yd + '|' + ms + '"]'), cr = p.querySelector('[data-prev-id="sc-' + yd + '|' + ms + '"]');
+                  if (!pr || !cr) out.push('subtasks: Prev rows missing (' + !!pr + ',' + !!cr + ')');
+                  else { if (pr.nextElementSibling !== cr || !cr.classList.contains('cp-sub')) out.push('subtasks: child not right under its parent in Prev');
+                    if (parseFloat(getComputedStyle(cr).marginLeft) < 10) out.push('subtasks: child not indented');
+                    const dr = p.querySelector('[data-prev-id="sd-' + yd + '|' + ms + '"]'); if (!dr || !/Resume ›/.test(dr.textContent)) out.push('subtasks: done child (parent open) has no "Resume ›" hint');
+                    const n0 = window.__sendCap.length; pr.querySelector('[data-prev-go]').click(); await window.__settle(150);
+                    if (p.querySelector('[data-prev-id="sc-' + yd + '|' + ms + '"]')) out.push('subtasks: child row stays after ↑ on the parent');
+                    window.fwUndo.flush(); await window.__settle(300);
+                    const mv = window.__sendCap.slice(n0).map(x => x.eventId).join(',');
+                    if (mv !== 'sp-' + yd + ',sc-' + yd) out.push('subtasks: ↑ moved ' + mv + ' (want parent then open child)'); }
+                  // ↰ Out / set: saved through calPanelSetOrder with par.
+                  const n1 = window.__calls.filter(c => c[0] === 'calPanelSetOrder').length; window.fwSub.set('sc-' + yd + '|' + ms, ''); await w(60);
+                  const so = window.__calls.filter(c => c[0] === 'calPanelSetOrder').slice(n1)[0];
+                  if (!so || !so[1] || !so[1][0] || so[1][0][0].par !== '') out.push('subtasks: ↰ Out not saved with par ""'); }
                 // Folds (12/1 23:34): a day header and a Not done label fold their rows; tapping again unfolds.
                 { const fh = p.querySelector('.cp-prevh[data-prev-fold]');
                   if (!fh) out.push('Prev fold: no day header');
@@ -2583,7 +2604,8 @@ let fails = 0;
                 { const pk = document.querySelector('.urg-picker'), tg = pk.querySelector('.urg-dur-tog'), w = pk.getBoundingClientRect().width;
                   if (!tg) out.push('no single ⏱ time button'); else if ([...pk.querySelectorAll('.urg-dur-pick:not(.urg-dur-tog):not(.urg-watch)')].some(x => x.offsetParent)) out.push('time picks shown before tapping ⏱');
                   // 12/13: +30 px for the always-on ＋⏱ (Add to timer)
-                  if (w > 290) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
+                  // 12/14: +35 px for the ↳ (put under another task) button
+                  if (w > 325) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
                 const rows = document.querySelectorAll('.urg-picker .urg-actrow'); if (rows.length !== 1) out.push('action buttons not in one row (' + rows.length + ')');
                 else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));

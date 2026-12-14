@@ -11,10 +11,10 @@
   function prevMove(x, req, msg){
     if(!x || !x.eventId || !x.editable || x.recurring){ flash('This one can’t be moved here'); return; }
     if(!canRun()) return;
-    prevHide.add(x.id); prevRender(); flash(msg);
-    google.script.run.withSuccessHandler(() => { refetchFresh(); setTimeout(() => { prevHide.delete(x.id); prevRender(); }, 900); })
-      .withFailureHandler(err => { prevHide.delete(x.id); prevRender(); moveFail('Couldn’t move it — ' + errText(err)); })
-      .calPanelMoveEvent(Object.assign({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one', ord: Date.now()}, req));
+    // Subtasks (2026-12-14): an all-day parent moved all-day takes its open subtasks on that day along.
+    const grp = [x].concat(req && req.allDay ? subKids(x) : []); grp.forEach(y => prevHide.add(y.id)); prevRender(); flash(msg);
+    const unhide = () => { grp.forEach(y => prevHide.delete(y.id)); prevRender(); };
+    prevMoveAll(grp, req, () => { refetchFresh(); setTimeout(unhide, 900); }, err => { unhide(); moveFail('Couldn’t move it — ' + errText(err)); });
   }
   /* A FullCalendar Draggable row let go over the full calendar's All day box (outside the grid, so FullCalendar's own
      drop never fires) → onDrop(row). Mouse: moved > 10 px; touch: held (fwHoldMs) then moved. */

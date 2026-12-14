@@ -212,6 +212,15 @@ console.log('✓ functions: calendar edits on Cloud Functions (constants = Apps 
   const o = await cal.OPS.calPanelSetOrder([{ eventId: a.eventId, startMs: a.startMs, ord: 2 }, { eventId: b.eventId, startMs: b.startMs, ord: 1 }, { eventId: 'gone@google.com', startMs: a.startMs, ord: 3 }]);
   assert.deepEqual([o.ok, o.failed], [false, ['gone@google.com']]); assert.ok(o.copyAt);
   assert.deepEqual(copyEv(db).filter(e => e.title === 'A' || e.title === 'B').map(e => e.title + e.ord), ['A2', 'B1']);
+  // Subtasks (2026-12-14): par sets fwPar (copy too), '' removes it, no par leaves it alone; a move keeps it.
+  await cal.OPS.calPanelSetOrder([{ eventId: b.eventId, startMs: b.startMs, ord: 1, par: a.eventId }]);
+  const parOf = () => (Object.values(S.items).find(i => i.summary === 'B').extendedProperties.private || {}).fwPar;
+  assert.equal(parOf(), a.eventId); assert.equal(copyEv(db).find(e => e.id === b.id).par, a.eventId);
+  await cal.OPS.calPanelSetOrder([{ eventId: b.eventId, startMs: b.startMs, ord: 1 }]); assert.equal(parOf(), a.eventId, 'no par = kept');
+  const mvb = await cal.OPS.calPanelMoveEvent({ eventId: b.eventId, startMs: b.startMs, allDay: true, start: '2026-11-27', end: '2026-11-28', scope: 'one' });
+  assert.equal(mvb.par, a.eventId, 'move keeps the parent link');
+  await cal.OPS.calPanelSetOrder([{ eventId: b.eventId, startMs: mvb.startMs, ord: 1, par: '' }]); assert.ok(!parOf(), "par '' removes it");
+  await cal.OPS.calPanelMoveEvent({ eventId: b.eventId, startMs: mvb.startMs, allDay: true, start: '2026-11-25', end: '2026-11-26', scope: 'one' });
   const rl = await cal.OPS.calRetitleLinked([{ eventId: b.eventId, startMs: b.startMs, title: 'B renamed' }]);
   assert.equal(rl.ok, true); const bi = Object.values(S.items).find(i => i.summary === 'B renamed');
   assert.equal(bi.extendedProperties.private.fwTt, 'B renamed'); assert.equal(bi.extendedProperties.private.fwTid, 'tk1', 'other tags kept');

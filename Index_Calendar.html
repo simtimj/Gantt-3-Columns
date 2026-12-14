@@ -330,6 +330,71 @@
       .withFailureHandler(err => { moveFail('Couldn’t save the order — ' + errText(err)); refetchFresh(); })
       .calPanelSetOrder(changes);
   }
+  /* Subtasks (2026-12-14, Julius: "place things like subtasks underneath other things, so they can be under groups… that
+     link needs to be saved and represented in Prev… press the up button from a previous day, I get it just how it was").
+     An all-day task can sit under another all-day task: private tag fwPar = the parent's eventId (written by
+     calPanelSetOrder's `par`, read back as x.par). Lists (All day box, Prev) draw a child right under its parent, indented,
+     when both are in the same list; a child whose parent is elsewhere shows "Parent ›" in front. Moving a parent (Prev ↑,
+     tap-tap, drag between days) takes its open subtasks on that day along; done ones stay as the day's record (Google
+     refuses moving done events anyway). Menu: ↳ Under (then tap the parent) · ↰ Out. NOTES "Subtasks under tasks". */
+  const SUB_MAX = 3;
+  // list (any order) → [{it, d, root}] in list order, each child pulled right under its parent (depth d, capped).
+  function subNest(list, xOf){
+    xOf = xOf || (e => (e && e.extendedProps) || e || {});
+    const byId = new Map(); list.forEach(it => { const x = xOf(it); if(x.eventId && !byId.has(String(x.eventId))) byId.set(String(x.eventId), it); });
+    const up = it => { const x = xOf(it), p = x.par ? byId.get(String(x.par)) : null; return p && p !== it ? p : null; };
+    const isKid = it => { let p = up(it), n = 0; while(p && n++ < 20){ if(p === it) return false; p = up(p); } return !!up(it) && n < 20; };
+    const kids = new Map(), out = [], seen = new Set();
+    list.forEach(it => { if(isKid(it)){ const p = up(it); if(!kids.has(p)) kids.set(p, []); kids.get(p).push(it); } });
+    const add = (it, d, root) => { if(seen.has(it)) return; seen.add(it); out.push({it, d: Math.min(d, SUB_MAX), root}); (kids.get(it) || []).forEach(k => add(k, d + 1, root)); };
+    list.forEach(it => { if(!isKid(it)) add(it, 0, it); });
+    list.forEach(it => add(it, 0, it)); // anything left (shouldn't happen) stays visible
+    return out;
+  }
+  // The parent's title (any day in the copy), for the "Parent ›" hint on a child shown without it.
+  function subParTitle(eid){ if(!eid) return ''; for(const x of evById.values()) if(x && String(x.eventId) === String(eid) && !x.recurring) return String(x.title || '').replace(/^↪\s*/, ''); return ''; }
+  // Open subtasks (all levels) of raw event x that start on x's day, in list order.
+  function subKids(x){
+    if(!x || !x.eventId) return [];
+    const day = String(x.start || '').slice(0, 10), pool = [];
+    for(const y of evById.values()) if(y && y.allDay && !y.done && !y.recurring && !y.schCopy && y.id !== x.id && String(y.start || '').slice(0, 10) === day) pool.push(y);
+    const out = [], ids = new Set([String(x.eventId)]); let grew = true;
+    while(grew){ grew = false; pool.forEach(y => { if(!out.includes(y) && y.par && ids.has(String(y.par))){ out.push(y); ids.add(String(y.eventId)); grew = true; } }); }
+    return out.sort((a, b) => (Number(a.ord) || 0) - (Number(b.ord) || 0));
+  }
+  const rawOf = (eid, startMs) => { for(const x of evById.values()) if(x && String(x.eventId) === String(eid) && String(x.startMs) === String(startMs)) return x; return null; };
+  // Set / clear x's parent (raw event): drawn at once, saved through calPanelSetOrder (ord unchanged + par).
+  function subSet(x, par){
+    if(!x || !x.eventId || x.recurring || !x.editable){ flash('This one can’t be a subtask'); return; }
+    par = String(par || ''); if(String(x.par || '') === par) return;
+    const was = String(x.par || ''), put = v => { x.par = v; if(cal) cal.getEvents().forEach(e => { if(e.id === x.id) try { e.setExtendedProp('par', v); } catch (err) {} });
+      gen++; clearTimeout(saveTimer); saveTimer = setTimeout(cacheSave, 400); if(typeof fadSoon === 'function') fadSoon(); if(typeof prevSoon === 'function') prevSoon(); };
+    put(par);
+    flash(par ? '↳ Under “' + subParTitle(par).slice(0, 40) + '”' : '↰ Not a subtask');
+    if(!canRun()) return;
+    google.script.run.withSuccessHandler(r => { if(r && r.failed && r.failed.length){ put(was); moveFail('Couldn’t save the subtask link.'); } })
+      .withFailureHandler(err => { put(was); moveFail('Couldn’t save the subtask link — ' + errText(err)); })
+      .calPanelSetOrder([{eventId: x.eventId, startMs: x.startMs, calId: x.calId, ord: Number(x.ord) || 0, par}]);
+  }
+  // ↳ Under: the next tap on a task (All day box, calendar, Prev) becomes the parent; a tap anywhere else cancels.
+  let subPickX = null;
+  function subPick(x){
+    if(!x || !x.allDay || x.recurring || !x.editable || x.done){ flash('Only open all-day tasks can go under another'); return; }
+    subPickX = x; document.documentElement.classList.add('cp-subpick'); flash('Tap the task to put “' + String(x.title || '').slice(0, 30) + '” under');
+  }
+  const subPickEnd = () => { subPickX = null; document.documentElement.classList.remove('cp-subpick'); };
+  document.addEventListener('click', e => {
+    if(!subPickX) return;
+    const x = subPickX; subPickEnd(); e.preventDefault(); e.stopPropagation();
+    const r = e.target.closest && e.target.closest('[data-ce-id],[data-prev-id]'), d = (r && r.dataset) || {};
+    const p = !r ? null : d.prevId ? evById.get(d.prevId) : rawOf(d.ceId, d.ceStart);
+    if(!p){ flash('Cancelled'); return; }
+    if(p.id === x.id || !p.allDay || p.recurring){ flash('Pick another all-day task'); return; }
+    // No loops: the new parent can't be one of x's own subtasks.
+    for(let q = p, n = 0; q && n < 20; n++){ if(String(q.eventId) === String(x.eventId)){ flash('That one is under it already'); return; } q = q.par ? [...evById.values()].find(y => y && String(y.eventId) === String(q.par) && !y.recurring) : null; }
+    subSet(x, p.eventId);
+  }, true);
+  window.fwSub = {nest: subNest, kids: id => subKids(evById.get(id)).map(y => y.id), set: (id, par) => subSet(evById.get(id), par), pick: id => subPick(evById.get(id)), picking: () => !!subPickX}; // smoke hook
   function addSch(list){
     const out = list.slice();
     list.forEach(f => { const x = f.extendedProps || {}; if(f.allDay || !x.sched) return;

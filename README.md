@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Subtasks under tasks** (2026-12-14): an all-day task can sit under another (e.g. Resume › Fix up resume, Update all the places that have the resume). Hold the checkbox → **↳** → tap the parent; **↰** takes it out. The All day box and Prev draw subtasks indented under their parent (they follow its Ordered / Unordered group); one shown without its parent reads "Resume › …". Prev **↑** (or tap-tap, or drag to a day) on a parent moves it with its open subtasks, so the group lands on the new day as it was; done subtasks stay on the old day. Saved on the event itself (Google Calendar private tag), so every device sees it.
 - 🧪 **＋⏱ Add to timer** (2026-12-13 20:53): event card (right end of the time line) and the event checkbox menu. No timer running → the title goes into the Timer tab's "What are you doing?" box (and the ⏱ box), comma added if missing; 2+ parts show as a block preview (box underlined, one part per row) until ▶ / ✂. Running → added to the running block as waiting items and the block title gets the text too (a plain running entry becomes a block).
 - 🧪 **Short events fit more title** (2026-12-13 22:50): in narrow columns a short event wraps its title onto every line its height fits (ellipsis on the last), instead of one cut line. 30-min cards fit 2 title lines over the time (wrapped lines a bit tighter); very short one-row cards whose title is cut wrap to 2 lines (the time was already squeezed off). A one-line title cuts the word ("Break…") instead of showing just the box + "…".
 - 🧪 **✓🎤 Just did button** (2026-12-13): a new button left of the bottom-right mic (mic with a check). Tap it, say what you just did ("washed the dishes"), tap again (or just stop talking) → it goes into the Timer as done right now (7:36–7:36). Optional: end with "for 10 minutes" / "that took half an hour" / "20 min" → it starts that long ago. A running timer keeps running. Undo in the toast. Hidden while the mic is listening (the send button slides into that spot).

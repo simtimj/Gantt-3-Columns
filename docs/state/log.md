@@ -158,3 +158,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-13 · Auto Up next fix: reads the whole calendar copy (tomorrow too), 10-min re-check, ⚙ next-load line, [] dropped · 🧪 · notes "Auto Up next, check + fix"
 - 2026-12-14 · Up next blocks drawn like day-list blocks (▶ per item, editable) · 🧪 · notes "Up next = real blocks"
 - 2026-12-13 · ＋⏱ Add to timer: card + checkbox menu, idle = comma-joined into the timer box with block preview, running = into the block + title · 🧪 · notes "＋⏱ Add to timer"
+- 2026-12-14 · Subtasks under all-day tasks (↳ in the checkbox menu, nested in All day box + Prev, ↑ moves the group) · 🧪 · notes "Subtasks under tasks"

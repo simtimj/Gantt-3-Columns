@@ -565,10 +565,12 @@
     // Weekday colors (2026-12-01 21:55, Julius: "color code the font of the tasks for that day… Sunday yellow, the colors
     // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
     const dowOf = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
-    const row = x => '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + '" data-prev-id="' + esc(x.id) + '"' + (x.done ? '' : ' data-prev-drag') + '><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
-      + (x.done ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag"') + '>' + esc(prevTitle(x)) + '</span>'
+    // Subtasks (2026-12-14): n = {it, d} from subNest; a child sits indented under its parent; one shown without its parent gets "Parent ›".
+    const row = n => { const x = n.it, d = n.d || 0, pt = !d && x.par ? subParTitle(x.par) : '', nk = x.done ? 0 : subKids(x).length;
+      return '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + (d ? ' cp-sub' : '') + '" data-prev-id="' + esc(x.id) + '"' + (d ? ' style="--sub:' + d + '"' : '') + (x.done ? '' : ' data-prev-drag') + '><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
+      + (x.done ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag' + (nk ? ' (subtasks come along)' : '') + '"') + '>' + (pt ? '<span class="cp-subof">' + esc(pt) + ' ›</span> ' : '') + esc(prevTitle(x)) + '</span>'
       // ↑ at the line's end (12/4, Julius: "a small button… an arrow pointing up… sends it to the current day"): one tap = prevSend.
-      + (x.done ? '' : '<button type="button" class="cp-prevgo" data-prev-go title="Send to the day on screen" aria-label="Send to the day on screen">↑</button>') + '</div>';
+      + (x.done ? '' : '<button type="button" class="cp-prevgo" data-prev-go title="Send to the day on screen' + (nk ? ' with its ' + nk + ' subtask' + (nk > 1 ? 's' : '') : '') + '" aria-label="Send to the day on screen">↑</button>') + '</div>'; };
     // Fold / unfold (2026-12-01 23:34): tap a day header or a Not done / ✓ Done label (fw.prevFold).
     const pf = foldGet('fw.prevFold');
     const dayHtml = day => {
@@ -578,7 +580,7 @@
       // Split count (12/2 23:09, Julius: "mark what is done and not done… minimal"): ○ open · ✓ done, zeros left out.
       const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco"><span class="cp-pcs">○</span>' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
       const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
-        return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + list.map(row).join('') + '</div>'; };
+        return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + subNest(list).map(row).join('') + '</div>'; };
       return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '" data-prev-day="' + day + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + dl + cnt + '</div>'
         + grp('open', 'Not done', o) + grp('done', '✓ Done', dn) + '</div>';
     };
@@ -625,12 +627,19 @@
     if(!x || !x.eventId || !x.editable || x.recurring){ flash('This one can’t be moved here'); return; }
     if(!canRun()) return;
     if(undoJob) undoCommit(undoJob);
-    const day = sendDay(); prevHide.add(x.id); prevRender();
-    const tmp = waitCard(String(x.title || '').replace(/^↪\s*/, ''), day, x.color);
-    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day), revert: () => { dropCard(tmp); prevHide.delete(x.id); prevRender(); },
-      commit: () => google.script.run.withSuccessHandler(() => { refetchFresh(); setTimeout(() => { dropCard(tmp); prevHide.delete(x.id); prevRender(); }, 900); })
-        .withFailureHandler(err => { dropCard(tmp); prevHide.delete(x.id); prevRender(); moveFail('Couldn’t move it — ' + errText(err)); })
-        .calPanelMoveEvent({eventId: x.eventId, startMs: x.startMs, calId: x.calId, scope: 'one', allDay: true, start: day, end: addDays(day, 1), ord: Date.now()})});
+    // Subtasks (2026-12-14): the open subtasks on its day go along, parent first, so the group lands as it was.
+    const day = sendDay(), grp = [x].concat(subKids(x)); grp.forEach(y => prevHide.add(y.id)); prevRender();
+    const tmp = waitCard(String(x.title || '').replace(/^↪\s*/, '') + (grp.length > 1 ? ' (+' + (grp.length - 1) + ')' : ''), day, x.color);
+    const unhide = () => { dropCard(tmp); grp.forEach(y => prevHide.delete(y.id)); prevRender(); };
+    undoStart({kind: 'send', label: '📌 Sent to ' + dayLbl(day) + (grp.length > 1 ? ' · ' + grp.length + ' tasks' : ''), revert: unhide,
+      commit: () => prevMoveAll(grp, {allDay: true, start: day, end: addDays(day, 1)}, () => { refetchFresh(); setTimeout(unhide, 900); }, err => { unhide(); moveFail('Couldn’t move it — ' + errText(err)); })});
+  }
+  // Moves raw events one after another (one calendar-copy write at a time); ok() after the last, fail(err) on the first error.
+  function prevMoveAll(list, req, ok, fail){
+    const go = i => { if(i >= list.length){ ok(); return; } const y = list[i];
+      google.script.run.withSuccessHandler(() => go(i + 1)).withFailureHandler(err => { if(i) refetchFresh(); fail(err); })
+        .calPanelMoveEvent(Object.assign({eventId: y.eventId, startMs: y.startMs, calId: y.calId, scope: 'one', ord: Date.now()}, req)); };
+    go(0);
   }
   /* Drag between days (12/8): a held Prev row let go over another day in the list → that event moves there (all-day). */
   function prevDayAt(x, y){ const el = document.elementFromPoint(x, y), d = el && el.closest && el.closest('.cp-prevv [data-prev-day]');

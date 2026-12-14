@@ -67,14 +67,31 @@
       if(rd < dep) return null; if(rd === dep) return r.classList.contains('cp-done') || r.classList.contains('cp-falife') ? null : r; }
     return null;
   }
+  /* Landing line (2026-12-14 08:21, Julius: "a line to indicate where it's going to be… to the right… underneath something
+     else, as a nested item"): one fixed blue line under the last row of the new parent's group, starting at the new
+     indent (right = parent depth + 1; left = the parent's depth, under the parent's group). Hidden on every other move. */
+  const fadStep = () => { const r = fadEl.querySelector('.cp-fai.cp-sub[data-fa-d="1"]'); // one indent step in px
+    if(r){ const m = parseFloat(getComputedStyle(r).marginLeft); if(m > 0) return m; } return 24; };
+  function fadLine(head, dep){ let ln = document.getElementById('cpFaNestLn');
+    if(!head){ if(ln) ln.hidden = true; return; }
+    if(!ln){ ln = document.createElement('div'); ln.id = 'cpFaNestLn'; ln.className = 'cp-fa-nestln'; ln.setAttribute('aria-hidden', 'true'); document.body.appendChild(ln); }
+    const hd = Number(head.dataset.faD) || 0; let end = head; // last row of head's group (rows after it that are deeper)
+    for(let r = head.nextElementSibling; r && r.classList.contains('cp-fai') && (Number(r.dataset.faD) || 0) > hd; r = r.nextElementSibling){ if(r !== fadRowOf(fadDrag)) end = r; }
+    const hb = head.getBoundingClientRect(), eb = end.getBoundingClientRect(), st = fadStep(), x0 = hb.left + (dep - hd) * st;
+    ln.style.left = Math.round(x0) + 'px'; ln.style.top = Math.round(eb.bottom - 1) + 'px'; ln.style.width = Math.max(24, Math.round(hb.right - x0)) + 'px'; ln.hidden = false;
+  }
   function fadSideways(d){
     const dx = d.x - d.x0, dy = d.y - d.y0, side = Math.abs(dx) >= 36 && Math.abs(dy) < 24 ? (dx > 0 ? 'in' : 'out') : '';
     fadEl.querySelectorAll('.cp-fa-par,.cp-fa-outd').forEach(el => el.classList.remove('cp-fa-par', 'cp-fa-outd'));
-    d.sub = ''; d.subEl = null; if(!side) return false;
+    d.sub = ''; d.subEl = null; fadLine(null); if(!side) return false;
     fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
     const x = fadRaw(fadList[d.ad]); if(!x) return true;
-    if(side === 'in'){ const t = fadIndentTarget(d); if(t){ d.sub = 'in'; d.subEl = t; t.classList.add('cp-fa-par'); } }
-    else if(x.par){ d.sub = 'out'; const me = fadRowOf(d); if(me) me.classList.add('cp-fa-outd'); }
+    if(side === 'in'){ const t = fadIndentTarget(d); if(t){ d.sub = 'in'; d.subEl = t; t.classList.add('cp-fa-par'); fadLine(t, (Number(t.dataset.faD) || 0) + 1); } }
+    else if(x.par){ d.sub = 'out'; const me = fadRowOf(d); if(me){ me.classList.add('cp-fa-outd');
+      // the parent row = nearest row above that is one level shallower; the line goes under its group at the parent's depth
+      const md = Number(me.dataset.faD) || 0; let p = me.previousElementSibling;
+      while(p && p.classList.contains('cp-fai') && (Number(p.dataset.faD) || 0) >= md) p = p.previousElementSibling;
+      if(p && p.classList.contains('cp-fai') && md > 0) fadLine(p, md - 1); } }
     return true;
   }
   function fadSubApply(d){
@@ -83,7 +100,7 @@
     else if(d.sub === 'out'){ const pr = [...evById.values()].find(y => y && String(y.eventId) === String(x.par) && !y.recurring); subSet(x, (pr && pr.par) || ''); }
   }
   const fadEnd = () => { const d = fadDrag; fadDrag = null; if(fadHeld){ fadHeld = false; setTimeout(fadRender, 0); } fadEl.classList.remove('cp-fad-over'); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
-    fadEl.querySelectorAll('.cp-fa-par,.cp-fa-outd').forEach(el => el.classList.remove('cp-fa-par', 'cp-fa-outd'));
+    fadEl.querySelectorAll('.cp-fa-par,.cp-fa-outd').forEach(el => el.classList.remove('cp-fa-par', 'cp-fa-outd')); fadLine(null);
     if(d && d.live && d.ad >= 0 && d.sub){ fadSubApply(d); return; }
     // Held still, then let go (not on the checkbox, whose hold = menu) → ↳ pick mode.
     if(d && !d.live && d.ad >= 0 && Date.now() - d.t0 >= window.fwHoldMs() && Math.hypot(d.x - d.x0, d.y - d.y0) <= 10 && !(d.tgt && d.tgt.closest && d.tgt.closest('.cp-chk'))){

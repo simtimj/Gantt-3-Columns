@@ -2877,15 +2877,15 @@ let fails = 0;
               const pos = (title, top) => pg.evaluate(([tt, tp]) => { const el = tt === 'OG' ? document.querySelector('#calPanel [data-fa-og]') : tt === 'UG' ? document.querySelector('#calPanel [data-fa-ug]')
                 : [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].find(r => r.querySelector('.cp-ev-t').textContent === tt);
                 if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.x + Math.min(40, b.width / 2), y: tp === 'top' ? b.y + 3 : tp === 'low' ? b.bottom - 2 : b.y + b.height / 2 }; }, [title, top]);
-              const drag = async (from, to) => {
+              const drag = async (from, to, mid) => { // mid = optional check run before letting go (12/14 nest line)
                 if (!from || !to) { errs.push('order: rows not found'); return; }
                 if (name === 'phone') {
                   const cdp = await pg.context().newCDPSession(pg);
                   const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
                   await T('touchStart', from.x, from.y); await pg.waitForTimeout(900);
                   for (let i = 1; i <= 8; i++) { await T('touchMove', from.x + (to.x - from.x) * i / 8, from.y + (to.y - from.y) * i / 8); await pg.waitForTimeout(30); }
-                  await T('touchEnd');
-                } else { await pg.mouse.move(from.x, from.y); await pg.mouse.down(); await pg.mouse.move(to.x, to.y, { steps: 10 }); await pg.mouse.up(); }
+                  if (mid) await mid(); await T('touchEnd');
+                } else { await pg.mouse.move(from.x, from.y); await pg.mouse.down(); await pg.mouse.move(to.x, to.y, { steps: 10 }); if (mid) await mid(); await pg.mouse.up(); }
                 await settle(600);
                 // CI flake 12/10 ('order: above another'): a save still in flight re-renders the rows under the next drag.
                 await pg.waitForFunction(() => !/Saving/.test(document.querySelector('#calPanel [data-cal-state]').textContent), null, { timeout: 4000 }).catch(() => {});
@@ -2912,7 +2912,12 @@ let fails = 0;
               { const parOf = () => pg.evaluate(() => (Object.values(window.__cal.ev).find(e => e.title === 'Order one') || {}).par || '');
                 const isSub = () => pg.evaluate(() => { const r = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].find(x => x.querySelector('.cp-ev-t').textContent === 'Order one'); return !!r && r.classList.contains('cp-sub'); });
                 const pid = await pg.evaluate(() => (Object.values(window.__cal.ev).find(e => e.title === 'Order two') || {}).eventId);
-                let f = await pos('Order one'); await drag(f, { x: f.x + 70, y: f.y });
+                // 12/14 08:21: while dragged right, a blue landing line shows under Order two, indented past its left edge
+                const line = () => pg.evaluate(() => { const l = document.getElementById('cpFaNestLn'), p = [...document.querySelectorAll('#calPanel .cp-fad .cp-fai')].find(x => x.querySelector('.cp-ev-t').textContent === 'Order two');
+                  if (!l || l.hidden || !p) return 'none'; const a = l.getBoundingClientRect(), b = p.getBoundingClientRect(); return a.left > b.left + 4 && a.top >= b.bottom - 3 && a.width > 10 ? 'ok' : 'off ' + JSON.stringify([a.left, a.top, b.left, b.bottom]); });
+                let f = await pos('Order one'); let ln = ''; await drag(f, { x: f.x + 70, y: f.y }, async () => { ln = await line(); });
+                if (ln !== 'ok') errs.push('nest: no landing line under Order two while dragging right (' + ln + ')');
+                if (await pg.evaluate(() => { const l = document.getElementById('cpFaNestLn'); return l && !l.hidden; })) errs.push('nest: landing line left after letting go');
                 if (await parOf() !== pid || !await isSub()) errs.push('nest: drag right did not put Order one under Order two (' + await parOf() + ')');
                 f = await pos('Order one'); await drag(f, { x: f.x - 70 > 2 ? f.x - 70 : 2, y: f.y });
                 if (await parOf() || await isSub()) errs.push('nest: drag left did not take it out');

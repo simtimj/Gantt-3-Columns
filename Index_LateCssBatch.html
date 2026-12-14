@@ -1410,4 +1410,8 @@
   /* Drag sideways to nest (2026-12-14 15:43): right = the row it goes under gets a blue outline; left = the row itself dashed. */
   #calPanel .cp-fai.cp-fa-par{outline:2px solid var(--g-blue-dk);outline-offset:-2px;}
   #calPanel .cp-fai.cp-fa-outd{outline:1px dashed var(--g-blue-dk);outline-offset:-1px;}
+  /* Nest landing line (2026-12-14 08:21): where the dragged row lands, at its new indent; dot marks the start. */
+  .cp-fa-nestln{position:fixed;z-index:9999;height:3px;margin-top:-1px;background:var(--g-blue);border-radius:var(--g-pill);pointer-events:none;}
+  .cp-fa-nestln::before{content:"";position:absolute;left:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--g-blue);}
+  .cp-fa-nestln[hidden]{display:none;}
 </style>

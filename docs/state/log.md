@@ -166,3 +166,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-14 · Timer Up next: ○ left of an item = done with no time (✓ again = undo) · 🧪 · notes "Done without time"
 - 2026-12-14 · Timer tab tap grows the task log up (All day keeps its events; again = back) · 🧪 · notes "Timer tab grows the task log"
 - 2026-12-14 · Task log tabs bigger (26 px, wider, 16 px icons) + strip vertical padding trimmed · 🧪 · CSS end of src/css-late-batch/14
+- 2026-12-14 · Timer: ＋ Next block box under the running block → Up next block with a focused task line · 🧪 · notes "＋ Next block"

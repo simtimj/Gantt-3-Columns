@@ -310,6 +310,19 @@
                         if (!q2) out.push('Up next: one-item queue not listed');
                         else { q2.querySelector('[data-tm="qx"]').click(); await window.__settle(1100);
                           if ([...v.querySelectorAll('.cp-tm-qb')].some(b => /Smoke q drop/.test(b.textContent))) out.push('Up next: ✕ did not remove it'); } } }
+                    { // ＋ Next block (12/14): only while running; name → Up next block, empty first line focused; left empty = takes the name.
+                      if (v.querySelector('.cp-tm-nbin')) out.push('Next block: box shown while idle');
+                      window.fwTimer.swStart('Smoke nb run'); await window.__settle(1200);
+                      const nb = v.querySelector('.cp-tm-nbin');
+                      if (!nb) out.push('Next block: no box under the running entry');
+                      else { nb.value = 'Smoke nb blk'; nb.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="nblk"]').click(); await window.__settle(1200);
+                        const qb = () => [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smoke nb blk/.test(b.querySelector('.cp-tm-bn') ? b.querySelector('.cp-tm-bn').textContent : ''));
+                        const q = qb(), f = q && q.querySelector('.cp-tm-iin');
+                        if (!q || q.querySelectorAll('.cp-tm-it').length !== 1 || !f || f.value !== '') out.push('Next block: no Up next block with one empty line');
+                        else if (document.activeElement !== f) out.push('Next block: empty line not focused');
+                        if (f) { f.blur(); await window.__settle(1200); const f2 = qb() && qb().querySelector('.cp-tm-iin'); if (!f2 || f2.value !== 'Smoke nb blk') out.push('Next block: empty line left empty did not take the name (' + (f2 && f2.value) + ')'); }
+                        if (qb()) { window.fwSwDropBlock(qb().dataset.bid); await window.__settle(1100); } }
+                      window.fwTimer.swStop(); await window.__settle(1100); }
                     { // Auto Up next (12/13): a repeating comma event on a "Repeat" calendar loads itself once; ✕ sticks; ⚙ has its pills.
                       if (!window.fwSwAuto) out.push('Auto Up next: no fwSwAuto');
                       else { const st = Date.now() + 3600e3, ev = {title: '[]Smoke auto A, Smoke auto B', eventId: 'smk-auto', startMs: st, calId: 'smk-rep', cal: 'Jan 1, 2025 Repeat Tasks', recurring: true};

@@ -367,4 +367,9 @@
   #calPanel.cp-full .cp-blh .cp-bltab :is(.cp-trk,.cp-foci,.cp-buyi,.cp-tmri){width:16px!important;height:16px!important;}
   #calPanel.cp-full .cp-blh{padding-top:0!important;padding-bottom:var(--g-gap-1)!important;}
   #calPanel.cp-full .cp-bl :is(.cp-kimv,.cp-prevv,.cp-focv,.cp-buyv,.cp-tmrv){padding-top:0!important;}
+  /* ＋ Next block (2026-12-14 09:08): name box under the running block → a new block in Up next. Dashed = a template slot. */
+  #calPanel .cp-tm-nb{display:flex;align-items:center;gap:var(--g-gap-3);margin:var(--g-gap-3) 0 var(--g-gap-2);padding:3px var(--g-gap-2) 3px var(--g-gap-4);border:1px dashed rgba(232,234,237,.22);border-radius:var(--g-radius);}
+  #calPanel .cp-tm-nb:focus-within{border-color:rgba(255,138,61,.55);}
+  #calPanel .cp-tm-nbin{flex:1;min-width:0;box-sizing:border-box;min-height:18px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--g-fs);padding:0;resize:none;}
+  #calPanel .cp-tm-nbin::placeholder{color:var(--cp-muted,var(--muted));}
 </style>

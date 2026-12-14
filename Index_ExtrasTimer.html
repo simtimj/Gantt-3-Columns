@@ -200,6 +200,19 @@
     names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
     T.swRec(recs); return names.length;
   }
+  /* ＋ Next block (12/14 09:08, Julius: "a spot to add another task to the bottom of the current block… I want another block
+     right below it… to add a next block easily and quickly… a little template"): under the running block, a name box →
+     a new block in Up next with an empty first item focused (the add-task line). Commas = one item each, like ✂.
+     A first item left empty takes the block's name (iinSave), so the block doesn't vanish. */
+  function blkNew(title){
+    const T = window.fwTimer; if(!T || !T.swRec) return '';
+    const t = String(title || '').replace(/\s+/g, ' ').trim(); if(!t) return '';
+    if(blkSplit(t).length > 1){ blkQueue(t); return ''; }
+    const bid = T.rid('sw-k'), id = T.rid('sw-');
+    T.swRec([{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, 300)}, {act: 'fix', id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id, item: 'swname', name: ''}]);
+    return id;
+  }
+  window.fwSwNewBlock = t => { try{ return blkNew(t); }catch(e){ console.error(e); return ''; } };
   function blkQGo(bid){ const b = blkOf(bid), nx = b && b.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
   function blkDrop(bid){ const b = blkOf(bid); if(b && window.fwTimer) fwTimer.swRec(b.items.map(i => ({act: 'fix', id: i.id, item: 'swdel', value: 1}))); }
   window.fwSwDropBlock = bid => { try{ blkDrop(bid); }catch(e){ console.error(e); } };
@@ -642,11 +655,14 @@
     const by = {}; b.items.forEach(i => by[i.id] = i);
     c.querySelectorAll('[data-bcp]').forEach(n => { const i = by[n.dataset.bcp]; if(i && i.x) n.textContent = fmt(i.x.ms); });
   }
+  let nbDraft = ''; // ＋ Next block box text (kept across redraws)
   let focusIid = ''; // block item to focus after the next redraw (Enter / + made it)
   function iinSave(inp){ // a block item's name box: changed → saved; an empty pending item → dropped
     const id = inp.dataset.iid, v = inp.value.replace(/\s+/g, ' ').trim();
     if(!id) return;
-    if(!v && !inp.dataset.id){ itemDrop(id); return; }
+    if(!v && !inp.dataset.id){ const bk = inp.closest('[data-bid]'), b = bk && blkOf(bk.dataset.bid);
+      if(b && b.items.length === 1 && b.name){ inp.dataset.n = b.name; itemName(id, b.name); return; } // ＋ Next block's first line left empty
+      itemDrop(id); return; }
     if(v && v !== (inp.dataset.n || '')){ inp.dataset.n = v; itemName(id, v); }
   }
   const tmOpen = new Set(); // open Toggl-style groups ('date|name')
@@ -773,6 +789,8 @@
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
         else if(a === 'queue'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n); v.dataset.k = ''; }
+        else if(a === 'nblk'){ const i = v.querySelector('.cp-tm-nbin'), n = (i ? i.value : nbDraft).trim(); if(!n){ if(i) i.focus(); return; }
+          nbDraft = ''; if(i){ i.value = ''; i.blur(); } focusIid = blkNew(n); v.dataset.k = ''; }
         else if(a === 'qgo' && bid) blkQGo(bid);
         else if(a === 'qx' && bid) blkDrop(bid);
         else if(a === 'set'){ tmSet = !tmSet; v.dataset.k = ''; }
@@ -794,7 +812,8 @@
         paint();
       });
       v.addEventListener('input', e => { if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
-        if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; if(!e.target.matches('.cp-tm-gin')) pvPaint(v); const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
+        if(e.target.matches('.cp-tm-nbin')) nbDraft = e.target.value;
+        else if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; if(!e.target.matches('.cp-tm-gin')) pvPaint(v); const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
@@ -804,6 +823,7 @@
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
         else if(e.target.matches('.cp-tm-gin')){ if(e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="gapsave"]').click(); } else if(e.key === 'Escape'){ e.preventDefault(); e.target.blur(); gapOpen = ''; v.dataset.k = ''; paint(); } }
+        else if(e.target.matches('.cp-tm-nbin')){ if(e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="nblk"]').click(); } else if(e.key === 'Escape'){ e.preventDefault(); e.target.blur(); } }
         else if(e.target.matches('.cp-tm-in') && e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="go"]').click(); }
         else if(e.target.matches('.cp-tm-iin') && (e.key === 'Enter' || e.key === 'Escape')){
           e.preventDefault(); const inp = e.target, bk = inp.closest('[data-bid]');
@@ -824,7 +844,7 @@
       '|' + bl.map(b => b.id + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
-      const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin');
+      const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin');
       if(typing && v.dataset.cur === (cur ? cur.id : '-')) return; // don't redraw under the cursor (same mode)
       v.dataset.k = key; v.dataset.cur = cur ? cur.id : '-';
       // 12/13 Julius ("there doesn't need to be a checkbox… space efficient"): no ✓ in the top row; the running item's own ✓ does it.
@@ -838,6 +858,7 @@
         : cur
         ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename">' + esc(cur.name) + '</textarea><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
         : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas into Up next: the whole text as the title, one part per comma (▶ there starts it)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div><div class="cp-tm-pv" hidden></div>';
+      if(cur) h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block name" placeholder="＋ Next block">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn again" data-tm="nblk" aria-label="Add the next block to Up next" title="Add as the next block (Up next)">＋</button></div>'; // 12/14 ＋ Next block
       const on = swShow();
       const todayD0 = laParts(now).date;
       const keep = u => u.b && (u.b.run || (laParts(u.a).date === todayD0 && u.b.items.some(i => !i.done)));

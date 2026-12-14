@@ -127,8 +127,25 @@
     const up = () => {
       fadGrip.removeEventListener('pointermove', move); fadGrip.removeEventListener('pointerup', up); fadGrip.removeEventListener('pointercancel', up);
       panel.classList.remove('cp-fadresizing');
-      if(!moved){ const t = Date.now(); if(t - fadTap < 350){ fadTap = 0; fadR = .45; try { localStorage.removeItem(FAD_KEY); } catch (err) {} fadApply(); } else fadTap = t; return; }
-      lsSet(FAD_KEY, fadR.toFixed(3));
+      if(!moved){ const t = Date.now(); if(t - fadTap < 350){ fadTap = 0; if(fadBig != null){ fadR = fadBig; fadBig = null; } else { fadR = .45; try { localStorage.removeItem(FAD_KEY); } catch (err) {} } fadApply(); } else fadTap = t; return; }
+      if(fadBig == null) lsSet(FAD_KEY, fadR.toFixed(3)); // a drag while the Timer is grown is a quick glance: the saved split stays
     };
     fadGrip.addEventListener('pointermove', move); fadGrip.addEventListener('pointerup', up); fadGrip.addEventListener('pointercancel', up);
   });
+  /* Timer tab grows the task log (2026-12-14, Julius: "if I click the timer tab button, it should make the whole bottom
+     left section go all the way… without cutting out the events… so I can scroll down the divider line and quickly
+     check something"). Tapping ⏱ moves the line up: the All day box keeps just its height (rows + Scheduled events),
+     at most 35% of the column, at least ~120px; it scrolls if it has more. Tap ⏱ again = back. The line stays
+     draggable (not saved while grown); another tab or a double-tap on the line = the saved split again.
+     fadBig = the split to go back to (null = not grown). */
+  let fadBig = null;
+  window.fwFadTimer = on => {
+    if(on === 'tap') on = fadBig == null;
+    if(!on){ if(fadBig != null){ fadR = fadBig; fadBig = null; fadApply(); } return; }
+    const h = cpBodyEl.getBoundingClientRect().height - 26; if(h < 100) return;
+    const kids = [...fadEl.children].filter(k => k.offsetParent), last = kids[kids.length - 1], // content height (the box may be taller than its rows)
+      need = last ? last.getBoundingClientRect().bottom - fadEl.getBoundingClientRect().top + fadEl.scrollTop + 6 : 120, px = Math.max(120, Math.min(need, h * .35));
+    if(fadBig == null) fadBig = fadR;
+    fadR = Math.max(.1, Math.min(fadBig, px / h)); fadApply();
+  };
+  window.fwFadTimer.on = () => fadBig != null; // smoke hook

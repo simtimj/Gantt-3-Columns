@@ -1400,4 +1400,11 @@
   #calPanel .cp-tm-pvi + .cp-tm-pvi{border-top:1px solid rgba(255,255,255,.06);}
   #calPanel .cp-tm-pvo{width:12px;color:var(--cp-muted);font-size:var(--g-fs-xs);}
   #calPanel .cp-ewhen > .cp-eqswadd{float:right;margin:0 0 0 var(--g-gap-3);border:1px solid var(--cp-line);background:transparent;color:var(--cp-text);border-radius:var(--g-pill);padding:2px 8px;font-size:var(--g-fs);cursor:pointer;}
+  /* Subtasks under tasks (2026-12-14): a child row sits indented under its parent (--sub = depth) with a thin guide line;
+     "Parent ›" in front when the parent is elsewhere; ↳ Under pick mode outlines the rows you can tap. */
+  #calPanel .cp-fai.cp-sub,#calPanel .cp-prevr.cp-sub{margin-left:calc(var(--sub,1) * (var(--g-gap-5) + var(--g-gap-3)));position:relative;}
+  #calPanel .cp-fai.cp-sub::before,#calPanel .cp-prevr.cp-sub::before{content:"";position:absolute;left:calc(-1 * var(--g-gap-4));top:0;bottom:0;border-left:2px solid var(--cp-line);}
+  #calPanel .cp-subof{color:var(--cp-muted);font-size:var(--g-fs-sm);}
+  .cp-subpick #calPanel .cp-fai:not(.cp-done),.cp-subpick #calPanel .cp-prevr:not(.cp-prevdone){outline:1px dashed var(--g-blue-dk);outline-offset:-1px;}
+  .urg-picker .urg-act-sub{background:color-mix(in srgb,var(--g-blue-dk) 14%,transparent);border-color:color-mix(in srgb,var(--g-blue-dk) 50%,transparent);}
 </style>

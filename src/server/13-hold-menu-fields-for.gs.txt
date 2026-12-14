@@ -96,7 +96,9 @@ function calPanelSetOrder(list) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    items.forEach(x => { try { calEventAt_(String(x.calId || EVENT_CALENDARS[0]), x.eventId, x.startMs).setTag(CAL_ORD_TAG, String(Number(x.ord) || 0)); } catch (e) { failed.push(String(x.eventId)); } });
+    items.forEach(x => { try { const ev = calEventAt_(String(x.calId || EVENT_CALENDARS[0]), x.eventId, x.startMs); ev.setTag(CAL_ORD_TAG, String(Number(x.ord) || 0));
+      if (typeof x.par === 'string') { if (x.par) ev.setTag(CAL_PAR_TAG, x.par.slice(0, 200)); else ev.deleteTag(CAL_PAR_TAG); } // subtasks (2026-12-14)
+    } catch (e) { failed.push(String(x.eventId)); } });
   } finally { lock.releaseLock(); }
   return { ok: !failed.length, failed: failed };
 }
@@ -106,6 +108,7 @@ const CAL_SCHED_TAG = 'fwSched'; // private extended property: timed event that 
    the calendar → the app renames the task; task renamed → calRetitleLinked renames its open events and resets fwTt.
    Done stays per event (each occurrence ticks on its own; the task stays open). */
 const CAL_TID_TAG = 'fwTid', CAL_TT_TAG = 'fwTt';
+const CAL_PAR_TAG = 'fwPar'; // all-day subtask → its parent's eventId (2026-12-14, Julius: subtasks under a task; = cal-core PAR_TAG)
 const calTidClean_ = t => String(t || '').replace(/[^\w-]/g, '').slice(0, 60);
 function calPanelEventOut_(ev, calId, calName, calColor, tz) {
   const allDay = ev.isAllDayEvent();
@@ -127,7 +130,8 @@ function calPanelEventOut_(ev, calId, calName, calColor, tz) {
     ord: allDay ? (function () { try { return Number(ev.getTag(CAL_ORD_TAG)) || 0; } catch (e) { return 0; } })() : 0,
     life: allDay && calId === EVENT_CALENDARS[1], // red "Events" calendar = birthdays etc.: own all-day group (2026-11-23)
     tid: (function () { try { return ev.getTag(CAL_TID_TAG) || ''; } catch (e) { return ''; } })(),
-    tt: (function () { try { return ev.getTag(CAL_TT_TAG) || ''; } catch (e) { return ''; } })()
+    tt: (function () { try { return ev.getTag(CAL_TT_TAG) || ''; } catch (e) { return ''; } })(),
+    par: allDay ? (function () { try { return ev.getTag(CAL_PAR_TAG) || ''; } catch (e) { return ''; } })() : ''
   };
 }
 // Event popup notes (2026-11-14, Julius: "like Google Calendar's pop-up"): the description as plain text, short

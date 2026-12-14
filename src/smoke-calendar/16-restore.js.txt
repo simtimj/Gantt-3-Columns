@@ -93,7 +93,8 @@
                 { const pk = document.querySelector('.urg-picker'), tg = pk.querySelector('.urg-dur-tog'), w = pk.getBoundingClientRect().width;
                   if (!tg) out.push('no single ⏱ time button'); else if ([...pk.querySelectorAll('.urg-dur-pick:not(.urg-dur-tog):not(.urg-watch)')].some(x => x.offsetParent)) out.push('time picks shown before tapping ⏱');
                   // 12/13: +30 px for the always-on ＋⏱ (Add to timer)
-                  if (w > 290) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
+                  // 12/14: +35 px for the ↳ (put under another task) button
+                  if (w > 325) out.push('event menu not fitted to its contents (' + Math.round(w) + ' px)'); }
                 const rows = document.querySelectorAll('.urg-picker .urg-actrow'); if (rows.length !== 1) out.push('action buttons not in one row (' + rows.length + ')');
                 else { b.click(); await window.__settle(500);
                   if (!window.__blSent || window.__blSent.eventId !== 'evSendZ') out.push('server not called: ' + JSON.stringify(window.__blSent));

@@ -60,6 +60,10 @@
         b.addEventListener('click',() => { hideUrgencyPicker(); fn(); });
         row.appendChild(b);
       };
+      // Subtasks (2026-12-14): ↳ Under = tap the parent next; ↰ Out = not a subtask any more.
+      const sub = window.fwCalendar.subOf ? window.fwCalendar.subOf(line) : '';
+      if(sub){ mk(sub === 'in' ? '↳' : '↰','urg-act-sub',() => sub === 'in' ? window.fwCalendar.subPick(line) : window.fwCalendar.subOut(line));
+        const sb = row.lastElementChild; sb.title = sub === 'in' ? 'Put under another task (then tap that task)' : 'Take out from under its task'; sb.setAttribute('aria-label', sb.title); }
       if(window.fwCalendar.canBacklog && window.fwCalendar.canBacklog(line)) mk('Backlog','urg-act-bl',() => window.fwCalendar.sendToBacklog(line));
       if(window.fwCalendar.askDeleteLine) mk('Delete','urg-del urg-act-del',() => window.fwCalendar.askDeleteLine(line));
       if(row.childElementCount && row !== prev) p.appendChild(row);

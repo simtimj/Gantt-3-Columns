@@ -17,6 +17,7 @@ export const COLORS = { '1': '#7986cb', '2': '#59af80', '3': '#8e24aa', '4': '#e
 export const UNASSIGNED = '#8a8f98';
 export const URG_COLOR = { '1': '11', '2': '5', '3': '9' }; // = URG_EVENT_COLOR_
 export const ORD_TAG = 'fwOrd', SCHED_TAG = 'fwSched', PREV_TAG = 'fwPrev', TID_TAG = 'ganttTid', LINK_TID = 'fwTid', LINK_TT = 'fwTt';
+export const PAR_TAG = 'fwPar'; // all-day subtask → its parent's eventId (2026-12-14, Julius: subtasks under a task, kept when moved)
 const DAY = 864e5;
 
 export class Fallback extends Error { constructor(m) { super(m); this.fallback = true; } }
@@ -149,7 +150,8 @@ export function makeCal(api, db) {
       color: COLORS[colorId] || (calId === MAIN ? UNASSIGNED : c.color || '#039be5'), colorId, done: colorId === '8',
       location: it.location || '', desc: plainDesc(it.description), recurring: !!it.recurringEventId, link: it.htmlLink || '', editable: true,
       sched: !allDay && p[SCHED_TAG] === '1', ord: allDay ? Number(p[ORD_TAG]) || 0 : 0, life: allDay && calId === EVENTS_CAL,
-      tid: p[LINK_TID] || '', tt: p[LINK_TT] || '' // linked task (Code.gs CAL_TID_TAG / CAL_TT_TAG)
+      tid: p[LINK_TID] || '', tt: p[LINK_TT] || '', // linked task (Code.gs CAL_TID_TAG / CAL_TT_TAG)
+      par: allDay ? String(p[PAR_TAG] || '') : '' // subtask of (Code.gs CAL_PAR_TAG)
     };
     if (old) ['due', 'dur', 'cat'].forEach(k => { if (old[k]) out[k] = old[k]; });
     if (old && old.urg && !old.uc) out.urg = old.urg;
@@ -564,12 +566,15 @@ export function makeCal(api, db) {
       for (const c of new Set(items.map(x => String(x.calId || MAIN)))) await writable(c);
       const res = await pool(items, async x => {
         const calId = String(x.calId || MAIN), it = await find(calId, x.eventId, x.startMs), ord = String(Number(x.ord) || 0);
-        await ev.patch({ calendarId: calId, eventId: it.id, requestBody: { extendedProperties: { private: { [ORD_TAG]: ord } } } });
-        return { id: String(x.eventId) + '|' + startOf(it), ord: Number(ord) };
+        // Subtasks (2026-12-14): optional par = parent eventId ('' = not a subtask any more → tag removed).
+        const hasPar = typeof x.par === 'string', par = hasPar ? x.par.slice(0, 200) : '', tags = { [ORD_TAG]: ord };
+        if (hasPar) tags[PAR_TAG] = par || null;
+        await ev.patch({ calendarId: calId, eventId: it.id, requestBody: { extendedProperties: { private: tags } } });
+        return { id: String(x.eventId) + '|' + startOf(it), ord: Number(ord), hasPar, par };
       });
       const failed = items.filter((x, i) => !res[i].ok).map(x => String(x.eventId)), ords = {};
-      res.forEach(r => { if (r.ok) ords[r.v.id] = r.v.ord; });
-      const at = await patchCopy(Object.keys(ords), e => Object.assign(e, { ord: ords[e.id] }));
+      res.forEach(r => { if (r.ok) ords[r.v.id] = r.v; });
+      const at = await patchCopy(Object.keys(ords), e => Object.assign(e, { ord: ords[e.id].ord }, ords[e.id].hasPar ? { par: ords[e.id].par } : {}));
       return withCopy({ ok: !failed.length, failed }, at);
     },
     // Linked tasks (Code.gs calRetitleLinked): [{calId, eventId, startMs, title}] → title + fwTt = title.

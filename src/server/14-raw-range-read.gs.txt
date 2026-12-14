@@ -67,7 +67,8 @@ function calPanelRangeApi_(from, to, tz) {
             ord: allDay ? Number(it.extendedProperties && it.extendedProperties.private && it.extendedProperties.private[CAL_ORD_TAG]) || 0 : 0,
             life: allDay && id === EVENT_CALENDARS[1], // Events calendar = birthdays etc. (2026-11-23)
             tid: (it.extendedProperties && it.extendedProperties.private && it.extendedProperties.private[CAL_TID_TAG]) || '',
-            tt: (it.extendedProperties && it.extendedProperties.private && it.extendedProperties.private[CAL_TT_TAG]) || ''
+            tt: (it.extendedProperties && it.extendedProperties.private && it.extendedProperties.private[CAL_TT_TAG]) || '',
+            par: allDay ? (it.extendedProperties && it.extendedProperties.private && it.extendedProperties.private[CAL_PAR_TAG]) || '' : ''
           });
         });
         token = r.nextPageToken;

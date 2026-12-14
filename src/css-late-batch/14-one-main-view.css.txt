@@ -361,4 +361,10 @@
   .cp-fa-nestln{position:fixed;z-index:9999;height:3px;margin-top:-1px;background:var(--g-blue);border-radius:var(--g-pill);pointer-events:none;}
   .cp-fa-nestln::before{content:"";position:absolute;left:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--g-blue);}
   .cp-fa-nestln[hidden]{display:none;}
+  /* Bigger task log tabs (2026-12-14 09:07, Julius: "a little wider, a tiny bit bigger, they're a little hard to press; no
+     wasted vertical margin"): tabs 21 → 26 px tall, wider, icons 13/15 → 16 px; the strip's top/bottom padding trimmed. */
+  #calPanel.cp-full .cp-blh :is(.cp-bltab,b){height:26px!important;min-width:34px;padding:0 var(--g-gap-4)!important;font-size:var(--g-fs-md)!important;}
+  #calPanel.cp-full .cp-blh .cp-bltab :is(.cp-trk,.cp-foci,.cp-buyi,.cp-tmri){width:16px!important;height:16px!important;}
+  #calPanel.cp-full .cp-blh{padding-top:0!important;padding-bottom:var(--g-gap-1)!important;}
+  #calPanel.cp-full .cp-bl :is(.cp-kimv,.cp-prevv,.cp-focv,.cp-buyv,.cp-tmrv){padding-top:0!important;}
 </style>

@@ -2036,7 +2036,18 @@ let fails = 0;
                         const q = qb();
                         if (!q || q.querySelectorAll('.cp-tm-it').length !== 2) out.push('Up next: queued block not in the top area with its 2 parts');
                         if ([...v.querySelectorAll('.cp-tm-hist .cp-tm-blk')].some(b => /Smoke q A/.test(b.textContent))) out.push('Up next: queued block also in the history');
-                        if (q) { const bid = q.dataset.bid; q.querySelector('[data-tm="qgo"]').click(); await window.__settle(1200);
+                        if (q) { // 12/14: the left ○ = done with no time; ✓ again = open
+                          const ck = q.querySelector('.cp-tm-it [data-tm="ick"]'), iid = ck && ck.closest('[data-iid]').dataset.iid;
+                          if (!ck) out.push('Up next: no ○ done button on the items');
+                          else { ck.click(); await window.__settle(1100);
+                            const it = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');
+                            if (!it || !it.classList.contains('done')) out.push('Up next: ○ did not mark the item done');
+                            if (window.fwTimer.events().some(e => e.blk === iid && e.act === 'start')) out.push('Up next: ○ recorded time');
+                            if (!qb()) out.push('Up next: block left Up next after one item done');
+                            const ck2 = it && it.querySelector('[data-tm="ick"]'); if (ck2) { ck2.click(); await window.__settle(1100); }
+                            const it2 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');
+                            if (!it2 || it2.classList.contains('done')) out.push('Up next: ✓ tap did not reopen the item'); } }
+                        if (q) { const bid = q.dataset.bid; (qb() || q).querySelector('[data-tm="qgo"]').click(); await window.__settle(1200);
                           if (qb() || !v.querySelector('.cp-tm-topb') || !/Smoke q A/.test((v.querySelector('.cp-tm-topb') || {}).textContent || '')) out.push('Up next: ▶ did not start the block at the top');
                           window.fwTimer.swStop(); await window.__settle(1100); window.fwSwDropBlock(bid); await window.__settle(1100); }
                         window.fwSwQueue('Smoke q drop'); await window.__settle(1100);

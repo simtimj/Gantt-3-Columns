@@ -787,6 +787,8 @@
         else if(a === 'bnext' && bid) blkNext(bid);
         else if(a === 'bgo' && bid){ const bb = blkOf(bid), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
         else if(a === 'igo' && bid && it) itemGo(bid, it.dataset.iid);
+        else if(a === 'ick' && bid && it){ const bb = blkOf(bid), ii = bb && bb.items.find(i => i.id === it.dataset.iid); // done, no time (12/14)
+          if(ii && !(ii.x && ii.x.run)) fwTimer.swRec([{act: 'fix', id: ii.id, item: 'swdone', value: ii.done ? 0 : 1}]); v.dataset.k = ''; }
         else if(a === 'badd' && bid){ const ae = document.activeElement; if(ae && ae.matches && ae.matches('.cp-tm-iin')) ae.blur();
           focusIid = itemAdd(bid, '', ''); v.dataset.k = ''; }
         paint();
@@ -869,7 +871,10 @@
           b.items.forEach(i => {
             const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
             o += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
-              '<span class="cp-tm-ck" aria-hidden="true">' + (st === 'done' ? '✓' : st === 'run' ? '' : '○') + '</span>' +
+              /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
+                 is a button: tap = done with no time (swdone only, nothing recorded), tap ✓ again = open. Running = the dot. */
+              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true"></span>'
+                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (st === 'done' ? 'Mark not done' : 'Done, no time') + '">' + (st === 'done' ? '✓' : '○') + '</button>') +
               '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
               (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
               (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +

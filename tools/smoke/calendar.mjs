@@ -2274,6 +2274,7 @@ let fails = 0;
                 // Subtasks (2026-12-14): nest order; a child sits under its parent in Prev; ↑ on the parent moves both.
                 { const ng = window.fwSub.nest([{eventId: 'p'}, {eventId: 'c', par: 'p'}, {eventId: 'q'}, {eventId: 'g', par: 'c'}, {eventId: 'x', par: 'y'}, {eventId: 'l1', par: 'l2'}, {eventId: 'l2', par: 'l1'}], x => x).map(n => n.it.eventId + n.d).join(' ');
                   if (ng !== 'p0 c1 g2 q0 x0 l10 l20') out.push('subtasks: nest order ' + ng);
+                  { const deep = window.fwSub.nest(Array.from({length: 7}, (_, i) => ({eventId: 'd' + i, par: i ? 'd' + (i - 1) : ''})).reverse(), x => x).map(n => n.d).join(''); if (deep !== '0123456') out.push('subtasks: 7 levels gave depths ' + deep); }
                   const L = luxon.DateTime, Z = 'America/Los_Angeles', yd = L.now().setZone(Z).minus({days: 2}).toISODate(), S = window.__cal, ms = L.fromISO(yd, {zone: Z}).toMillis();
                   ['sp', 'sc', 'sd'].forEach((k, i) => { const e = {eventId: k + '-' + yd, title: ['Resume', 'Fix up resume', 'Old step'][i], allDay: true, start: yd, end: L.fromISO(yd).plus({days: 1}).toISODate(), startMs: ms, color: '#3f51b5', colorId: i === 2 ? '8' : '9', done: i === 2, cal: 'Main', calId: 'main', editable: true, ord: i + 1};
                     if (i) e.par = 'sp-' + yd; e.id = e.eventId + '|' + ms; S.ev[e.eventId] = e; });

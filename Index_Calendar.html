@@ -337,16 +337,16 @@
      when both are in the same list; a child whose parent is elsewhere shows "Parent ›" in front. Moving a parent (Prev ↑,
      tap-tap, drag between days) takes its open subtasks on that day along; done ones stay as the day's record (Google
      refuses moving done events anyway). Menu: ↳ Under (then tap the parent) · ↰ Out. NOTES "Subtasks under tasks". */
-  const SUB_MAX = 3;
+  // No depth limit (2026-12-14 16:36, Julius: "nest it a couple times. For now, no limit"); the CSS caps the indent width.
   // list (any order) → [{it, d, root}] in list order, each child pulled right under its parent (depth d, capped).
   function subNest(list, xOf){
     xOf = xOf || (e => (e && e.extendedProps) || e || {});
     const byId = new Map(); list.forEach(it => { const x = xOf(it); if(x.eventId && !byId.has(String(x.eventId))) byId.set(String(x.eventId), it); });
     const up = it => { const x = xOf(it), p = x.par ? byId.get(String(x.par)) : null; return p && p !== it ? p : null; };
-    const isKid = it => { let p = up(it), n = 0; while(p && n++ < 20){ if(p === it) return false; p = up(p); } return !!up(it) && n < 20; };
+    const isKid = it => { let p = up(it), n = 0; while(p && n++ < 1000){ if(p === it) return false; p = up(p); } return !!up(it); };
     const kids = new Map(), out = [], seen = new Set();
     list.forEach(it => { if(isKid(it)){ const p = up(it); if(!kids.has(p)) kids.set(p, []); kids.get(p).push(it); } });
-    const add = (it, d, root) => { if(seen.has(it)) return; seen.add(it); out.push({it, d: Math.min(d, SUB_MAX), root}); (kids.get(it) || []).forEach(k => add(k, d + 1, root)); };
+    const add = (it, d, root) => { if(seen.has(it)) return; seen.add(it); out.push({it, d, root}); (kids.get(it) || []).forEach(k => add(k, d + 1, root)); };
     list.forEach(it => { if(!isKid(it)) add(it, 0, it); });
     list.forEach(it => add(it, 0, it)); // anything left (shouldn't happen) stays visible
     return out;
@@ -392,7 +392,7 @@
     if(!p){ flash('Cancelled'); return; }
     if(p.id === x.id || !p.allDay || p.recurring){ flash('Pick another all-day task'); return; }
     // No loops: the new parent can't be one of x's own subtasks.
-    for(let q = p, n = 0; q && n < 20; n++){ if(String(q.eventId) === String(x.eventId)){ flash('That one is under it already'); return; } q = q.par ? [...evById.values()].find(y => y && String(y.eventId) === String(q.par) && !y.recurring) : null; }
+    for(let q = p, n = 0; q && n < 1000; n++){ if(String(q.eventId) === String(x.eventId)){ flash('That one is under it already'); return; } q = q.par ? [...evById.values()].find(y => y && String(y.eventId) === String(q.par) && !y.recurring) : null; }
     subSet(x, p.eventId);
   }, true);
   window.fwSub = {nest: subNest, kids: id => subKids(evById.get(id)).map(y => y.id), set: (id, par) => subSet(evById.get(id), par), pick: id => subPick(evById.get(id)), picked: () => subPickX && subPickX.id, picking: () => !!subPickX}; // smoke hook

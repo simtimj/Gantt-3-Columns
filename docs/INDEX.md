@@ -487,7 +487,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
 | src/smoke-calendar/13-half-calendar.js.txt | 63 | 496 |
-| src/smoke-calendar/14-cells.js.txt | 19 | 150 |
+| src/smoke-calendar/14-cells.js.txt | 19 | 151 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
@@ -842,6 +842,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 858 Subtasks under tasks (2026-12-14 07:52, Julius: "the event section, I should be able to place things like subt
 - 866 Back-to-back links on every pair (2026-12-14 07:50, Julius: "some of them aren't working… a small little diago
 - 872 Subtasks: nest by hand in the All day box (2026-12-14 15:43, Julius: "nest it using… holding and clicking, or 
+- 877 Nest landing line (2026-12-14 08:21, Julius: "an indicator… when I click and hold and drag… a line to indicate
 
 ## Functions (one per line: name file:line)
 

@@ -327,7 +327,8 @@
      text as a block preview (box = title, line, one part per row) until ▶ / ✂. Returns {n, run} or null. */
   function swAddText(title){
     const t = String(title || '').replace(/\s+/g, ' ').trim(); if(!t) return null;
-    if(swRunning()) return {n: swAppend(t), run: true};
+    // 12/16: redraw right away so the big box shows the whole list (it showed the list from before the add, and ✂ read that).
+    if(swRunning()){ const n = swAppend(t), v0 = document.querySelector('#calPanel .cp-tmrv'); if(v0) v0.dataset.k = ''; paint(); return {n, run: true}; }
     lDraft = joinC(lDraft, t); draft = joinC(draft, t);
     const v = document.querySelector('#calPanel .cp-tmrv'); if(v) v.dataset.k = '';
     const c = document.querySelector('#calPanel .cp-sw[data-mode="edit"] .cp-sw-in'); if(c) c.value = draft;
@@ -847,9 +848,11 @@
     const h = on ? parts.map(n => '<div class="cp-tm-pvi"><span class="cp-tm-pvo" aria-hidden="true">○</span><span class="cp-tm-nm">' + esc(n) + '</span></div>').join('') : '';
     if(pv.innerHTML !== h) pv.innerHTML = h;
   }
-  function splitDim(v, text){ const sb = v.querySelector('.cp-tm-top.run [data-tm="split"]'); if(!sb) return; const s = runSplitNow(text); sb.classList.toggle('cp-dim', !s || !s.next.length); }
+  function splitDim(v, text){ const sb = v.querySelector('.cp-tm-top.run [data-tm="split"]'); if(!sb) return; const s = runSplitNow(text);
+    const b = s && s.run.blk ? blkOf(s.run.blk) : null, wait = b ? b.items.some(it => !it.x && !it.done && it.id !== s.run.id) : false; // 12/16: not-started items can go too
+    sb.classList.toggle('cp-dim', !s || (!s.next.length && !wait)); }
   const FOLDI = o => '<button type="button" class="cp-tm-fold" data-tm="bfold" aria-expanded="' + o + '" aria-label="' + (o ? 'Collapse' : 'Expand') + '" title="' + (o ? 'Collapse' : 'Expand') + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + (o ? 'M3 10.5 8 5.5l5 5' : 'M3 5.5l5 5 5-5') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-  const SPLB = '<button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas: what’s running stays, the rest goes to the top of Up next">✂︎</button>';
+  const SPLB = '<button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split: what’s running stays, everything not started yet goes to the top of Up next as one block">✂︎</button>';
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;
@@ -866,10 +869,17 @@
            "it was supposed to go in the timer"): the top box's text split at commas → a block, one item per piece, first
            one starts (blkStart, same as ▶ on an event with commas). One piece = a plain entry like ▶. Dim until a comma. */
         else if(a === 'split' && v.querySelector('.cp-tm-rn')){ // 12/15: works while running; the running part keeps going, the rest lands on top of Up next
-          const i = v.querySelector('.cp-tm-rn'), s = runSplitNow(i.value); if(!s || !s.next.length){ i.focus(); return; }
-          clearTimeout(rnT); rnId = ''; clearTimeout(bnT); const keep = s.keep.join(', ');
-          if(s.run.blk) fwTimer.swRec([{act: 'fix', id: s.run.blk, item: 'swbname', name: keep}]); else if(keep !== s.run.name) fwTimer.swEdit(s.run.id, {name: keep});
-          blkQueue(s.next.join(', '), '', true); i.blur(); v.dataset.k = ''; }
+          /* 12/16 (Julius: "when I press the scissors, it only saves the first one… in the up next section it should have just
+             cut it up into one single block"): the running item (and what's done / started) stays; every not-started item of
+             the running block plus any new parts typed in the box go to Up next together, as ONE block, in order. */
+          const i = v.querySelector('.cp-tm-rn'), s = runSplitNow(i.value); if(!s){ i.focus(); return; }
+          const b = s.run.blk ? blkOf(s.run.blk) : null, wait = b ? b.items.filter(it => !it.x && !it.done && it.id !== s.run.id) : [];
+          const move = wait.map(it => it.name).concat(s.next); if(!move.length){ i.focus(); return; }
+          clearTimeout(rnT); rnId = ''; clearTimeout(bnT);
+          const keep = b ? b.items.filter(it => !wait.includes(it)).map(it => it.name).join(', ') : s.keep.join(', ');
+          if(b) fwTimer.swRec([{act: 'fix', id: b.id, item: 'swbname', name: keep.slice(0, NAME_MAX)}].concat(wait.map(it => ({act: 'fix', id: it.id, item: 'swdel', value: 1}))));
+          else if(keep !== s.run.name) fwTimer.swEdit(s.run.id, {name: keep});
+          blkQueue(move.join(', '), '', true); i.blur(); v.dataset.k = ''; }
         else if(a === 'split'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n, '', true); v.dataset.k = ''; } // 12/13 21:05 Julius: ✂ = into Up next (staging), not started
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
@@ -933,7 +943,7 @@
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
     const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
-      '|' + bl.map(b => b.id + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
+      '|' + bl.map(b => b.id + '=' + b.name + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
       const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin');

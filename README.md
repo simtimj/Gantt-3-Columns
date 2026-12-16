@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Timeline timer blocks true length + crowded events stay visible** (2026-12-16): a timer block (comma parts) on the timeline now spans its real first start → last end (many short parts used to stack and stretch it hours too long); events beside a timer entry squeeze into the space right of the lane instead of sliding off the edge on the phone
 - 🧪 **Bigger task log tabs** (2026-12-14 09:07): Focus · Tracks · Prev · BL · Buy · Timer and the other tab buttons are taller (26 px) and wider with bigger icons, easier to tap; the tab strip's top/bottom padding trimmed
 - 🧪 **Tomorrow row** (2026-12-15): at the bottom of the All day box, **Tomorrow ›** opens tomorrow; on today, **Send n →** moves every unfinished all-day task to tomorrow with the same Ordered / Unordered groups, order and subtasks (after what's already there). 10 s Undo. Repeating, multi-day, read-only and timed events stay.
 - 🧪 **Timer tab batch** (2026-12-15): Up next sits right under the running box, above today's blocks; finished parts go below the open ones, so new ones are never under them. ✂ puts its list on top of Up next and works while a timer runs (the running part keeps going). Blocks look like single entries with a big ▾ on the right. ▶ with no text = a blank title to fill in later. Timer tab is right of Focus. Timer names up to 1,000 characters (was 120–200).

@@ -462,9 +462,19 @@
       col.querySelectorAll('.fc-timegrid-col-events > .fc-timegrid-event-harness').forEach(ev => {
         let on = false;
         if(iv && iv.length){ const r = ev.getBoundingClientRect(), a = r.top - top0, b = r.bottom - top0; on = iv.some(q => q[0] < b - 1 && q[1] > a + 1); }
-        const w = on ? iv.w + 'px' : '';
+        /* 12/16 Julius ("on the phone… when there's a lot of events next to each other, including the timer stuff, some
+           of the calendar events disappear"): side-by-side events used to all shift right by the full lane width, so on
+           a narrow phone column the right ones ended past the edge (0 px wide = gone). Now the events' own columns are
+           squeezed into the space right of the lane (left/right insets scaled), so every one keeps a share. */
+        let ml = '', mr = '';
+        if(on){
+          const W = ev.parentNode.clientWidth, lw = Math.min(iv.w, W * .6), cs = getComputedStyle(ev);
+          const Lx = parseFloat(cs.left) || 0, Rx = parseFloat(cs.right) || 0;
+          if(W > 0){ ml = (lw * (1 - Lx / W)).toFixed(1) + 'px'; mr = (-lw * Rx / W).toFixed(1) + 'px'; }
+        }
         if(ev.classList.contains('cp-swl-push') !== on) ev.classList.toggle('cp-swl-push', on);
-        if(ev.style.getPropertyValue('--swl-w') !== w){ if(w) ev.style.setProperty('--swl-w', w); else ev.style.removeProperty('--swl-w'); }
+        if(ev.style.getPropertyValue('--swl-w') !== ml){ if(ml) ev.style.setProperty('--swl-w', ml); else ev.style.removeProperty('--swl-w'); }
+        if(ev.style.getPropertyValue('--swl-r') !== mr){ if(mr) ev.style.setProperty('--swl-r', mr); else ev.style.removeProperty('--swl-r'); }
       });
     });
   }
@@ -501,11 +511,16 @@
            every box is at least MIN_H px tall so it can be tapped / held; boxes too short for a label show no text (tap =
            the name · time chip). Columns go by the drawn box, so a stretched tiny box sits beside its neighbour, not on it. */
         const MIN_H = 14, LAB_H = 26;
-        const geo = mine.map(s => { const y0 = yAt(L, s.p.m0), y1 = yAt(L, s.p.m1); return y0 == null ? null : {s, y0, h: Math.max(MIN_H, y1 - y0), sm: y1 - y0 < LAB_H}; }).filter(Boolean);
+        const geo = mine.map(s => { const y0 = yAt(L, s.p.m0), y1 = yAt(L, s.p.m1); return y0 == null ? null : {s, y0, ye: y1, h: Math.max(MIN_H, y1 - y0), sm: y1 - y0 < LAB_H}; }).filter(Boolean);
         // Overlapping entries (12/6 13:59, Julius: "put them left and right"): greedy columns by start (drawn box).
         // Timer blocks (12/7): a block's items = one unit, stacked in one column (a stretched tiny box pushes the next down).
         const U = {}; geo.forEach((g, i) => { const k = g.s.x.blk ? 'b:' + g.s.x.blk : 'e:' + i; (U[k] = U[k] || []).push(g); });
+        /* 12/16 Julius ("they're longer than they should be on the timeline… 9 to 11:09 stretches out to 1 p.m."): a block
+           drawn as ONE box spans its real first start → last end. Was: each part stretched to MIN_H and pushed below the
+           previous one first, so a block of many short parts (coffee, yoga, shakes…) grew hours past its real end.
+           Stacking stays only for parts of a block that isn't known (drawn one by one). */
         const units = Object.keys(U).map(k => { const us = U[k].sort((p, q) => p.y0 - q.y0);
+          if(k[0] === 'b' && bMap[us[0].s.x.blk]){ const y0 = us[0].y0; return {us, y0, y1: Math.max(y0 + MIN_H, ...us.map(g => g.ye))}; }
           if(k[0] === 'b') for(let i = 1; i < us.length; i++){ const pb = us[i - 1].y0 + us[i - 1].h + 1; if(us[i].y0 < pb) us[i].y0 = pb; }
           return {us, y0: us[0].y0, y1: Math.max(...us.map(g => g.y0 + g.h))}; });
         const ends = []; units.sort((p, q) => p.y0 - q.y0).forEach(u => {
@@ -519,8 +534,7 @@
         const draw = []; units.forEach(u => {
           const b0 = u.us[0].s.x.blk, bk = b0 && bMap[b0];
           if(!bk){ u.us.forEach(g => draw.push(g)); return; }
-          const y0 = Math.min(...u.us.map(g => g.y0)), y1 = Math.max(...u.us.map(g => g.y0 + g.h));
-          draw.push({bk, y0, h: y1 - y0, c: u.us[0].c, sm: y1 - y0 < LAB_H, tip: u.us.some(g => g.s.tip)});
+          draw.push({bk, y0: u.y0, h: u.y1 - u.y0, c: u.us[0].c, sm: u.y1 - u.y0 < LAB_H, tip: u.us.some(g => g.s.tip)});
         });
         draw.sort((p, q) => p.y0 - q.y0);
         pushIv[date] = units.map(u => [u.y0, u.y1]); pushIv[date].w = lw;

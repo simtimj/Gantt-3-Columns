@@ -183,3 +183,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · Timer tab buttons a little bigger (■ ✂ ▶ ✓ ○) · 🧪 · README 🧪
 - 2026-12-16 · Tracks: ~16 px gap between track outlines (blank line 12→24 px; borders were 4 px apart) · 🧪 · README
 - 2026-12-16 · Tracks: Backspace at the start of the line under a track title no longer merges it into the title · 🧪 · README
+- 2026-12-16 · Tracks: empty blank lines (no <br>) normalized, so outlines stop overlapping (Gantt → Mobility) · 🧪 · README

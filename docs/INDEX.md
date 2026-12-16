@@ -66,7 +66,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:114 · src/cards/12-tap-the.js.txt:64 |
-|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:30 ×2 · src/cards/10-title-folds.js.txt:100 · +9 |
+|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:36 ×2 · src/cards/10-title-folds.js.txt:100 · +9 |
 | hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:221 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:37 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
@@ -316,7 +316,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
-| src/tracks/10-chips-layout.js.txt | 12 | 129 |
+| src/tracks/10-chips-layout.js.txt | 13 | 135 |
 | src/tracks/11-new-track-wiring.js.txt | 3 | 49 |
 | src/tracks/12-tapped-cell.js.txt | 3 | 46 |
 | src/cards/01-script.html.txt | 8 | 151 |
@@ -497,7 +497,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
-| src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 174 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 23 | 180 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 26 | 247 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
@@ -2219,17 +2219,17 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/tracks/10-chips-layout.js.txt
 
 - kcLayout src/tracks/10-chips-layout.js.txt:1
-- kcSoon src/tracks/10-chips-layout.js.txt:53
-- kcHoldOff src/tracks/10-chips-layout.js.txt:63
-- kcHead src/tracks/10-chips-layout.js.txt:64
-- kcDropAt src/tracks/10-chips-layout.js.txt:65
-- kcClearMarks src/tracks/10-chips-layout.js.txt:67
-- kcMoveChip src/tracks/10-chips-layout.js.txt:68
-- fwKimChipMove src/tracks/10-chips-layout.js.txt:75
-- kcEnd src/tracks/10-chips-layout.js.txt:91
-- fwKimChipColor src/tracks/10-chips-layout.js.txt:102
-- fwKimMinimize src/tracks/10-chips-layout.js.txt:120
-- fwKimChipLayout src/tracks/10-chips-layout.js.txt:128
+- kcSoon src/tracks/10-chips-layout.js.txt:59
+- kcHoldOff src/tracks/10-chips-layout.js.txt:69
+- kcHead src/tracks/10-chips-layout.js.txt:70
+- kcDropAt src/tracks/10-chips-layout.js.txt:71
+- kcClearMarks src/tracks/10-chips-layout.js.txt:73
+- kcMoveChip src/tracks/10-chips-layout.js.txt:74
+- fwKimChipMove src/tracks/10-chips-layout.js.txt:81
+- kcEnd src/tracks/10-chips-layout.js.txt:97
+- fwKimChipColor src/tracks/10-chips-layout.js.txt:108
+- fwKimMinimize src/tracks/10-chips-layout.js.txt:126
+- fwKimChipLayout src/tracks/10-chips-layout.js.txt:134
 
 ### src/tracks/11-new-track-wiring.js.txt
 

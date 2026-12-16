@@ -61,4 +61,13 @@ assert.equal(f.kim.rows[1][0].match(/↻ Morning/g).length, 1, 'never added twic
   assert.equal(g.kim.rows[1][0], '<div data-tl="1" data-tcr="5" data-tlon="o">↻ 🌙 Mobility &amp; more</div>' + L('Stretch', 1) + '<div><br></div>', 'title renamed, rest kept');
   assert.match(g.inbox.rows[2][3], /^error: no track titled/);
 }
-console.log('✓ Tracks Inbox: rename: New title, end of the named track at its level, ↻ parents folded, ticks, escaping, new track, errors, backup, never twice');
+{ // 12/16: rename keeps a ↻; replace: swaps the track's lines (stray sub-titles too), other tracks kept
+  const g = fixture('<div data-tl="1" data-tcr="5">Sun ↻</div>' + L('b', 2) + '<div data-tl="1">Stray</div>' + L('a', 2) + '<div><br></div><div data-tl="1">Next</div>' + L('z', 0));
+  g.inbox.rows.push(['2026-12-16', 'Sun ↻', 'rename: Sun AM', '']);
+  g.inbox.rows.push(['2026-12-16', 'Sun AM ↻', 'replace:\n[ ] Sit\n    [x] Hip', '']);
+  g.inbox.rows.push(['2026-12-16', 'Nope', 'replace:\n[ ] x', '']);
+  assert.equal(g.ctx.applyTracksInbox_(), 2, 'rename + replace applied');
+  assert.equal(g.kim.rows[1][0], '<div data-tl="1" data-tcr="5">Sun AM ↻</div><div class="check-line" data-level="1" style="margin-left:24px"><input type="checkbox"><span class="check-text">Sit</span></div><div class="check-line done" data-level="2" style="margin-left:48px"><input type="checkbox" checked><span class="check-text">Hip</span></div><div><br></div><div data-tl="1">Next</div>' + L('z', 0));
+  assert.match(g.inbox.rows[3][3], /^error: no track titled/);
+}
+console.log('✓ Tracks Inbox: replace:, rename keeps ↻, rename: New title, end of the named track at its level, ↻ parents folded, ticks, escaping, new track, errors, backup, never twice');

@@ -449,7 +449,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/06-claude-items-can-be.gs.txt | 11 | 200 |
 | src/server/07-fun-list.gs.txt | 10 | 197 |
 | src/server/08-doneitemhtml.gs.txt | 10 | 204 |
-| src/server/09-sheet-intake.gs.txt | 16 | 272 |
+| src/server/09-sheet-intake.gs.txt | 17 | 283 |
 | src/server/10-syncconfirmcard.gs.txt | 13 | 260 |
 | src/server/11-note-html.gs.txt | 11 | 182 |
 | src/server/12-calendar-access.gs.txt | 11 | 175 |
@@ -854,7 +854,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 917 Timer block length + crowded events (2026-12-16, Julius: "previous timer entries… longer than they should be o
 - 920 Up next panel + event tap dead zone (2026-12-16 16:05, Julius: "a dividing line between what's up next and wha
 - 925 Event menu timer buttons did nothing (2026-12-16 16:57, Julius: "the start timer stuff, when I click the event
-- 929 ✂ while running → one Up next block (2026-12-16 17:11, Julius: "when I click add, it goes to the inbox properl
+- 929 ☀️ Mobility order (2026-12-16)
+- 931 ✂ while running → one Up next block (2026-12-16 17:11, Julius: "when I click add, it goes to the inbox properl
 
 ## Functions (one per line: name file:line)
 
@@ -3886,12 +3887,12 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - tracksBlocks_ src/server/09-sheet-intake.gs.txt:127
 - tracksLinesHtml_ src/server/09-sheet-intake.gs.txt:137
 - tracksInboxAdd_ src/server/09-sheet-intake.gs.txt:150
-- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:176
-- confirmRows_ src/server/09-sheet-intake.gs.txt:203
-- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:222
-- short src/server/09-sheet-intake.gs.txt:224
-- clip src/server/09-sheet-intake.gs.txt:225
-- render src/server/09-sheet-intake.gs.txt:234
+- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:187
+- confirmRows_ src/server/09-sheet-intake.gs.txt:214
+- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:233
+- short src/server/09-sheet-intake.gs.txt:235
+- clip src/server/09-sheet-intake.gs.txt:236
+- render src/server/09-sheet-intake.gs.txt:245
 
 ### src/server/10-syncconfirmcard.gs.txt
 

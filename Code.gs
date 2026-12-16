@@ -1842,9 +1842,20 @@ function tracksInboxAdd_(html, track, lines) {
   const rn = String(lines || '').trim().match(/^rename:\s*(.+)$/i);
   if (rn) {
     if (!heads.length) throw new Error('no track titled "' + track + '" to rename');
-    const name = tracksEsc_(rn[1].trim()), h = bl[heads[0]];
+    /* A ↻ title keeps its ↻ (2026-12-16, Julius: ☀️ Mobility lost it in a rename → ticks fell into a Completed section). */
+    const was = /↻/.test(tracksText_(bl[heads[0]])), nm = rn[1].trim();
+    const name = tracksEsc_(was && !/↻/.test(nm) ? nm + ' ↻' : nm), h = bl[heads[0]];
     bl[heads[0]] = /class="[^"]*check-line/.test(h) ? h.replace(/(<span class="check-text"[^>]*>)[\s\S]*?(<\/span>)/, '$1' + name + '$2') : h.replace(/^(<div\b[^>]*>)[\s\S]*(<\/div>)$/, '$1' + name + '$2');
     return bl.join('');
+  }
+  /* Replace (2026-12-16, Julius: "when I put it back, it's now out of order and not in its correct categories"): Lines =
+     "replace:" then "[ ] …" lines → everything under that track's title (down to its blank line) is swapped for them. */
+  const rp = String(lines || '').match(/^\s*replace:[ \t]*\r?\n([\s\S]*)$/i);
+  if (rp) {
+    if (!heads.length) throw new Error('no track titled "' + track + '" to replace');
+    let stop = heads[0] + 1; while (stop < bl.length && !blank(bl[stop])) stop++;
+    const add = tracksLinesHtml_(rp[1], 1); if (!add) throw new Error('no "[ ] …" lines');
+    return bl.slice(0, heads[0] + 1).join('') + add + bl.slice(stop).join('');
   }
   if (!heads.length) {
     const add = tracksLinesHtml_(lines, 1); if (!add) throw new Error('no "[ ] …" lines');

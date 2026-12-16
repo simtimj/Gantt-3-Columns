@@ -174,4 +174,5 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · Timeline: timer blocks drawn at their real length (no stacked MIN_H stretch); events beside the timer lane squeezed into the remaining width, none pushed off a phone column · 🧪 · notes "Timer block length + crowded events"
 - 2026-12-16 · Timer Up next = own scroll panel with lines + ▴ Hide / ▸ bar; Up next on every event's menu; event tap dead zone (¼–½ s) opens the card · 🧪 · notes "Up next panel + event tap dead zone"
 - 2026-12-16 · Event hold menu Start timer / Up next / ＋ did nothing on calendar cards (empty title); fixed · 🧪 · notes "Event menu timer buttons did nothing"
+- 2026-12-16 · ☀️ Mobility: ↻ restored + Tracks Inbox replace: (routine back in its groups), rename keeps ↻ · 🧪 · notes "☀️ Mobility order"
 - 2026-12-16 · ✂ while running: box shows ＋ adds at once; not-started items + new parts → one Up next block · 🧪 · notes "✂ while running → one Up next block"

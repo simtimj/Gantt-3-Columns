@@ -477,6 +477,7 @@ let fails = 0;
                 col.querySelectorAll('.fc-timegrid-event-harness').forEach(ev => { const r = ev.getBoundingClientRect(), ov = br && r.top < br.bottom - 1 && r.bottom > br.top + 1, pushed = ev.classList.contains('cp-swl-push');
                   if (ov && !pushed) out.push('stopwatch: event over a timer entry not moved right');
                   if (ov && pushed && r.left < br.right - 1) out.push('stopwatch: pushed event still under the timer box');
+                  if (pushed && (r.width < 8 || r.right > col.getBoundingClientRect().right + 1)) out.push('stopwatch: pushed event squeezed out of its column (12/16): ' + Math.round(r.width) + ' px');
                   if (!ov && pushed && !panel.querySelector('.cp-swl-bar:not(.on)')) out.push('stopwatch: event with no timer entry beside it moved right'); });
               }
               { // 12/6 13:16: rename while it runs (typed in the box, saved ~0.5 s later)

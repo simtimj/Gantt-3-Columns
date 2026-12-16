@@ -246,8 +246,9 @@
         const n = window.fwSwBlock ? fwSwBlock(nm) : (fwTimer.swStart(nm), 1);
         setStatus(n > 1 ? 'Timer block: ' + n + ' items · first started' : 'Timer started: ' + nm.slice(0,40));
       }));
-      // 12/13: Up next = queue it in the Timer tab to start later; only for comma lists (the routine case), so the usual menu stays one narrow row.
-      if(window.fwSwQueue && /,\s*\S/.test(title())) row.appendChild(mk('Up next','urg-act urg-act-q',() => {
+      // 12/13: Up next = queue it in the Timer tab to start later.
+      // 12/16 (Julius: "my block of morning stuff… load it in for the future, so when it's time to go"): every event, not only comma lists.
+      if(window.fwSwQueue) row.appendChild(mk('Up next','urg-act urg-act-q',() => {
         const nm = title(); if(!nm) return;
         const n = fwSwQueue(nm);
         setStatus(n ? 'In Up next (Timer): ' + nm.slice(0,40) : 'Could not queue');

@@ -1489,4 +1489,13 @@
   #calPanel :is(.cp-tm-qhide,.cp-tm-qbar):is(:hover,:focus-visible){color:var(--cp-text);}
   /* Event menu with Up next on every event (12/16): the action buttons wrap inside the menu's width instead of widening it. */
   .urg-picker.urg-fit .urg-actrow{flex-wrap:wrap;min-width:min(250px,80vw);}
+  /* Tracks indents = Prev's (12/16, Julius: "make the indenting of tracks match… pref"): a task's box starts 5 px in, each subtask level 18 px further, like Prev rows. */
+  #calPanel .cp-kimv #kimScroll#kimScroll > .kim-editor{padding-left:3px!important;}
+  #calPanel .cp-kimv #kimScroll .kim-editor > .check-line{column-gap:var(--g-gap-1)!important;gap:var(--g-gap-1)!important;} /* its box is 4 px wider than Prev's, so the text still starts where Prev's does */
+  #calPanel .cp-kimv #kimScroll .kim-editor > :is([data-level="1"],[style*="margin-left: 24px"]){margin-left:calc(1 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(1 * (var(--g-gap-5) + var(--g-gap-3)));}
+  #calPanel .cp-kimv #kimScroll .kim-editor > :is([data-level="2"],[style*="margin-left: 48px"]){margin-left:calc(2 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(2 * (var(--g-gap-5) + var(--g-gap-3)));}
+  #calPanel .cp-kimv #kimScroll .kim-editor > :is([data-level="3"],[style*="margin-left: 72px"]){margin-left:calc(3 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(3 * (var(--g-gap-5) + var(--g-gap-3)));}
+  #calPanel .cp-kimv #kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:calc(4 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(4 * (var(--g-gap-5) + var(--g-gap-3)));}
+  #calPanel .cp-kimv #kimScroll .kim-editor > :is([data-level="5"]){margin-left:calc(5 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(5 * (var(--g-gap-5) + var(--g-gap-3)));}
+  #calPanel .cp-kimv #kimScroll .kim-editor > :is([data-level="6"]){margin-left:calc(6 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(6 * (var(--g-gap-5) + var(--g-gap-3)));}
 </style>

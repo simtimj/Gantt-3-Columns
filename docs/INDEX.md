@@ -106,7 +106,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×15
   - src/css-late-batch/12-promote-in-the-full.css.txt ×30
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×40
-  - src/css-late-batch/14-one-main-view.css.txt ×62
+  - src/css-late-batch/14-one-main-view.css.txt ×70
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
@@ -345,7 +345,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 52 | 439 |
+| src/css-late-batch/14-one-main-view.css.txt | 53 | 448 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |
@@ -857,6 +857,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 929 ☀️ Mobility order (2026-12-16)
 - 931 ✂ while running → one Up next block (2026-12-16 17:11, Julius: "when I click add, it goes to the inbox properl
 - 935 Updates = manual press (2026-12-16 17:43, Julius: "Don't auto-update, just pop up the same as usual, but it ha
+- 939 Tracks indents = Prev (2026-12-16 18:08, Julius: "make the indenting of tracks match the same indenting of pre
 
 ## Functions (one per line: name file:line)
 

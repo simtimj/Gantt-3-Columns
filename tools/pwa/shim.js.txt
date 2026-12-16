@@ -2014,9 +2014,10 @@
          v1 (PR 100) skipped the update once he had tapped after opening and left it to a background take that the
          phone often froze, so "↻ Update ready" just sat there. Now each step shows bottom-right: Checking for
          update… → Downloading new version… → New version · updating in 3 s (tap = now) → Saving your edits… →
-         Updating… → after the reload "✓ Updated · version <time>" (or "✓ Up to date · version <time>"). Taps don't
-         stop it. It waits, and says why, only while text is typed in an input box, while keys are being pressed, or
-         while an edit is still saving (never reloads over an unsaved edit). At most one automatic reload a minute. */
+         Updating… → after the reload "✓ Updated · version <time>" (or "✓ Up to date · version <time>").
+         12/16 (Julius: "Don't auto-update, just pop up the same as usual, but it has to be a manual press"): no more
+         countdown or automatic reload. A new version shows "↻ New version ready · tap to update" and waits; the tap
+         saves edits (never reloads over an unsaved edit), then updates. */
       var built = (window.__PWA__ && window.__PWA__.builtAt) || 0;
       var verTxt = function () {
         if (!built) return '';
@@ -2027,12 +2028,6 @@
         if (!bub || !bub.isConnected) { bub = document.createElement('button'); bub.id = 'pwaUpdate'; bub.type = 'button'; document.body.appendChild(bub); }
         clearTimeout(hideT); bub.textContent = txt; bub.onclick = tap || null; bub.classList.toggle('pwa-quiet', !tap);
         if (ms) hideT = setTimeout(function () { if (bub) { bub.remove(); bub = null; } }, ms);
-      };
-      var lastKey = 0;
-      document.addEventListener('keydown', function () { lastKey = Date.now(); }, true);
-      var boxBusy = function () {
-        var a = document.activeElement;
-        return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit)$/i.test(a.type))) && a.value);
       };
       navigator.serviceWorker.register('sw.js').then(function (reg) {
         swReg = reg;
@@ -2046,29 +2041,25 @@
         var take = function (w) {
           if (!w || reloading || !hadCtl) return;
           if (cur && cur.w === w) { cur.step(); return; }
-          var recent = 0; try { recent = +sessionStorage.getItem('fw.autoUpd') || 0; } catch (e) {}
-          var n = 3, t0 = 0, forced = Date.now() - recent < 60000 ? -1 : 0, timer = 0;
+          var n = 0, t0 = 0, forced = 0, timer = 0;
           var now = function () { forced = 1; n = 0; step(); };
           var step = function () {
             clearTimeout(timer); if (reloading) return;
             if (document.hidden) return; // picks up again when the app is back on screen
-            if (forced < 0) { say('↻ New version ready · tap to update', 0, now); return; } // just auto-reloaded: no loop
-            if (forced < 1 && boxBusy()) { say('Update waiting: finish the text in the box (tap = update now)', 0, now); timer = setTimeout(step, 1000); return; }
-            if (forced < 1 && Date.now() - lastKey < 2500) { say('Update waiting: you are typing (tap = update now)', 0, now); timer = setTimeout(step, 700); return; }
-            if (n > 0) { say('New version · updating in ' + n + ' s (tap = now)', 0, now); n--; timer = setTimeout(step, 1000); return; }
+            if (forced < 1) { say('↻ New version ready · tap to update', 0, now); return; } // 12/16: manual only (Julius: "it has to be a manual press")
             if (!t0) { t0 = Date.now(); try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {} }
             var busy = false; try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
             if (busy && Date.now() - t0 < 15000) { say('Saving your edits, then updating…', 0); timer = setTimeout(step, 200); return; }
             if (busy) { say('Update waiting: an edit is still saving · retrying', 0); t0 = 0; timer = setTimeout(step, 5000); return; }
             say('Updating…', 0);
-            try { sessionStorage.setItem('fw.autoUpd', String(Date.now())); sessionStorage.setItem('fw.updDone', String(Date.now())); sessionStorage.setItem('fw.updTap', String(t0)); } catch (e) {}
+            try { sessionStorage.setItem('fw.updDone', String(Date.now())); sessionStorage.setItem('fw.updTap', String(t0)); } catch (e) {}
             var done = function () { if (reloading) return; reloading = true; location.reload(); };
             if (w.state === 'activated' || navigator.serviceWorker.controller === w) { done(); return; }
             w.addEventListener('statechange', function () { if (w.state === 'activated') done(); });
             wantReload = true; w.postMessage('skipWaiting');
             setTimeout(done, 4000);
           };
-          cur = { w: w, step: step, reset: function () { if (n < 3 && !t0) n = 3; } };
+          cur = { w: w, step: step, reset: function () {} };
           step();
         };
         var watchInstall = function (w) {

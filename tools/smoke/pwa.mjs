@@ -184,38 +184,33 @@ if (only('pwa')) {
   await pg.goto(base + 'tracker.html'); await H.settle(pg, 1500);
   if (!(await pg.evaluate(() => document.title === 'Time Tracker' && !!document.getElementById('tabs')))) errs.push('tracker.html did not open');
   await ctx.close();
-  // 5) Auto-update (12/13 v2): a new version is taken by itself with every step shown in the bottom-right bubble.
-  // (a) open, then a tap → still counts down and reloads, then "✓ Updated"; (b) text in an input box → waits and
-  // says so; it goes once the box is empty; (c) returning to the app shows Checking → ✓ Up to date.
+  // 5) Update (12/16: manual only). A new version shows "↻ New version ready · tap to update" and never reloads by
+  // itself (not even after a tap elsewhere); tapping the bubble reloads, then "✓ Updated".
   { const c2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, serviceWorkers: 'allow' });
     await c2.route('https://api.test/**', apiStub);
-    const p2 = await c2.newPage(); p2.on('pageerror', e => errs.push('auto-update page error: ' + e.message));
+    const p2 = await c2.newPage(); p2.on('pageerror', e => errs.push('update page error: ' + e.message));
     const swFile = path.join(dist, 'sw.js'), swOrig = fs.readFileSync(swFile, 'utf8');
     const ver = n => fs.writeFileSync(swFile, swOrig + '\n// smoke v' + n + '\n');
     const reloaded = () => p2.evaluate(() => !window.__smokeMark);
     const txt = () => p2.evaluate(() => window.__fwAutoUpd ? window.__fwAutoUpd.text() : '');
-    const seen = new Set(); const watchTxt = async () => { const t = await txt(); if (t) seen.add(t.replace(/\d+ s/, 'N s').replace(/ · version.*/, ' · version')); };
+    const seen = new Set(); const watchTxt = async () => { const t = await txt(); if (t) seen.add(t.replace(/ · version.*/, ' · version')); };
     const markAndUpdate = () => p2.evaluate(() => { window.__smokeMark = 1; return navigator.serviceWorker.getRegistration().then(r => r.update()); });
     const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { try { await watchTxt(); if (await fn()) return Date.now() - t; } catch (e) {} await new Promise(ok => setTimeout(ok, 100)); } return -1; };
     await p2.goto(base + '#k=smokekey'); await p2.evaluate(() => navigator.serviceWorker.ready);
     await p2.reload(); await p2.waitForFunction(() => !!navigator.serviceWorker.controller && !!window.__fwAutoUpd, null, { timeout: 15000 });
-    ver(1); await markAndUpdate(); await p2.mouse.click(200, 300); // a tap after opening no longer stops it
+    ver(1); await markAndUpdate(); await p2.mouse.click(200, 300);
+    const READY = '↻ New version ready · tap to update';
+    if (await until(async () => (await txt()) === READY, 10000) < 0) errs.push('update: no "' + READY + '" bubble (saw ' + JSON.stringify([...seen]) + ')');
+    await until(() => false, 5000);
+    if (await reloaded()) errs.push('update: reloaded by itself (must wait for a tap)');
+    await p2.click('#pwaUpdate');
     const msA = await until(async () => (await reloaded()) && /^✓ Updated/.test(await txt()), 15000);
-    if (msA < 0) errs.push('auto-update: a new version did not reload by itself + say "✓ Updated" (saw ' + JSON.stringify([...seen]) + ')');
-    for (const want of ['New version · updating in N s (tap = now)', 'Updating…']) if (!seen.has(want)) errs.push('auto-update: bubble never said "' + want + '" (saw ' + JSON.stringify([...seen]) + ')');
-    seen.clear();
-    await new Promise(ok => setTimeout(ok, 2500)); // the app's own opening steps move focus; type after them
-    await p2.evaluate(() => { sessionStorage.removeItem('fw.autoUpd'); const i = document.createElement('input'); i.id = 'smokeBox'; document.body.appendChild(i); i.value = 'half typed'; i.focus(); });
-    ver(2); await markAndUpdate(); await until(() => false, 5000);
-    if (await reloaded()) errs.push('auto-update: reloaded while text was typed in an input box');
-    if (!seen.has('Update waiting: finish the text in the box (tap = update now)')) errs.push('auto-update: no "waiting: finish the text" bubble (saw ' + JSON.stringify([...seen]) + ')');
-    await p2.evaluate(() => { const i = document.getElementById('smokeBox'); if (i) i.value = ''; });
-    if (await until(reloaded, 10000) < 0) errs.push('auto-update: did not update once the box was empty');
+    if (msA < 0) errs.push('update: tapping the bubble did not reload + say "✓ Updated" (saw ' + JSON.stringify([...seen]) + ')');
     fs.writeFileSync(swFile, swOrig); await c2.close();
-    if (process.env.SMOKE_DEBUG) console.log('auto-update: found → reloaded + "✓ Updated" in', msA, 'ms'); }
+    if (process.env.SMOKE_DEBUG) console.log('update: tap → reloaded + "✓ Updated" in', msA, 'ms'); }
   srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa:\n  ' + errs.join('\n  ')); }
-  else console.log('✓ pwa: setup link + API shim + opens from stored data then syncs + offline read-only + key box + tracker + auto-update');
+  else console.log('✓ pwa: setup link + API shim + opens from stored data then syncs + offline read-only + key box + tracker + manual update');
 }
 return fails;
 }

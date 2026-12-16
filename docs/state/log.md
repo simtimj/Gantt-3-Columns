@@ -179,3 +179,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · App updates no longer automatic: new version pops up "↻ New version ready · tap to update" and waits for the tap · 🧪 · notes "Updates = manual press"
 - 2026-12-16 · Tracks indents match Prev (start 5 px, +18 px per subtask level, text aligned) · 🧪 · notes "Tracks indents = Prev"
 - 2026-12-16 · Main-view Tracks indents match Prev too · 🧪 · notes "Tracks indents = Prev"
+- 2026-12-16 · Update pop-up label shortened to just "Update" · 🧪 · notes "Updates = manual press"

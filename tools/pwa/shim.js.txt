@@ -2016,7 +2016,7 @@
          update… → Downloading new version… → New version · updating in 3 s (tap = now) → Saving your edits… →
          Updating… → after the reload "✓ Updated · version <time>" (or "✓ Up to date · version <time>").
          12/16 (Julius: "Don't auto-update, just pop up the same as usual, but it has to be a manual press"): no more
-         countdown or automatic reload. A new version shows "↻ New version ready · tap to update" and waits; the tap
+         countdown or automatic reload. A new version shows "Update" and waits; the tap
          saves edits (never reloads over an unsaved edit), then updates. */
       var built = (window.__PWA__ && window.__PWA__.builtAt) || 0;
       var verTxt = function () {
@@ -2046,7 +2046,7 @@
           var step = function () {
             clearTimeout(timer); if (reloading) return;
             if (document.hidden) return; // picks up again when the app is back on screen
-            if (forced < 1) { say('↻ New version ready · tap to update', 0, now); return; } // 12/16: manual only (Julius: "it has to be a manual press")
+            if (forced < 1) { say('Update', 0, now); return; } // 12/16: manual only (Julius: "it has to be a manual press")
             if (!t0) { t0 = Date.now(); try { if (typeof window.fwFlushAll === 'function') window.fwFlushAll(); } catch (e) {} }
             var busy = false; try { busy = typeof window.fwUnsaved === 'function' && window.fwUnsaved(); } catch (e) {}
             if (busy && Date.now() - t0 < 15000) { say('Saving your edits, then updating…', 0); timer = setTimeout(step, 200); return; }

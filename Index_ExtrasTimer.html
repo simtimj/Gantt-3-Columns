@@ -753,6 +753,11 @@
      timer; he didn't know what they were or how to remove one) = Off by default; when On, each row has + (name it) and ✕
      (hide that one; fw.tmGapX keeps the hidden start times). */
   let tmSet = false;
+  /* Up next panel (12/16, Julius: "a dividing line between what's up next and what's currently running… its own individual
+     thing that can scroll… close it or hide it with a button also on the bottom"): lines above + below, its own scroll
+     (max ~40 % of the screen), "▴ Hide" at its bottom; hidden = one "▸ Up next · n" bar. Device-local fw.tmQHide. */
+  const QHKEY = 'fw.tmQHide', tmQHide = () => { try{ return localStorage.getItem(QHKEY) === '1'; }catch(e){ return false; } };
+  const tmQHideSet = on => { try{ if(on) localStorage.setItem(QHKEY, '1'); else localStorage.removeItem(QHKEY); }catch(e){} };
   const tmGaps = () => { try{ return localStorage.getItem('fw.tmGaps') === '1'; }catch(e){ return false; } };
   function tmGapsSet(on){ try{ localStorage.setItem('fw.tmGaps', on ? '1' : '0'); }catch(e){} }
   const gapX = () => { try{ return JSON.parse(localStorage.getItem('fw.tmGapX') || '[]'); }catch(e){ return []; } };
@@ -868,6 +873,7 @@
         else if(a === 'split'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n, '', true); v.dataset.k = ''; } // 12/13 21:05 Julius: ✂ = into Up next (staging), not started
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
+        else if(a === 'qhide' || a === 'qshow'){ tmQHideSet(a === 'qhide'); v.dataset.k = ''; }
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
         else if(a === 'queue'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n); v.dataset.k = ''; }
@@ -926,7 +932,7 @@
     const units = rows.map(r => ({a: r.a, r})).concat(bl.filter(b => !blkQueued(b)).map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
-    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
+    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
       '|' + bl.map(b => b.id + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
@@ -1032,7 +1038,8 @@
          a draggable line (.cp-tm-split) · .cp-tm-hist (rolled: today; open: every day). History height = --tm-hist on the
          Timer tab (fw.tmSplit, share of the tab, default 45 %). */
       h = '<div class="cp-tm-now">' + h; // 12/14–15 Julius: Up next right under the top box, above all of today's tasks
-      if(qd.length){ h += '<div class="cp-tm-q"><div class="cp-tm-qh">Up next</div>';
+      if(qd.length && tmQHide()) h += '<button type="button" class="cp-tm-qbar" data-tm="qshow" aria-expanded="false" title="Show Up next">▸ Up next · ' + qd.length + '</button>';
+      else if(qd.length){ h += '<div class="cp-tm-q"><div class="cp-tm-qh">Up next · ' + qd.length + '</div><div class="cp-tm-qs">';
         /* 12/14 00:57 Julius: "just show it as a block like in the previous days. So I can just press play": a queued block
            = the same block as in the day lists (▸ title, ▶ starts the first item, items with their own ▶ and editable names),
            open by default (tap the title to fold: 'b:' + id in tmOpen = folded here), + ✕ to drop it. */
@@ -1040,7 +1047,7 @@
           h += '<div class="cp-tm-blk cp-tm-qb' + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span></div>' +
             '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button>' + FOLDI(bo) + '</div>' +
             (bo ? itemsH(b) : '') + '</div>'; });
-        h += '</div>'; }
+        h += '</div><button type="button" class="cp-tm-qhide" data-tm="qhide" aria-expanded="true" title="Hide Up next">▴ Hide Up next</button></div>'; }
       drawU(focusU, false);
       h += '</div>';
       const histU = tmRoll ? todayU : units.filter(u => !keep(u));
@@ -1050,7 +1057,9 @@
         '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button>' + autoSetHtml() + '</div>';
       h += '<div class="cp-tm-foot">' + (units.length && (hid || !tmRoll) ? '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Show past days (' + hid + ')' : '▴ Hide past days') + '</button>' : '') +
         '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
+      const qs0 = v.querySelector('.cp-tm-qs'), qTop = qs0 ? qs0.scrollTop : 0; // keep the Up next scroll across redraws
       v.innerHTML = h;
+      if(qTop){ const qs1 = v.querySelector('.cp-tm-qs'); if(qs1) qs1.scrollTop = qTop; }
       if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i){ i.value = lDraft; if(!tmFS) tmGrow(i); } pvPaint(v); { const sb = v.querySelector('[data-tm="split"]'); if(sb) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); }
       { const rn = v.querySelector('.cp-tm-rn'); if(rn) splitDim(v, rn.value); }

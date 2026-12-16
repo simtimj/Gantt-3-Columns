@@ -469,14 +469,24 @@
     if(evHold){ clearTimeout(evHold.timer); evHold = null; }
     if(e.button !== 0 || (e.target.closest && e.target.closest('.cp-chk'))) return;
     const v = e.target.closest && e.target.closest('.cp-ev'); if(!v) return;
-    const h = evHold = {v, x: e.clientX, y: e.clientY, id: e.pointerId, ready: false};
+    const h = evHold = {v, x: e.clientX, y: e.clientY, id: e.pointerId, ready: false, t: Date.now()};
     h.timer = setTimeout(() => { if(evHold === h) h.ready = true; }, window.fwHoldMs ? window.fwHoldMs() : 500);
   }, true);
   document.addEventListener('pointermove', e => { if(evHold && evHold.id === e.pointerId && Math.hypot(e.clientX - evHold.x, e.clientY - evHold.y) > 8){ clearTimeout(evHold.timer); evHold = null; } }, true);
   document.addEventListener('pointercancel', () => { if(evHold){ clearTimeout(evHold.timer); evHold = null; } }, true);
+  /* Dead zone fix (12/16, Julius: "when I click the calendar event… sometimes it works, sometimes it doesn't"): a touch held
+     still for ~¼–½ s was taken by FullCalendar's pick-up (eventLongPressDelay = half the hold time), so no click came, and it
+     was too short for the hold menu: nothing opened. Such a press now opens the card, unless a click / drag already did something. */
+  let evClickAt = 0;
+  const evSlowTap = v => setTimeout(() => {
+    if(Date.now() - evClickAt < 400 || Date.now() - evHoldOpenAt < 700 || !v.isConnected || document.querySelector('.fc-event-dragging,.fc-event-mirror,.fc-event-resizing,.urg-picker')) return;
+    const fe = v.closest('.fc-event'), ev = fe && fe.dataset.lkEv && cal && cal.getEventById(fe.dataset.lkEv); if(!ev || pending) return;
+    focusSet(full && panel.classList.contains('cp-full3') ? ev.id : ''); showDetail(schOrig(ev), fe);
+  }, 120);
   document.addEventListener('pointerup', e => {
     const h = evHold; if(!h || h.id !== e.pointerId) return;
     clearTimeout(h.timer); evHold = null;
+    if(!h.ready && e.pointerType !== 'mouse' && Math.hypot(e.clientX - h.x, e.clientY - h.y) <= 8 && h.v.isConnected && Date.now() - h.t >= 180) evSlowTap(h.v);
     if(!h.ready || Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8 || !h.v.isConnected) return;
     const cb = h.v.querySelector('.cp-chk');
     evHoldOpenAt = Date.now();
@@ -788,7 +798,7 @@
       // Cached days answer at once, so "Loading events…" only shows when Google is really being asked (after 150 ms).
       loading: b => { busy = b; if(!b && keepOpen) setTimeout(reopenKept, 60); if(b){ if(!keepOpen && !detail.querySelector('[data-cal-form],[data-cal-del-yes],[data-cal-scope],[data-cal-qform].dirty,[data-cal-qform]:focus-within')) detail.hidden = true; setTimeout(() => { if(busy && Date.now() >= flashUntil) setState('loading', 'Loading events…'); }, 150); } else setTimeout(refreshState, 0); },
       eventSourceFailure: err => setState('error', 'Couldn’t load events: ' + ((err && err.message) || 'unknown error')),
-      eventClick: info => { info.jsEvent.preventDefault();
+      eventClick: info => { info.jsEvent.preventDefault(); evClickAt = Date.now();
         if(Date.now() - evHoldOpenAt < 600) return; // the hold already opened its menu
         // A press on the box can redraw the card before the release, so the click lands on the card: use the press (2026-11-11 fix).
         const x = info.event.extendedProps || {}, dn = cpDown; cpDown = null;

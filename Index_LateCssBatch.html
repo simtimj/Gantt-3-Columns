@@ -1479,4 +1479,14 @@
   #calPanel .cp-evcard .cp-er svg{width:16px;height:16px;}
   #calPanel .cp-evcard .cp-equick{margin-top:var(--g-gap-3)!important;}
   #calPanel .cp-evcard .cp-plan-ev{margin-top:var(--g-gap-2);}
+  /* Up next panel (2026-12-16, Julius: "a dividing line between what's up next and what's currently running… its own
+     individual thing that can scroll… hide it with a button also on the bottom"). */
+  #calPanel .cp-tm-q{border-top:1px solid var(--cp-line);border-bottom:1px solid var(--cp-line);padding:var(--g-gap-2) 0 0!important;margin:var(--g-gap-3) 0!important;}
+  #calPanel .cp-tm-qs{max-height:min(40vh,320px);overflow-y:auto;overscroll-behavior:contain;}
+  #calPanel :is(.cp-tm-qhide,.cp-tm-qbar){all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:var(--g-gap-2) 2px;font-size:var(--g-fs-sm);font-weight:600;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
+  #calPanel .cp-tm-qhide{text-align:center;border-top:1px dashed var(--cp-line);}
+  #calPanel .cp-tm-qbar{border-top:1px solid var(--cp-line);border-bottom:1px solid var(--cp-line);margin:var(--g-gap-3) 0;}
+  #calPanel :is(.cp-tm-qhide,.cp-tm-qbar):is(:hover,:focus-visible){color:var(--cp-text);}
+  /* Event menu with Up next on every event (12/16): the action buttons wrap inside the menu's width instead of widening it. */
+  .urg-picker.urg-fit .urg-actrow{flex-wrap:wrap;min-width:min(250px,80vw);}
 </style>

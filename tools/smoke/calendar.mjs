@@ -2134,6 +2134,12 @@ let fails = 0;
                         else if (/\[\]/.test([...ab()[0].querySelectorAll('.cp-tm-it textarea')].map(i => i.textContent).join('|'))) out.push('Auto Up next: [] mark kept on an item');
                         window.fwSwAuto([ev]); await window.__settle(2000);
                         if (ab().length !== 1) out.push('Auto Up next: loaded twice');
+                        { // 12/16 Up next panel: own scroll box + ▴ Hide at its bottom → one ▸ bar → back.
+                          const hb = v.querySelector('.cp-tm-q > [data-tm="qhide"]');
+                          if (!v.querySelector('.cp-tm-q > .cp-tm-qs .cp-tm-qb') || !hb) out.push('Up next panel: no scroll box / Hide button');
+                          else { hb.click(); await window.__settle(150); const bar = v.querySelector('[data-tm="qshow"]');
+                            if (!bar || ab().length) out.push('Up next panel: Hide did not fold it to a bar');
+                            if (bar) { bar.click(); await window.__settle(150); } if (ab().length !== 1) out.push('Up next panel: Show did not bring it back'); } }
                         const b0 = ab()[0]; if (b0) { b0.querySelector('[data-tm="qx"]').click(); await window.__settle(1100); }
                         window.fwSwAuto([ev]); await window.__settle(2000);
                         if (ab().length) out.push('Auto Up next: came back after ✕');

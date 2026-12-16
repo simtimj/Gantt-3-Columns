@@ -47,7 +47,11 @@
             // No per-task card boxes in Tracks (12/11): subject card lines draw no border / ring.
             { const tl = [...ed.querySelectorAll(':scope > .check-line[data-tc]')].find(l => l.offsetParent); if (tl && (parseFloat(getComputedStyle(tl).borderLeftWidth) > 0 || getComputedStyle(tl).boxShadow !== 'none')) out.push('Tracks cells: a task line still has a card border (12/11)'); }
             // Number = a button that moves the track (12/11).
-            { const nr = [...sc.querySelectorAll('.kg-num-r')].find(n => n.textContent); if (!nr || getComputedStyle(nr).pointerEvents === 'none' || typeof window.fwKimMoveTrack !== 'function') out.push('Tracks number: not tappable to move the track (12/11)'); } }
+            { const nr = [...sc.querySelectorAll('.kg-num-r')].find(n => n.textContent); if (!nr || getComputedStyle(nr).pointerEvents === 'none' || typeof window.fwKimMoveTrack !== 'function') out.push('Tracks number: not tappable to move the track (12/11)'); }
+            // 12/16 (Julius: a border "leaking into" the next track): about a line of space between track outlines.
+            {
+              const bs = vis.length ? [...sc.querySelectorAll('.kg-box')].filter(b => b.offsetParent).map(b => b.getBoundingClientRect()).sort((p, q) => p.top - q.top) : [];
+              for (let i = 1; i < bs.length; i++) if (bs[i].top - bs[i - 1].bottom < 14) { out.push('Tracks gaps: outlines ' + Math.round(bs[i].top - bs[i - 1].bottom) + ' px apart (want ≥ 14)'); break; } } }
           if (!c || !c.offsetHeight) out.push('Tracks cells: no box on the tapped task');
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }

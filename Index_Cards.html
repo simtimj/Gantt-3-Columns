@@ -1328,6 +1328,16 @@
     const r = sel.getRangeAt(0), sc = r.startContainer, el0 = sc.nodeType === 1 ? sc : sc.parentElement;
     const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor, .thought-editor'); if(!ed) return false; // + Focus / Thinking pad (12/5 16:40, Julius: same in the Focus area)
     let line = sc; while(line && line.parentElement !== ed) line = line.parentElement;
+    /* Tracks (2026-12-16, Julius: "erase the checkbox… a little indent space… backspace that, it sends the current line up to
+       the… track title line… I don't want that to be able to happen"): Backspace at the very start of a line with text right
+       under a track title does nothing (no merge into the title). An empty line there still deletes as before. */
+    if(line && line !== ed && line.classList && !line.classList.contains('check-line') && ed.matches('#kimScroll .kim-editor') && (line.textContent || '').replace(/[\s\u200b\u00a0]/g, '')){
+      let tp = line.previousElementSibling; while(tp && (tp.hasAttribute('data-tlhid') || tp.hasAttribute('data-render-kd') || getComputedStyle(tp).display === 'none')) tp = tp.previousElementSibling;
+      if(tp && tp.getAttribute('data-tl') === '1' && !tp.hasAttribute('data-tlsub') && (!tp.dataset.level || tp.dataset.level === '0')){
+        const pre = document.createRange(); pre.selectNodeContents(line); pre.setEnd(r.startContainer, r.startOffset);
+        if(!pre.toString().replace(/[\u200b\ufeff]/g, '')){ e.preventDefault(); e.stopImmediatePropagation(); return true; }
+      }
+    }
     if(!line || line === ed || !line.classList || !line.classList.contains('check-line')) return false;
     if((line.textContent || '').replace(/[\s\u200b\u00a0]/g, '')){
       // Tracks (12/13, Julius): caret at the very start of a task's text = Backspace drops only the checkbox (→ a plain title line).

@@ -118,9 +118,9 @@
       /* Edit right in the card (2026-11-15 13:08, Julius: "edit it right on the window I'm looking at", no second
          window): title and times are fields; Save / Cancel show once something changes; tapping outside saves. */
       const f = formFromRange(!!x.allDay, x.start, x.end);
-      h += '<form class="cp-qform' + (f.allDay ? ' allday' : '') + '" data-cal-qform data-op="' + newOp() + '" novalidate>' +
+      h += '<form class="cp-qform' + (f.allDay ? ' allday' : '') + (f.sd === f.ed ? ' cp-dt1' : '') + '" data-cal-qform data-op="' + newOp() + '" novalidate>' +
         '<div class="cp-etitle">' + dotH + '<textarea name="title" class="cp-etin" rows="1" maxlength="300" autocomplete="off" enterkeyhint="done" aria-label="Title">' + esc(ev.title) + '</textarea>' + (x.recurring ? '<span class="cp-erep" title="Repeats" aria-label="Repeats">↻</span>' : '') + '</div>' +
-        '<div class="cp-ewhen cp-dtbox">' + dtHtml(f) + '</div>' +
+        '<div class="cp-ewhen cp-dtbox">' + dtHtml(f, 1, window.fwSwAddText ? '<button type="button" data-cal-act="swadd" class="cp-eqswadd" title="Add this title to the timer (comma-joined; running = added to its block)" aria-label="Add to timer">＋⏱</button>' : '') + '</div>' +
         '<div class="cp-qsave">' + (x.recurring ? scopeHtml() : '') + '<div class="cp-ferr" data-cal-qerr></div>' +
         '<div class="cp-da"><button type="submit" class="cp-primary" data-cal-qsave>Save</button><button type="button" data-cal-qcancel>Cancel</button></div></div></form>';
     } else {
@@ -325,12 +325,21 @@
      with the time on its right, for start and end. The date opens the phone's own date picker (the real input sits
      over the text, invisible); the time opens a small list (15-min steps, end shows the length) instead of the big
      clock dialog. Picking a start keeps the length, like Google. Inputs keep their names: readForm is unchanged. */
-  const dtDay = d => { const v = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? L().fromISO(d, {zone: TZ}) : null; return v && v.isValid ? v.toFormat('EEE, MMM d, yyyy') : 'Pick a date'; };
+  const dtDay = (d, q) => { const v = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? L().fromISO(d, {zone: TZ}) : null; return v && v.isValid ? v.toFormat(q && v.year === L().now().setZone(TZ).year ? 'EEE, MMM d' : 'EEE, MMM d, yyyy') : 'Pick a date'; };
   const dtMin = t => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const dtTime = t => { const m = dtMin(t); if(m == null) return 'Time'; const h = Math.floor(m / 60) % 24; return ((h % 12) || 12) + ':' + String(m % 60).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
   const dtHm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const dtLen = d => { const h = Math.floor(d / 60), m = d % 60; return m ? (h ? h + ' hr ' : '') + m + ' min' : h + (h > 1 ? ' hrs' : ' hr'); };
-  function dtHtml(f){
+  /* Compact event card (12/16, Julius: "more compact… a lot of empty space"): the card's own date / time is one line,
+     "Wed, Dec 16  9:00 AM – 10:00 AM", end date only when it's another day, All day = a small switch at the end of the line,
+     no year for this year. Same inputs (names, pickers, readForm); the full Edit form keeps the Google-style rows. */
+  function dtHtml(f, q, tail){
+    if(q){
+      const dd = (dn, lab, c) => '<label class="cp-dtd' + (c ? ' ' + c : '') + '"><span data-dl="' + dn + '" data-dq="1">' + esc(dtDay(f[dn], 1)) + '</span><input type="date" name="' + dn + '" value="' + f[dn] + '" aria-label="' + lab + ' date"></label>';
+      const tt = (tn, lab) => '<button type="button" class="cp-dtt" data-tp="' + tn + '" aria-label="' + lab + ' time" aria-haspopup="listbox">' + esc(dtTime(f[tn])) + '</button><input type="hidden" name="' + tn + '" value="' + f[tn] + '">';
+      return '<div class="cp-dtq">' + dd('sd', 'Start') + tt('st', 'Start') + '<span class="cp-dtsep">–</span>' + dd('ed', 'End', 'cp-dted') + tt('et', 'End') +
+        '<span class="cp-dttail"><label class="cp-dtall cp-dtallq" title="All day"><span class="cp-sw"><input type="checkbox" name="allDay" role="switch" aria-label="All day"' + (f.allDay ? ' checked' : '') + '><i></i></span><span>All day</span></label>' + (tail || '') + '</span></div>';
+    }
     const row = (dn, tn, lab) => '<div class="cp-dtr"><label class="cp-dtd"><span data-dl="' + dn + '">' + esc(dtDay(f[dn])) + '</span>' +
       '<input type="date" name="' + dn + '" value="' + f[dn] + '" aria-label="' + lab + ' date"></label>' +
       '<button type="button" class="cp-dtt" data-tp="' + tn + '" aria-label="' + lab + ' time" aria-haspopup="listbox">' + esc(dtTime(f[tn])) + '</button>' +
@@ -340,7 +349,8 @@
   }
   function dtPaint(f){
     if(!f || !f.elements) return;
-    f.querySelectorAll('[data-dl]').forEach(s => { const i = f.elements[s.dataset.dl]; if(i) s.textContent = dtDay(i.value); });
+    f.querySelectorAll('[data-dl]').forEach(s => { const i = f.elements[s.dataset.dl]; if(i) s.textContent = dtDay(i.value, s.dataset.dq); });
+    if(f.elements.sd && f.elements.ed) f.classList.toggle('cp-dt1', f.elements.sd.value === f.elements.ed.value);
     f.querySelectorAll('[data-tp]').forEach(b => { const i = f.elements[b.dataset.tp]; if(i) b.textContent = dtTime(i.value); });
   }
   let tpOpen = null;

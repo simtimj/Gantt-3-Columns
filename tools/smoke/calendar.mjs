@@ -351,7 +351,10 @@ let fails = 0;
               const qf = det.querySelector('[data-cal-qform]');
               if (qf) {
                 const dl = qf.querySelector('[data-dl=sd]'), tb = qf.querySelector('[data-tp=st]'), sw = qf.querySelector('.cp-sw input[name=allDay]');
-                if (!dl || !/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(dl.textContent)) out.push('date row not "Wed, Dec 2, 2026": ' + (dl && dl.textContent));
+                if (!dl || !/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/.test(dl.textContent)) out.push('date row not "Wed, Dec 2": ' + (dl && dl.textContent));
+                // 12/16 compact card: date + start – end on one line (same day = no end date), All day switch shown.
+                if (qf.querySelector('.cp-dtq') && qf.elements.sd.value === qf.elements.ed.value && (!qf.classList.contains('cp-dt1') || qf.querySelector('.cp-dted').offsetWidth)) out.push('compact card shows the end date on a one-day event');
+                if (sw && !sw.closest('.cp-sw').offsetWidth) out.push('All day switch hidden in the card');
                 if (!sw) out.push('no All day switch');
                 if (tb && !qf.classList.contains('allday')) {
                   if (!/^\d{1,2}:\d{2} [AP]M$/.test(tb.textContent)) out.push('time button text: ' + tb.textContent);
@@ -2138,6 +2141,15 @@ let fails = 0;
                         if (!v.querySelector('[data-tm="acal"][data-cal="smk-rep"]')) out.push('Auto Up next: no calendar pill in ⚙');
                         if (!v.querySelector('.cp-tm-auto')) out.push('Auto Up next: no status line in ⚙');
                         if (!window.fwCalCached) out.push('Auto Up next: no fwCalCached (reads only the days on screen)');
+                        { // 12/16 master switch: Off = nothing loads by itself; On again = loads.
+                          const sw = () => v.querySelector('[data-tm="aall"]'); if (!sw()) out.push('Auto Up next: no On / Off switch in ⚙');
+                          else { sw().click(); await window.__settle(150); const e2 = Object.assign({}, ev, {eventId: 'smk-auto-off', startMs: st + 60e3});
+                            if (window.fwSwAutoAll()) out.push('Auto Up next: switch did not turn it off');
+                            if (v.querySelector('[data-tm="alead"]')) out.push('Auto Up next: lead pill shown while off');
+                            window.fwSwAuto([e2]); await window.__settle(2000);
+                            if (ab().length) out.push('Auto Up next: loaded while switched off');
+                            if (sw()) { sw().click(); await window.__settle(150); }
+                            if (!window.fwSwAutoAll()) out.push('Auto Up next: switch did not turn it back on'); } }
                         ab().forEach(b => window.fwSwDropBlock(b.dataset.bid)); await window.__settle(1100);
                         const c2 = v.querySelector('[data-tm="set"]'); if (c2 && c2.getAttribute('aria-expanded') === 'true') { c2.click(); await window.__settle(150); } } }
                     { const cog = v.querySelector('[data-tm="set"]'); // 12/13: lane switch lives behind ⚙ (bottom)

@@ -177,3 +177,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · ☀️ Mobility: ↻ restored + Tracks Inbox replace: (routine back in its groups), rename keeps ↻ · 🧪 · notes "☀️ Mobility order"
 - 2026-12-16 · ✂ while running: box shows ＋ adds at once; not-started items + new parts → one Up next block · 🧪 · notes "✂ while running → one Up next block"
 - 2026-12-16 · App updates no longer automatic: new version pops up "↻ New version ready · tap to update" and waits for the tap · 🧪 · notes "Updates = manual press"
+- 2026-12-16 · Tracks indents match Prev (start 5 px, +18 px per subtask level, text aligned) · 🧪 · notes "Tracks indents = Prev"

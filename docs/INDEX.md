@@ -362,7 +362,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/search/05-phase.js.txt | 8 | 111 |
 | src/search/06-time-of-day-daily.js.txt | 3 | 55 |
 | src/search/07-fun-for-later.js.txt | 15 | 189 |
-| src/search/08-hourly-weather.js.txt | 9 | 139 |
+| src/search/08-hourly-weather.js.txt | 10 | 152 |
 | src/cal-view/01-zoom-guides.html.txt | 12 | 169 |
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
@@ -503,7 +503,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
 | src/smoke-main/07-fun-tab-shows-its.js.txt | 13 | 140 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
-| src/smoke-main/09-lock-proof-block-started.js.txt | 15 | 170 |
+| src/smoke-main/09-lock-proof-block-started.js.txt | 16 | 178 |
 | src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 46 |
 
 ## Smoke suites
@@ -848,7 +848,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 887 Timer tab grows the task log (2026-12-14 17:11, Julius: "if I click the timer tab button, it should make the w
 - 891 ＋ Next block (2026-12-14 09:08, Julius: "a spot to add another task to the bottom of the current block. I want
 - 896 Timer tab batch, mic, tomorrow row (2026-12-15, New Tasks "Timer tab batch" + "Tracks mic" + "open tomorrow + 
-- 907 Compact event card, hold / right-click → timer, Auto Up next off (2026-12-16, Julius: "click a calendar event…
+- 907 Keyboard mic in Tracks / every tab (2026-12-16, Julius: "Pressing mic button on phone still doesn't work in tr
+- 911 Compact event card, hold / right-click → timer, Auto Up next off (2026-12-16, Julius: "click a calendar event…
 
 ## Functions (one per line: name file:line)
 
@@ -2733,6 +2734,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - runLayoutAction src/search/08-hourly-weather.js.txt:84
 - initLayoutButtons src/search/08-hourly-weather.js.txt:93
 - onViewportChange src/search/08-hourly-weather.js.txt:111
+- kbKeep src/search/08-hourly-weather.js.txt:131
 
 ### src/cal-view/01-zoom-guides.html.txt
 

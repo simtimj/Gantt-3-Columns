@@ -1154,12 +1154,25 @@
     if(Math.abs(window.innerWidth - fullViewport.w) > 40) fullViewport = {w:window.innerWidth,h:h};
     else if(!zoomed && h > fullViewport.h) fullViewport.h = h;
     if(!zoomed && h - lastViewportHeight > 120 && h >= fullViewport.h - 90 && (navigator.maxTouchPoints || 0) > 0 && editableFocused()){
-      document.activeElement.blur();
-    }
+      kbGone = document.activeElement; // released on the next touch, not now (voice typing, 2026-12-16)
+    } else if(h < lastViewportHeight - 60) kbGone = null; // keyboard (or voice panel) came back up
     lastViewportHeight = h;
     positionTypeSettings();
     positionContextMenu();
   }
+  /* Voice typing, round 2 (2026-12-16, Julius: "pressing mic button on phone still doesn't work in tracks. Check for
+     all tabs"): Gboard's newer voice typing swaps the keyboard for a bar so short that the visible area looks
+     keyboard-free, so the blur above still fired and closed it (one press closed the keyboard, a second press was
+     needed). Now nothing is blurred when the area grows: the cell is only marked, and released on the next touch, so
+     the tap that follows opens the keyboard at once (the old fix's goal). Dictated words (input / composition) or the
+     area shrinking again clear the mark: that was the voice panel, not a closed keyboard. Every tab and pane. */
+  let kbGone = null;
+  const kbKeep = () => { kbGone = null; };
+  ['input','beforeinput','compositionstart','compositionupdate','focusout'].forEach(k => document.addEventListener(k, kbKeep, true));
+  document.addEventListener('pointerdown', e => {
+    const a = kbGone; kbGone = null;
+    if(a && e.pointerType !== 'mouse' && document.activeElement === a) a.blur();
+  }, true);
   if(window.visualViewport){
     window.visualViewport.addEventListener('resize',onViewportChange);
   }

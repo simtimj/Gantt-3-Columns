@@ -173,3 +173,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · Compact event card (one-line date/time, icons by title, All day switch visible again) + right-click / long-press event → timer menu (＋ Add to current while running) + Timer ⚙ Auto Up next On/Off · 🧪 · notes "Compact event card, hold / right-click → timer"
 - 2026-12-16 · Timeline: timer blocks drawn at their real length (no stacked MIN_H stretch); events beside the timer lane squeezed into the remaining width, none pushed off a phone column · 🧪 · notes "Timer block length + crowded events"
 - 2026-12-16 · Timer Up next = own scroll panel with lines + ▴ Hide / ▸ bar; Up next on every event's menu; event tap dead zone (¼–½ s) opens the card · 🧪 · notes "Up next panel + event tap dead zone"
+- 2026-12-16 · Event hold menu Start timer / Up next / ＋ did nothing on calendar cards (empty title); fixed · 🧪 · notes "Event menu timer buttons did nothing"

@@ -287,7 +287,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Css.html | 22 | 531 |
 | Index_CssMisc.html | 41 | 444 |
 | Index_CssRef.html | 38 | 529 |
-| Index_Extras.html | 30 | 469 |
+| Index_Extras.html | 30 | 473 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
 | Index_ExtrasTimer.html | 101 | 1084 |
@@ -488,7 +488,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 73 | 576 |
+| src/smoke-calendar/13-half-calendar.js.txt | 75 | 583 |
 | src/smoke-calendar/14-cells.js.txt | 19 | 151 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
@@ -853,6 +853,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 911 Compact event card, hold / right-click → timer, Auto Up next off (2026-12-16, Julius: "click a calendar event…
 - 917 Timer block length + crowded events (2026-12-16, Julius: "previous timer entries… longer than they should be o
 - 920 Up next panel + event tap dead zone (2026-12-16 16:05, Julius: "a dividing line between what's up next and wha
+- 925 Event menu timer buttons did nothing (2026-12-16 16:57, Julius: "the start timer stuff, when I click the event
 
 ## Functions (one per line: name file:line)
 
@@ -1386,25 +1387,26 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - calTaskLine Index_Extras.html:220
 - tidMenuRow Index_Extras.html:231
 - mk Index_Extras.html:233
-- title Index_Extras.html:242
-- isTitle Index_Extras.html:281
-- isBlank Index_Extras.html:282
-- groups Index_Extras.html:283
-- divInk Index_Extras.html:295
-- draw Index_Extras.html:300
-- schedule Index_Extras.html:324
-- isNext Index_Extras.html:330
-- blkPaint Index_Extras.html:331
-- todayIso Index_Extras.html:350
-- ensureNext Index_Extras.html:351
-- boxTitle Index_Extras.html:398
-- shown Index_Extras.html:399
-- boxes Index_Extras.html:401
-- marks Index_Extras.html:412
-- draw Index_Extras.html:423
-- schedule Index_Extras.html:451
-- tboxPaint Index_Extras.html:457
-- tboxTitle Index_Extras.html:465
+- fcTitle Index_Extras.html:245
+- title Index_Extras.html:246
+- isTitle Index_Extras.html:285
+- isBlank Index_Extras.html:286
+- groups Index_Extras.html:287
+- divInk Index_Extras.html:299
+- draw Index_Extras.html:304
+- schedule Index_Extras.html:328
+- isNext Index_Extras.html:334
+- blkPaint Index_Extras.html:335
+- todayIso Index_Extras.html:354
+- ensureNext Index_Extras.html:355
+- boxTitle Index_Extras.html:402
+- shown Index_Extras.html:403
+- boxes Index_Extras.html:405
+- marks Index_Extras.html:416
+- draw Index_Extras.html:427
+- schedule Index_Extras.html:455
+- tboxPaint Index_Extras.html:461
+- tboxTitle Index_Extras.html:469
 
 ### Index_ExtrasBlocks.html
 

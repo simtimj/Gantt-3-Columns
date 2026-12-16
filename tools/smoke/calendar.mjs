@@ -2020,6 +2020,13 @@ let fails = 0;
                   window.fwFadTimer(false); return false; })()) {}
                 else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await window.__settle(1100); }
                   if (window.fwTmRoll) window.fwTmRoll(false); // the checks below read the full list (rolled-up test after ■)
+                  { // 12/16: the event menu's Start timer on a calendar card (.cp-ev has no data-ce-title) must use the event's title.
+                    const cb = [...document.querySelectorAll('#calPanel .fc-event .cp-ev .cp-chk')].find(c => c.closest('.fc-event').dataset.lkEv);
+                    const fe = cb && cb.closest('.fc-event'), want = fe && window.fwCalendar.api().getEventById(fe.dataset.lkEv).title;
+                    if (cb && typeof showUrgencyPicker === 'function') { showUrgencyPicker(cb, 100, 100); const go = document.querySelector('.urg-picker .urg-act-go');
+                      if (!go) out.push('event menu: no Start timer'); else { go.click(); await window.__settle(400); const r = window.fwSwRunning && window.fwSwRunning();
+                        if (!r || (r.name || '').trim() !== String(want).trim()) out.push('event menu Start timer did not start "' + want + '": ' + (r && r.name)); }
+                      document.querySelectorAll('.urg-picker').forEach(m => m.remove()); if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await window.__settle(1100); } } }
                   // 12/13 ＋⏱: not running → added to the name box, comma-joined, block preview under it
                   if (window.fwSwAddText) { const i0 = v.querySelector('.cp-tm-in'); if (i0) { i0.value = 'Smoke pv A,'; i0.dispatchEvent(new Event('input', { bubbles: true })); }
                     const r1 = window.fwSwAddText('Smoke pv B'), r2 = window.fwSwAddText('Smoke pv C'); await window.__settle(150);

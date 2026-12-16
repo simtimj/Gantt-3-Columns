@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -66,6 +66,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - 🧪 **Bigger task log tabs** (2026-12-14 09:07): Focus · Tracks · Prev · BL · Buy · Timer and the other tab buttons are taller (26 px) and wider with bigger icons, easier to tap; the tab strip's top/bottom padding trimmed
 - 🧪 **Tomorrow row** (2026-12-15): at the bottom of the All day box, **Tomorrow ›** opens tomorrow; on today, **Send n →** moves every unfinished all-day task to tomorrow with the same Ordered / Unordered groups, order and subtasks (after what's already there). 10 s Undo. Repeating, multi-day, read-only and timed events stay.
 - 🧪 **Timer tab batch** (2026-12-15): Up next sits right under the running box, above today's blocks; finished parts go below the open ones, so new ones are never under them. ✂ puts its list on top of Up next and works while a timer runs (the running part keeps going). Blocks look like single entries with a big ▾ on the right. ▶ with no text = a blank title to fill in later. Timer tab is right of Focus. Timer names up to 1,000 characters (was 120–200).
+- 🧪 **Keyboard mic keeps working** (2026-12-16): pressing the phone keyboard's own 🎤 (Gboard voice typing) while typing in Tracks, Focus or any other tab no longer closes the keyboard; one press starts dictation. After closing the keyboard, the next tap still brings it back at once.
 - 🧪 **Mic on the first press** (2026-12-15): pressing ＋ 🎤 while typing (e.g. in Tracks) keeps the keyboard and starts listening at once; if listening is cut off right away it restarts once.
 - 🧪 **＋ Next block** (2026-12-14 09:08): while a timer runs, a dashed "＋ Next block" box sits right under it. Type a name → ＋ (or Enter) → a new block in Up next with an empty task line focused; type the first task, Enter adds the next. Leave the line empty and it takes the block's name. Commas = one task each (like ✂).
 - 🧪 **Nest landing line** (2026-12-14 08:21): holding and dragging an All day row sideways shows a blue line (dot at its start) where it will land — right = under the new parent's group, indented one level; left = under the old parent's group at the outer level. Gone on let go.

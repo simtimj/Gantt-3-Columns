@@ -1446,6 +1446,14 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     return out;
   });
   tho.forEach(x => errs.push('Thoughts: ' + x));
+  if (view.hasTouch) { // 12/16: the keyboard's mic (a short voice bar = the visible area grows back) keeps the cursor; a closed keyboard is let go on the next touch
+    await pg.evaluate(() => { const tp = document.querySelector('.thought-pad'); tp.focus(); });
+    await pg.setViewportSize({ width: view.width, height: view.height - 350 }); await settle(150);
+    await pg.setViewportSize({ width: view.width, height: view.height - 40 }); await settle(150);
+    if (!await pg.evaluate(() => document.activeElement && document.activeElement.classList.contains('thought-pad'))) errs.push('Voice typing: the keyboard mic (short voice bar) dropped the Focus pad cursor');
+    await pg.touchscreen.tap(5, 5); await settle(100);
+    if (await pg.evaluate(() => document.activeElement && document.activeElement.classList.contains('thought-pad'))) errs.push('Voice typing: after the keyboard closed, the next touch did not let the pad go');
+    await pg.setViewportSize({ width: view.width, height: view.height }); await settle(150); }
   const before = await pg.evaluate(() => window.fwTimer.events().length);
   await pg.reload(); await settle(800);
   const after = await pg.evaluate(() => window.fwTimer && window.fwTimer.events().length);

@@ -176,3 +176,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · Event hold menu Start timer / Up next / ＋ did nothing on calendar cards (empty title); fixed · 🧪 · notes "Event menu timer buttons did nothing"
 - 2026-12-16 · ☀️ Mobility: ↻ restored + Tracks Inbox replace: (routine back in its groups), rename keeps ↻ · 🧪 · notes "☀️ Mobility order"
 - 2026-12-16 · ✂ while running: box shows ＋ adds at once; not-started items + new parts → one Up next block · 🧪 · notes "✂ while running → one Up next block"
+- 2026-12-16 · App updates no longer automatic: new version pops up "↻ New version ready · tap to update" and waits for the tap · 🧪 · notes "Updates = manual press"

@@ -440,7 +440,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/pwa-shim/08-offline-calendar-edits.js.txt | 9 | 114 |
 | src/pwa-shim/09-gaunt-ai.js.txt | 9 | 137 |
 | src/pwa-shim/10-google-script-run-fetch.js.txt | 8 | 155 |
-| src/pwa-shim/11-c8.js.txt | 9 | 133 |
+| src/pwa-shim/11-c8.js.txt | 8 | 124 |
 | src/server/01-pwa-api.gs.txt | 10 | 184 |
 | src/server/02-speed-plan.gs.txt | 11 | 218 |
 | src/server/03-save-day-pads.gs.txt | 11 | 203 |
@@ -472,7 +472,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
-| tools/smoke/pwa.mjs | 22 | 222 |
+| tools/smoke/pwa.mjs | 21 | 217 |
 | tools/smoke/resume.mjs | 4 | 56 |
 | tools/smoke/snap.mjs | 2 | 27 |
 | tools/smoke/tracker.mjs | 11 | 146 |
@@ -856,6 +856,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 925 Event menu timer buttons did nothing (2026-12-16 16:57, Julius: "the start timer stuff, when I click the event
 - 929 ☀️ Mobility order (2026-12-16)
 - 931 ✂ while running → one Up next block (2026-12-16 17:11, Julius: "when I click add, it goes to the inbox properl
+- 935 Updates = manual press (2026-12-16 17:43, Julius: "Don't auto-update, just pop up the same as usual, but it ha
 
 ## Functions (one per line: name file:line)
 
@@ -3709,16 +3710,15 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwAppRefresh src/pwa-shim/11-c8.js.txt:23
 - go src/pwa-shim/11-c8.js.txt:26
 - wait src/pwa-shim/11-c8.js.txt:31
-- verTxt src/pwa-shim/11-c8.js.txt:48
-- say src/pwa-shim/11-c8.js.txt:53
-- boxBusy src/pwa-shim/11-c8.js.txt:60
-- take src/pwa-shim/11-c8.js.txt:73
-- now src/pwa-shim/11-c8.js.txt:78
-- step src/pwa-shim/11-c8.js.txt:79
-- done src/pwa-shim/11-c8.js.txt:92
-- watchInstall src/pwa-shim/11-c8.js.txt:101
-- check src/pwa-shim/11-c8.js.txt:112
-- __fwAutoUpd src/pwa-shim/11-c8.js.txt:127
+- verTxt src/pwa-shim/11-c8.js.txt:49
+- say src/pwa-shim/11-c8.js.txt:54
+- take src/pwa-shim/11-c8.js.txt:68
+- now src/pwa-shim/11-c8.js.txt:72
+- step src/pwa-shim/11-c8.js.txt:73
+- done src/pwa-shim/11-c8.js.txt:83
+- watchInstall src/pwa-shim/11-c8.js.txt:92
+- check src/pwa-shim/11-c8.js.txt:103
+- __fwAutoUpd src/pwa-shim/11-c8.js.txt:118
 
 ### src/server/01-pwa-api.gs.txt
 

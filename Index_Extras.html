@@ -259,11 +259,13 @@
         ab.setAttribute('aria-pressed', fwSwAutoOn(cid, eid)); ab.title = 'Load this repeating event into Up next by itself'; row.appendChild(ab);
       }
       // 12/13 20:53: works with or without a running timer (fwSwAddText: not running = into the timer text, comma-joined).
-      if(window.fwSwAddText) row.appendChild(Object.assign(mk('＋⏱','urg-act urg-act-add',() => {
+      // 12/16 (Julius: "add or append to current timer"): while a timer runs the button says so.
+      const runNow = !!(window.fwSwRunning && fwSwRunning());
+      if(window.fwSwAddText) row.appendChild(Object.assign(mk(runNow ? '＋ Add to current' : '＋⏱','urg-act urg-act-add',() => {
         const nm = title(); if(!nm) return;
         const r = fwSwAddText(nm);
         setStatus(!r ? 'Could not add to timer' : r.run ? 'Added to running timer: ' + nm.slice(0,40) : 'In timer box: ' + nm.slice(0,40));
-      }), {title: 'Add to timer (comma-joined)'}));
+      }), {title: runNow ? 'Add to the running timer (it keeps going; this becomes its next item)' : 'Add to timer (comma-joined)'}));
       p.appendChild(row);
     };
   })();

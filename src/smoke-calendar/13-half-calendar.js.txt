@@ -375,6 +375,15 @@
                         if (!v.querySelector('[data-tm="acal"][data-cal="smk-rep"]')) out.push('Auto Up next: no calendar pill in ⚙');
                         if (!v.querySelector('.cp-tm-auto')) out.push('Auto Up next: no status line in ⚙');
                         if (!window.fwCalCached) out.push('Auto Up next: no fwCalCached (reads only the days on screen)');
+                        { // 12/16 master switch: Off = nothing loads by itself; On again = loads.
+                          const sw = () => v.querySelector('[data-tm="aall"]'); if (!sw()) out.push('Auto Up next: no On / Off switch in ⚙');
+                          else { sw().click(); await window.__settle(150); const e2 = Object.assign({}, ev, {eventId: 'smk-auto-off', startMs: st + 60e3});
+                            if (window.fwSwAutoAll()) out.push('Auto Up next: switch did not turn it off');
+                            if (v.querySelector('[data-tm="alead"]')) out.push('Auto Up next: lead pill shown while off');
+                            window.fwSwAuto([e2]); await window.__settle(2000);
+                            if (ab().length) out.push('Auto Up next: loaded while switched off');
+                            if (sw()) { sw().click(); await window.__settle(150); }
+                            if (!window.fwSwAutoAll()) out.push('Auto Up next: switch did not turn it back on'); } }
                         ab().forEach(b => window.fwSwDropBlock(b.dataset.bid)); await window.__settle(1100);
                         const c2 = v.querySelector('[data-tm="set"]'); if (c2 && c2.getAttribute('aria-expanded') === 'true') { c2.click(); await window.__settle(150); } } }
                     { const cog = v.querySelector('[data-tm="set"]'); // 12/13: lane switch lives behind ⚙ (bottom)

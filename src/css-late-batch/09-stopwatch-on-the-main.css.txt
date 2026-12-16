@@ -16,7 +16,7 @@
   #calPanel .cp-swl-lab{position:absolute;left:9px;bottom:-9px;white-space:nowrap;font-size:var(--g-fs-sm);line-height:16px;padding:0 5px;border-radius:var(--g-radius);background:rgba(24,24,24,.86);color:#ffd2ad;font-variant-numeric:tabular-nums;}
   #calPanel .cp-swl-lab b{font-weight:600;color:var(--g-grey-100);}
   @keyframes cpSwPulse{0%,100%{opacity:.55;transform:scale(.85);}50%{opacity:1;transform:scale(1.15);}}
-  html.cal-card-open #calPanel .cp-sw{display:none!important;}
+  html.cal-card-open #calPanel .cp-sw:not(.cp-detail .cp-sw){display:none!important;} /* 12/16: not the card's All day switch (same class) */
   html[data-theme=light] #calPanel .fc-view-harness > .cp-sw{background:rgba(255,255,255,.96);border-color:var(--g-grey-300);color:var(--g-grey-900);box-shadow:0 2px 8px rgba(0,0,0,.18);}
   html[data-theme=light] #calPanel .cp-sw .cp-sw-t{color:#c5541a;}
   html[data-theme=light] #calPanel .cp-swl-lab{background:rgba(255,255,255,.92);color:#c5541a;box-shadow:0 1px 3px rgba(0,0,0,.2);}

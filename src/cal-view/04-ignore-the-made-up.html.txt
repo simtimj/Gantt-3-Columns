@@ -109,6 +109,20 @@
     evHoldOpenAt = Date.now();
     if(cb && typeof showUrgencyPicker === 'function') showUrgencyPicker(cb, e.clientX, e.clientY); else askDeleteLine(h.v);
   }, true);
+  /* Right-click / phone long-press (12/16, Julius: "hold click calendar event for add to timer isn't working… right click /
+     hold click on a calendar event… start a timer with that event title… or add / append to current timer"): the browser's
+     own contextmenu (mouse right button; Android fires it on a long press, and can cancel the pointer hold above when it
+     starts text selection) opens the same event menu (Start timer · Up next · ＋ Add to timer). Once per press. */
+  mount.addEventListener('contextmenu', e => {
+    const v = e.target.closest && e.target.closest('.cp-ev'); if(!v) return;
+    e.preventDefault();
+    if(e.target.closest('.cp-chk')) return; // the checkbox's own right-click / hold opens it already
+    if(evHold){ clearTimeout(evHold.timer); evHold = null; }
+    if(Date.now() - evHoldOpenAt < 700 && document.querySelector('.urg-picker')) return;
+    const cb = v.querySelector('.cp-chk'); evHoldOpenAt = Date.now();
+    try { if(navigator.vibrate && e.pointerType !== 'mouse' && !e.button) navigator.vibrate(12); } catch (er) {}
+    if(cb && typeof showUrgencyPicker === 'function') showUrgencyPicker(cb, e.clientX, e.clientY); else askDeleteLine(v);
+  }, true);
   let cpDown = null; // last press on a checkbox: {id, ms, t, held} (a hold ≥ 450 ms opens the menu, so it must not also tick)
   mount.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.cp-chk'), v = c && c.closest('.cp-ev');
     cpDown = v ? {id: v.dataset.ceId, ms: v.dataset.ceStart, t: Date.now(), held: false} : null; }, true);

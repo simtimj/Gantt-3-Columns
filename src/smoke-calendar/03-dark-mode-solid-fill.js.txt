@@ -102,7 +102,10 @@
               const qf = det.querySelector('[data-cal-qform]');
               if (qf) {
                 const dl = qf.querySelector('[data-dl=sd]'), tb = qf.querySelector('[data-tp=st]'), sw = qf.querySelector('.cp-sw input[name=allDay]');
-                if (!dl || !/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(dl.textContent)) out.push('date row not "Wed, Dec 2, 2026": ' + (dl && dl.textContent));
+                if (!dl || !/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/.test(dl.textContent)) out.push('date row not "Wed, Dec 2": ' + (dl && dl.textContent));
+                // 12/16 compact card: date + start – end on one line (same day = no end date), All day switch shown.
+                if (qf.querySelector('.cp-dtq') && qf.elements.sd.value === qf.elements.ed.value && (!qf.classList.contains('cp-dt1') || qf.querySelector('.cp-dted').offsetWidth)) out.push('compact card shows the end date on a one-day event');
+                if (sw && !sw.closest('.cp-sw').offsetWidth) out.push('All day switch hidden in the card');
                 if (!sw) out.push('no All day switch');
                 if (tb && !qf.classList.contains('allday')) {
                   if (!/^\d{1,2}:\d{2} [AP]M$/.test(tb.textContent)) out.push('time button text: ' + tb.textContent);

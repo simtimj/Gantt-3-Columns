@@ -254,17 +254,25 @@
   function calSet(calId, on){ const m = autoMap(); m[autoKey(calId)] = on ? 1 : 0; autoPut(m); }
   function autoOn(calId, eventId){ const m = autoMap(), k = autoKey(calId, eventId); return k in m ? !!m[k] : calOn(calId); }
   function autoSet(calId, eventId, on){ const m = autoMap(), k = autoKey(calId, eventId); if(!!on === calOn(calId)) delete m[k]; else m[k] = on ? 1 : 0; autoPut(m); }
+  // Master switch (12/16, Julius: "be able to turn off auto Up next… just manual by hold clicking event on calendar"):
+  // Off = nothing loads by itself; events go to the timer by hand (hold / right-click an event → Start timer / Up next / ＋).
+  const OKEY = 'fw.swAutoOff', autoAll = () => { try{ return localStorage.getItem(OKEY) !== '1'; }catch(e){ return true; } };
+  function autoAllSet(on){ try{ if(on) localStorage.removeItem(OKEY); else localStorage.setItem(OKEY, '1'); }catch(e){} }
+  window.fwSwAutoAll = () => autoAll();
   const autoLead = () => { try{ const v = Number(localStorage.getItem(LKEY)); return LEADS.includes(v) && localStorage.getItem(LKEY) != null ? v : 12; }catch(e){ return 12; } };
   function autoLeadNext(){ const i = LEADS.indexOf(autoLead()); try{ localStorage.setItem(LKEY, String(LEADS[(i + 1) % LEADS.length])); }catch(e){} }
   function autoSetHtml(){
     const lead = autoLead(), cals = [...calRep].sort((a, b) => calShort(a).localeCompare(calShort(b)));
     const inf = autoInfo, st = !inf ? 'Auto Up next: calendar not read yet' : inf.next ? 'Next auto-load: ' + esc(inf.next.title) + ' · ' + whenS(Math.max(inf.next.load, Date.now())) + ' (event ' + whenS(inf.next.start) + ')'
       : cals.some(calOn) ? 'Auto Up next: nothing more to load in the next 2 weeks' : 'Auto Up next: no calendar on (tick ↻ below; Repeat Tasks must be ticked in the calendar list)';
-    return '<div class="cp-tm-auto">' + st + '</div><button type="button" data-tm="alead" title="Repeating comma events load into Up next this early (or all of today’s at once)">Auto Up next · ' + (lead ? lead + ' h ahead' : 'all today') + '</button>' +
+    const sw = '<button type="button" data-tm="aall" aria-pressed="' + autoAll() + '" title="Off = repeating events never load by themselves; hold / right-click an event to add it">Auto Up next · ' + (autoAll() ? 'On' : 'Off') + '</button>';
+    if(!autoAll()) return '<div class="cp-tm-auto">Auto Up next is off: hold (or right-click) a calendar event → Start timer / Up next / ＋</div>' + sw;
+    return '<div class="cp-tm-auto">' + st + '</div>' + sw + '<button type="button" data-tm="alead" title="Repeating comma events load into Up next this early (or all of today’s at once)">Loads · ' + (lead ? lead + ' h ahead' : 'all today') + '</button>' +
       cals.map(id => { const on = calOn(id); return '<button type="button" data-tm="acal" data-cal="' + esc(id) + '" aria-pressed="' + on + '" title="Auto-load this calendar\'s repeating comma events">↻ ' + esc(calShort(id)) + ' · ' + (on ? 'On' : 'Off') + '</button>'; }).join('');
   }
   function autoRun(list){
     const T = window.fwTimer; if(!T || !T.swRec || !Array.isArray(list)) return 0;
+    if(!autoAll()){ autoInfo = {at: Date.now(), seen: list.length, off: true, next: null}; return 0; }
     list.forEach(x => { if(x && x.calId && x.cal) calName[x.calId] = String(x.cal); if(x && x.calId && x.recurring && blkSplit(x.title).length > 1) calRep.add(x.calId); });
     const now = Date.now(), day0 = now - laParts(now).min * 6e4, until = autoLead() ? now + autoLead() * 3600e3 : day0 + 864e5;
     const want = list.filter(x => x && x.recurring && !x.done && x.eventId && Number(x.startMs) >= day0 - 6e4 && Number(x.startMs) <= until &&
@@ -854,6 +862,7 @@
         else if(a === 'qgo' && bid) blkQGo(bid);
         else if(a === 'qx' && bid) blkDrop(bid);
         else if(a === 'set'){ tmSet = !tmSet; v.dataset.k = ''; }
+        else if(a === 'aall'){ autoAllSet(!autoAll()); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'alead'){ autoLeadNext(); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'acal'){ calSet(b.dataset.cal, !calOn(b.dataset.cal)); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'gaps'){ tmGapsSet(!tmGaps()); v.dataset.k = ''; }

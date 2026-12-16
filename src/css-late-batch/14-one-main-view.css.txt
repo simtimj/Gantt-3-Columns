@@ -445,4 +445,16 @@
   #kimScroll#kimScroll .kim-editor > :is([data-level="4"],[style*="margin-left: 96px"]){margin-left:calc(4 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(4 * (var(--g-gap-5) + var(--g-gap-3)));}
   #kimScroll#kimScroll .kim-editor > :is([data-level="5"]){margin-left:calc(5 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(5 * (var(--g-gap-5) + var(--g-gap-3)));}
   #kimScroll#kimScroll .kim-editor > :is([data-level="6"]){margin-left:calc(6 * (var(--g-gap-5) + var(--g-gap-3)))!important;--thw:calc(6 * (var(--g-gap-5) + var(--g-gap-3)));}
+  /* Timer tab buttons a little bigger (2026-12-16, Julius: "make the buttons in the timer section a little bigger. Just a
+     little bit"): ■ Stop + ✂ in the top box, ▶ / ✓ beside the items, and the ○ done circle left of each item. */
+  #calPanel .cp-tm-top .cp-tm-btn{width:30px;height:30px;}
+  #calPanel .cp-tm-btn.stop{font-size:var(--g-fs);}
+  #calPanel .cp-tm-btn.split{font-size:18px;}
+  #calPanel :is(.cp-tm-it,.cp-tm-bh) .cp-tm-btn{width:21px;height:21px;font-size:var(--g-fs-sm);}
+  #calPanel .cp-tm-ck{width:14px;font-size:var(--g-fs-lg);}
+  #calPanel button.cp-tm-ck{height:21px;line-height:21px;}
+  #calPanel .cp-tm-dot0{width:21px;}
+  @media (max-width:720px){
+    #calPanel .cp-tm-top .cp-tm-btn{width:26px;height:26px;}
+  }
 </style>

@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Timer tab buttons a little bigger** (2026-12-16): ■ Stop and ✂ in the top box 26 → 30 px (phone 22 → 26), ▶ / ✓ beside the items 18 → 21 px, the ○ done circle left of each item bigger
 - 🧪 **Timeline timer blocks true length + crowded events stay visible** (2026-12-16): a timer block (comma parts) on the timeline now spans its real first start → last end (many short parts used to stack and stretch it hours too long); events beside a timer entry squeeze into the space right of the lane instead of sliding off the edge on the phone
 - 🧪 **Bigger task log tabs** (2026-12-14 09:07): Focus · Tracks · Prev · BL · Buy · Timer and the other tab buttons are taller (26 px) and wider with bigger icons, easier to tap; the tab strip's top/bottom padding trimmed
 - 🧪 **Tomorrow row** (2026-12-15): at the bottom of the All day box, **Tomorrow ›** opens tomorrow; on today, **Send n →** moves every unfinished all-day task to tomorrow with the same Ordered / Unordered groups, order and subtasks (after what's already there). 10 s Undo. Repeating, multi-day, read-only and timed events stay.

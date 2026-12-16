@@ -181,3 +181,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · Main-view Tracks indents match Prev too · 🧪 · notes "Tracks indents = Prev"
 - 2026-12-16 · Update pop-up label shortened to just "Update" · 🧪 · notes "Updates = manual press"
 - 2026-12-16 · Timer tab buttons a little bigger (■ ✂ ▶ ✓ ○) · 🧪 · README 🧪
+- 2026-12-16 · Tracks: ~16 px gap between track outlines (blank line 12→24 px; borders were 4 px apart) · 🧪 · README

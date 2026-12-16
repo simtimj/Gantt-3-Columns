@@ -497,7 +497,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
-| src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 170 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 22 | 174 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 25 | 240 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |

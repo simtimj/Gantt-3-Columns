@@ -184,7 +184,7 @@ if (only('pwa')) {
   await pg.goto(base + 'tracker.html'); await H.settle(pg, 1500);
   if (!(await pg.evaluate(() => document.title === 'Time Tracker' && !!document.getElementById('tabs')))) errs.push('tracker.html did not open');
   await ctx.close();
-  // 5) Update (12/16: manual only). A new version shows "↻ New version ready · tap to update" and never reloads by
+  // 5) Update (12/16: manual only). A new version shows "Update" and never reloads by
   // itself (not even after a tap elsewhere); tapping the bubble reloads, then "✓ Updated".
   { const c2 = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, serviceWorkers: 'allow' });
     await c2.route('https://api.test/**', apiStub);
@@ -199,7 +199,7 @@ if (only('pwa')) {
     await p2.goto(base + '#k=smokekey'); await p2.evaluate(() => navigator.serviceWorker.ready);
     await p2.reload(); await p2.waitForFunction(() => !!navigator.serviceWorker.controller && !!window.__fwAutoUpd, null, { timeout: 15000 });
     ver(1); await markAndUpdate(); await p2.mouse.click(200, 300);
-    const READY = '↻ New version ready · tap to update';
+    const READY = 'Update';
     if (await until(async () => (await txt()) === READY, 10000) < 0) errs.push('update: no "' + READY + '" bubble (saw ' + JSON.stringify([...seen]) + ')');
     await until(() => false, 5000);
     if (await reloaded()) errs.push('update: reloaded by itself (must wait for a tap)');

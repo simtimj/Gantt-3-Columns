@@ -184,6 +184,13 @@
           bt.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace', bubbles: true, cancelable: true})); await wait(40);
           const h = [...ed.children].find(n => n.textContent.trim() === 'KD s3');
           if (!h || h.querySelector('input') || h.getAttribute('data-tl') !== '1' || h.getAttribute('data-level') !== '2') out.push('Backspace at start: not a plain title (' + (h ? h.outerHTML.slice(0, 90) : 'gone') + ')'); }
+        // 12/16 (Julius): Backspace at the start of a line right under a track title never merges it into the title.
+        { const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.textContent = 'BS track'; const ln = document.createElement('div'); ln.setAttribute('data-tl', '1'); ln.setAttribute('data-level', '1'); ln.textContent = 'BS first';
+          const gp = document.createElement('div'); gp.innerHTML = '<br>'; ed.append(gp, t, ln); ed.focus(); const r = document.createRange(); r.setStart(ln.firstChild, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
+          const kd = new KeyboardEvent('keydown', {key: 'Backspace', bubbles: true, cancelable: true}); ln.dispatchEvent(kd);
+          const bi = new InputEvent('beforeinput', {inputType: 'deleteContentBackward', bubbles: true, cancelable: true}); ln.dispatchEvent(bi);
+          if (!kd.defaultPrevented || !bi.defaultPrevented || !ln.isConnected || t.textContent !== 'BS track') out.push('Backspace under a track title: not blocked (merges into the title)');
+          [gp, t, ln].forEach(n => n.remove()); }
         // Pasted "[ ] ↻ …" with subtasks comes in folded.
         { const tail = document.createElement('div'); tail.innerHTML = '<br>'; ed.appendChild(tail); ed.focus(); const r = document.createRange(); r.setStart(tail, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
           const dt = new DataTransfer(); dt.setData('text/plain', '[ ] ↻ KD pa\n    [ ] KD pb\n[ ] KD pc');

@@ -239,7 +239,11 @@
       };
       if(!isCal){ p.appendChild(mk('🧱 Mirror in Blocks','',() => window.tidMirror(urgSubtree(line),owner,null,null,-(Number(line.dataset.level) || 0)))); return; }
       if(!window.fwTimer || !fwTimer.swStart) return;
-      const title = () => (line.dataset.ceTitle || (line.querySelector('.ce-title') || {}).textContent || '').replace(/\s+/g,' ').trim();
+      /* 12/16 (Julius: "the start timer stuff… doesn't seem like it's working"): calendar-panel cards (.cp-ev) have no
+         data-ce-title / .ce-title, so the title came back empty and Start timer / Up next / ＋ did nothing. Now: the
+         calendar's own event title (by the card's event id), else the card's text. */
+      const fcTitle = () => { try{ const fe = line.closest('.fc-event'), id = fe && fe.dataset.lkEv, ev = id && window.fwCalendar && fwCalendar.api && fwCalendar.api().getEventById(id); return ev ? ev.title : ''; }catch(e){ return ''; } };
+      const title = () => (line.dataset.ceTitle || (line.querySelector('.ce-title') || {}).textContent || fcTitle() || (line.querySelector('.cp-ev-t') || {}).textContent || '').replace(/\s+/g,' ').trim();
       const row = document.createElement('div'); row.className = 'urg-actrow';
       row.appendChild(mk('Start timer','urg-act urg-act-go',() => {
         const nm = title(); if(!nm) return;

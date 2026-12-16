@@ -68,7 +68,7 @@
       const off = days.length ? Math.round(luxon.DateTime.fromISO(days[0], {zone: 'UTC'}).diff(luxon.DateTime.fromISO(today, {zone: 'UTC'}), 'days').days) : 0;
       if(tb) tb.classList.toggle('cp-fadtoday-on', off === 0);
       if(ob){ ob.hidden = off === 0; ob.textContent = off > 0 ? '+' + off : off < 0 ? '−' + (-off) : ''; } }
-    const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
+    const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy && !tmrHidden(e)), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
     const ord = adCmp;
     fadList = []; fadDoneBy = {}; let h = '', total = 0; const doneFold = lsGet('fw.calFadDoneFold') === '1';
     days.forEach(day => {
@@ -118,6 +118,7 @@
             cpChk(e) + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + (t.isValid ? '<span class="cp-scht"> · ' + esc(t.toFormat('h:mm a').replace(':00', '')) + '</span>' : '') + '</span></div>'; }); }
     });
     if(!total && days.length === 1) h = '<div class="cp-fadmsg">No all-day tasks.</div>';
+    if(days.length === 1) h += tmrFoot(days[0], today);
     body.innerHTML = h; n.textContent = total ? total : '';
   }
   fadEl.addEventListener('click', e => {

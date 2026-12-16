@@ -1,4 +1,6 @@
     // Today (12/8, Julius): right of ↻ in the All day header.
+    if(e.target.closest('[data-fad-tmr]')){ e.stopPropagation(); if(cal) cal.gotoDate(addDays(todayLA(), 1)); return; }
+    if(e.target.closest('[data-fad-send]')){ e.stopPropagation(); if(!pending) tmrSend(); return; }
     if(e.target.closest('[data-fad-today]')){ e.stopPropagation(); if(cal) cal.today(); return; }
     /* ↻ here = refresh the whole app (12/8 17:25, Julius: "a refresh for the whole app, not just events"): saves go out
        first, a waiting app update is taken, then the page reloads (PWA shim fwAppRefresh). /dev: events re-read. */
@@ -14,6 +16,55 @@
     if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
     if(!pending) showDetail(ev, it);
   });
+  /* Tomorrow row at the bottom of the All day box (2026-12-15, Julius: "a small button at the bottom of the events box opens
+     tomorrow… a button on the current day sends all incomplete tasks to tomorrow… keep the same Ordered / Unordered lists and
+     order"). Send = every open all-day task of today (Ordered, Unordered, their subtasks); not done ones, repeating ones,
+     read-only ones, multi-day ones or anything with a time. Drawn at once: hidden on today, stand-ins on tomorrow; saved when
+     the 10 s Undo ends. Ordered ones get ord = -1e13 + now + k: still "Ordered", in the same order, after whatever is already
+     in tomorrow's Ordered (adPlace numbers from -1e13 up). Unordered keep their ord. Parent links (fwPar) move as they are. */
+  const tmrJobs = new Set(); // sends still waiting / saving: {to, ids (panel ids), tmps}
+  function tmrHidden(e){
+    const x = e.extendedProps || {};
+    for(const j of tmrJobs){
+      if(j.ids.has(e.id)) return true;
+      if(x.tmrOf && j.tmps.includes(x.tmrJ) && cal.getEvents().some(q => { const y = q.extendedProps || {}; return !y.fqTmp && y.eventId === x.tmrOf && (q.startStr || '').slice(0, 10) === j.to; })) return true; // the real one is back
+    }
+    return false;
+  }
+  function tmrList(day){
+    return adDayList(day).filter(e => { const x = e.extendedProps || {}, en = (e.endStr || '').slice(0, 10);
+      return x.eventId && x.editable && !x.recurring && !tmrHidden(e) && String(e.title || '').indexOf('✅ Completed Tasks — ') !== 0
+        && (e.startStr || '').slice(0, 10) === day && (!en || en <= addDays(day, 1)); });
+  }
+  function tmrFoot(day, today){
+    const n = day === today ? tmrList(day).length : 0, b = (a, t, l) => '<button type="button" ' + a + ' title="' + t + '" aria-label="' + t + '">' + l + '</button>';
+    const h = (n ? b('data-fad-send', 'Send ' + n + ' unfinished to tomorrow', 'Send ' + n + ' →') : '') + (day === addDays(today, 1) ? '' : b('data-fad-tmr', 'Open tomorrow', 'Tomorrow ›'));
+    return h ? '<div class="cp-fadft">' + h + '</div>' : '';
+  }
+  function tmrSend(){
+    const day = todayLA(), to = addDays(day, 1), list = tmrList(day); if(!list.length || !canRun()) return;
+    if(undoJob) undoCommit(undoJob);
+    const base = -1e13 + Date.now(), job = {to, ids: new Set(list.map(e => e.id)), tmps: []}, inJob = new Set(list.map(e => String(e.extendedProps.eventId)));
+    const items = list.map((e, k) => { const x = e.extendedProps, o = isOrd(x) ? base + k : Number(x.ord) || 0;
+      return {req: {eventId: x.eventId, startMs: x.startMs, calId: x.calId}, ord: o, re: isOrd(x), ev: e,
+        tmp: {id: 'tmr-' + base + '-' + k, title: e.title, start: to, allDay: true, editable: false, backgroundColor: e.backgroundColor, borderColor: e.borderColor, textColor: e.textColor,
+          extendedProps: {fqTmp: true, tmrOf: x.eventId, tmrJ: 'tmr-' + base + '-' + k, eventId: 'tmr:' + x.eventId, par: x.par ? (inJob.has(String(x.par)) ? 'tmr:' : '') + x.par : '', ord: o, ordKey: ordKeyOf(o), urg: x.urg}}}; });
+    job.tmps = items.map(i => i.tmp.id); tmrJobs.add(job);
+    const show = on => cal.getEvents().forEach(e => { if(job.ids.has(e.id)) try { e.setProp('display', on ? 'auto' : 'none'); } catch (err) {} });
+    show(false); job.ids.forEach(id => prevHide.add(id)); items.forEach(i => { try { cal.addEvent(i.tmp); } catch (err) {} }); fadSoon(); prevSoon();
+    const end = () => { tmrJobs.delete(job); job.tmps.forEach(id => { const t = cal.getEventById(id); if(t) t.remove(); }); job.ids.forEach(id => prevHide.delete(id)); show(true); fadSoon(); prevSoon(); };
+    undoStart({kind: 'send', label: '📌 Sent ' + items.length + ' to tomorrow', revert: end, commit: () => {
+      let next = 0, live = 0; const bad = [];
+      const fin = () => { refetchFresh(); setTimeout(end, 900); if(bad.length) moveFail('Couldn’t move ' + bad.length + ' of ' + items.length + ' (still on today) — ' + errText(bad[0])); };
+      // 3 side by side (each save edits the calendar copy in its own transaction); one failing never stops the rest.
+      const go = () => { if(next >= items.length){ if(!live) fin(); return; } const i = items[next++]; live++;
+        const done = err => { live--; if(err) bad.push(err); go(); };
+        google.script.run.withSuccessHandler(() => done()).withFailureHandler(err => done(err || 'error')).calPanelMoveEvent(Object.assign({scope: 'one', allDay: true, start: to, end: addDays(to, 1)}, i.req)); };
+      const start = () => { for(let k = 0; k < Math.min(3, items.length); k++) go(); };
+      const re = items.filter(i => i.re).map(i => Object.assign({ord: i.ord}, i.req));
+      if(re.length) google.script.run.withSuccessHandler(start).withFailureHandler(start).calPanelSetOrder(re); else start(); // order first: the move keeps the tag
+    }});
+  }
   /* 🗄 Archived row (2026-12-01, Done group clear follow-up): tap = menu with each archived task (↩ = restore it to
      its old day and time as a finished task, Code.gs calRestoreArchived) and 📄 Details (the full list as before). */
   function fadArcList(ev){ const d = String(((ev && ev.extendedProps) || {}).desc || '').split('\n'), out = [];

@@ -281,7 +281,7 @@
       const off = days.length ? Math.round(luxon.DateTime.fromISO(days[0], {zone: 'UTC'}).diff(luxon.DateTime.fromISO(today, {zone: 'UTC'}), 'days').days) : 0;
       if(tb) tb.classList.toggle('cp-fadtoday-on', off === 0);
       if(ob){ ob.hidden = off === 0; ob.textContent = off > 0 ? '+' + off : off < 0 ? '−' + (-off) : ''; } }
-    const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
+    const evs = cal.getEvents().filter(e => e.allDay && !(e.extendedProps || {}).schCopy && !tmrHidden(e)), schs = cal.getEvents().filter(e => (e.extendedProps || {}).schCopy);
     const ord = adCmp;
     fadList = []; fadDoneBy = {}; let h = '', total = 0; const doneFold = lsGet('fw.calFadDoneFold') === '1';
     days.forEach(day => {
@@ -331,10 +331,13 @@
             cpChk(e) + '<span class="cp-ev-t">' + esc(e.title || '(no title)') + (t.isValid ? '<span class="cp-scht"> · ' + esc(t.toFormat('h:mm a').replace(':00', '')) + '</span>' : '') + '</span></div>'; }); }
     });
     if(!total && days.length === 1) h = '<div class="cp-fadmsg">No all-day tasks.</div>';
+    if(days.length === 1) h += tmrFoot(days[0], today);
     body.innerHTML = h; n.textContent = total ? total : '';
   }
   fadEl.addEventListener('click', e => {
     // Today (12/8, Julius): right of ↻ in the All day header.
+    if(e.target.closest('[data-fad-tmr]')){ e.stopPropagation(); if(cal) cal.gotoDate(addDays(todayLA(), 1)); return; }
+    if(e.target.closest('[data-fad-send]')){ e.stopPropagation(); if(!pending) tmrSend(); return; }
     if(e.target.closest('[data-fad-today]')){ e.stopPropagation(); if(cal) cal.today(); return; }
     /* ↻ here = refresh the whole app (12/8 17:25, Julius: "a refresh for the whole app, not just events"): saves go out
        first, a waiting app update is taken, then the page reloads (PWA shim fwAppRefresh). /dev: events re-read. */
@@ -350,6 +353,55 @@
     if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
     if(!pending) showDetail(ev, it);
   });
+  /* Tomorrow row at the bottom of the All day box (2026-12-15, Julius: "a small button at the bottom of the events box opens
+     tomorrow… a button on the current day sends all incomplete tasks to tomorrow… keep the same Ordered / Unordered lists and
+     order"). Send = every open all-day task of today (Ordered, Unordered, their subtasks); not done ones, repeating ones,
+     read-only ones, multi-day ones or anything with a time. Drawn at once: hidden on today, stand-ins on tomorrow; saved when
+     the 10 s Undo ends. Ordered ones get ord = -1e13 + now + k: still "Ordered", in the same order, after whatever is already
+     in tomorrow's Ordered (adPlace numbers from -1e13 up). Unordered keep their ord. Parent links (fwPar) move as they are. */
+  const tmrJobs = new Set(); // sends still waiting / saving: {to, ids (panel ids), tmps}
+  function tmrHidden(e){
+    const x = e.extendedProps || {};
+    for(const j of tmrJobs){
+      if(j.ids.has(e.id)) return true;
+      if(x.tmrOf && j.tmps.includes(x.tmrJ) && cal.getEvents().some(q => { const y = q.extendedProps || {}; return !y.fqTmp && y.eventId === x.tmrOf && (q.startStr || '').slice(0, 10) === j.to; })) return true; // the real one is back
+    }
+    return false;
+  }
+  function tmrList(day){
+    return adDayList(day).filter(e => { const x = e.extendedProps || {}, en = (e.endStr || '').slice(0, 10);
+      return x.eventId && x.editable && !x.recurring && !tmrHidden(e) && String(e.title || '').indexOf('✅ Completed Tasks — ') !== 0
+        && (e.startStr || '').slice(0, 10) === day && (!en || en <= addDays(day, 1)); });
+  }
+  function tmrFoot(day, today){
+    const n = day === today ? tmrList(day).length : 0, b = (a, t, l) => '<button type="button" ' + a + ' title="' + t + '" aria-label="' + t + '">' + l + '</button>';
+    const h = (n ? b('data-fad-send', 'Send ' + n + ' unfinished to tomorrow', 'Send ' + n + ' →') : '') + (day === addDays(today, 1) ? '' : b('data-fad-tmr', 'Open tomorrow', 'Tomorrow ›'));
+    return h ? '<div class="cp-fadft">' + h + '</div>' : '';
+  }
+  function tmrSend(){
+    const day = todayLA(), to = addDays(day, 1), list = tmrList(day); if(!list.length || !canRun()) return;
+    if(undoJob) undoCommit(undoJob);
+    const base = -1e13 + Date.now(), job = {to, ids: new Set(list.map(e => e.id)), tmps: []}, inJob = new Set(list.map(e => String(e.extendedProps.eventId)));
+    const items = list.map((e, k) => { const x = e.extendedProps, o = isOrd(x) ? base + k : Number(x.ord) || 0;
+      return {req: {eventId: x.eventId, startMs: x.startMs, calId: x.calId}, ord: o, re: isOrd(x), ev: e,
+        tmp: {id: 'tmr-' + base + '-' + k, title: e.title, start: to, allDay: true, editable: false, backgroundColor: e.backgroundColor, borderColor: e.borderColor, textColor: e.textColor,
+          extendedProps: {fqTmp: true, tmrOf: x.eventId, tmrJ: 'tmr-' + base + '-' + k, eventId: 'tmr:' + x.eventId, par: x.par ? (inJob.has(String(x.par)) ? 'tmr:' : '') + x.par : '', ord: o, ordKey: ordKeyOf(o), urg: x.urg}}}; });
+    job.tmps = items.map(i => i.tmp.id); tmrJobs.add(job);
+    const show = on => cal.getEvents().forEach(e => { if(job.ids.has(e.id)) try { e.setProp('display', on ? 'auto' : 'none'); } catch (err) {} });
+    show(false); job.ids.forEach(id => prevHide.add(id)); items.forEach(i => { try { cal.addEvent(i.tmp); } catch (err) {} }); fadSoon(); prevSoon();
+    const end = () => { tmrJobs.delete(job); job.tmps.forEach(id => { const t = cal.getEventById(id); if(t) t.remove(); }); job.ids.forEach(id => prevHide.delete(id)); show(true); fadSoon(); prevSoon(); };
+    undoStart({kind: 'send', label: '📌 Sent ' + items.length + ' to tomorrow', revert: end, commit: () => {
+      let next = 0, live = 0; const bad = [];
+      const fin = () => { refetchFresh(); setTimeout(end, 900); if(bad.length) moveFail('Couldn’t move ' + bad.length + ' of ' + items.length + ' (still on today) — ' + errText(bad[0])); };
+      // 3 side by side (each save edits the calendar copy in its own transaction); one failing never stops the rest.
+      const go = () => { if(next >= items.length){ if(!live) fin(); return; } const i = items[next++]; live++;
+        const done = err => { live--; if(err) bad.push(err); go(); };
+        google.script.run.withSuccessHandler(() => done()).withFailureHandler(err => done(err || 'error')).calPanelMoveEvent(Object.assign({scope: 'one', allDay: true, start: to, end: addDays(to, 1)}, i.req)); };
+      const start = () => { for(let k = 0; k < Math.min(3, items.length); k++) go(); };
+      const re = items.filter(i => i.re).map(i => Object.assign({ord: i.ord}, i.req));
+      if(re.length) google.script.run.withSuccessHandler(start).withFailureHandler(start).calPanelSetOrder(re); else start(); // order first: the move keeps the tag
+    }});
+  }
   /* 🗄 Archived row (2026-12-01, Done group clear follow-up): tap = menu with each archived task (↩ = restore it to
      its old day and time as a finished task, Code.gs calRestoreArchived) and 📄 Details (the full list as before). */
   function fadArcList(ev){ const d = String(((ev && ev.extendedProps) || {}).desc || '').split('\n'), out = [];
@@ -436,7 +488,7 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micOk = () => !!SR || !!window.__fwMicFake;
   let mic = null;
-  function micStop(save){ const m = mic; if(!m) return; m.save = save; try { m.rec.stop(); } catch (e) { micEnd(); } }
+  function micStop(save){ const m = mic; if(!m) return; m.save = save; m.stopped = true; try { m.rec.stop(); } catch (e) { micEnd(); } }
   function micEnd(){
     const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon'); micEv(false);
     if(m && m.save !== false){ const i = fadNew.querySelector('[data-fad-in]'); if(i && i.value.trim()){ window.__fwMicSaves = (window.__fwMicSaves || 0) + 1;
@@ -458,15 +510,18 @@
       if(n) refetchFresh();
     }, err => { if(!i.value) i.value = text; moveFail('Couldn’t split — ' + ((err && err.message) || err) + ' · the text is back in the box'); });
   }
-  function micStart(){
+  function micStart(again){
     const Rec = window.__fwMicFake || SR; if(!Rec) return;
     const i = fadNew.querySelector('[data-fad-in]'), base = i.value ? i.value.replace(/\s+$/, '') + ' ' : '';
     let rec; try { rec = new Rec(); } catch (e) { return; }
     rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
     rec.onresult = ev => { if(!mic || mic.rec !== rec || mic.save === false) return; // ✕ / cancel: late words never refill the box
       let t = ''; for(let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; i.value = (base + t).replace(/\s+/g, ' ').replace(/^\s/, ''); micEv(true, i.value); };
-    rec.onerror = ev => { if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
-    rec.onend = micEnd;
+    rec.onerror = ev => { if(mic && mic.rec === rec && ev && ev.error && ev.error !== 'aborted') mic.err = true; if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
+    // Cut off at once with nothing heard (12/15: the keyboard closing after a tap from Tracks) → start again, once.
+    const t0 = Date.now(), v0 = i.value;
+    rec.onend = () => { const m = mic; if(!m || m.rec !== rec) return;
+      if(!m.stopped && !m.err && !again && i.value === v0 && Date.now() - t0 < 1200){ mic = null; micStart(true); if(mic) return; mic = m; } micEnd(); };
     mic = {rec: rec, save: true};
     try { rec.start(); } catch (e) { mic = null; return; }
     fadNew.querySelector('[data-fad-mic]').classList.add('cp-micon'); micEv(true, i.value);

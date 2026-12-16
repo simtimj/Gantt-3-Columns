@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -64,6 +64,9 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 ## 🧪 To be confirmed (2026-12-06)
 
 - 🧪 **Bigger task log tabs** (2026-12-14 09:07): Focus · Tracks · Prev · BL · Buy · Timer and the other tab buttons are taller (26 px) and wider with bigger icons, easier to tap; the tab strip's top/bottom padding trimmed
+- 🧪 **Tomorrow row** (2026-12-15): at the bottom of the All day box, **Tomorrow ›** opens tomorrow; on today, **Send n →** moves every unfinished all-day task to tomorrow with the same Ordered / Unordered groups, order and subtasks (after what's already there). 10 s Undo. Repeating, multi-day, read-only and timed events stay.
+- 🧪 **Timer tab batch** (2026-12-15): Up next sits right under the running box, above today's blocks; finished parts go below the open ones, so new ones are never under them. ✂ puts its list on top of Up next and works while a timer runs (the running part keeps going). Blocks look like single entries with a big ▾ on the right. ▶ with no text = a blank title to fill in later. Timer tab is right of Focus. Timer names up to 1,000 characters (was 120–200).
+- 🧪 **Mic on the first press** (2026-12-15): pressing ＋ 🎤 while typing (e.g. in Tracks) keeps the keyboard and starts listening at once; if listening is cut off right away it restarts once.
 - 🧪 **＋ Next block** (2026-12-14 09:08): while a timer runs, a dashed "＋ Next block" box sits right under it. Type a name → ＋ (or Enter) → a new block in Up next with an empty task line focused; type the first task, Enter adds the next. Leave the line empty and it takes the block's name. Commas = one task each (like ✂).
 - 🧪 **Nest landing line** (2026-12-14 08:21): holding and dragging an All day row sideways shows a blue line (dot at its start) where it will land — right = under the new parent's group, indented one level; left = under the old parent's group at the outer level. Gone on let go.
 - 🧪 **Subtasks under tasks** (2026-12-14): an all-day task can sit under another (e.g. Resume › Fix up resume, Update all the places that have the resume). Hold the checkbox → **↳** → tap the parent; **↰** takes it out. In the All day box also: hold a task and drag it a little **right** = under the task above it, **left** = one level out; hold and let go = pick mode, then tap the parent (12/14 15:43). Any depth (12/14 16:36). The All day box and Prev draw subtasks indented under their parent (they follow its Ordered / Unordered group); one shown without its parent reads "Resume › …". Prev **↑** (or tap-tap, or drag to a day) on a parent moves it with its open subtasks, so the group lands on the new day as it was; done subtasks stay on the old day. Saved on the event itself (Google Calendar private tag), so every device sees it.

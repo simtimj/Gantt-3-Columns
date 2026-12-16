@@ -385,4 +385,21 @@
      unreadable"): the hold / checkbox menu (.urg-picker, z 3000) went under ＋ / ✓🎤 (z ~2^31) and the ⏱ bar. They hide
      while a menu is open (same as html.cal-card-open); raising the menu instead would bury its date / time pickers. */
   html:has(body > .urg-picker) :is(#aiFab,#aiFan,#calPanel .fc-view-harness > .cp-sw){visibility:hidden!important;}
+  /* Timer blocks = plain rows (2026-12-15, Julius: "blocks show as regular text like the single entries, with an arrow on the
+     right to expand / collapse"; "make the arrow bigger; hard to press on phone"): no box, same weight / line as a single
+     entry; the arrow is a 36 × 32 px button at the far right (the title still toggles too). The running block keeps its box. */
+  #calPanel .cp-tm-blk:not(.cp-tm-topb){margin:0;padding:0;border:0;border-bottom:1px solid rgba(255,255,255,.05);border-radius:0;background:transparent;}
+  html[data-theme=light] #calPanel .cp-tm-blk:not(.cp-tm-topb){background:transparent;border-bottom-color:rgba(0,0,0,.06);}
+  #calPanel .cp-tm-blk:not(.cp-tm-topb) > .cp-tm-bh{padding:2px 0 2px 2px;border-bottom:0!important;font-weight:400;color:inherit;}
+  #calPanel .cp-tm-blk:not(.cp-tm-topb) > .cp-tm-its{margin-left:var(--g-gap-4);}
+  #calPanel .cp-tm-fold{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;align-self:flex-start;display:flex;align-items:flex-start;justify-content:center;width:36px;height:32px;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
+  #calPanel .cp-tm-fold svg{width:20px;height:20px;display:block;}
+  #calPanel .cp-tm-fold:is(:hover,:focus-visible,:active){color:#ff8a3d;}
+  #calPanel .cp-tm-nm:empty{display:none;} /* no title = blank; tap the row to add one */
+  #calPanel .cp-tm-q{margin-top:0;padding-top:0;margin-bottom:var(--g-gap-3);} /* Up next right under the top box (12/15) */
+  /* Tomorrow row (2026-12-15): stays at the bottom edge of the All day box while the list scrolls. */
+  #calPanel .cp-fadft{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;gap:var(--g-gap-2);margin-top:var(--g-gap-2);padding:var(--g-gap-1) 0;background:var(--cp-bg);}
+  #calPanel .cp-fadft button{all:unset;box-sizing:border-box;cursor:pointer;min-height:24px;display:flex;align-items:center;padding:0 var(--g-gap-4);border:1px solid var(--cp-line);border-radius:var(--g-pill);font-size:var(--g-fs-sm);white-space:nowrap;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
+  #calPanel .cp-fadft [data-fad-send]{margin-right:auto;color:var(--g-blue-dk);}
+  html[data-theme=light] #calPanel .cp-fadft [data-fad-send]{color:var(--g-blue);}
 </style>

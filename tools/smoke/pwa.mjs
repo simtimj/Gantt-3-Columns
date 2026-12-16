@@ -18,8 +18,8 @@ if (only('pwa')) {
     const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), page = html + [...html.matchAll(/<script src="(js\/[^"]+)"/g)].map(m => fs.readFileSync(path.join(dist, m[1]), 'utf8')).join(''), icons = page.match(/['"][A-Za-z0-9+/=]{200,}['"]/g) || [];
     if (icons.length < 7 || Math.max(...icons.map(q => q.length)) > 8000) throw new Error('pwa: weekday icons not the small copies');
     let hasEsb = true; try { (await import('module')).createRequire(path.resolve('tools/build-pwa.mjs'))('esbuild'); } catch (e) { hasEsb = false; }
-    if (hasEsb && html.length > 480000) /* 480 KB since 12/8 21:40 (Tracks category CSS put it at 450.2 KB; the big scripts are MBs) */ throw new Error('pwa: index.html still carries the big scripts (' + html.length + ' bytes)');
-    if (hasEsb && page.length > 1500000) /* raised 2026-12-06: stopwatch put the minified page at 1.307 MB; 12/9 one main view tabs → 1.45 MB; unminified is ~1.8 MB */ throw new Error('pwa: page not minified (' + page.length + ' bytes)');
+    if (hasEsb && html.length > 600000) /* 600 KB since 12/15 (CSS growth: 497.6 KB on 12/14, CI red since); 480 KB since 12/8 21:40 (Tracks category CSS put it at 450.2 KB; the big scripts are MBs) */ throw new Error('pwa: index.html still carries the big scripts (' + html.length + ' bytes)');
+    if (hasEsb && page.length > 1800000) /* 1.8 MB since 12/15 (minified 1.56 MB, unminified 2.14 MB); raised 2026-12-06: stopwatch put the minified page at 1.307 MB; 12/9 one main view tabs → 1.45 MB; unminified is ~1.8 MB */ throw new Error('pwa: page not minified (' + page.length + ' bytes)');
   }
   const types = { html: 'text/html', js: 'text/javascript', webmanifest: 'application/manifest+json', png: 'image/png' };
   const srv = http.createServer((q, r) => {
@@ -165,6 +165,18 @@ if (only('pwa')) {
     if (!ex || !ex.keys || !(ex.bytes > 100)) errs.push('export: no backup made ' + JSON.stringify(ex));
     const leak = await pg.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(pwa|fw)\./.test(k) && !/key|token|auth/i.test(k)) o[k] = 1; } return 'pwa.key' in o; });
     if (leak) errs.push('export: would include the app key'); }
+  // 2e) One press on ＋ starts the mic while typing in Tracks (12/15): real touch; the press keeps the caret (= the keyboard stays), one start per tap.
+  { const pre = await pg.evaluate(() => { const c = window.fwCalendar;
+      const d = document.createElement('div'); d.id = 'smkEd'; d.contentEditable = 'true'; d.textContent = 'typing here'; d.style.cssText = 'position:fixed;left:10px;top:200px;width:200px;height:40px;z-index:2147483600;background:#000'; document.body.appendChild(d); d.focus();
+      window.__mt = 0; if (c) { window.__mt0 = c.micTap; c.micTap = () => (window.__mt++, true); }
+      const r = document.getElementById('aiFab').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, c: !!c }; });
+    if (pre.c) { await pg.touchscreen.tap(pre.x, pre.y); await H.settle(pg, 300);
+      const a = await pg.evaluate(() => [window.__mt, document.activeElement && document.activeElement.id]);
+      if (a[0] !== 1) errs.push('＋ mic: one tap gave ' + a[0] + ' starts'); if (a[1] !== 'smkEd') errs.push('＋ mic: the tap took the focus (' + a[1] + ')');
+      const m = await pg.evaluate(() => { const f = document.getElementById('aiFab'), P = t => f.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerType: 'touch', clientX: 5, clientY: 5 })); window.__mt = 0; P('pointerdown'); f.style.transform = 'translateY(-200px)'; P('pointerup'); f.style.transform = ''; return window.__mt; });
+      if (m !== 1) errs.push('＋ mic: lost when the button moved under the finger'); }
+    else errs.push('＋ mic: no fwCalendar to test with');
+    await pg.evaluate(() => { document.getElementById('smkEd').remove(); if (window.__mt0) window.fwCalendar.micTap = window.__mt0; }); }
   // 3) Wrong key → key box. 4) Time Tracker page opens.
   await pg.evaluate(() => localStorage.setItem('pwa.key', 'nope')); await pg.reload(); await H.settle(pg, 1500);
   if (!(await pg.evaluate(() => !!document.getElementById('pwaKeyBox')))) errs.push('wrong key: no key box');

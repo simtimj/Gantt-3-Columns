@@ -503,7 +503,7 @@
      and rules (starting one pauses whatever runs, and the other way round). Drawn by the Stopwatch IIFE below. */
   function swStart(name){
     const id = rid('sw-');
-    record('start', id, '', String(name || '').replace(/\s+/g,' ').trim().slice(0,120) || '(no name)', today());
+    record('start', id, '', String(name || '').replace(/\s+/g,' ').trim().slice(0,1000), today()); // no title = blank (12/15)
     flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return id;
   }
   function swStop(){
@@ -520,7 +520,7 @@
   function swDone(){ flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); }
   function swEdit(id, ch){
     ch = ch || {}; let n = 0;
-    if(ch.name != null) n += swFix(id, 'swname', null, String(ch.name).replace(/\s+/g,' ').trim().slice(0,120) || '(no name)');
+    if(ch.name != null) n += swFix(id, 'swname', null, String(ch.name).replace(/\s+/g,' ').trim().slice(0,1000));
     if(ch.a > 0) n += swFix(id, 'swa', Math.round(ch.a));
     if(ch.b > 0) n += swFix(id, 'swb', Math.round(ch.b));
     if(n) swDone(); return n;
@@ -533,7 +533,7 @@
   function swRec(list){
     const t0 = Date.now(); let n = 0;
     (list || []).forEach(r => { if(!r || !r.id || !String(r.id).startsWith('sw-')) return;
-      const e = record(r.act, r.id, r.item || '', String(r.name == null ? '' : r.name).slice(0, 200), today(), r.value); e.at = t0 + n++; });
+      const e = record(r.act, r.id, r.item || '', String(r.name == null ? '' : r.name).slice(0, 1000), today(), r.value); e.at = t0 + n++; });
     if(n){ persist(); swDone(); } return n;
   }
   window.fwTimer = {swStart, swStop, swEdit, swDel, swRec, rid, replay: () => replay(Date.now()), events: () => events.slice(), merge: l => { const n = merge(l, false); paintAll(); return n; }, flush, pull, paintAll, parseDur, checkForgot};

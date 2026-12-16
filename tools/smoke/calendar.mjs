@@ -2073,6 +2073,41 @@ let fails = 0;
                         if (!q2) out.push('Up next: one-item queue not listed');
                         else { q2.querySelector('[data-tm="qx"]').click(); await window.__settle(1100);
                           if ([...v.querySelectorAll('.cp-tm-qb')].some(b => /Smoke q drop/.test(b.textContent))) out.push('Up next: ✕ did not remove it'); } } }
+                    { // 12/15 batch: blank title · ✂ while running → top of Up next · done parts last · Up next above today's blocks · arrow
+                      const T = window.fwTimer, w = () => window.__settle(1200), ids = [], qn = () => [...v.querySelectorAll('.cp-tm-now .cp-tm-qb')], nm = b => (b.querySelector('.cp-tm-bn') || {}).textContent;
+                      const bids = []; window.fwSwQueue('Smk old A, Smk old B'); await w();
+                      v.querySelector('[data-tm="go"]').click(); await w();
+                      const rn = v.querySelector('.cp-tm-rn'), cur = T.replay().cur; ids.push(cur);
+                      if (!rn || rn.value !== '' || /no name/i.test(v.textContent)) out.push('blank title: shows "' + (rn && rn.value) + '"');
+                      else { const long = Array.from({length: 30}, (_, i) => 'Smk long item ' + i).join(', ');
+                        rn.focus(); rn.value = 'Smk run 1, ' + long; rn.dispatchEvent(new Event('input', { bubbles: true })); await window.__settle(700);
+                        const sb = v.querySelector('.cp-tm-top.run [data-tm="split"]');
+                        if (!sb || !sb.offsetParent || sb.classList.contains('cp-dim')) out.push('✂ running: no active button');
+                        else { const md = new MouseEvent('mousedown', { bubbles: true, cancelable: true }); sb.dispatchEvent(md); if (!md.defaultPrevented) out.push('✂ running: press takes the focus');
+                          sb.click(); await w(); const q = qn();
+                          if (T.replay().cur !== cur) out.push('✂ running: the running entry changed');
+                          if ((v.querySelector('.cp-tm-rn') || {}).value !== 'Smk run 1') out.push('✂ running: title is ' + (v.querySelector('.cp-tm-rn') || {}).value);
+                          if (!q[0] || !/^Smk long item 0,/.test(nm(q[0])) || q[0].querySelectorAll('.cp-tm-it').length !== 30) out.push('✂ running: split list not on top of Up next, whole: ' + (q[0] && q[0].querySelectorAll('.cp-tm-it').length));
+                          if (!q.some(b => /Smk old A/.test(nm(b)))) out.push('✂ running: older Up next block gone');
+                          if (!v.querySelector('.cp-tm-top.run [data-tm="split"]').classList.contains('cp-dim')) out.push('✂ running: still lit with nothing left to split');
+                          if (q[0]) { const f = q[0].querySelector('[data-tm="bfold"]'), r = f && f.getBoundingClientRect(), hr = q[0].querySelector('.cp-tm-bh').getBoundingClientRect();
+                            if (!r || r.width < 32 || r.height < 30) out.push('block arrow too small: ' + (r && r.width + 'x' + r.height));
+                            else { if (hr.right - r.right > 3) out.push('block arrow not at the right end');
+                              f.click(); await window.__settle(100); if (qn()[0].querySelector('.cp-tm-it')) out.push('block arrow did not collapse');
+                              qn()[0].querySelector('[data-tm="bfold"]').click(); await window.__settle(100); if (!qn()[0].querySelector('.cp-tm-it')) out.push('block arrow did not expand'); }
+                            if (getComputedStyle(qn()[0]).borderLeftWidth !== '0px') out.push('block still drawn as a box'); } } }
+                      // a running block: only parts that aren't items yet go to Up next
+                      T.swStop(); await w(); window.fwSwBlock('Smk b1, Smk b2'); await w();
+                      const bt = v.querySelector('.cp-tm-topb .cp-tm-bnm'); if (!bt) out.push('✂ running block: block not on top');
+                      else { bt.value = 'Smk b1, Smk b2, Smk b3'; bt.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('.cp-tm-topb [data-tm="split"]').click(); await w();
+                        if (nm(qn()[0] || v) !== 'Smk b3') out.push('✂ running block: top of Up next is ' + nm(qn()[0] || v));
+                        if (v.querySelector('.cp-tm-topb .cp-tm-bnm').value !== 'Smk b1, Smk b2') out.push('✂ running block: title is ' + v.querySelector('.cp-tm-topb .cp-tm-bnm').value);
+                        v.querySelector('.cp-tm-topb [data-tm="bnext"]').click(); await w(); // b1 done → last
+                        const st = [...v.querySelectorAll('.cp-tm-topb .cp-tm-it')].map(i => i.classList.contains('done') ? 'd' : 'o').join(''); if (st !== 'od') out.push('done part not below the open ones: ' + st);
+                        bids.push(v.querySelector('.cp-tm-topb').dataset.bid); }
+                      T.swStop(); await w(); // the started block (b2 left) is one of today's: Up next sits above it
+                      { const q = v.querySelector('.cp-tm-q'), b = v.querySelector('.cp-tm-blk[data-bid="' + bids[0] + '"]'); if (!q || !b || q.getBoundingClientRect().top >= b.getBoundingClientRect().top) out.push('Up next not above today\'s blocks'); }
+                      qn().filter(b => /^Smk /.test(nm(b))).forEach(b => bids.push(b.dataset.bid)); bids.forEach(b => b && window.fwSwDropBlock(b)); ids.forEach(i => i && T.swDel(i)); await w(); }
                     { // ＋ Next block (12/14): only while running; name → Up next block, empty first line focused; left empty = takes the name.
                       if (v.querySelector('.cp-tm-nbin')) out.push('Next block: box shown while idle');
                       window.fwTimer.swStart('Smoke nb run'); await window.__settle(1200);
@@ -2183,7 +2218,7 @@ let fails = 0;
                     else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await window.__settle(300); }
                       const n = window.fwSwBlock('Smoke blk A, Smoke blk B, Smoke blk C'); await window.__settle(1100);
                       const bk = () => [...v.querySelectorAll('.cp-tm-blk')].find(b => /Smoke blk A, Smoke blk B/.test(b.textContent));
-                      const its = () => bk() ? [...bk().querySelectorAll('.cp-tm-it')] : [];
+                      const its = () => { const l = bk() ? [...bk().querySelectorAll('.cp-tm-it')] : [], d = i => i.classList.contains('done'); return l.filter(d).concat(l.filter(i => !d(i))); }; // run order: done parts are drawn last since 12/15
                       const top = () => (v.querySelector('.cp-tm-topb .cp-tm-it.run .cp-tm-iin') || v.querySelector('.cp-tm-rn') || {}).value;
                       if (n !== 3 || !bk()) out.push('timer block: not made (' + n + ')');
                       else { let I = its();
@@ -2268,7 +2303,7 @@ let fails = 0;
               { const sc = document.createElement('script'); sc.textContent = window.__aiSrc; document.body.appendChild(sc); // PWA AI panel (2026-11-30)
                 const fb = document.getElementById('aiFab'); if (fb) fb.style.display = 'none'; pt.click(); await w(60); }
               { const order = [...p.querySelectorAll('.cp-blh > [data-bl-tab], .cp-blh > b')].map(x => x.dataset.blTab || 'bl').join(' ');
-                if (order !== 'focus kim prev bl buy tmr fun urg ref') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5; Timer 12/6; 🌴 🔴 📁 12/9
+                if (order !== 'focus tmr kim prev bl buy fun urg ref') out.push('tab order is ' + order); // ✦ tab removed 12/5 (Julius); Focus + Buy added 12/5; Timer 12/6, right of Focus 12/15; 🌴 🔴 📁 12/9
                 if (!p.querySelector('[data-bl-tab="buy"] svg.cp-buyi')) out.push('Buy tab: no drawn cart icon');
                 if (!p.querySelector('[data-bl-tab="focus"] svg.cp-foci')) out.push('Focus tab: no drawn ring icon');
                 if (p.querySelector('[data-bl-tab="ai"]')) out.push('✦ AI tab still in the task log');
@@ -3018,6 +3053,36 @@ let fails = 0;
                 if (mr) errs.push('quick add mic: ' + mr);
               }
               await pg.evaluate(() => window.fwCalendar.api().today());
+            }
+            { // Tomorrow row (12/15): Tomorrow › opens it; Send n → moves today's open all-day tasks there, groups + order kept, 10 s Undo
+              const tr = await pg.evaluate(async () => {
+                const bad = [], S = window.__cal.ev, L = luxon.DateTime, Z = 'America/Los_Angeles', t0 = L.now().setZone(Z).toISODate(), t1 = L.fromISO(t0).plus({ days: 1 }).toISODate(), t2 = L.fromISO(t0).plus({ days: 2 }).toISODate(), api = window.fwCalendar.api();
+                api.gotoDate(t1); await window.__settle(700); api.today(); await window.__settle(900);
+                const keep = JSON.parse(JSON.stringify(S)), bk = Object.keys(S);
+                bk.forEach(k => { const e = S[k]; if (e.allDay && (e.start === t0 || e.start === t1)) delete S[k]; });
+                const mk = (id, title, day, o) => { const ms = L.fromISO(day, { zone: Z }).toMillis(); S[id] = Object.assign({ eventId: id, id: id + '|' + ms, startMs: ms, title, allDay: true, start: day, end: day === t0 ? t1 : t2, color: '#f6bf26', colorId: '5', urg: '2', cal: 'Main', calId: 'main', editable: true, ord: 1000 }, o); };
+                mk('tm-u2', 'TM un two', t0, { ord: 2000 }); mk('tm-o2', 'TM ord two', t0, { ord: -5000 }); mk('tm-o1', 'TM ord one', t0, { ord: -9000 }); mk('tm-u1', 'TM un one', t0, { ord: 1500 });
+                mk('tm-k', 'TM kid', t0, { ord: 1600, par: 'tm-o1' }); mk('tm-d', 'TM done', t0, { done: true, colorId: '8' }); mk('tm-x', 'TM already there', t1, { ord: -1e13 + 1000 }); mk('tm-r', 'TM repeat', t0, { recurring: true });
+                window.fwCalendar.refresh(); await window.__settle(1500);
+                const box = () => document.querySelector('#calPanel .cp-fad'), rows = () => { let g = ''; return [...box().querySelectorAll('[data-fa-og],[data-fa-ug],[data-fad-done],.cp-fai')].map(n => n.matches('[data-fa-og]') ? (g = 'O', '') : n.matches('[data-fa-ug]') ? (g = 'U', '') : n.matches('[data-fad-done]') ? (g = 'D', '') : /^TM /.test(n.querySelector('.cp-ev-t').textContent) ? g + n.dataset.faD + ' ' + n.querySelector('.cp-ev-t').textContent.slice(3) : '').filter(Boolean).join(', '); };
+                const r0 = rows(), snd = () => box().querySelector('[data-fad-send]'), tmb = () => box().querySelector('[data-fad-tmr]');
+                if (!/^O0 ord one, O1 kid, O0 ord two, U0 (repeat, U0 )?un one/.test(r0)) bad.push('setup: ' + r0);
+                if (!snd() || !tmb()) return 'no buttons: ' + box().textContent.slice(-80);
+                if (!/Send 5/.test(snd().textContent)) bad.push('count: ' + snd().textContent);
+                const fr = box().getBoundingClientRect(), br = tmb().getBoundingClientRect(), sr = snd().getBoundingClientRect(); if (br.right > fr.right + 1 || br.bottom > fr.bottom + 1 || sr.left < fr.left - 1 || sr.right > br.left + 1) bad.push('buttons outside the box / overlapping');
+                snd().click(); await window.__settle(300);
+                if (/ord one|un one|kid/.test(rows())) bad.push('still on today: ' + rows()); if (snd()) bad.push('Send still shown: ' + snd().textContent); if (!/done/.test(rows()) || !/repeat/.test(rows())) bad.push('done / repeating left today: ' + rows());
+                window.fwUndo.undo(); await window.__settle(400); if (rows() !== r0) bad.push('Undo: ' + rows()); if (S['tm-o1'].start !== t0) bad.push('Undo: saved anyway');
+                snd().click(); await window.__settle(200); tmb().click(); await window.__settle(900);
+                const want = 'O0 already there, O0 ord one, O1 kid, O0 ord two, U0 un one, U0 un two', ids = ['tm-o1', 'tm-o2', 'tm-u1', 'tm-u2', 'tm-k'];
+                if (L.fromJSDate(api.getDate()).setZone(Z).toISODate() !== t1 && api.getDate().toISOString().slice(0, 10) !== t1) bad.push('Tomorrow opened ' + api.getDate().toISOString()); if (tmb()) bad.push('Tomorrow › shown on tomorrow');
+                if (rows() !== want) bad.push('tomorrow before the save: ' + rows());
+                window.fwUndo.flush(); await window.__settle(2500);
+                if (rows() !== want) bad.push('tomorrow after the save: ' + rows());
+                if (ids.some(k => !S[k] || S[k].start !== t1) || S['tm-k'].par !== 'tm-o1') bad.push('not saved: ' + JSON.stringify(ids.map(k => S[k] && S[k].start)));
+                api.today(); await window.__settle(900); if (/ord|un |kid/.test(rows())) bad.push('back on today: ' + rows());
+                Object.keys(S).forEach(k => delete S[k]); Object.assign(S, keep); window.fwCalendar.refresh(); await window.__settle(1200); return bad.join(' · '); });
+              if (tr) errs.push('tomorrow row: ' + tr);
             }
             await pg.evaluate(() => { if (window.__calSrvOrig) window.__calSrv = window.__calSrvOrig; });
           }

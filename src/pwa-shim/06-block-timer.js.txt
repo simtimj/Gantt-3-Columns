@@ -30,7 +30,7 @@
             list.forEach(function (e) {
               var d = String(e.date).slice(0, 10), v = e.value === null || e.value === undefined || e.value === '' ? null : Number(e.value);
               (by[d] = by[d] || {})[key(e.op)] = JSON.stringify({ op: String(e.op).slice(0, 64), date: d, at: Number(e.at), act: String(e.act),
-                blk: String(e.blk || '').slice(0, 40), item: String(e.item || '').slice(0, 40), name: String(e.name || '').slice(0, 200), value: v, dev: String(e.dev || '').slice(0, 20) });
+                blk: String(e.blk || '').slice(0, 40), item: String(e.item || '').slice(0, 40), name: String(e.name || '').slice(0, 1000), value: v, dev: String(e.dev || '').slice(0, 20) });
             });
             var ps = Object.keys(by).map(function (d) {
               return db.collection('ganttDays').doc(d).set({ date: d, at: firebase.firestore.FieldValue.increment(0), tmr: by[d] }, { merge: true });

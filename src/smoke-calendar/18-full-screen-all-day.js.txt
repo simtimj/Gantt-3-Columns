@@ -138,6 +138,36 @@
               }
               await pg.evaluate(() => window.fwCalendar.api().today());
             }
+            { // Tomorrow row (12/15): Tomorrow › opens it; Send n → moves today's open all-day tasks there, groups + order kept, 10 s Undo
+              const tr = await pg.evaluate(async () => {
+                const bad = [], S = window.__cal.ev, L = luxon.DateTime, Z = 'America/Los_Angeles', t0 = L.now().setZone(Z).toISODate(), t1 = L.fromISO(t0).plus({ days: 1 }).toISODate(), t2 = L.fromISO(t0).plus({ days: 2 }).toISODate(), api = window.fwCalendar.api();
+                api.gotoDate(t1); await window.__settle(700); api.today(); await window.__settle(900);
+                const keep = JSON.parse(JSON.stringify(S)), bk = Object.keys(S);
+                bk.forEach(k => { const e = S[k]; if (e.allDay && (e.start === t0 || e.start === t1)) delete S[k]; });
+                const mk = (id, title, day, o) => { const ms = L.fromISO(day, { zone: Z }).toMillis(); S[id] = Object.assign({ eventId: id, id: id + '|' + ms, startMs: ms, title, allDay: true, start: day, end: day === t0 ? t1 : t2, color: '#f6bf26', colorId: '5', urg: '2', cal: 'Main', calId: 'main', editable: true, ord: 1000 }, o); };
+                mk('tm-u2', 'TM un two', t0, { ord: 2000 }); mk('tm-o2', 'TM ord two', t0, { ord: -5000 }); mk('tm-o1', 'TM ord one', t0, { ord: -9000 }); mk('tm-u1', 'TM un one', t0, { ord: 1500 });
+                mk('tm-k', 'TM kid', t0, { ord: 1600, par: 'tm-o1' }); mk('tm-d', 'TM done', t0, { done: true, colorId: '8' }); mk('tm-x', 'TM already there', t1, { ord: -1e13 + 1000 }); mk('tm-r', 'TM repeat', t0, { recurring: true });
+                window.fwCalendar.refresh(); await window.__settle(1500);
+                const box = () => document.querySelector('#calPanel .cp-fad'), rows = () => { let g = ''; return [...box().querySelectorAll('[data-fa-og],[data-fa-ug],[data-fad-done],.cp-fai')].map(n => n.matches('[data-fa-og]') ? (g = 'O', '') : n.matches('[data-fa-ug]') ? (g = 'U', '') : n.matches('[data-fad-done]') ? (g = 'D', '') : /^TM /.test(n.querySelector('.cp-ev-t').textContent) ? g + n.dataset.faD + ' ' + n.querySelector('.cp-ev-t').textContent.slice(3) : '').filter(Boolean).join(', '); };
+                const r0 = rows(), snd = () => box().querySelector('[data-fad-send]'), tmb = () => box().querySelector('[data-fad-tmr]');
+                if (!/^O0 ord one, O1 kid, O0 ord two, U0 (repeat, U0 )?un one/.test(r0)) bad.push('setup: ' + r0);
+                if (!snd() || !tmb()) return 'no buttons: ' + box().textContent.slice(-80);
+                if (!/Send 5/.test(snd().textContent)) bad.push('count: ' + snd().textContent);
+                const fr = box().getBoundingClientRect(), br = tmb().getBoundingClientRect(), sr = snd().getBoundingClientRect(); if (br.right > fr.right + 1 || br.bottom > fr.bottom + 1 || sr.left < fr.left - 1 || sr.right > br.left + 1) bad.push('buttons outside the box / overlapping');
+                snd().click(); await window.__settle(300);
+                if (/ord one|un one|kid/.test(rows())) bad.push('still on today: ' + rows()); if (snd()) bad.push('Send still shown: ' + snd().textContent); if (!/done/.test(rows()) || !/repeat/.test(rows())) bad.push('done / repeating left today: ' + rows());
+                window.fwUndo.undo(); await window.__settle(400); if (rows() !== r0) bad.push('Undo: ' + rows()); if (S['tm-o1'].start !== t0) bad.push('Undo: saved anyway');
+                snd().click(); await window.__settle(200); tmb().click(); await window.__settle(900);
+                const want = 'O0 already there, O0 ord one, O1 kid, O0 ord two, U0 un one, U0 un two', ids = ['tm-o1', 'tm-o2', 'tm-u1', 'tm-u2', 'tm-k'];
+                if (L.fromJSDate(api.getDate()).setZone(Z).toISODate() !== t1 && api.getDate().toISOString().slice(0, 10) !== t1) bad.push('Tomorrow opened ' + api.getDate().toISOString()); if (tmb()) bad.push('Tomorrow › shown on tomorrow');
+                if (rows() !== want) bad.push('tomorrow before the save: ' + rows());
+                window.fwUndo.flush(); await window.__settle(2500);
+                if (rows() !== want) bad.push('tomorrow after the save: ' + rows());
+                if (ids.some(k => !S[k] || S[k].start !== t1) || S['tm-k'].par !== 'tm-o1') bad.push('not saved: ' + JSON.stringify(ids.map(k => S[k] && S[k].start)));
+                api.today(); await window.__settle(900); if (/ord|un |kid/.test(rows())) bad.push('back on today: ' + rows());
+                Object.keys(S).forEach(k => delete S[k]); Object.assign(S, keep); window.fwCalendar.refresh(); await window.__settle(1200); return bad.join(' · '); });
+              if (tr) errs.push('tomorrow row: ' + tr);
+            }
             await pg.evaluate(() => { if (window.__calSrvOrig) window.__calSrv = window.__calSrvOrig; });
           }
           // Half / half, and the line between drags (2026-11-14, Julius).

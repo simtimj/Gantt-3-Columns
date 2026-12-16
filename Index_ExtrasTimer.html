@@ -52,7 +52,7 @@
     const x = entries(Date.now()).find(q => q.id === id); if(!x) return;
     if(card && card.id === id) closeCard();
     fwTimer.swDel(id);
-    if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted · ' + x.name, commit: () => {}, revert: () => fwTimer.swDel(id, false)});
+    if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted' + (x.name ? ' · ' + x.name : ''), commit: () => {}, revert: () => fwTimer.swDel(id, false)});
     try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
     if(window.fwSwPaint) fwSwPaint();
   }
@@ -122,7 +122,8 @@
         const A = a != null ? a : segs[0][0], B = run ? now : b != null ? b : segs[segs.length - 1][1];
         if(B > A) segs = [[A, B]];
       }
-      return {id: x.id, name: (f.swname && f.swname.name) || x.name || '(no name)', segs, run, edited: !!(f.swname || a != null || b != null),
+      const nm = (f.swname && f.swname.name) || x.name || '';
+      return {id: x.id, name: nm === '(no name)' ? '' : nm /* 12/15 Julius: no title = blank, named later */, segs, run, edited: !!(f.swname || a != null || b != null),
         ms: segs.reduce((n, [p, q]) => n + Math.max(0, q - p), 0),
         blk: f.swblk ? String(f.swblk.name || '') : '', done: !!(f.swdone && Number(f.swdone.value) === 1)};
     }).filter(Boolean);
@@ -134,11 +135,11 @@
      `swname`, and `swdone` = 1 once ✓. Items that never started are only these fix events (pending). */
   function blocks(list){
     const F = lastF, byId = {}, B = {}; list.forEach(x => byId[x.id] = x);
-    Object.keys(F).forEach(id => { const f = F[id]; if(f.swbname) B[id] = {id, name: f.swbname.name || '', at: f.swbname.at, items: []}; });
+    Object.keys(F).forEach(id => { const f = F[id]; if(f.swbname) B[id] = {id, name: f.swbname.name || '', at: f.swbname.at, top: f.swbtop ? Number(f.swbtop.value) || 0 : 0, items: []}; });
     Object.keys(F).forEach(id => {
       const f = F[id]; if(!f.swblk || (f.swdel && Number(f.swdel.value) === 1)) return;
       const b = B[f.swblk.name]; if(!b) return; const x = byId[id] || null;
-      b.items.push({id, name: (f.swname && f.swname.name) || (x && x.name !== '(no name)' ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) === 1), x});
+      b.items.push({id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) === 1), x});
     });
     return Object.values(B).filter(b => b.items.length).map(b => {
       b.items.sort((p, q) => p.pos - q.pos || (p.id < q.id ? -1 : 1));
@@ -170,12 +171,12 @@
     if(cur) recs.push({act: 'fix', id: cur.id, item: 'swdone', value: 1}, {act: 'finish', id: cur.id});
     const k = cur ? b.items.indexOf(cur) : -1, open = i => !i.done && i !== cur;
     const nx = b.items.slice(k + 1).find(open) || b.items.slice(0, Math.max(0, k)).find(open) || null;
-    if(nx) recs.push({act: 'start', id: nx.id, name: nx.name || '(no name)'});
+    if(nx) recs.push({act: 'start', id: nx.id, name: nx.name || ''});
     if(recs.length) T.swRec(recs);
     return nx;
   }
   function itemGo(bid, id){ const b = blkOf(bid), it = b && b.items.find(i => i.id === id); if(!it || !window.fwTimer) return;
-    const recs = []; if(it.done) recs.push({act: 'fix', id, item: 'swdone', value: 0}); recs.push({act: 'start', id, name: it.name || '(no name)'}); fwTimer.swRec(recs); }
+    const recs = []; if(it.done) recs.push({act: 'fix', id, item: 'swdone', value: 0}); recs.push({act: 'start', id, name: it.name || ''}); fwTimer.swRec(recs); }
   // Enter on an item / + at the end: a new pending item right after `afterId` (or last). Returns its id.
   function itemAdd(bid, afterId, name){
     const T = window.fwTimer, b = blkOf(bid); if(!T || !b) return '';
@@ -190,12 +191,29 @@
   /* Up next (12/13 12:40, Julius: "lined up tasks that I've already set up… calendar events… a collection of tasks separated by
      the commas… have it ready the day before… then pop it and then go… if I don't get to it, then I can get to it later"):
      a queued block = a block none of whose items has started (same fix events as blkStart, no start). It's listed at the
-     bottom of the Timer tab's top area, any day, until ▶ starts its first open item or ✕ drops it. No commas = one item. */
+     top of the Timer tab (12/15: right under the running box, above today's tasks), any day, until ▶ starts its first open item or ✕ drops it. No commas = one item. */
+  const NAME_MAX = 1000; // long comma lists (12/15); same cap in swRec / swStart / swEdit, the PWA shim and Timer.gs
+  const qOrder = (p, q) => (q.top || 0) - (p.top || 0) || (p.at || 0) - (q.at || 0); // Up next: ✂ lists first (newest on top), then oldest first
+  /* ✂ while a timer runs (12/15, Julius: "for a long, growing list"). known = null: a plain entry → the first part stays its
+     title, the rest goes to Up next. known = [[names each block item ever had]]: parts that aren't an item yet go to Up next. */
+  function runSplit(text, known){
+    const parts = blkSplit(text); if(!known) return {keep: parts.slice(0, 1), next: parts.slice(1)};
+    const left = known.map(l => l.map(n => String(n).trim().toLowerCase())), keep = [], next = [];
+    parts.forEach(p => { const k = p.slice(0, 120).trim().toLowerCase(), i = left.findIndex(l => l.includes(k)); if(i < 0) next.push(p); else { left.splice(i, 1); keep.push(p); } });
+    return {keep, next};
+  }
+  function blkKnown(bid){ // every name each item of the block has had (renamed / dropped items too, so they never come back as new)
+    const by = {}; Object.keys(lastF).forEach(id => { const f = lastF[id]; if(f.swblk && f.swblk.name === bid) by[id] = []; });
+    fwTimer.events().forEach(e => { if(by[e.blk] && e.name && (e.act === 'start' || e.item === 'swname')) by[e.blk].push(e.name); });
+    return Object.values(by);
+  }
+  function runSplitNow(text){ const run = swRunning(); if(!run) return null; return Object.assign({run}, runSplit(text, run.blk ? blkKnown(run.blk) : null)); }
   const blkQueued = b => !b.items.some(i => i.x) && b.items.some(i => !i.done);
-  function blkQueue(title, src){
+  function blkQueue(title, src, top){
     const T = window.fwTimer; if(!T || !T.swRec) return 0;
     const t = String(title || '').replace(/\s+/g, ' ').trim(), names = blkSplit(t); if(!names.length) return 0;
-    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, 300)}];
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, NAME_MAX)}];
+    if(top) recs.push({act: 'fix', id: bid, item: 'swbtop', value: Date.now()}); // ✂ (12/15): top of Up next, newest first
     if(src) recs.push({act: 'fix', id: bid, item: 'swbsrc', name: String(src)});
     names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
     T.swRec(recs); return names.length;
@@ -209,7 +227,7 @@
     const t = String(title || '').replace(/\s+/g, ' ').trim(); if(!t) return '';
     if(blkSplit(t).length > 1){ blkQueue(t); return ''; }
     const bid = T.rid('sw-k'), id = T.rid('sw-');
-    T.swRec([{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, 300)}, {act: 'fix', id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id, item: 'swname', name: ''}]);
+    T.swRec([{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, NAME_MAX)}, {act: 'fix', id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id, item: 'swname', name: ''}]);
     return id;
   }
   window.fwSwNewBlock = t => { try{ return blkNew(t); }catch(e){ console.error(e); return ''; } };
@@ -288,8 +306,8 @@
     const names = blkSplit(title); if(!names.length) return 0;
     const f = lastF[run.id] || {}, bid0 = f.swblk ? String(f.swblk.name || '') : '', b0 = bid0 && blkOf(bid0);
     // 12/13: the block title (the big top box) gets the appended text too, so it always shows the whole comma list.
-    if(b0){ let after = ''; names.forEach(n => { after = itemAdd(bid0, after || null, n); }); T.swRec([{act: 'fix', id: bid0, item: 'swbname', name: joinC(b0.name, title).slice(0, 240)}]); return names.length; }
-    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: joinC(run.name, title).slice(0, 240)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}];
+    if(b0){ let after = ''; names.forEach(n => { after = itemAdd(bid0, after || null, n); }); T.swRec([{act: 'fix', id: bid0, item: 'swbname', name: joinC(b0.name, title).slice(0, NAME_MAX)}]); return names.length; }
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: joinC(run.name, title).slice(0, NAME_MAX)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}];
     names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 2}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
     T.swRec(recs); return names.length;
   }
@@ -332,7 +350,7 @@
     const mode = cur ? 'run' : open ? 'edit' : 'idle';
     if(c.dataset.mode !== mode || (cur && c.dataset.id !== cur.id)){
       c.dataset.mode = mode; c.dataset.id = cur ? cur.id : ''; c.dataset.bid = cur && cur.blk ? cur.blk : '';
-      if(mode === 'run') c.innerHTML = '<button type="button" class="cp-sw-stop" data-sw="stop" title="Stop" aria-label="Stop">■</button><input class="cp-sw-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Rename" value="' + esc(cur.name) + '">' +
+      if(mode === 'run') c.innerHTML = '<button type="button" class="cp-sw-stop" data-sw="stop" title="Stop" aria-label="Stop">■</button><input class="cp-sw-name" type="text" enterkeyhint="done" autocomplete="off" aria-label="Rename" placeholder="Add a title" value="' + esc(cur.name) + '">' +
         (cur.blk ? '<button type="button" class="cp-sw-next" data-sw="next" title="Done · next item" aria-label="Done, next item">✓</button>' : '') +
         '<div class="cp-sw-add"></div>';
       else if(mode === 'edit'){
@@ -571,7 +589,7 @@
     document.body.appendChild(el);
     card = {id, el, run: x.run, a0, b0, n0: x.name, A: a0, B: x.run ? null : b0};
     const q = s => el.querySelector(s);
-    q('.tm-c-name').value = x.name === '(no name)' ? '' : x.name;
+    q('.tm-c-name').value = x.name;
     cardFill();
     el.addEventListener('pointerdown', e => e.stopPropagation());
     el.addEventListener('click', e => {
@@ -579,7 +597,7 @@
       if(t === 'cancel') closeCard(); else if(t === 'save') cardSave();
       else if(t === 'del'){ const i = card.id; closeCard(); delEntry(i); }
       else if(t === 'stop'){ cardSave(); fwTimer.swStop(); paint(); }
-      else if(t === 'cont'){ const n = card.el.querySelector('.tm-c-name').value.replace(/\s+/g,' ').trim() || (card.n0 === '(no name)' ? '' : card.n0); cardSave(); fwTimer.swStart(n); paint(); }
+      else if(t === 'cont'){ const n = card.el.querySelector('.tm-c-name').value.replace(/\s+/g,' ').trim() || card.n0; cardSave(); fwTimer.swStart(n); paint(); }
     });
     el.addEventListener('change', e => cardChange(e.target));
     el.addEventListener('keydown', e => {
@@ -802,6 +820,9 @@
     const h = on ? parts.map(n => '<div class="cp-tm-pvi"><span class="cp-tm-pvo" aria-hidden="true">○</span><span class="cp-tm-nm">' + esc(n) + '</span></div>').join('') : '';
     if(pv.innerHTML !== h) pv.innerHTML = h;
   }
+  function splitDim(v, text){ const sb = v.querySelector('.cp-tm-top.run [data-tm="split"]'); if(!sb) return; const s = runSplitNow(text); sb.classList.toggle('cp-dim', !s || !s.next.length); }
+  const FOLDI = o => '<button type="button" class="cp-tm-fold" data-tm="bfold" aria-expanded="' + o + '" aria-label="' + (o ? 'Collapse' : 'Expand') + '" title="' + (o ? 'Collapse' : 'Expand') + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + (o ? 'M3 10.5 8 5.5l5 5' : 'M3 5.5l5 5 5-5') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+  const SPLB = '<button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas: what’s running stays, the rest goes to the top of Up next">✂︎</button>';
   function listPaint(now, list){
     const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
     if(!v._w){ v._w = 1;
@@ -817,7 +838,12 @@
         /* ✂ (2026-12-13, Julius: "a parse button that divides up all the tasks in commas, because I bulk them";
            "it was supposed to go in the timer"): the top box's text split at commas → a block, one item per piece, first
            one starts (blkStart, same as ▶ on an event with commas). One piece = a plain entry like ▶. Dim until a comma. */
-        else if(a === 'split'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n); v.dataset.k = ''; } // 12/13 21:05 Julius: ✂ = into Up next (staging), not started
+        else if(a === 'split' && v.querySelector('.cp-tm-rn')){ // 12/15: works while running; the running part keeps going, the rest lands on top of Up next
+          const i = v.querySelector('.cp-tm-rn'), s = runSplitNow(i.value); if(!s || !s.next.length){ i.focus(); return; }
+          clearTimeout(rnT); rnId = ''; clearTimeout(bnT); const keep = s.keep.join(', ');
+          if(s.run.blk) fwTimer.swRec([{act: 'fix', id: s.run.blk, item: 'swbname', name: keep}]); else if(keep !== s.run.name) fwTimer.swEdit(s.run.id, {name: keep});
+          blkQueue(s.next.join(', '), '', true); i.blur(); v.dataset.k = ''; }
+        else if(a === 'split'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n, '', true); v.dataset.k = ''; } // 12/13 21:05 Julius: ✂ = into Up next (staging), not started
         else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
@@ -836,6 +862,7 @@
         else if(a === 'gapsave'){ const gi = v.querySelector('.cp-tm-gin'), nm = gi ? gi.value.replace(/\s+/g, ' ').trim() : '', ab = gapOpen.split('-').map(Number);
           if(nm && ab.length === 2){ if(gi) gi.blur(); gapFill(ab[0], ab[1], nm); gapOpen = ''; v.dataset.k = ''; } else if(gi) gi.focus(); }
         else if(a === 'grp'){ const gr = b.closest('[data-tmgk]'), k = gr && gr.dataset.tmgk; if(k){ if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); } }
+        else if(a === 'bfold' && bid){ const k = 'b:' + bid; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); }
         else if(a === 'bnext' && bid) blkNext(bid);
         else if(a === 'bgo' && bid){ const bb = blkOf(bid), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
         else if(a === 'igo' && bid && it) itemGo(bid, it.dataset.iid);
@@ -845,7 +872,9 @@
           focusIid = itemAdd(bid, '', ''); v.dataset.k = ''; }
         paint();
       });
-      v.addEventListener('input', e => { if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
+      // ✂ never takes the focus first: that would save + redraw the box between press and click (12/15).
+      v.addEventListener('mousedown', e => { if(e.target.closest('[data-tm="split"]')) e.preventDefault(); });
+      v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) splitDim(v, e.target.value); if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
         if(e.target.matches('.cp-tm-nbin')) nbDraft = e.target.value;
         else if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; if(!e.target.matches('.cp-tm-gin')) pvPaint(v); const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
       v.addEventListener('focusout', e => {
@@ -870,7 +899,7 @@
     }
     const bl = blocks(list), inBlk = new Set(); bl.forEach(b => b.items.forEach(i => inBlk.add(i.id)));
     const rows = list.filter(x => !inBlk.has(x.id)).map(x => ({x, a: x.segs[0][0], b: x.segs[x.segs.length - 1][1]}));
-    const qd = bl.filter(blkQueued).sort((p, q) => (p.at || 0) - (q.at || 0)); // Up next (12/13): not in the day lists
+    const qd = bl.filter(blkQueued).sort(qOrder); // Up next (12/13): not in the day lists
     const units = rows.map(r => ({a: r.a, r})).concat(bl.filter(b => !blkQueued(b)).map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
@@ -888,9 +917,9 @@
          The block isn't drawn again in the list below. */
       const curBlk = cur && cur.blk ? bl.find(b => b.id === cur.blk) || null : null;
       let h = curBlk
-        ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea><span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span></div>' + itemsH(curBlk) + '</div>'
+        ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span></div>' + itemsH(curBlk) + '</div>'
         : cur
-        ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename">' + esc(cur.name) + '</textarea><span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
+        ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename" placeholder="Add a title">' + esc(cur.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
         : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas into Up next: the whole text as the title, one part per comma (▶ there starts it)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div><div class="cp-tm-pv" hidden></div>';
       if(cur) h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block name" placeholder="＋ Next block">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn again" data-tm="nblk" aria-label="Add the next block to Up next" title="Add as the next block (Up next)">＋</button></div>'; // 12/14 ＋ Next block
       const on = swShow();
@@ -905,7 +934,7 @@
       const todayD = laParts(now).date, yD = laParts(now - 864e5).date;
       /* Toggl-style groups (12/8, timer next step): plain entries with the same name on the same day show as one row
          (name · ×n · total · ▶); tap ×n to open the single entries under it. Open groups kept in tmOpen (this page). */
-      const gk = r => laParts(r.a).date + '|' + r.x.name.trim().toLowerCase(), groups = {};
+      const gk = r => laParts(r.a).date + '|' + (r.x.name.trim().toLowerCase() || '#' + r.x.id), groups = {}; // blank titles never group (each gets its own name later)
       units.forEach(u => { if(u.r && !u.b){ const k = gk(u.r); (groups[k] = groups[k] || []).push(u.r); } });
       const rowH = (r, sub) => {
         const nmH = '<span class="cp-tm-nm">' + esc(r.x.name) + '</span>';
@@ -923,7 +952,8 @@
         (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><textarea class="cp-tm-in cp-tm-gin" rows="1" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?">' + esc(gapGuess(g)) + '</textarea><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
       function itemsH(b){ let o = '<div class="cp-tm-its">'; // hoisted: the top box uses it too
-          b.items.forEach(i => {
+          // 12/14–15 Julius: a new task lands above the finished ones, never below them → open parts first, done ones last.
+          b.items.filter(i => !i.done).concat(b.items.filter(i => i.done)).forEach(i => {
             const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
             o += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
               /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
@@ -953,9 +983,9 @@
           const b = u.b, bo = tmOpen.has('b:' + b.id), bst = b.items.filter(i => i.x), brun = b.items.find(i => i.x && i.x.run);
           const bEnd = bst.length ? Math.max(...bst.map(i => i.x.segs[i.x.segs.length - 1][1] || now)) : 0;
           const bWhen = brun ? '<span class="cp-tm-when">● ' + esc(brun.name || 'Item') + '</span>' : bst.length ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(b.a) + '</span>–<span class="cp-tm-t">' + hm(bEnd) + '</span></span>' : '';
-          h += '<div class="cp-tm-blk' + (b.run ? ' run' : '') + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><span class="cp-tm-bc" aria-hidden="true">' + (bo ? '▾' : '▸') + '</span><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + bWhen + '</div><span class="cp-tm-d" data-tmb="' + esc(b.id) + '"></span>' +
+          h += '<div class="cp-tm-blk' + (b.run ? ' run' : '') + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + bWhen + '</div><span class="cp-tm-d" data-tmb="' + esc(b.id) + '"></span>' +
             (b.run ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
-              : b.items.some(i => !i.done) ? '<button type="button" class="cp-tm-btn go" data-tm="bgo" aria-label="Start the block" title="Start the next item">▶</button>' : '<span class="cp-tm-bdone" title="All done">✓</span>') + '</div>';
+              : b.items.some(i => !i.done) ? '<button type="button" class="cp-tm-btn go" data-tm="bgo" aria-label="Start the block" title="Start the next item">▶</button>' : '<span class="cp-tm-bdone" title="All done">✓</span>') + FOLDI(bo) + '</div>';
           if(!bo){ h += '</div>'; return; }
           /* 12/13 Julius: parts flow in columns when there's room (top to bottom, then the next column): .cp-tm-its = CSS columns. */
           h += itemsH(b) + '</div>';
@@ -978,16 +1008,17 @@
          yesterday… I can adjust it by clicking it and moving it around"): .cp-tm-now (top box + in-play blocks, scrolls) ·
          a draggable line (.cp-tm-split) · .cp-tm-hist (rolled: today; open: every day). History height = --tm-hist on the
          Timer tab (fw.tmSplit, share of the tab, default 45 %). */
-      h = '<div class="cp-tm-now">' + h; drawU(focusU, false);
+      h = '<div class="cp-tm-now">' + h; // 12/14–15 Julius: Up next right under the top box, above all of today's tasks
       if(qd.length){ h += '<div class="cp-tm-q"><div class="cp-tm-qh">Up next</div>';
         /* 12/14 00:57 Julius: "just show it as a block like in the previous days. So I can just press play": a queued block
            = the same block as in the day lists (▸ title, ▶ starts the first item, items with their own ▶ and editable names),
            open by default (tap the title to fold: 'b:' + id in tmOpen = folded here), + ✕ to drop it. */
         qd.forEach(b => { const bo = !tmOpen.has('b:' + b.id);
-          h += '<div class="cp-tm-blk cp-tm-qb' + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><span class="cp-tm-bc" aria-hidden="true">' + (bo ? '▾' : '▸') + '</span><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span></div>' +
-            '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button></div>' +
+          h += '<div class="cp-tm-blk cp-tm-qb' + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span></div>' +
+            '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button>' + FOLDI(bo) + '</div>' +
             (bo ? itemsH(b) : '') + '</div>'; });
         h += '</div>'; }
+      drawU(focusU, false);
       h += '</div>';
       const histU = tmRoll ? todayU : units.filter(u => !keep(u));
       if(histU.length){ h += '<div class="cp-tm-split" role="separator" aria-orientation="horizontal" aria-label="Drag to resize" title="Drag to resize"></div><div class="cp-tm-hist">'; drawU(histU, true); h += '</div>'; }
@@ -999,6 +1030,7 @@
       v.innerHTML = h;
       if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i){ i.value = lDraft; if(!tmFS) tmGrow(i); } pvPaint(v); { const sb = v.querySelector('[data-tm="split"]'); if(sb) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); }
+      { const rn = v.querySelector('.cp-tm-rn'); if(rn) splitDim(v, rn.value); }
       if(focusIid){ const f = v.querySelector('.cp-tm-iin[data-iid="' + CSS.escape(focusIid) + '"]'); focusIid = '';
         if(f){ try{ f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest'}); }catch(e){} } }
     }

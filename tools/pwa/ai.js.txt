@@ -125,14 +125,15 @@
   // ✓🎤 just did: its own listener; words show in #aiSay; tap again / the recognizer's own end = save (fwSwDid).
   var didRec = null;
   // cb / btn (2026-12-14): another button can borrow this listener (fwMicTo: timer append 🎤); the words go to cb, btn gets .on.
-  function didStart(cb, btn) {
+  function didStart(cb, btn, again) {
     var R = window.__fwMicFake || window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || didRec) return;
     var r; try { r = new R(); } catch (e) { return; }
     var d = { rec: r, text: '', save: true, cb: cb || null, btn: btn || null }; didRec = d;
     r.lang = 'en-US'; r.interimResults = true; r.continuous = true;
     r.onresult = function (ev) { if (didRec !== d) return; var t = ''; for (var k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; d.text = t.replace(/\s+/g, ' ').trim(); say.textContent = d.text; };
-    r.onerror = function (ev) { if (ev && ev.error === 'not-allowed') say.textContent = 'Microphone blocked'; };
-    r.onend = function () { didEnd(d); };
+    r.onerror = function (ev) { if (ev && ev.error && ev.error !== 'aborted') d.err = 1; if (ev && ev.error === 'not-allowed') say.textContent = 'Microphone blocked'; };
+    var t0 = Date.now(); // ended by itself at once with nothing heard (the keyboard closing can cut it off) → start again, once
+    r.onend = function () { if (didRec === d && !d.stopped && !d.text && !d.err && !again && Date.now() - t0 < 1200) { didRec = null; didStart(cb, btn, true); if (!didRec) { didRec = d; didEnd(d); } return; } didEnd(d); };
     try { r.start(); } catch (e) { didRec = null; return; }
     say.textContent = '';
     if (d.cb) { document.body.classList.add('ai-say'); if (d.btn) d.btn.classList.add('on'); }
@@ -146,7 +147,7 @@
     if (d.cb) { try { d.cb(d.text); } catch (e) { console.error(e); } }
     else if (typeof window.fwSwDid === 'function') window.fwSwDid(d.text);
   }
-  function didStop() { var d = didRec; if (!d) return; try { d.rec.stop(); } catch (e) { didEnd(d); } setTimeout(function () { didEnd(d); }, 1500); }
+  function didStop() { var d = didRec; if (!d) return; d.stopped = true; try { d.rec.stop(); } catch (e) { didEnd(d); } setTimeout(function () { didEnd(d); }, 1500); }
   window.fwDidTap = function () { if (didRec) didStop(); else didStart(); };
   window.fwMicOk = function () { return !!(window.__fwMicFake || window.SpeechRecognition || window.webkitSpeechRecognition); };
   window.fwMicTo = function (cb, btn) { if (didRec) didStop(); else didStart(cb, btn); };
@@ -164,10 +165,21 @@
     setTimeout(function () { try { input.focus(); } catch (e) {} list.scrollTop = list.scrollHeight; }, 30);
   }
   function close() { document.body.classList.remove('ai-open'); try { input.blur(); } catch (e) {} stopMic(); }
-  fab.addEventListener('click', function () { var c = window.fwCalendar;
+  /* One press starts the mic (2026-12-15, Julius: in Tracks "the mic closes the keyboard first and needs a second press"):
+     a press on ＋ / ✓🎤 doesn't take the focus, so the keyboard stays and the button doesn't slide away under the finger;
+     a touch counts when the finger lifts (the click that follows is skipped), even if the page moved in between. */
+  var tapAt = 0, tapDown = 0, tapXY = null;
+  [fab, fan].forEach(function (n) { n.addEventListener('mousedown', function (e) { e.preventDefault(); }); });
+  fab.addEventListener('pointerdown', function (e) { tapDown = e.pointerType === 'touch' ? Date.now() : 0; tapXY = [e.clientX, e.clientY]; });
+  fab.addEventListener('pointercancel', function () { tapDown = 0; });
+  fab.addEventListener('pointerup', function (e) { var t = tapDown; tapDown = 0;
+    if (!t || Date.now() - t > 480 || Math.hypot(e.clientX - tapXY[0], e.clientY - tapXY[1]) > 24) return; // longer = hold (Voice add)
+    tapAt = Date.now(); fabTap(); });
+  fab.addEventListener('click', function () { if (Date.now() - tapAt < 800) { tapAt = 0; return; } fabTap(); });
+  function fabTap() { var c = window.fwCalendar;
     if (didRec) { didStop(); return; } // ✓🎤 listening: ＋ also stops + saves it
     if (c && typeof c.micTap === 'function' && c.micTap()) return; // 12/12: ＋ = mic (tap again = stop + save)
-    if (c && typeof c.quickAdd === 'function' && c.quickAdd()) return; open(); });
+    if (c && typeof c.quickAdd === 'function' && c.quickAdd()) return; open(); }
   panel.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]'); if (!b) return;
     if (b.dataset.k === 'close') close();

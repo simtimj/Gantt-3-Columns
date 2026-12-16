@@ -168,3 +168,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-14 · Task log tabs bigger (26 px, wider, 16 px icons) + strip vertical padding trimmed · 🧪 · CSS end of src/css-late-batch/14
 - 2026-12-14 · Timer: ＋ Next block box under the running block → Up next block with a focused task line · 🧪 · notes "＋ Next block"
 - 2026-12-14 · Timer: ＋ type / 🎤 say append row above ■ (fwSwAppend, ai.js fwMicTo); time readout beside ■ removed; floating buttons hide while an event menu (.urg-picker) is open · 🧪 · README
+- 2026-12-15 · Timer tab batch (Up next on top, ✂ while running, plain blocks + big arrow, blank title, tab order) + first-press mic + Tomorrow row; pwa size limits raised (CI was red) · 🧪 · notes "Timer tab batch, mic, tomorrow row"

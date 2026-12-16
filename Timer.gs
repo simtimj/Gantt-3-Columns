@@ -47,7 +47,7 @@ function saveTimerEvents(events) {
       if (have.has(op)) return;
       have.add(op);
       rows.push([op, String(e.date || '').slice(0, 10), new Date(Number(e.at)).toISOString(), String(e.act),
-        String(e.blk || '').slice(0, 40), String(e.item || '').slice(0, 40), String(e.name || '').slice(0, 200),
+        String(e.blk || '').slice(0, 40), String(e.item || '').slice(0, 40), String(e.name || '').slice(0, 1000),
         e.value === null || e.value === undefined || e.value === '' ? '' : Number(e.value), String(e.dev || '').slice(0, 20)]);
     });
     Store.timer.append(rows);

@@ -12,7 +12,7 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micOk = () => !!SR || !!window.__fwMicFake;
   let mic = null;
-  function micStop(save){ const m = mic; if(!m) return; m.save = save; try { m.rec.stop(); } catch (e) { micEnd(); } }
+  function micStop(save){ const m = mic; if(!m) return; m.save = save; m.stopped = true; try { m.rec.stop(); } catch (e) { micEnd(); } }
   function micEnd(){
     const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon'); micEv(false);
     if(m && m.save !== false){ const i = fadNew.querySelector('[data-fad-in]'); if(i && i.value.trim()){ window.__fwMicSaves = (window.__fwMicSaves || 0) + 1;
@@ -34,15 +34,18 @@
       if(n) refetchFresh();
     }, err => { if(!i.value) i.value = text; moveFail('Couldn’t split — ' + ((err && err.message) || err) + ' · the text is back in the box'); });
   }
-  function micStart(){
+  function micStart(again){
     const Rec = window.__fwMicFake || SR; if(!Rec) return;
     const i = fadNew.querySelector('[data-fad-in]'), base = i.value ? i.value.replace(/\s+$/, '') + ' ' : '';
     let rec; try { rec = new Rec(); } catch (e) { return; }
     rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
     rec.onresult = ev => { if(!mic || mic.rec !== rec || mic.save === false) return; // ✕ / cancel: late words never refill the box
       let t = ''; for(let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; i.value = (base + t).replace(/\s+/g, ' ').replace(/^\s/, ''); micEv(true, i.value); };
-    rec.onerror = ev => { if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
-    rec.onend = micEnd;
+    rec.onerror = ev => { if(mic && mic.rec === rec && ev && ev.error && ev.error !== 'aborted') mic.err = true; if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
+    // Cut off at once with nothing heard (12/15: the keyboard closing after a tap from Tracks) → start again, once.
+    const t0 = Date.now(), v0 = i.value;
+    rec.onend = () => { const m = mic; if(!m || m.rec !== rec) return;
+      if(!m.stopped && !m.err && !again && i.value === v0 && Date.now() - t0 < 1200){ mic = null; micStart(true); if(mic) return; mic = m; } micEnd(); };
     mic = {rec: rec, save: true};
     try { rec.start(); } catch (e) { mic = null; return; }
     fadNew.querySelector('[data-fad-mic]').classList.add('cp-micon'); micEv(true, i.value);

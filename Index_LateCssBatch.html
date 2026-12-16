@@ -1311,7 +1311,7 @@
      titles a little bigger + underlined ("make that font a little bit bigger… and put an underline under… the title"). */
   #kimScroll#kimScroll .kim-editor > .check-line > .check-text{display:flow-root;}
   #kimScroll#kimScroll .kim-editor > .check-line:not([data-tl]){padding-block:1px!important;} /* 12/13 16:47 Julius: "shrink the margins around the cells" (was 2px) */
-  #kimScroll#kimScroll#kimScroll .kim-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){min-height:calc(var(--g-gap-5) * 2)!important;} /* gap between tracks (was 30px, then 12px; 12/16 Julius: borders 4 px apart felt like no room between, now ~16 px of space) */
+  #kimScroll#kimScroll#kimScroll .kim-editor > div:not(.check-line):not([data-tl]):is(:has(> br:only-child),:empty){min-height:calc(var(--g-gap-5) * 2)!important;} /* gap between tracks (was 30px, then 12px; 12/16 Julius: borders 4 px apart felt like no room between, now ~16 px of space) */
   #kimScroll#kimScroll .kim-editor > .check-line[data-tlsub]:not([data-tl]):not([data-level="0"]){margin-top:var(--g-gap-2)!important;}
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not(.check-line),
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])).check-line > .check-text{font-size:1.16em!important;text-decoration:underline!important;text-decoration-thickness:1px!important;text-underline-offset:3px!important;}

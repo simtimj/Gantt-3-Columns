@@ -857,6 +857,12 @@
       try {
         if(kimTitleCopies()) kAfterEdit();
         if(kcStamp()) schedule();
+        /* Blank lines between tracks = exactly <br> (2026-12-16 21:04, Julius: "still overlapping"): an emptied line left as
+           <div></div> (or a stray &nbsp; / empty span) had no height, so two track outlines overlapped. Not the caret's line. */
+        { const sl = window.getSelection(); let fixed = false;
+          [...ed.children].forEach(n => { if(n.tagName !== 'DIV' || n.hasAttribute('data-tl') || n.innerHTML === '<br>' || !isBlankK(n) || (sl && sl.rangeCount && n.contains(sl.anchorNode))) return;
+            n.innerHTML = '<br>'; fixed = true; });
+          if(fixed) schedule(); }
         kcInit = true;
         const st = kcOpen(), sel = window.getSelection(), an = sel && sel.rangeCount && ed.contains(sel.anchorNode) && ed.contains(document.activeElement) ? sel.anchorNode : null; // 12/5 21:38: a blurred caret no longer keeps a list open (− did nothing)
         const gs = kfGroups(), chips = [];

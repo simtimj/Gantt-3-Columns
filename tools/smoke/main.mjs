@@ -216,7 +216,13 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
             // 12/16 (Julius: a border "leaking into" the next track): about a line of space between track outlines.
             {
               const bs = vis.length ? [...sc.querySelectorAll('.kg-box')].filter(b => b.offsetParent).map(b => b.getBoundingClientRect()).sort((p, q) => p.top - q.top) : [];
-              for (let i = 1; i < bs.length; i++) if (bs[i].top - bs[i - 1].bottom < 14) { out.push('Tracks gaps: outlines ' + Math.round(bs[i].top - bs[i - 1].bottom) + ' px apart (want ≥ 14)'); break; } } }
+              for (let i = 1; i < bs.length; i++) if (bs[i].top - bs[i - 1].bottom < 14) { out.push('Tracks gaps: outlines ' + Math.round(bs[i].top - bs[i - 1].bottom) + ' px apart (want ≥ 14)'); break; } } } { const mk = h => { const d = document.createElement('div'); d.innerHTML = h; return d.firstChild; };
+              for (const bl of ['<div><br></div>', '<div></div>', '<div>&nbsp;</div>', '<div><span></span><br></div>']) {
+                const nodes = [mk('<div><br></div>'), mk('<div data-tl="1">GGX</div>'), mk(bl), mk('<div data-tl="1">MMX</div>'), mk('<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">mm1</span></div>')];
+                ed.append(...nodes); refreshCards(ed); if (window.fwKimChipLayout) window.fwKimChipLayout(); await window.__settle(300);
+                const bx = [...sc.querySelectorAll('.kg-box')].filter(b => b.offsetParent && b._a && /GGX|MMX/.test(b._a.textContent)).map(b => b.getBoundingClientRect());
+                if (bx.length !== 2 || bx[1].top - bx[0].bottom < 14) out.push('Tracks gaps: blank line ' + bl + ' leaves outlines ' + (bx.length === 2 ? Math.round(bx[1].top - bx[0].bottom) + ' px apart' : bx.length + ' boxes') + ' (want ≥ 14, 12/16 21:04)');
+                nodes.forEach(n => n.remove()); } }
           if (!c || !c.offsetHeight) out.push('Tracks cells: no box on the tapped task');
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }

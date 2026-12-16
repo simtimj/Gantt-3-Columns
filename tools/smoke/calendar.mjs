@@ -2107,12 +2107,16 @@ let fails = 0;
                               f.click(); await window.__settle(100); if (qn()[0].querySelector('.cp-tm-it')) out.push('block arrow did not collapse');
                               qn()[0].querySelector('[data-tm="bfold"]').click(); await window.__settle(100); if (!qn()[0].querySelector('.cp-tm-it')) out.push('block arrow did not expand'); }
                             if (getComputedStyle(qn()[0]).borderLeftWidth !== '0px') out.push('block still drawn as a box'); } } }
-                      // a running block: only parts that aren't items yet go to Up next
+                      // a running block (12/16, Julius: "it should have just cut it up into one single block"): the running item stays,
+                      // its not-started items + new typed parts go to Up next together as ONE block; ＋ adds show in the box at once.
                       T.swStop(); await w(); window.fwSwBlock('Smk b1, Smk b2'); await w();
                       const bt = v.querySelector('.cp-tm-topb .cp-tm-bnm'); if (!bt) out.push('✂ running block: block not on top');
-                      else { bt.value = 'Smk b1, Smk b2, Smk b3'; bt.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('.cp-tm-topb [data-tm="split"]').click(); await w();
-                        if (nm(qn()[0] || v) !== 'Smk b3') out.push('✂ running block: top of Up next is ' + nm(qn()[0] || v));
-                        if (v.querySelector('.cp-tm-topb .cp-tm-bnm').value !== 'Smk b1, Smk b2') out.push('✂ running block: title is ' + v.querySelector('.cp-tm-topb .cp-tm-bnm').value);
+                      else { window.fwSwAddText('Smk b3'); await w(); const bt2 = v.querySelector('.cp-tm-topb .cp-tm-bnm');
+                        if (!bt2 || bt2.value !== 'Smk b1, Smk b2, Smk b3') out.push('＋ Add to current: box not updated: ' + (bt2 && bt2.value));
+                        bt2.value = 'Smk b1, Smk b2, Smk b3, Smk b4'; bt2.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('.cp-tm-topb [data-tm="split"]').click(); await w();
+                        if (nm(qn()[0] || v) !== 'Smk b2, Smk b3, Smk b4' || qn()[0].querySelectorAll('.cp-tm-it').length !== 3) out.push('✂ running block: top of Up next is ' + nm(qn()[0] || v));
+                        if (v.querySelector('.cp-tm-topb .cp-tm-bnm').value !== 'Smk b1') out.push('✂ running block: title is ' + v.querySelector('.cp-tm-topb .cp-tm-bnm').value);
+                        window.fwSwAppend('Smk b5'); await w();
                         v.querySelector('.cp-tm-topb [data-tm="bnext"]').click(); await w(); // b1 done → last
                         const st = [...v.querySelectorAll('.cp-tm-topb .cp-tm-it')].map(i => i.classList.contains('done') ? 'd' : 'o').join(''); if (st !== 'od') out.push('done part not below the open ones: ' + st);
                         bids.push(v.querySelector('.cp-tm-topb').dataset.bid); }

@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **[x] parts start done; + under the open parts** (2026-12-17): in a comma title, a part that starts with **[x]** (or [X]) comes in already ✓ done when it becomes a timer block (▶, Up next, Auto Up next, ✂). **[]** / **[ ]** parts stay open, the mark is dropped as before. The block's **+** (add a part) now sits right under the open parts, above the done ones, where the new part lands.
 - 🧪 **Block parts: ✓ done or ✕ skipped** (2026-12-17): in a timer block, tap the ○ left of a part = ✓ done (as before). Hold it (phone) or right-click (computer) = a small menu: **✓ Done** · **✕ Skip** · **✕ → Next block** (skipped here and added as a part to the next Up next block, or a new Up next block if there is none) · **○ Not done**. A skipped part shows a red ✕ and a struck-through name; it counts as finished, so a block whose parts are all ✓ / ✕ is done. Works on the running part too (it stops and the next part starts).
 - 🧪 **✂ on a running timer keeps the list together** (2026-12-16): the comma list opens into separate items under the running timer. The first part keeps running with its time, the title keeps the whole list, nothing goes to Up next. Text added later splits the same way. Not running: ✂ still makes an Up next block.
 - 🧪 **Timer tab buttons a little bigger** (2026-12-16): ■ Stop and ✂ in the top box 26 → 30 px (phone 22 → 26), ▶ / ✓ beside the items 18 → 21 px, the ○ done circle left of each item bigger

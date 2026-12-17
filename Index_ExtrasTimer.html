@@ -157,16 +157,22 @@
   }
   const blkOf = bid => blocks(entries(Date.now())).find(b => b.id === bid) || null;
   // A leading "[]" on a piece (his checkbox mark in routine titles, 12/13) is dropped from the item name.
-  function blkSplit(title){ return String(title || '').split(',').map(t => t.replace(/\s+/g, ' ').trim().replace(/^\[\s*\]\s*/, '')).filter(Boolean); }
+  /* "[x]" (or "[X]", "[✓]") on a piece = already done (12/17, Julius: "[] check Tyler message, [x] respond to Teresa… that X
+     means it's done… you should read it as completed"): the item is made with swdone 1. blkParts → [{n, done}]. */
+  function blkParts(title){ return String(title || '').split(',').map(t => { t = t.replace(/\s+/g, ' ').trim();
+    const m = t.match(/^\[\s*([xX✓✔]?)\s*\]\s*/); return {n: m ? t.slice(m[0].length).trim() : t, done: !!(m && m[1])}; }).filter(p => p.n); }
+  function blkSplit(title){ return blkParts(title).map(p => p.n); }
+  const doneRec = (id, p) => p && p.done ? [{act: 'fix', id, item: 'swdone', value: 1}] : [];
   // ▶ in the event card: a title with commas → a block (first item starts); otherwise a plain entry. Returns item count.
   function blkStart(title){
     const T = window.fwTimer; if(!T || !T.swRec) return 0;
-    const names = blkSplit(title);
-    if(names.length < 2){ T.swStart(title); return 1; }
+    const ps = blkParts(title), names = ps.map(p => p.n);
+    if(names.length < 2){ T.swStart(names.length ? names[0] : title); return 1; }
     const bid = T.rid('sw-k'), ids = names.map(() => T.rid('sw-'));
     const recs = [{act: 'fix', id: bid, item: 'swbname', name: String(title).replace(/\s+/g, ' ').trim()}];
-    names.forEach((n, i) => recs.push({act: 'fix', id: ids[i], item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id: ids[i], item: 'swname', name: n.slice(0, 120)}));
-    recs.push({act: 'start', id: ids[0], name: names[0].slice(0, 120)});
+    names.forEach((n, i) => recs.push({act: 'fix', id: ids[i], item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id: ids[i], item: 'swname', name: n.slice(0, 120)}, ...doneRec(ids[i], ps[i])));
+    const k0 = Math.max(0, ps.findIndex(p => !p.done)); // the first open part starts ([x] ones are done already)
+    recs.push({act: 'start', id: ids[k0], name: names[k0].slice(0, 120)});
     T.swRec(recs); return names.length;
   }
   // ✓ / Next: the running item is done, the next not-done item (after it, else from the top) starts.
@@ -238,7 +244,8 @@
     const T = window.fwTimer, run = swRunning(), recs = []; if(!T || !run) return recs;
     const t = String(text || '').replace(/\s+/g, ' ').trim(), b = run.blk ? blkOf(run.blk) : null;
     const name = (id, n) => recs.push({act: 'fix', id, item: 'swname', name: n.slice(0, 120)});
-    const add = (bid, n, pos) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: pos}); name(id, n); };
+    const dn = new Set(blkParts(t).filter(p => p.done).map(p => p.n)); // [x] parts land done (12/17)
+    const add = (bid, n, pos) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: pos}); name(id, n); if(dn.has(n)) recs.push(...doneRec(id, {done: true})); };
     const bid = b ? b.id : T.rid('sw-k');
     if(!b){
       const parts = blkSplit(t); if(parts.length < 2) return recs;
@@ -258,11 +265,11 @@
   const blkQueued = b => !b.items.some(i => i.x) && b.items.some(i => !i.done);
   function blkQueue(title, src, top){
     const T = window.fwTimer; if(!T || !T.swRec) return 0;
-    const t = String(title || '').replace(/\s+/g, ' ').trim(), names = blkSplit(t); if(!names.length) return 0;
+    const t = String(title || '').replace(/\s+/g, ' ').trim(), ps = blkParts(t), names = ps.map(p => p.n); if(!names.length) return 0;
     const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, NAME_MAX)}];
     if(top) recs.push({act: 'fix', id: bid, item: 'swbtop', value: Date.now()}); // ✂ (12/15): top of Up next, newest first
     if(src) recs.push({act: 'fix', id: bid, item: 'swbsrc', name: String(src)});
-    names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
+    names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}, ...doneRec(id, ps[i])); });
     T.swRec(recs); return names.length;
   }
   /* ＋ Next block (12/14 09:08, Julius: "a spot to add another task to the bottom of the current block… I want another block
@@ -1030,7 +1037,12 @@
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
       function itemsH(b){ let o = '<div class="cp-tm-its">'; // hoisted: the top box uses it too
           // 12/14–15 Julius: a new task lands above the finished ones, never below them → open parts first, done ones last.
+          /* 12/17 Julius ("I want the plus to be at the bottom of the incomplete, because that's where it'll jump anyways"): the +
+             sits right under the open items, above the done ones. */
+          const ADD = '<button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button>';
+          let addAt = false;
           b.items.filter(i => !i.done).concat(b.items.filter(i => i.done)).forEach(i => {
+            if(i.done && !addAt){ o += ADD; addAt = true; }
             const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
             o += '<div class="cp-tm-it ' + st + (i.skip ? ' skip' : '') + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
               /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
@@ -1043,7 +1055,7 @@
               (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
                 : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') + '</div>';
           });
-        return o + '</div><button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button>'; }
+        return o + (addAt ? '' : ADD) + '</div>'; }
       const drawU = (arr, heads) => arr.forEach(u => {
         const d = laParts(u.a).date;
         if(d !== day && heads){

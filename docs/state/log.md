@@ -186,3 +186,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · Tracks: empty blank lines (no <br>) normalized, so outlines stop overlapping (Gantt → Mobility) · 🧪 · README
 - 2026-12-17 · Timer blocks: hold the ○ on a part → ✓ Done · ✕ Skip · ✕ → Next block (swdone 2 = skipped, counts as finished); stale Tracks indent smoke 42 → 36 · 🧪 · notes "Block parts ✓ / ✕"
 - 2026-12-16 · ✂ while running: list opens into items under the running timer, nothing to Up next · 🧪 · notes "✂ while running = expand in place"
+- 2026-12-17 · Timer blocks: [x] comma parts come in done; block + sits under the open parts · 🧪 · notes "[x] parts = done"

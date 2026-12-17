@@ -557,7 +557,20 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
                 if (!h.hasAttribute('data-ksub') || Number(cs.fontWeight) < 600 || !/underline/.test(cs.textDecorationLine) || !h.hasAttribute('data-tlsub')) out.push('▤ subtitle: ' + h.outerHTML.slice(0, 120) + ' ' + cs.fontWeight);
                 if (!/data-ksub/.test(cardCleanHtml(ed))) out.push('▤ subtitle not saved');
                 showTitleModeMenu(h, r.left + 25, r.top + 8); await wait(30); const pb = document.querySelector('#tlModeMenu [data-kim-sub]');
-                if (!pb || !/Plain/.test(pb.textContent)) out.push('▤ subtitle: no Plain line option'); else { pb.click(); await wait(40); if (h.hasAttribute('data-ksub')) out.push('▤ Plain line: still a subtitle'); } } } } }
+                if (!pb || !/Plain/.test(pb.textContent)) out.push('▤ subtitle: no Plain line option'); else { pb.click(); await wait(40); if (h.hasAttribute('data-ksub')) out.push('▤ Plain line: still a subtitle'); } }
+              // 12/17 18:18: hold the ▾ → ↻ Add refresh; its tap unticks only the lines under it; ↻ Remove refresh takes it off.
+              { const menuBtn = async () => { const r2 = h.getBoundingClientRect(); showTitleModeMenu(h, r2.left + 25, r2.top + 8); await wait(30); return document.querySelector('#tlModeMenu [data-kim-recur]'); };
+                const rb = await menuBtn(); if (!rb) out.push('no ↻ Add refresh when holding the ▾');
+                else { rb.click(); await wait(60); if (!/↻\s*$/.test(h.textContent)) out.push('↻ Add refresh: no ↻ (' + h.textContent + ')');
+                  const m1 = f('KD m1'), m1cb = m1.querySelector('input'); m1.classList.add('done'); m1cb.checked = true;
+                  const s1t = f('KD s1') && f('KD s1').classList.contains('done');
+                  if (window.kimRepaintGroups) window.kimRepaintGroups(); await wait(80);
+                  const q = window.fwKimRecurRect(h); if (!q) out.push('↻ Add refresh: no ↻ button');
+                  else { h.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: q.left + q.width / 2, clientY: q.top + q.height / 2})); await wait(60);
+                    if (m1.classList.contains('done')) out.push('↻ tap on a subgroup: did not untick its line');
+                    if (s1t && !f('KD s1').classList.contains('done')) out.push('↻ tap on a subgroup: unticked lines outside it');
+                    if (window.fwUndo && window.fwUndo.flush) window.fwUndo.flush(); }
+                  const rb2 = await menuBtn(); if (!rb2 || !/Remove/.test(rb2.textContent)) out.push('no ↻ Remove refresh'); else { rb2.click(); await wait(60); if (/↻/.test(h.textContent)) out.push('↻ Remove refresh left a ↻'); } } } } } }
         // 12/17 16:23: removing the checkbox of a level-0 task inside a track must not split the track (no new top-level title).
         { const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.textContent = 'UB track'; const gp = document.createElement('div'); gp.innerHTML = '<br>'; ed.append(gp, t);
           t.insertAdjacentHTML('afterend', L('UB sit', 0) + L('UB 9090', 1)); const ln = t.nextElementSibling;

@@ -694,8 +694,30 @@
     }
     window.fwKimSubtitle = kimSubtitle;
     const kHasKids = line => { const nx = line.nextElementSibling; return !!(nx && !isBlankK(nx) && !nx.hasAttribute('data-render-kd') && kLv(nx) > kLv(line)); };
+    /* ↻ from the drop-down (2026-12-17 18:18, Julius: "click a drop-down menu, which will give me the capability of adding the
+       refresh button on that list specifically… so I can refresh or uncheck everything quickly"): hold any ▾ / ▸ → ↻ Add refresh
+       / Remove refresh = a trailing " ↻" on that line's text (the usual ringed button). Its tap unticks only what's under that
+       line (a track title: the whole track). */
+    function kimRecurToggle(t){
+      const box = (t.querySelector(':scope > .check-text')) || t, on = /↻\s*$/.test(box.textContent || '') || /^\s*↻/.test(box.textContent || '');
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      if(on){ box.querySelectorAll('[data-krc]').forEach(x => x.remove());
+        const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), ts = []; for(let x = w.nextNode(); x; x = w.nextNode()) ts.push(x);
+        ts.forEach(x => { x.textContent = x.textContent.replace(/[\s\u00a0]*↻[\s\u00a0]*$/, '').replace(/^[\s\u00a0]*↻[\s\u00a0]*/, ''); }); }
+      else { const br = box.lastChild && box.lastChild.nodeName === 'BR' ? box.lastChild : null; const tn = document.createTextNode(' ↻'); if(br) box.insertBefore(tn, br); else box.appendChild(tn); }
+      if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
+      kAfterEdit(); ed.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    window.fwKimRecurToggle = kimRecurToggle;
     window.fwKimFoldItems = (m, t) => {
-      if(!t || t.parentElement !== ed || t.classList.contains('check-line') || t.getAttribute('data-tl') === '1') return;
+      if(!t || t.parentElement !== ed || t.hasAttribute('data-render-kd') || t.hasAttribute('data-kpin') || t.hasAttribute('data-karch')) return;
+      { const box = (t.querySelector(':scope > .check-text')) || t, on = /↻\s*$|^\s*↻/.test(box.textContent || ''), b = document.createElement('button');
+        b.type = 'button'; b.className = 'tl-mode-opt'; b.setAttribute('data-kim-recur', '');
+        b.innerHTML = '<b>↻ ' + (on ? 'Remove refresh' : 'Add refresh') + '</b><span>' + (on ? 'no ↻ button' : 'tap ↻ = untick all under it') + '</span>';
+        b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+        b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const mm = document.getElementById('tlModeMenu'); if(mm) mm.remove(); window.__tlFoldAt = Date.now(); kimRecurToggle(t); });
+        m.appendChild(b); }
+      if(t.classList.contains('check-line') || t.getAttribute('data-tl') === '1') return;
       const on = t.hasAttribute('data-ksub'), b = document.createElement('button'); b.type = 'button'; b.className = 'tl-mode-opt'; b.setAttribute('data-kim-sub', '');
       b.innerHTML = '<b>▤ ' + (on ? 'Plain line' : 'Make subtitle') + '</b><span>' + (on ? 'not bold / underlined' : 'bold + underlined, a group') + '</span>';
       b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
@@ -753,7 +775,10 @@
       }
       if(!line || !kimRecurring(line)) return;
       if(!onRecur()) return;
-      e.preventDefault(); e.stopPropagation(); recurReset(line);
+      e.preventDefault(); e.stopPropagation();
+      if(line.getAttribute('data-tl') === '1') recurReset(line);
+      else { const sub = []; for(let n = line.nextElementSibling; n && !isBlankK(n) && !n.hasAttribute('data-render-kd') && kLv(n) > kLv(line); n = n.nextElementSibling) if(n.classList.contains('check-line')) sub.push(n);
+        untickLines(sub, 'Nothing ticked here'); } // a subgroup line (12/17): only what's under it, not the rest of the track
     });
 
     /* Tap a track title = its outline color (2026-12-11 23:27, Julius: "when I click the title, I want to be able to change the

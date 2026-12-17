@@ -457,4 +457,12 @@
   @media (max-width:720px){
     #calPanel .cp-tm-top .cp-tm-btn{width:26px;height:26px;}
   }
+  /* 12/17 Block item ✓ / ✕: a skipped item = muted ✕ + struck-through name; hold the ○ = the options menu (no text select) */
+  #calPanel button.cp-tm-ck,#calPanel .cp-tm-it.run .cp-tm-ck{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;}
+  #calPanel .cp-tm-it.skip .cp-tm-ck{color:var(--g-red);}
+  #calPanel .cp-tm-it.skip .cp-tm-iin{text-decoration:line-through;}
+  .tm-c-part.skip .tm-c-pk{color:var(--g-red);}
+  .tm-c-part.skip .tm-c-pn{text-decoration:line-through;}
+  .urg-picker.cp-tm-ckm{display:flex;flex-direction:column;gap:var(--g-gap-1);}
+  .urg-picker.cp-tm-ckm .urg-goto{text-align:left;}
 </style>

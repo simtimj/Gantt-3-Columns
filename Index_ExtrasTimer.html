@@ -30,13 +30,17 @@
   let hm0 = null;
   function holdMenuClose(){ if(!hm0) return; const m = hm0; hm0 = null; m.remove();
     document.removeEventListener('pointerdown', m._out, true); document.removeEventListener('keydown', m._key, true); window.removeEventListener('scroll', m._sc, true); }
-  function holdMenu(id, n){
+  /* opts (12/17): [[label, class, fn, data-key]…] = these buttons instead of 🗑 Delete (block item ✓ / ✕ menu). */
+  function holdMenu(id, n, opts){
     holdMenuClose(); if(!id || !n) return;
-    const m = document.createElement('div'); m.className = 'urg-picker cp-tm-holdm'; m.setAttribute('role', 'menu');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto urg-del'; b.textContent = '🗑 Delete'; b.dataset.tmDel = id;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
-    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); holdMenuClose(); delEntry(id); });
-    m.appendChild(b); document.body.appendChild(m);
+    const m = document.createElement('div'); m.className = 'urg-picker cp-tm-holdm' + (opts ? ' cp-tm-ckm' : ''); m.setAttribute('role', 'menu');
+    (opts || [['🗑 Delete', 'urg-del', () => delEntry(id), 'del']]).forEach(([lab, cls, fn, k]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'urg-goto' + (cls ? ' ' + cls : ''); b.textContent = lab;
+      if(k === 'del') b.dataset.tmDel = id; else if(k) b.dataset.tmCk = k;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); holdMenuClose(); fn(); });
+      m.appendChild(b); });
+    document.body.appendChild(m);
     const r = n.getBoundingClientRect(), mr = m.getBoundingClientRect(), vh = (window.visualViewport && window.visualViewport.height) || innerHeight;
     m.style.left = Math.max(6, Math.min(innerWidth - mr.width - 6, r.left + Math.min(r.width, 160) / 2 - mr.width / 2)) + 'px';
     m.style.top = (r.bottom + mr.height + 10 > vh ? Math.max(6, r.top - mr.height - 6) : r.bottom + 6) + 'px';
@@ -62,7 +66,8 @@
     root.addEventListener('pointerdown', e => {
       own = false;
       const n = e.target.closest && e.target.closest(sel); if(!n || (e.button && e.button !== 0)) return;
-      if(!stop && e.target.closest('button,input')) return;
+      if(!stop && !(opts && opts.btn) && e.target.closest('button,input')) return;
+      if(opts && opts.not && e.target.closest(opts.not)) return;
       if(stop){ e.stopPropagation(); own = true; }
       on = true; sx = e.clientX; sy = e.clientY; clearTimeout(t);
       t = setTimeout(() => { on = false; held = Date.now(); onHold(n); }, 450);
@@ -125,7 +130,7 @@
       const nm = (f.swname && f.swname.name) || x.name || '';
       return {id: x.id, name: nm === '(no name)' ? '' : nm /* 12/15 Julius: no title = blank, named later */, segs, run, edited: !!(f.swname || a != null || b != null),
         ms: segs.reduce((n, [p, q]) => n + Math.max(0, q - p), 0),
-        blk: f.swblk ? String(f.swblk.name || '') : '', done: !!(f.swdone && Number(f.swdone.value) === 1)};
+        blk: f.swblk ? String(f.swblk.name || '') : '', done: !!(f.swdone && Number(f.swdone.value) >= 1)};
     }).filter(Boolean);
   }
   /* ---- Timer blocks from comma lists (2026-12-07, Julius; NOTES "Timer blocks from comma lists") ----
@@ -139,7 +144,7 @@
     Object.keys(F).forEach(id => {
       const f = F[id]; if(!f.swblk || (f.swdel && Number(f.swdel.value) === 1)) return;
       const b = B[f.swblk.name]; if(!b) return; const x = byId[id] || null;
-      b.items.push({id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) === 1), x});
+      b.items.push({id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) >= 1), skip: !!(f.swdone && Number(f.swdone.value) === 2), x});
     });
     return Object.values(B).filter(b => b.items.length).map(b => {
       b.items.sort((p, q) => p.pos - q.pos || (p.id < q.id ? -1 : 1));
@@ -165,10 +170,10 @@
     T.swRec(recs); return names.length;
   }
   // ✓ / Next: the running item is done, the next not-done item (after it, else from the top) starts.
-  function blkNext(bid){
+  function blkNext(bid, val){ // val 2 = the running item is skipped (✕), not done (12/17)
     const T = window.fwTimer, b = blkOf(bid); if(!T || !b) return null;
     const cur = b.items.find(i => i.x && i.x.run), recs = [];
-    if(cur) recs.push({act: 'fix', id: cur.id, item: 'swdone', value: 1}, {act: 'finish', id: cur.id});
+    if(cur) recs.push({act: 'fix', id: cur.id, item: 'swdone', value: val === 2 ? 2 : 1}, {act: 'finish', id: cur.id});
     const k = cur ? b.items.indexOf(cur) : -1, open = i => !i.done && i !== cur;
     const nx = b.items.slice(k + 1).find(open) || b.items.slice(0, Math.max(0, k)).find(open) || null;
     if(nx) recs.push({act: 'start', id: nx.id, name: nx.name || ''});
@@ -187,6 +192,27 @@
   }
   function itemName(id, name){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swname', name: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 120)}]); }
   function itemDrop(id){ if(window.fwTimer) fwTimer.swRec([{act: 'fix', id, item: 'swdel', value: 1}]); }
+  /* ✓ / ✕ per item (12/17, Julius: "it's either a task is incompleted or completed… if I click it, it's just going to check it as
+     complete. But if I [hold] it, it'll give me options… complete, but also an X for not doing. In the case of the X, you can
+     load it into the next block also as an individual item"). swdone 1 = done, 2 = skipped (✕); both count as finished, so a
+     block whose items are all ✓ / ✕ is done. Hold (or right-click) the ○ → ✓ Done · ✕ Skip · ✕ → Next block · ○ Open. */
+  function itemSet(bid, id, val){ const T = window.fwTimer, b = blkOf(bid), it = b && b.items.find(i => i.id === id); if(!T || !it) return;
+    if(it.x && it.x.run){ if(val) blkNext(bid, val); return; } // running: finish it, the next open item starts (like ✓)
+    T.swRec([{act: 'fix', id, item: 'swdone', value: val || 0}]); }
+  // The next block = the first Up next block (not this one); none → a new one-item Up next block. Returns its id ('' = new).
+  function nextBlk(bid){ const q = blocks(entries(Date.now())).filter(b => blkQueued(b) && b.id !== bid).sort(qOrder); return q.length ? q[0].id : ''; }
+  function itemSkipNext(bid, id){ const b = blkOf(bid), it = b && b.items.find(i => i.id === id); if(!it) return '';
+    const nm = it.name || '', to = nextBlk(bid); itemSet(bid, id, 2);
+    if(to) itemAdd(to, '', nm); else blkQueue(nm);
+    return to; }
+  function ckMenu(n){ const it = n.closest('[data-iid]'), bk = n.closest('[data-bid]'); if(!it || !bk) return;
+    const bid = bk.dataset.bid, iid = it.dataset.iid, b = blkOf(bid), i = b && b.items.find(q => q.id === iid); if(!i) return;
+    const done = () => { if(window.fwSwPaint) fwSwPaint(); }, o = [];
+    if(!i.done || i.skip) o.push(['✓ Done', '', () => { itemSet(bid, iid, 1); done(); }, 'done']);
+    if(!i.skip) o.push(['✕ Skip', '', () => { itemSet(bid, iid, 2); done(); }, 'skip']);
+    o.push(['✕ → Next block', '', () => { itemSkipNext(bid, iid); done(); }, 'next']);
+    if(i.done) o.push(['○ Not done', '', () => { itemSet(bid, iid, 0); done(); }, 'open']);
+    holdMenu(iid, n, o); }
   window.fwSwBlock = title => { try{ return blkStart(title); }catch(e){ console.error(e); return 0; } };
   /* Up next (12/13 12:40, Julius: "lined up tasks that I've already set up… calendar events… a collection of tasks separated by
      the commas… have it ready the day before… then pop it and then go… if I don't get to it, then I can get to it later"):
@@ -695,11 +721,11 @@
       '<div class="tm-c-tot" data-bct="tot"></div>' +
       '<div class="tm-c-meta">' + (st.length ? hm(b.a) + ' – ' + (end ? hm(end) : 'now') + ' · ' : '') + b.items.length + ' parts</div>' +
       '<div class="tm-c-parts' + (b.items.length > 5 ? ' cols' : '') + '">' + b.items.map(i => { const x = i.x, k = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
-        return '<button type="button" class="tm-c-part ' + k + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
+        return '<button type="button" class="tm-c-part ' + k + (i.skip ? ' skip' : '') + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (i.skip ? '✕' : k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
           '<span class="tm-c-pn">' + esc(i.name || 'Item') + '</span>' + (x ? '<span class="tm-c-pw">' + hm(x.segs[0][0]) + '–' + (x.run ? 'now' : hm(x.segs[x.segs.length - 1][1])) + '</span><span class="tm-c-pd" data-bcp="' + esc(i.id) + '"></span>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="tm-c-ac"><span></span>' + (b.run ? '<button type="button" class="tm-c-btn save" data-tc="bnext">✓ Next</button>' : b.items.some(i => !i.done) ? '<button type="button" class="tm-c-btn cont" data-tc="bgo">▶ Start</button>' : '') + '</div>';
   }
-  function bcardKey(b){ return b.run + '|' + b.name + '|' + b.items.map(i => i.id + (i.done ? 'd' : '') + (i.x ? (i.x.run ? 'r' : 'x') + i.x.segs.length + ':' + i.x.segs[0][0] + ':' + i.x.segs[i.x.segs.length - 1][1] : '') + i.name).join(','); }
+  function bcardKey(b){ return b.run + '|' + b.name + '|' + b.items.map(i => i.id + (i.skip ? 's' : i.done ? 'd' : '') + (i.x ? (i.x.run ? 'r' : 'x') + i.x.segs.length + ':' + i.x.segs[0][0] + ':' + i.x.segs[i.x.segs.length - 1][1] : '') + i.name).join(','); }
   function openBlkCard(bid){
     const b = blkOf(bid); if(!b) return;
     holdMenuClose(); closeCard(); closeBlk();
@@ -921,7 +947,9 @@
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
       });
       tmSplitWire(v);
-      holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); });
+      holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); }, {not: '.cp-tm-ck'});
+      holdWire(v, '.cp-tm-it .cp-tm-ck', ckMenu, {btn: true}); // 12/17: hold the ○ = ✓ Done · ✕ Skip · ✕ → Next block
+      v.addEventListener('contextmenu', e => { const ck = e.target.closest && e.target.closest('.cp-tm-it .cp-tm-ck'); if(ck){ e.preventDefault(); ckMenu(ck); } });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
         else if(e.target.matches('.cp-tm-gin')){ if(e.key === 'Enter'){ e.preventDefault(); v.querySelector('[data-tm="gapsave"]').click(); } else if(e.key === 'Escape'){ e.preventDefault(); e.target.blur(); gapOpen = ''; v.dataset.k = ''; paint(); } }
@@ -943,7 +971,7 @@
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
     const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
-      '|' + bl.map(b => b.id + '=' + b.name + '{' + b.items.map(i => i.id + (i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
+      '|' + bl.map(b => b.id + '=' + b.name + '{' + b.items.map(i => i.id + (i.skip ? '✕' : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
       const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin');
@@ -994,11 +1022,11 @@
           // 12/14–15 Julius: a new task lands above the finished ones, never below them → open parts first, done ones last.
           b.items.filter(i => !i.done).concat(b.items.filter(i => i.done)).forEach(i => {
             const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
-            o += '<div class="cp-tm-it ' + st + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
+            o += '<div class="cp-tm-it ' + st + (i.skip ? ' skip' : '') + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
               /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
                  is a button: tap = done with no time (swdone only, nothing recorded), tap ✓ again = open. Running = the dot. */
-              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true"></span>'
-                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (st === 'done' ? 'Mark not done' : 'Done, no time') + '">' + (st === 'done' ? '✓' : '○') + '</button>') +
+              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ✕ Skip"></span>'
+                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Skipped. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Skipped · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / ✕ options">' + (i.skip ? '✕' : st === 'done' ? '✓' : '○') + '</button>') +
               '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
               (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
               (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +

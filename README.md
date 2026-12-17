@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Block parts: ✓ done or ✕ skipped** (2026-12-17): in a timer block, tap the ○ left of a part = ✓ done (as before). Hold it (phone) or right-click (computer) = a small menu: **✓ Done** · **✕ Skip** · **✕ → Next block** (skipped here and added as a part to the next Up next block, or a new Up next block if there is none) · **○ Not done**. A skipped part shows a red ✕ and a struck-through name; it counts as finished, so a block whose parts are all ✓ / ✕ is done. Works on the running part too (it stops and the next part starts).
 - 🧪 **Timer tab buttons a little bigger** (2026-12-16): ■ Stop and ✂ in the top box 26 → 30 px (phone 22 → 26), ▶ / ✓ beside the items 18 → 21 px, the ○ done circle left of each item bigger
 - 🧪 **Timeline timer blocks true length + crowded events stay visible** (2026-12-16): a timer block (comma parts) on the timeline now spans its real first start → last end (many short parts used to stack and stretch it hours too long); events beside a timer entry squeeze into the space right of the lane instead of sliding off the edge on the phone
 - 🧪 **Bigger task log tabs** (2026-12-14 09:07): Focus · Tracks · Prev · BL · Buy · Timer and the other tab buttons are taller (26 px) and wider with bigger icons, easier to tap; the tab strip's top/bottom padding trimmed

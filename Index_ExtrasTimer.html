@@ -285,6 +285,10 @@
     T.swRec([{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, NAME_MAX)}, {act: 'fix', id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id, item: 'swname', name: ''}]);
     return id;
   }
+  function blkTask(t){ const T = window.fwTimer; if(!T || !T.swRec || !t) return '';
+    const bid = T.rid('sw-k'), id = T.rid('sw-');
+    T.swRec([{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, NAME_MAX)}, {act: 'fix', id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id, item: 'swname', name: t.slice(0, 120)}]);
+    return id; }
   window.fwSwNewBlock = t => { try{ return blkNew(t); }catch(e){ console.error(e); return ''; } };
   function blkQGo(bid){ const b = blkOf(bid), nx = b && b.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
   function blkDrop(bid){ const b = blkOf(bid); if(b && window.fwTimer) fwTimer.swRec(b.items.map(i => ({act: 'fix', id: i.id, item: 'swdel', value: 1}))); }
@@ -979,6 +983,11 @@
           nbDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n, '', true); v.dataset.k = ''; }
         else if(a === 'nblk'){ const i = v.querySelector('.cp-tm-nbin'), n = (i ? i.value : nbDraft).trim(); if(!n){ if(i) i.focus(); return; }
           nbDraft = ''; if(i){ i.value = ''; i.blur(); } focusIid = blkNew(n); v.dataset.k = ''; }
+        /* 12/17 05:14 Julius ("next block / task… if I press enter, it'll be a typical block. But I want a place to just add a new
+           task also for up next… only one input box, and then I press something that's either next block or next task to save
+           room"): Task = the whole text as ONE item (commas kept) in its own Up next entry; no add-task line. */
+        else if(a === 'ntask'){ const i = v.querySelector('.cp-tm-nbin'), n = (i ? i.value : nbDraft).replace(/\s+/g, ' ').trim(); if(!n){ if(i) i.focus(); return; }
+          nbDraft = ''; if(i){ i.value = ''; i.blur(); } blkTask(n); v.dataset.k = ''; }
         else if(a === 'qgo' && bid) blkQGo(bid);
         else if(a === 'qx' && bid) blkDrop(bid);
         else if(a === 'set'){ tmSet = !tmSet; v.dataset.k = ''; }
@@ -1059,7 +1068,7 @@
       /* 12/17 03:30 Julius ("I still want a field for loading up next blocks in that upper portion… I'm taking a break, but when
          I get back, I want to do some squats and then focus on the resume… load that up for when my break is over"): the
          ＋ Next block box shows when no timer runs too (was: only while running, 12/14). */
-      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block name" placeholder="＋ Next block">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (/[^,\s][^,]*,\s*[^,\s]/.test(nbDraft) ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-btn again" data-tm="nblk" aria-label="Add the next block to Up next" title="Add as the next block (Up next)">＋</button></div>'; // 12/14 ＋ Next block
+      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block or task" placeholder="＋ Next block / task">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (/[^,\s][^,]*,\s*[^,\s]/.test(nbDraft) ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-nbb" data-tm="nblk" aria-label="Add as the next block (Up next)" title="Block: a new Up next block with an add-task line (Enter)">Block</button><button type="button" class="cp-tm-nbb" data-tm="ntask" aria-label="Add as one task (Up next)" title="Task: one task in Up next">Task</button></div>'; // 12/14 ＋ Next block; 12/17 05:14 Block / Task
       const on = swShow();
       const todayD0 = laParts(now).date;
       /* 12/17 03:00 Julius ("when I work on a block with it cut up, it stays right underneath the task area when it should be under

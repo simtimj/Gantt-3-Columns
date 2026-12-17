@@ -193,3 +193,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Timer blocks: [x] comma parts come in done; block + sits under the open parts · 🧪 · notes "[x] parts = done"
 - 2026-12-17 · Timer tab: ＋ Next block box shown while idle too (was running-only since 12/14, not removed by #139/#141) · 🧪 · notes "Block parts ✓ / ✕"
 - 2026-12-17 · Timer tab: ✂ in the ＋ Next block box (comma list → one Up next block on top) · 🧪 · notes "Block parts ✓ / ✕"
+- 2026-12-17 · Timer tab: Next block / task box: Block (= Enter) · Task (one Up next item) buttons; ＋ replaced · 🧪 · notes "Block parts ✓ / ✕"

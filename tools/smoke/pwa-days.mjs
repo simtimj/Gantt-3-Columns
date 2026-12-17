@@ -110,6 +110,11 @@ if (only('pwa-days')) {
   await pg.evaluate(t => { const x = __fs.days[t]; x.journal = '<div>From the tablet</div>'; x.journalAt = Date.now() + 5000; x.dev = 'pc'; __fs.push(); }, today);
   await H.settle(pg, 800);
   if (calls.filter(c => c === 'getSyncState').length <= before) errs.push('live sync: other device\'s save did not start a sync');
+  // Live timer (12/17): another device starts a timer → it shows here from the same snapshot, no pull / refresh.
+  await pg.evaluate(t => { const x = __fs.days[t]; x.tmr = { 'pc-live1': JSON.stringify({ op: 'pc-live1', date: t, at: Date.now() - 6e4, act: 'start', blk: 'sw-live', name: 'From the phone', dev: 'pc' }) }; __fs.push(); }, today);
+  await H.settle(pg, 500);
+  const lt = await pg.evaluate(() => window.fwTimer ? window.fwTimer.events().filter(e => e.op === 'pc-live1').length : -1);
+  if (lt !== 1) errs.push('live timer: another device\'s start not merged (' + lt + ')');
   // Newest wins: the doc has a newer Today than this edit → refused, copy goes to ganttBackup.
   await pg.evaluate(t => { __fs.days[t].tasksAt = Date.now() + 9e8; }, today);
   syncAnswer = { build: 'smoke', ref: {}, inbox: [], days: {} };
@@ -165,7 +170,7 @@ if (only('pwa-days')) {
   }
   srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa-days:\n  ' + errs.join('\n  ')); }
-  else console.log('✓ pwa-days: Today saves to the day doc (server hashes), pending edits survive a sync, live sync, newest-wins backup, offline days, first save after open waits for the catch-up (ok, not conflict)');
+  else console.log('✓ pwa-days: Today saves to the day doc (server hashes), pending edits survive a sync, live sync + live timer, newest-wins backup, offline days, first save after open waits for the catch-up (ok, not conflict)');
 }
 return fails;
 }

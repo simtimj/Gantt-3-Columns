@@ -536,7 +536,7 @@
       const e = record(r.act, r.id, r.item || '', String(r.name == null ? '' : r.name).slice(0, 1000), today(), r.value); e.at = t0 + n++; });
     if(n){ persist(); swDone(); } return n;
   }
-  window.fwTimer = {swStart, swStop, swEdit, swDel, swRec, rid, replay: () => replay(Date.now()), events: () => events.slice(), merge: l => { const n = merge(l, false); paintAll(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
+  window.fwTimer = {swStart, swStop, swEdit, swDel, swRec, rid, replay: () => replay(Date.now()), events: () => events.slice(), merge: (l, srv) => { const n = merge(l, !!srv); paintAll(); if(n && window.fwSwPaint) fwSwPaint(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
 
   setInterval(() => { if(document.visibilityState !== 'hidden') paintAll(); }, 1000);
   window.addEventListener('resize', () => paintAll());

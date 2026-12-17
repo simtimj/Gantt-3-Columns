@@ -47,15 +47,40 @@
     const brk = c => { if(!c.b) return '<button type="button" class="fun-cat-brk" title="Put on break, starting today" aria-label="Put on break">⏸</button>';
       const p = String(c.b).split('-').map(Number), n = Math.max(0, Math.round((Date.parse(ymd(new Date()) + 'T12:00:00Z') - Date.parse(c.b + 'T12:00:00Z')) / 864e5));
       return '<button type="button" class="fun-brk-on" title="On break since ' + h(c.b) + ' — tap to end the break">⏸ Break since ' + p[1] + '/' + p[2] + ' · ' + n + 'd</button>'; };
+    /* Sort (2026-12-17, Julius: "categories like how it is, but also the option of sorting by recently added… a cog
+       options button somewhere to save room"): ⚙ at the end of the add row → By category / Recently added. Device-local
+       (fw.funSort). Recently added = one flat list, newest first, each row tagged with its category; hold = Move to menu
+       there (no drag: hand order only means something inside a category). */
+    let sortBy = 'cat'; try{ sortBy = localStorage.getItem('fw.funSort') === 'new' ? 'new' : 'cat'; }catch(e){}
+    const sortBtn = document.getElementById('funSortBtn');
+    function sortMenu(){
+      document.querySelectorAll('.fun-menu').forEach(m => m.remove());
+      const m = document.createElement('div'); m.className = 'fun-menu';
+      m.innerHTML = '<div class="fun-menu-h">Sort</div><button type="button" data-s="cat"' + (sortBy === 'cat' ? ' class="on"' : '') + '>By category</button><button type="button" data-s="new"' + (sortBy === 'new' ? ' class="on"' : '') + '>Recently added</button>';
+      document.body.appendChild(m);
+      const r = sortBtn.getBoundingClientRect();
+      m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
+      m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + 'px';
+      m.addEventListener('click', e => {
+        const b = e.target.closest('[data-s]'); if(!b) return;
+        sortBy = b.dataset.s; try{ localStorage.setItem('fw.funSort', sortBy); }catch(err){}
+        m.remove(); render();
+      });
+      setTimeout(() => { const off = e => { if(!m.contains(e.target)){ m.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
+    }
+    if(sortBtn) sortBtn.addEventListener('click', sortMenu);
     function render(){
       fillSel();
+      if(sortBtn) sortBtn.classList.toggle('on', sortBy === 'new');
       const cs = liveCats(), catIds = new Set(cs.map(c => c.id));
       const live = data.items.filter(i => !i.x), open = live.filter(i => !i.d), done = live.filter(i => i.d);
       open.sort((a,b) => okey(a) - okey(b)); done.sort((a,b) => (b.u || 0) - (a.u || 0));
-      const row = i => '<div class="fun-item' + (i.d ? ' done' : '') + '" data-id="' + h(i.id) + '"><input type="checkbox"' + (i.d ? ' checked' : '') + ' aria-label="Done"><div class="fun-t" contenteditable="true" spellcheck="true">' + h(i.t) + '</div>' + (i.c ? '<span class="fun-date" title="Added ' + h(new Date(i.c).toLocaleDateString()) + '">' + funDate(i.c) + '</span>' : '') + '<button type="button" class="fun-x" aria-label="Remove" title="Remove">✕</button></div>';
+      const catName = {}; cs.forEach(c => catName[c.id] = c.name);
+      const tag = i => sortBy === 'new' && !i.d && catName[i.g] ? '<span class="fun-tag">' + h(catName[i.g]) + '</span>' : '';
+      const row = i => '<div class="fun-item' + (i.d ? ' done' : '') + '" data-id="' + h(i.id) + '"><input type="checkbox"' + (i.d ? ' checked' : '') + ' aria-label="Done"><div class="fun-t" contenteditable="true" spellcheck="true">' + h(i.t) + '</div>' + tag(i) + (i.c ? '<span class="fun-date" title="Added ' + h(new Date(i.c).toLocaleDateString()) + '">' + funDate(i.c) + '</span>' : '') + '<button type="button" class="fun-x" aria-label="Remove" title="Remove">✕</button></div>';
       // One section per category (order made), then items without one.
       const groups = cs.map(c => ({c, items:open.filter(i => i.g === c.id)})).concat([{c:null, items:open.filter(i => !i.g || !catIds.has(i.g))}]);
-      const body = groups.filter(gr => gr.c || gr.items.length).map(gr => gr.c
+      const body = sortBy === 'new' ? '<div class="fun-recent">' + open.slice().sort((a,b) => (b.c || 0) - (a.c || 0)).map(row).join('') + '</div>' : groups.filter(gr => gr.c || gr.items.length).map(gr => gr.c
         ? '<div class="fun-cat' + (gr.c.b ? ' fun-onbreak' : '') + '" data-cat="' + h(gr.c.id) + '"><div class="fun-cat-h"><span class="fun-cat-n" contenteditable="true" spellcheck="false" title="Tap to rename">' + h(gr.c.name) + '</span><small>' + gr.items.length + '</small>' + brk(gr.c) + '<button type="button" class="fun-cat-add" title="Add to ' + h(gr.c.name) + '">+</button><button type="button" class="fun-cat-x" title="Delete category (items stay)">✕</button></div>' + gr.items.map(row).join('') + '</div>'
         : (cs.length ? '<div class="fun-cat fun-cat-none"><div class="fun-cat-h"><span>No category</span><small>' + gr.items.length + '</small></div>' : '<div>') + gr.items.map(row).join('') + '</div>').join('');
       // Header (🌴 Fun · n, + Category) removed 2026-12-11 (Julius: minimal; "+ New category…" is in the picker).
@@ -86,7 +111,7 @@
       const row = e.target.closest('.fun-item'); if(!row || e.target.closest('button') || e.button) return;
       const box = e.target.matches('input[type=checkbox]');
       held = false; hx = e.clientX; hy = e.clientY; clearTimeout(holdT);
-      holdT = setTimeout(() => { held = true; if(box || row.classList.contains('done')) moveMenu(row.dataset.id, hx, hy); else startDrag(row, hx, hy); }, box ? 450 : 500);
+      holdT = setTimeout(() => { held = true; if(box || sortBy === 'new' || row.classList.contains('done')) moveMenu(row.dataset.id, hx, hy); else startDrag(row, hx, hy); }, box ? 450 : 500);
     });
     list.addEventListener('pointermove', e => { if(!drag && (Math.abs(e.clientX - hx) > 9 || Math.abs(e.clientY - hy) > 9)) clearTimeout(holdT); });
     ['pointerup','pointercancel'].forEach(t => list.addEventListener(t, () => clearTimeout(holdT)));

@@ -1546,4 +1546,9 @@
   #calPanel .cp-tm-nbb:is(:hover,:focus-visible){color:var(--cp-text);border-color:var(--g-grey-500);}
   /* 12/17 05:23 Up next Task = one plain line: no block indent */
   #calPanel .cp-tm-qt > .cp-tm-its{margin-left:0;}
+  /* 12/17 Fun ⚙ sort button (end of the add row) + category tag in Recently added */
+  .fun-add .fun-sort-btn{flex:0 0 auto;border:0;background:transparent;color:var(--muted,var(--g-text-dim));cursor:pointer;font:inherit;padding:0 var(--g-gap-1);}
+  .fun-add .fun-sort-btn.on{color:var(--g-blue);}
+  .fun-item .fun-tag{flex:0 0 auto;margin:2px 0 0 auto;font-size:var(--g-fs-xs);color:var(--muted,var(--g-text-dim));white-space:nowrap;max-width:6em;overflow:hidden;text-overflow:ellipsis;}
+  .fun-item .fun-tag + .fun-date{margin-left:var(--g-gap-2);}
 </style>

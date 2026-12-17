@@ -490,4 +490,6 @@
   /* 12/17 05:14 ＋ Next block / task: small Block · Task text buttons after ✂ (one box, two ways to add) */
   #calPanel .cp-tm-nbb{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;padding:1px var(--g-gap-2);border:1px solid var(--cp-line);border-radius:var(--g-radius-sm);font-size:var(--g-fs-sm);font-weight:600;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
   #calPanel .cp-tm-nbb:is(:hover,:focus-visible){color:var(--cp-text);border-color:var(--g-grey-500);}
+  /* 12/17 05:23 Up next Task = one plain line: no block indent */
+  #calPanel .cp-tm-qt > .cp-tm-its{margin-left:0;}
 </style>

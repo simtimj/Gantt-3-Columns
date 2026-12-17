@@ -140,7 +140,7 @@
      `swname`, and `swdone` = 1 once ✓. Items that never started are only these fix events (pending). */
   function blocks(list){
     const F = lastF, byId = {}, B = {}; list.forEach(x => byId[x.id] = x);
-    Object.keys(F).forEach(id => { const f = F[id]; if(f.swbname) B[id] = {id, name: f.swbname.name || '', at: f.swbname.at, top: f.swbtop ? Number(f.swbtop.value) || 0 : 0, items: []}; });
+    Object.keys(F).forEach(id => { const f = F[id]; if(f.swbname) B[id] = {id, name: f.swbname.name || '', at: f.swbname.at, top: f.swbtop ? Number(f.swbtop.value) || 0 : 0, task: !!(f.swbtask && Number(f.swbtask.value) === 1), items: []}; });
     Object.keys(F).forEach(id => {
       const f = F[id]; if(!f.swblk || (f.swdel && Number(f.swdel.value) === 1)) return;
       const b = B[f.swblk.name]; if(!b) return; const x = byId[id] || null;
@@ -287,8 +287,8 @@
   }
   function blkTask(t){ const T = window.fwTimer; if(!T || !T.swRec || !t) return '';
     const bid = T.rid('sw-k'), id = T.rid('sw-');
-    T.swRec([{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, NAME_MAX)}, {act: 'fix', id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id, item: 'swname', name: t.slice(0, 120)}]);
-    return id; }
+    T.swRec([{act: 'fix', id: bid, item: 'swbname', name: t.slice(0, NAME_MAX)}, {act: 'fix', id: bid, item: 'swbtask', value: 1}, {act: 'fix', id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id, item: 'swname', name: t.slice(0, 120)}]);
+    return id; } // swbtask (12/17 05:23): Up next draws it as one plain task line, not a block
   window.fwSwNewBlock = t => { try{ return blkNew(t); }catch(e){ console.error(e); return ''; } };
   function blkQGo(bid){ const b = blkOf(bid), nx = b && b.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
   function blkDrop(bid){ const b = blkOf(bid); if(b && window.fwTimer) fwTimer.swRec(b.items.map(i => ({act: 'fix', id: i.id, item: 'swdel', value: 1}))); }
@@ -1101,7 +1101,7 @@
         '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button><button type="button" class="cp-tm-btn again" data-tm="gapx" aria-label="Hide this" title="Hide this">✕</button></div>' +
         (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><textarea class="cp-tm-in cp-tm-gin" rows="1" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?">' + esc(gapGuess(g)) + '</textarea><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
-      function itemsH(b){ let o = '<div class="cp-tm-its">'; // hoisted: the top box uses it too
+      function itemsH(b, task){ let o = '<div class="cp-tm-its">'; // task (12/17 05:23): a lone Up next task = its line + ✕, no + add // hoisted: the top box uses it too
           // 12/14–15 Julius: a new task lands above the finished ones, never below them → open parts first, done ones last.
           /* 12/17 Julius ("I want the plus to be at the bottom of the incomplete, because that's where it'll jump anyways"): the +
              sits right under the open items, above the done ones. */
@@ -1119,9 +1119,10 @@
               (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
               (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +
               (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
-                : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') + '</div>';
+                : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') +
+              (task ? '<button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button>' : '') + '</div>';
           });
-        return o + (addAt ? '' : ADD) + '</div>'; }
+        return o + (addAt || task ? '' : ADD) + '</div>'; }
       const drawU = (arr, heads) => arr.forEach(u => {
         const d = laParts(u.a).date;
         if(d !== day && heads){
@@ -1170,6 +1171,9 @@
            = the same block as in the day lists (▸ title, ▶ starts the first item, items with their own ▶ and editable names),
            open by default (tap the title to fold: 'b:' + id in tmOpen = folded here), + ✕ to drop it. */
         qd.forEach(b => { const bo = !tmOpen.has('b:' + b.id);
+          /* 12/17 05:23 Julius ("I tried the next task thing… it just creates another block still"): a Task entry = one plain line
+             (○ name ▶ ✕), no block title bar. Enter on it adds a part → then it's drawn as a block. */
+          if(b.task && b.items.length === 1){ h += '<div class="cp-tm-blk cp-tm-qb cp-tm-qt open" data-bid="' + esc(b.id) + '">' + itemsH(b, true) + '</div>'; return; }
           h += '<div class="cp-tm-blk cp-tm-qb' + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span></div>' +
             '<button type="button" class="cp-tm-btn go" data-tm="qgo" aria-label="Start now" title="Start now">▶</button><button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button>' + FOLDI(bo) + '</div>' +
             (bo ? itemsH(b) : '') + '</div>'; });

@@ -1522,4 +1522,16 @@
   .tm-c-part.skip .tm-c-pn{text-decoration:line-through;}
   .urg-picker.cp-tm-ckm{display:flex;flex-direction:column;gap:var(--g-gap-1);}
   .urg-picker.cp-tm-ckm .urg-goto{text-align:left;}
+  /* 12/17 Running timer top box (Julius: "so much empty space under the column of the stop button… the line at the top. So
+     it'll be the stop… the scissors, and the time. And then underneath that can be the big text area"): one short row
+     ■ · ✂ · time (time at the right end), the title full width under it. ■ / ✂ a touch smaller. */
+  #calPanel .cp-tm-top.run{flex-wrap:wrap;align-items:center;column-gap:var(--g-gap-3);row-gap:0;padding-top:var(--g-gap-1);padding-bottom:var(--g-gap-1);}
+  #calPanel .cp-tm-top.run > .cp-tm-rn{order:9;flex:1 0 100%;width:100%;padding-left:var(--g-gap-1);}
+  #calPanel .cp-tm-top.run > .cp-tm-btn.stop{margin-top:0;}
+  #calPanel .cp-tm-top.run > .cp-tm-d{margin-left:auto;padding-right:var(--g-gap-2);font-size:var(--g-fs-lg);font-weight:600;line-height:1;}
+  #calPanel .cp-tm-top.run > .cp-tm-btn{width:26px;height:26px;}
+  #calPanel .cp-tm-top.run > .cp-tm-btn.split{font-size:var(--g-fs-xl);}
+  @media (max-width:720px){
+    #calPanel .cp-tm-top.run > .cp-tm-btn{width:24px;height:24px;}
+  }
 </style>

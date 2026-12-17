@@ -466,8 +466,11 @@
                       if (!c) out.push('Timer tab: tap a row did not open the edit card');
                       else { c.querySelector('.tm-c-name').value = 'Smoke timer edited';
                         const ta = c.querySelector('.tm-c-a'), [hh, mm] = ta.value.split(':').map(Number), t = (hh * 60 + mm + 1440 - 30) % 1440;
+                        const d0 = c.querySelector('.tm-c-d').value, e0 = c.querySelector('.tm-c-b').value;
                         chg(ta, String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
-                        if (!/^(29|30|31):\d\d$/.test(c.querySelector('.tm-c-d').value)) out.push('edit card: earlier start did not update the duration (' + c.querySelector('.tm-c-d').value + ')');
+                        // 12/17 (Julius): a new start moves the end too, length kept (like Google)
+                        if (c.querySelector('.tm-c-d').value !== d0 || c.querySelector('.tm-c-b').value === e0) out.push('edit card: earlier start did not move the end with it (' + d0 + ' → ' + c.querySelector('.tm-c-d').value + ')');
+                        chg(c.querySelector('.tm-c-d'), '30:00');
                         const b0 = c.querySelector('.tm-c-b').value; chg(c.querySelector('.tm-c-d'), '45:00');
                         if (c.querySelector('.tm-c-b').value === b0) out.push('edit card: typed duration did not move the end');
                         chg(c.querySelector('.tm-c-d'), '30:00');
@@ -535,7 +538,14 @@
                           bb.dispatchEvent(new PointerEvent('pointerdown', o)); await w(60); bb.dispatchEvent(new PointerEvent('pointerup', o)); bb.dispatchEvent(new MouseEvent('click', o)); await window.__settle(150);
                           const bc = document.querySelector('.tm-cardwrap .tm-bcard');
                           if (!bc || bc.querySelectorAll('.tm-c-part').length !== 4 || !/\d+:\d\d/.test((bc.querySelector('.tm-c-tot') || {}).textContent || '')) out.push('timer block: lane tap did not open the block card with its parts + total');
-                          else { bc.querySelector('.tm-c-part[data-pid]').click(); await window.__settle(150);
+                          else { // 12/17: block Start = every part shifts (running part keeps ending now); End is "now" while running
+                            const ba = bc.querySelector('[data-bt="a"]'), be = bc.querySelector('.tm-c-b'), ev0 = window.fwTimer.events().length;
+                            if (!ba || !be || !be.disabled) out.push('timer block card: no Start / End (End = now while running)');
+                            else { const [h1, m1] = ba.value.split(':').map(Number), t1 = (h1 * 60 + m1 + 1440 - 10) % 1440;
+                              ba.value = String(Math.floor(t1 / 60)).padStart(2, '0') + ':' + String(t1 % 60).padStart(2, '0'); ba.dispatchEvent(new Event('change', {bubbles: true})); await window.__settle(150);
+                              const nf = window.fwTimer.events().slice(ev0).filter(e => e.act === 'fix'), na = nf.filter(e => e.item === 'swa').length, nb = nf.filter(e => e.item === 'swb').length;
+                              if (na !== 2 || nb !== 1) out.push('timer block card: Start did not shift the parts (swa ' + na + ', swb ' + nb + ')'); }
+                            bc.querySelector('.tm-c-part[data-pid]').click(); await window.__settle(150);
                             const ec = document.querySelector('.tm-cardwrap .tm-card:not(.tm-bcard)');
                             if (!ec || !/Smoke blk A/.test((ec.querySelector('.tm-c-name') || {}).value || '')) out.push('timer block: tapping a part did not open its details card');
                             const x = document.querySelector('.tm-cardwrap [data-tc="cancel"]'); if (x) x.click(); await window.__settle(100); } }

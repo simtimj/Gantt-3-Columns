@@ -24,6 +24,10 @@
     const repaint = () => { if(!kgRaf) kgRaf = requestAnimationFrame(paintGroups); };
     window.kimRepaintGroups = repaint;
     new MutationObserver(repaint).observe(ed,{childList:true,subtree:true,characterData:true});
+    // A fold only flips data-fold / data-tlon (lines hide by CSS); when the editor's height doesn't change (short list, editor
+    // fills the pane) nothing else repainted, so boxes / pills / arrows stayed at the old spots and a title looked like it jumped
+    // into the track above (2026-12-17, Julius's screenshots).
+    new MutationObserver(repaint).observe(ed,{subtree:true,attributes:true,attributeFilter:['data-fold','data-tlon']});
     window.addEventListener('resize', repaint);
     new MutationObserver(repaint).observe(document.getElementById('journalPane'),{attributes:true,attributeFilter:['data-ctab']});
     if(window.ResizeObserver) new ResizeObserver(repaint).observe(ed);

@@ -317,7 +317,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
 | src/tracks/10-chips-layout.js.txt | 13 | 135 |
-| src/tracks/11-new-track-wiring.js.txt | 3 | 49 |
+| src/tracks/11-new-track-wiring.js.txt | 3 | 53 |
 | src/tracks/12-tapped-cell.js.txt | 3 | 46 |
 | src/cards/01-script.html.txt | 8 | 151 |
 | src/cards/02-reference-only-padding.js.txt | 8 | 105 |
@@ -497,7 +497,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
-| src/smoke-main/02-each-chip-shows-done.js.txt | 23 | 180 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 24 | 188 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 26 | 247 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
@@ -2261,11 +2261,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwKimDoneLayout src/tracks/11-new-track-wiring.js.txt:23
 - repaint src/tracks/11-new-track-wiring.js.txt:24
 - kimRepaintGroups src/tracks/11-new-track-wiring.js.txt:25
-- squeezeBlanks src/tracks/11-new-track-wiring.js.txt:31
-- kimSave src/tracks/11-new-track-wiring.js.txt:42
-- kimUnsaved src/tracks/11-new-track-wiring.js.txt:43
-- kimFlush src/tracks/11-new-track-wiring.js.txt:44
-- start src/tracks/11-new-track-wiring.js.txt:46
+- squeezeBlanks src/tracks/11-new-track-wiring.js.txt:35
+- kimSave src/tracks/11-new-track-wiring.js.txt:46
+- kimUnsaved src/tracks/11-new-track-wiring.js.txt:47
+- kimFlush src/tracks/11-new-track-wiring.js.txt:48
+- start src/tracks/11-new-track-wiring.js.txt:50
 
 ### src/tracks/12-tapped-cell.js.txt
 

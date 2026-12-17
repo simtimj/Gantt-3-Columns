@@ -203,3 +203,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Prev: lines above + below Today white (token --g-prev-today-line) · 🧪 · README "white lines around Today"
 - 2026-12-17 · Tracks: ☐ Remove checkbox in checkbox hold menu; unboxed task with subtasks keeps its ▾ (plain line, arrow left) · 🧪 · README "Remove checkbox"
 - 2026-12-17 · Tracks subtitles: hold ▾ → ▤ Make subtitle (data-ksub, bold + underline, group under it) · 🧪 · README "subtitles"
+- 2026-12-17 · Tracks: unbox inside a track = plain line, never a track title (☀️ Mobility split); restored via Tracks Inbox replace · 🧪 · README "never splits a track"

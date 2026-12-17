@@ -973,6 +973,10 @@
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }
         else if(a === 'lane'){ swShowSet(!swShow()); v.dataset.k = ''; }
         else if(a === 'queue'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n); v.dataset.k = ''; }
+        /* 12/17 04:41 Julius ("in the next block section, it should still have things such as the scissors… a large block… splitting
+           those into a block by commas, same thing"): ✂ = the text → ONE Up next block, one part per comma, on top (like the main ✂). */
+        else if(a === 'nbsplit'){ const i = v.querySelector('.cp-tm-nbin'), n = (i ? i.value : nbDraft).trim(); if(!n){ if(i) i.focus(); return; }
+          nbDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n, '', true); v.dataset.k = ''; }
         else if(a === 'nblk'){ const i = v.querySelector('.cp-tm-nbin'), n = (i ? i.value : nbDraft).trim(); if(!n){ if(i) i.focus(); return; }
           nbDraft = ''; if(i){ i.value = ''; i.blur(); } focusIid = blkNew(n); v.dataset.k = ''; }
         else if(a === 'qgo' && bid) blkQGo(bid);
@@ -1002,9 +1006,9 @@
         paint();
       });
       // ✂ never takes the focus first: that would save + redraw the box between press and click (12/15).
-      v.addEventListener('mousedown', e => { if(e.target.closest('[data-tm="split"]')) e.preventDefault(); });
+      v.addEventListener('mousedown', e => { if(e.target.closest('[data-tm="split"],[data-tm="nbsplit"]')) e.preventDefault(); });
       v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) splitDim(v, e.target.value); if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
-        if(e.target.matches('.cp-tm-nbin')) nbDraft = e.target.value;
+        if(e.target.matches('.cp-tm-nbin')){ nbDraft = e.target.value; const nsb = v.querySelector('[data-tm="nbsplit"]'); if(nsb) nsb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(nbDraft)); }
         else if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; if(!e.target.matches('.cp-tm-gin')) pvPaint(v); const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
@@ -1055,7 +1059,7 @@
       /* 12/17 03:30 Julius ("I still want a field for loading up next blocks in that upper portion… I'm taking a break, but when
          I get back, I want to do some squats and then focus on the resume… load that up for when my break is over"): the
          ＋ Next block box shows when no timer runs too (was: only while running, 12/14). */
-      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block name" placeholder="＋ Next block">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn again" data-tm="nblk" aria-label="Add the next block to Up next" title="Add as the next block (Up next)">＋</button></div>'; // 12/14 ＋ Next block
+      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block name" placeholder="＋ Next block">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (/[^,\s][^,]*,\s*[^,\s]/.test(nbDraft) ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-btn again" data-tm="nblk" aria-label="Add the next block to Up next" title="Add as the next block (Up next)">＋</button></div>'; // 12/14 ＋ Next block
       const on = swShow();
       const todayD0 = laParts(now).date;
       /* 12/17 03:00 Julius ("when I work on a block with it cut up, it stays right underneath the task area when it should be under

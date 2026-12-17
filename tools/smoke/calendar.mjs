@@ -2166,6 +2166,14 @@ let fails = 0;
                       qn().filter(b => /^Smk /.test(nm(b))).forEach(b => bids.push(b.dataset.bid)); bids.forEach(b => b && window.fwSwDropBlock(b)); ids.forEach(i => i && T.swDel(i)); await w(); }
                     { // ＋ Next block (12/14; 12/17 also while idle, "taking a break"): name → Up next block, empty first line focused; left empty = takes the name.
                       if (!v.querySelector('.cp-tm-nbin')) out.push('Next block: box missing while idle (12/17: on a break, load the next block)');
+                      { const nb0 = v.querySelector('.cp-tm-nbin'), sp = v.querySelector('[data-tm="nbsplit"]'); // 12/17 04:41: ✂ in the Next block box = one Up next block
+                        if (!nb0 || !sp) out.push('Next block: no ✂ beside the box');
+                        else { nb0.value = 'Smk nbs A, Smk nbs B, Smk nbs C'; nb0.dispatchEvent(new Event('input', { bubbles: true }));
+                          if (sp.classList.contains('cp-dim')) out.push('Next block ✂: still dim with commas');
+                          sp.click(); await window.__settle(1200);
+                          const qq = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smk nbs A, Smk nbs B/.test(b.textContent));
+                          if (!qq || qq.querySelectorAll('.cp-tm-it').length !== 3) out.push('Next block ✂: no Up next block with 3 parts');
+                          if (qq) { window.fwSwDropBlock(qq.dataset.bid); await window.__settle(1100); } } }
                       window.fwTimer.swStart('Smoke nb run'); await window.__settle(1200);
                       const nb = v.querySelector('.cp-tm-nbin');
                       if (!nb) out.push('Next block: no box under the running entry');

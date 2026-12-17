@@ -1330,7 +1330,7 @@ let fails = 0;
             kimEd.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="2" data-smk-th><input type="checkbox"><span class="check-text">Thread sub</span></div>');
             const th = kimEd.querySelector('[data-smk-th]'), cs = getComputedStyle(th), bf = getComputedStyle(th.querySelector('.check-text'), '::before'); // 12/6 13:40: check lines draw them on .check-text
             // 12/9 21:27 (Julius): thread lines removed, indent 15 px a level (level 2 = 30), checkbox 13 px
-            if (parseFloat(cs.marginLeft) !== 42) out.push('Tracks level 2 indent is ' + cs.marginLeft + ' (want 42px, 12/12)');
+            if (parseFloat(cs.marginLeft) !== 36) out.push('Tracks level 2 indent is ' + cs.marginLeft + ' (want 36px = 2 × 18, Prev match 12/16)');
             if (bf.content !== 'none' && /gradient/.test(bf.backgroundImage)) out.push('Tracks thread lines still drawn');
             { const lbf = getComputedStyle(th, '::before'); if (/gradient/.test(lbf.backgroundImage)) out.push('Tracks line ::before still draws thread lines'); }
             { const cb = th.querySelector('input').getBoundingClientRect(); if (Math.round(cb.width) !== 17) out.push('Tracks checkbox is ' + Math.round(cb.width) + ' px (want 17)'); }
@@ -2075,7 +2075,22 @@ let fails = 0;
                             if (!qb()) out.push('Up next: block left Up next after one item done');
                             const ck2 = it && it.querySelector('[data-tm="ick"]'); if (ck2) { ck2.click(); await window.__settle(1100); }
                             const it2 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');
-                            if (!it2 || it2.classList.contains('done')) out.push('Up next: ✓ tap did not reopen the item'); } }
+                            if (!it2 || it2.classList.contains('done')) out.push('Up next: ✓ tap did not reopen the item');
+                            // 12/17: hold / right-click the ○ = ✓ Done · ✕ Skip · ✕ → Next block; ✕ → Next block = skipped here + an item in the next Up next block
+                            window.fwSwQueue('Smoke q next'); await window.__settle(1100);
+                            const ck3 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] .cp-tm-ck');
+                            if (ck3) ck3.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
+                            const mb = [...document.querySelectorAll('.cp-tm-ckm [data-tm-ck]')].map(x => x.dataset.tmCk);
+                            if (mb.join() !== 'done,skip,next') out.push('Block item menu: expected done,skip,next, got ' + (mb.join() || 'no menu'));
+                            const nx = document.querySelector('.cp-tm-ckm [data-tm-ck="next"]');
+                            if (nx) { nx.click(); await window.__settle(1100);
+                              const it3 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');
+                              if (!it3 || !it3.classList.contains('skip') || (it3.querySelector('.cp-tm-ck') || {}).textContent !== '✕') out.push('Block item ✕: not shown as skipped');
+                              const tgt = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smoke q next/.test(b.textContent));
+                              if (!tgt || ![...tgt.querySelectorAll('.cp-tm-iin')].some(t => t.value === 'Smoke q A')) out.push('Block item ✕ → Next block: item not added to the next Up next block');
+                              if (tgt) { window.fwSwDropBlock(tgt.dataset.bid); await window.__settle(1100); }
+                              const ck4 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] [data-tm="ick"]'); if (ck4) { ck4.click(); await window.__settle(1100); } // ✕ tap = open again
+                              if ((v.querySelector('.cp-tm-it[data-iid="' + iid + '"]') || {className: 'done'}).className.includes('done')) out.push('Block item ✕: tap did not reopen'); } } }
                         if (q) { const bid = q.dataset.bid; (qb() || q).querySelector('[data-tm="qgo"]').click(); await window.__settle(1200);
                           if (qb() || !v.querySelector('.cp-tm-topb') || !/Smoke q A/.test((v.querySelector('.cp-tm-topb') || {}).textContent || '')) out.push('Up next: ▶ did not start the block at the top');
                           window.fwTimer.swStop(); await window.__settle(1100); window.fwSwDropBlock(bid); await window.__settle(1100); }

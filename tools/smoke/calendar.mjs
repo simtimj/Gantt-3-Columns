@@ -2177,8 +2177,9 @@ let fails = 0;
                       { const nb1 = v.querySelector('.cp-tm-nbin'), tk = v.querySelector('[data-tm="ntask"]'); // 12/17 05:14: Task = one item in Up next, commas kept
                         if (!nb1 || !tk || !v.querySelector('.cp-tm-nbb[data-tm="nblk"]')) out.push('Next block / task: no Block + Task buttons');
                         else { nb1.value = 'Smk task, one'; nb1.dispatchEvent(new Event('input', { bubbles: true })); tk.click(); await window.__settle(1200);
-                          const qt = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smk task, one/.test(b.textContent));
+                          const qt = [...v.querySelectorAll('.cp-tm-qb')].find(b => [...b.querySelectorAll('.cp-tm-iin')].some(t => t.value === 'Smk task, one'));
                           if (!qt || qt.querySelectorAll('.cp-tm-it').length !== 1 || (qt.querySelector('.cp-tm-iin') || {}).value !== 'Smk task, one') out.push('Next task: not one Up next item with the whole text');
+                          if (qt && (qt.querySelector('.cp-tm-bh') || !qt.classList.contains('cp-tm-qt') || !qt.querySelector('.cp-tm-it [data-tm="qx"]'))) out.push('Next task: drawn as a block (title bar) instead of one task line with ✕');
                           if (qt) { window.fwSwDropBlock(qt.dataset.bid); await window.__settle(1100); } } }
                       window.fwTimer.swStart('Smoke nb run'); await window.__settle(1200);
                       const nb = v.querySelector('.cp-tm-nbin');

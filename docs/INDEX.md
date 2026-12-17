@@ -284,7 +284,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Calendar.html | 40 | 500 |
 | Index_CardsDrag.html | 27 | 452 |
 | Index_CardsPanes.html | 36 | 614 |
-| Index_Css.html | 22 | 531 |
+| Index_Css.html | 22 | 532 |
 | Index_CssMisc.html | 41 | 444 |
 | Index_CssRef.html | 38 | 529 |
 | Index_Extras.html | 30 | 473 |
@@ -345,7 +345,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 59 | 508 |
+| src/css-late-batch/14-one-main-view.css.txt | 60 | 512 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |

@@ -1558,4 +1558,8 @@
   #calPanel .cp-tm-split::before{top:auto;bottom:0;}
   #calPanel .cp-tm-split{height:10px;}
   #calPanel .cp-tm-hist > .cp-tm-day:first-child{padding-top:var(--g-gap-1);}
+  /* Prev: white lines right above and below Today (12/17, Julius). On the section box, not the header (its .75 opacity would grey the line). */
+  #calPanel .cp-prevsecw[data-prev-sec=today] > .cp-prevsec,#calPanel .cp-prevsecw[data-prev-sec=today] + .cp-prevsecw > .cp-prevsec{border-top:0;margin-top:0;}
+  #calPanel .cp-prevsecw[data-prev-sec=today],#calPanel .cp-prevsecw[data-prev-sec=today] + .cp-prevsecw{margin-top:var(--g-gap-3);border-top:1px solid var(--g-prev-today-line);}
+  html[data-theme=light] #calPanel .cp-prevsecw[data-prev-sec=today],html[data-theme=light] #calPanel .cp-prevsecw[data-prev-sec=today] + .cp-prevsecw{border-top-color:var(--g-grey-800);}
 </style>

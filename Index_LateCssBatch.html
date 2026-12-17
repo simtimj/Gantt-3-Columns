@@ -1573,4 +1573,8 @@
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlon="c"]){margin-bottom:var(--g-gap-3)!important;}
   #kimScroll#kimScroll#kimScroll .kim-editor > .check-line{column-gap:var(--g-gap-2)!important;gap:var(--g-gap-2)!important;}
   .pane-narrow #kimScroll#kimScroll#kimScroll .kim-editor > .check-line:not([data-tlon]) > input[type=checkbox]{margin-right:var(--g-gap-2)!important;}
+  /* Folded track title = no underline (12/17, Julius: "in collapsed view… no underline, because the underline is cutting into
+     the line below it in the border"); open titles keep it. */
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"][data-tlon="c"]:not([data-level]:not([data-level="0"])):not(.check-line),
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"][data-tlon="c"]:not([data-level]:not([data-level="0"])).check-line > .check-text{text-decoration:none!important;}
 </style>

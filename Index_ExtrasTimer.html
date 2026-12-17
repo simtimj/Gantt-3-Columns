@@ -1052,7 +1052,10 @@
         : cur
         ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename" placeholder="Add a title">' + esc(cur.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
         : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas into Up next: the whole text as the title, one part per comma (▶ there starts it)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div><div class="cp-tm-pv" hidden></div>';
-      if(cur) h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block name" placeholder="＋ Next block">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn again" data-tm="nblk" aria-label="Add the next block to Up next" title="Add as the next block (Up next)">＋</button></div>'; // 12/14 ＋ Next block
+      /* 12/17 03:30 Julius ("I still want a field for loading up next blocks in that upper portion… I'm taking a break, but when
+         I get back, I want to do some squats and then focus on the resume… load that up for when my break is over"): the
+         ＋ Next block box shows when no timer runs too (was: only while running, 12/14). */
+      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block name" placeholder="＋ Next block">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn again" data-tm="nblk" aria-label="Add the next block to Up next" title="Add as the next block (Up next)">＋</button></div>'; // 12/14 ＋ Next block
       const on = swShow();
       const todayD0 = laParts(now).date;
       /* 12/17 03:00 Julius ("when I work on a block with it cut up, it stays right underneath the task area when it should be under

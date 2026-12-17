@@ -397,8 +397,8 @@
                       T.swStop(); await w(); // the started block (b2 left) is one of today's: Up next sits above it
                       { const q = v.querySelector('.cp-tm-q'), b = v.querySelector('.cp-tm-blk[data-bid="' + bids[bids.length - 1] + '"]'); if (!q || !b || q.getBoundingClientRect().top >= b.getBoundingClientRect().top) out.push('Up next not above today\'s blocks'); }
                       qn().filter(b => /^Smk /.test(nm(b))).forEach(b => bids.push(b.dataset.bid)); bids.forEach(b => b && window.fwSwDropBlock(b)); ids.forEach(i => i && T.swDel(i)); await w(); }
-                    { // ＋ Next block (12/14): only while running; name → Up next block, empty first line focused; left empty = takes the name.
-                      if (v.querySelector('.cp-tm-nbin')) out.push('Next block: box shown while idle');
+                    { // ＋ Next block (12/14; 12/17 also while idle, "taking a break"): name → Up next block, empty first line focused; left empty = takes the name.
+                      if (!v.querySelector('.cp-tm-nbin')) out.push('Next block: box missing while idle (12/17: on a break, load the next block)');
                       window.fwTimer.swStart('Smoke nb run'); await window.__settle(1200);
                       const nb = v.querySelector('.cp-tm-nbin');
                       if (!nb) out.push('Next block: no box under the running entry');

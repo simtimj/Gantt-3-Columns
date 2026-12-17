@@ -60,7 +60,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:45 ×2 |
 |  | `wantLevel` | Index_CardsDrag.html:200 ×3 |
 |  | `tc-ghost` | Index_CardsDrag.html:133 ×2 · Index_LateCss.html:170 ×2 |
-| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:141 · src/editors/08-text-mode-right-click.js.txt:34 ×2 |
+| hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:143 · src/editors/08-text-mode-right-click.js.txt:34 ×2 |
 |  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:66 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:120 ×2 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
@@ -312,7 +312,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/03-paint-groups.js.txt | 18 | 190 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 7 | 73 |
-| src/tracks/06-item-menu.js.txt | 17 | 196 |
+| src/tracks/06-item-menu.js.txt | 17 | 198 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
@@ -498,7 +498,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 24 | 188 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 29 | 269 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 30 | 274 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 15 | 161 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -2211,13 +2211,13 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - add src/tracks/06-item-menu.js.txt:70
 - inArch src/tracks/06-item-menu.js.txt:79
 - fwKimUnbox src/tracks/06-item-menu.js.txt:86
-- kimSubtitle src/tracks/06-item-menu.js.txt:106
-- fwKimSubtitle src/tracks/06-item-menu.js.txt:114
-- kHasKids src/tracks/06-item-menu.js.txt:115
-- fwKimFoldItems src/tracks/06-item-menu.js.txt:116
-- fwKimText src/tracks/06-item-menu.js.txt:133
-- fwKimHold src/tracks/06-item-menu.js.txt:141
-- onRecur src/tracks/06-item-menu.js.txt:164
+- kimSubtitle src/tracks/06-item-menu.js.txt:108
+- fwKimSubtitle src/tracks/06-item-menu.js.txt:116
+- kHasKids src/tracks/06-item-menu.js.txt:117
+- fwKimFoldItems src/tracks/06-item-menu.js.txt:118
+- fwKimText src/tracks/06-item-menu.js.txt:135
+- fwKimHold src/tracks/06-item-menu.js.txt:143
+- onRecur src/tracks/06-item-menu.js.txt:166
 
 ### src/tracks/07-focus-pins.js.txt
 

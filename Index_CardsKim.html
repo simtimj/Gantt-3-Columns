@@ -668,7 +668,9 @@
       if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
       // 12/17 (Julius: "if it's a drop-down with a checkbox… it should still retain the drop-down arrow"): a task with subtasks
       // inside a track becomes a plain line (no data-tl), so it keeps the subtask fold ▾ / ▸ (data-tlsub); an inner title had none.
-      const nx = line.nextElementSibling, pv = line.previousElementSibling, kids = !!(nx && nx.classList.contains('check-line') && kLv(nx) > kLv(line)), plain = kids && pv && !isBlankK(pv);
+      const pv = line.previousElementSibling, plain = !!(pv && !isBlankK(pv));
+      // 12/17 16:23 (Julius: ☀️ Mobility "all just deleted"): a level-0 task made into a title inside a track became a second
+      // track header and took every line under it; inside a track it is always a plain line now (kids → ▾, ▤ Make subtitle).
       const h = document.createElement('div'); if(!plain){ h.setAttribute('data-tl', '1'); h.setAttribute('data-tcr', String(Date.now())); } h.innerHTML = tx.innerHTML;
       ['data-level', 'data-tbc', 'data-urg', 'data-fold'].forEach(a => { const v = line.getAttribute(a); if(v && v !== '0') h.setAttribute(a, v); });
       line.replaceWith(h);

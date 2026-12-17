@@ -535,7 +535,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         { const bl = f('KD s3'), bt = bl.querySelector('.check-text'); ed.focus(); const r = document.createRange(); r.setStart(bt.firstChild, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
           bt.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace', bubbles: true, cancelable: true})); await wait(40);
           const h = [...ed.children].find(n => n.textContent.trim() === 'KD s3');
-          if (!h || h.querySelector('input') || h.getAttribute('data-tl') !== '1' || h.getAttribute('data-level') !== '2') out.push('Backspace at start: not a plain title (' + (h ? h.outerHTML.slice(0, 90) : 'gone') + ')'); }
+          if (!h || h.querySelector('input') || h.hasAttribute('data-tl') || h.getAttribute('data-level') !== '2') out.push('Backspace at start: not a plain line (' + (h ? h.outerHTML.slice(0, 90) : 'gone') + ')'); }
         // 12/17 (Julius): checkbox hold → ☐ Remove checkbox; a task with subtasks keeps its fold arrow (▾ / ▸) after.
         { const m = f('KD mon'), mr = m.getBoundingClientRect(); getSelection().removeAllRanges();
           showUrgencyPicker(m.querySelector(':scope > input[type=checkbox]'), mr.left + 5, mr.top + 4); await wait(40);
@@ -558,6 +558,11 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
                 if (!/data-ksub/.test(cardCleanHtml(ed))) out.push('▤ subtitle not saved');
                 showTitleModeMenu(h, r.left + 25, r.top + 8); await wait(30); const pb = document.querySelector('#tlModeMenu [data-kim-sub]');
                 if (!pb || !/Plain/.test(pb.textContent)) out.push('▤ subtitle: no Plain line option'); else { pb.click(); await wait(40); if (h.hasAttribute('data-ksub')) out.push('▤ Plain line: still a subtitle'); } } } } }
+        // 12/17 16:23: removing the checkbox of a level-0 task inside a track must not split the track (no new top-level title).
+        { const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.textContent = 'UB track'; const gp = document.createElement('div'); gp.innerHTML = '<br>'; ed.append(gp, t);
+          t.insertAdjacentHTML('afterend', L('UB sit', 0) + L('UB 9090', 1)); const ln = t.nextElementSibling;
+          const h = window.fwKimUnbox(ln); if (!h || h.getAttribute('data-tl') === '1') out.push('Remove checkbox at level 0 made a new track title');
+          captureBeforeEdit(ed); [gp, t, ...[...ed.children].filter(n => /^UB /.test(n.textContent.trim()))].forEach(n => n.remove()); finishEditorEdit(ed); }
         // 12/16 (Julius): Backspace at the start of a line right under a track title never merges it into the title.
         { const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.textContent = 'BS track'; const ln = document.createElement('div'); ln.setAttribute('data-tl', '1'); ln.setAttribute('data-level', '1'); ln.textContent = 'BS first';
           const gp = document.createElement('div'); gp.innerHTML = '<br>'; ed.append(gp, t, ln); ed.focus(); const r = document.createRange(); r.setStart(ln.firstChild, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);

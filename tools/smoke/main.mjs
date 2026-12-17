@@ -222,7 +222,15 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
                 ed.append(...nodes); refreshCards(ed); if (window.fwKimChipLayout) window.fwKimChipLayout(); await window.__settle(300);
                 const bx = [...sc.querySelectorAll('.kg-box')].filter(b => b.offsetParent && b._a && /GGX|MMX/.test(b._a.textContent)).map(b => b.getBoundingClientRect());
                 if (bx.length !== 2 || bx[1].top - bx[0].bottom < 14) out.push('Tracks gaps: blank line ' + bl + ' leaves outlines ' + (bx.length === 2 ? Math.round(bx[1].top - bx[0].bottom) + ' px apart' : bx.length + ' boxes') + ' (want ≥ 14, 12/16 21:04)');
-                nodes.forEach(n => n.remove()); } }
+                nodes.forEach(n => n.remove()); }
+              // Fold a track = the outlines below follow at once (12/17, Julius: a title looked like it jumped into the track above).
+              { const nodes = [mk('<div data-tl="1">FFX</div>'), ...[1, 2, 3].map(i => mk('<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">ff' + i + '</span></div>')), mk('<div><br></div>'), mk('<div data-tl="1">HHX</div>'), mk('<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">hh1</span></div>')];
+                const mh0 = ed.style.minHeight; ed.style.minHeight = '3000px'; // editor taller than its lines, like a short list on the phone: a fold doesn't resize it
+                ed.append(...nodes); refreshCards(ed); await window.__settle(300);
+                const fh = nodes[0], hh = nodes[5]; toggleTitleFold(fh, ed); await wait(80);
+                const hb = [...sc.querySelectorAll('.kg-box')].find(b => b._a === hh), ht = hh.getBoundingClientRect().top;
+                if (!hb || Math.abs(hb.getBoundingClientRect().top - ht) > 12) out.push('Tracks fold: outline below stayed put (' + (hb ? Math.round(hb.getBoundingClientRect().top - ht) + ' px off' : 'no box') + ', 12/17)');
+                nodes.forEach(n => n.remove()); ed.style.minHeight = mh0; } }
           if (!c || !c.offsetHeight) out.push('Tracks cells: no box on the tapped task');
           else if (!k || k.first !== ha || k.last !== tk) out.push('Tracks cells: box does not cover the task + its subtasks');
           else { const cr = c.getBoundingClientRect(), tr = tk.getBoundingClientRect(); if (cr.bottom < tr.bottom - 1) out.push('Tracks cells: box ends above the last subtask'); }

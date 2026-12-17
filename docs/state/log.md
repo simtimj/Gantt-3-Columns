@@ -206,3 +206,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Tracks: unbox inside a track = plain line, never a track title (☀️ Mobility split); restored via Tracks Inbox replace · 🧪 · README "never splits a track"
 - 2026-12-17 · Tracks: 6 px under open titles, checkbox → text gap 2 → 4 px · 🧪 · README "more air under titles"
 - 2026-12-17 · Tracks: ▾ hold → ↻ Add / Remove refresh; plain-line ↻ unticks only its subtree · 🧪 · README "↻ from the drop-down"
+- 2026-12-17 · Timer: live sync across devices (days listener merges tmr), no refresh button · 🧪 · notes "Live timer sync"

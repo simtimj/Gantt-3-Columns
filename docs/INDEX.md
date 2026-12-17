@@ -34,8 +34,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:110 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:235 ×4 |
-|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:529 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:56 |
-| Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:106 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:529 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:69 |
+| Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:119 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:809 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:253 · Index_CalPlan.html:381 · Index_Calendar.html:233 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
@@ -154,11 +154,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/08-tracks-lists-as-chips.css.txt ×2
   - src/css-late-batch/12-promote-in-the-full.css.txt ×3
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×2
-  - src/css-late-batch/14-one-main-view.css.txt ×13
+  - src/css-late-batch/14-one-main-view.css.txt ×15
   - src/cal-full/01-full-screen-calendar.js.txt ×6: openFull fswLeft closeOrHome
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: fadSoon
   - src/cal-full/03-scheduled-which-calendars.js.txt ×15: fadCalsMenu fadRender row isArc
-  - src/cal-full/04-today.js.txt ×7: tmrFoot fadFoldToggle hide fadClearDone
+  - src/cal-full/04-today.js.txt ×9: tmrFoot fadFoldToggle hide fadClearDone
   - src/cal-full/05-quick-add.js.txt ×5: micFan fadAddOpen drop qaOpen
   - src/cal-full/06-all-day-tap-quick-add.js.txt ×19: qaRefocus fadOver fadMove fadAdTarget fadRowOf fadStep fadSideways fadEnd +2
   - src/cal-full/08-typing-in-linked-line.js.txt ×2: dayLab
@@ -345,11 +345,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 55 | 469 |
+| src/css-late-batch/14-one-main-view.css.txt | 55 | 472 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |
-| src/cal-full/04-today.js.txt | 13 | 140 |
+| src/cal-full/04-today.js.txt | 14 | 153 |
 | src/cal-full/05-quick-add.js.txt | 11 | 118 |
 | src/cal-full/06-all-day-tap-quick-add.js.txt | 15 | 152 |
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
@@ -493,7 +493,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
-| src/smoke-calendar/18-full-screen-all-day.js.txt | 22 | 182 |
+| src/smoke-calendar/18-full-screen-all-day.js.txt | 23 | 184 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
@@ -2479,24 +2479,26 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - tmrHidden src/cal-full/04-today.js.txt:26
 - tmrList src/cal-full/04-today.js.txt:34
-- tmrFoot src/cal-full/04-today.js.txt:39
-- tmrSend src/cal-full/04-today.js.txt:44
-- show src/cal-full/04-today.js.txt:53
-- end src/cal-full/04-today.js.txt:55
-- fin src/cal-full/04-today.js.txt:58
-- go src/cal-full/04-today.js.txt:60
-- done src/cal-full/04-today.js.txt:61
-- start src/cal-full/04-today.js.txt:63
-- fadArcList src/cal-full/04-today.js.txt:70
-- fadArcMenu src/cal-full/04-today.js.txt:73
-- item src/cal-full/04-today.js.txt:78
-- fadRestore src/cal-full/04-today.js.txt:84
-- fadFoldToggle src/cal-full/04-today.js.txt:91
-- fadDoneMenu src/cal-full/04-today.js.txt:92
-- item src/cal-full/04-today.js.txt:97
-- fadDeleteUndo src/cal-full/04-today.js.txt:110
-- hide src/cal-full/04-today.js.txt:113
-- fadClearDone src/cal-full/04-today.js.txt:121
+- tmrTo src/cal-full/04-today.js.txt:44
+- tmrLbl src/cal-full/04-today.js.txt:45
+- tmrFoot src/cal-full/04-today.js.txt:46
+- tmrSend src/cal-full/04-today.js.txt:57
+- show src/cal-full/04-today.js.txt:66
+- end src/cal-full/04-today.js.txt:68
+- fin src/cal-full/04-today.js.txt:71
+- go src/cal-full/04-today.js.txt:73
+- done src/cal-full/04-today.js.txt:74
+- start src/cal-full/04-today.js.txt:76
+- fadArcList src/cal-full/04-today.js.txt:83
+- fadArcMenu src/cal-full/04-today.js.txt:86
+- item src/cal-full/04-today.js.txt:91
+- fadRestore src/cal-full/04-today.js.txt:97
+- fadFoldToggle src/cal-full/04-today.js.txt:104
+- fadDoneMenu src/cal-full/04-today.js.txt:105
+- item src/cal-full/04-today.js.txt:110
+- fadDeleteUndo src/cal-full/04-today.js.txt:123
+- hide src/cal-full/04-today.js.txt:126
+- fadClearDone src/cal-full/04-today.js.txt:134
 
 ### src/cal-full/05-quick-add.js.txt
 

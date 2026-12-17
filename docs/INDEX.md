@@ -27,8 +27,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:883 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
-|  | `listPaint` | Index_ExtrasTimer.html:584 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:902 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
+|  | `listPaint` | Index_ExtrasTimer.html:605 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
@@ -290,7 +290,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 30 | 473 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 106 | 1122 |
+| Index_ExtrasTimer.html | 106 | 1132 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -488,7 +488,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 77 | 602 |
+| src/smoke-calendar/13-half-calendar.js.txt | 78 | 607 |
 | src/smoke-calendar/14-cells.js.txt | 19 | 151 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
@@ -859,6 +859,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 935 Updates = manual press (2026-12-16 17:43, Julius: "Don't auto-update, just pop up the same as usual, but it ha
 - 939 Tracks indents = Prev (2026-12-16 18:08, Julius: "make the indenting of tracks match the same indenting of pre
 - 945 Block parts ✓ / ✕ (2026-12-17 00:26, Julius: "a task is incompleted or completed… if I click it, it's just goi
+- 953 ✂ while running = expand in place (2026-12-16 16:27, Julius: "When I press scissors on a running timer, it sho
 
 ## Functions (one per line: name file:line)
 
@@ -1541,109 +1542,111 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - done Index_ExtrasTimer.html:210
 - fwSwBlock Index_ExtrasTimer.html:216
 - qOrder Index_ExtrasTimer.html:222
-- runSplit Index_ExtrasTimer.html:225
-- blkKnown Index_ExtrasTimer.html:231
-- runSplitNow Index_ExtrasTimer.html:236
-- blkQueued Index_ExtrasTimer.html:237
-- blkQueue Index_ExtrasTimer.html:238
-- blkNew Index_ExtrasTimer.html:251
-- fwSwNewBlock Index_ExtrasTimer.html:259
-- blkQGo Index_ExtrasTimer.html:260
-- blkDrop Index_ExtrasTimer.html:261
-- fwSwDropBlock Index_ExtrasTimer.html:262
-- fwSwQueue Index_ExtrasTimer.html:263
-- autoMap Index_ExtrasTimer.html:275
-- autoPut Index_ExtrasTimer.html:276
-- autoKey Index_ExtrasTimer.html:277
-- calShort Index_ExtrasTimer.html:278
-- calOn Index_ExtrasTimer.html:279
-- calSet Index_ExtrasTimer.html:280
-- autoOn Index_ExtrasTimer.html:281
-- autoSet Index_ExtrasTimer.html:282
-- autoAllSet Index_ExtrasTimer.html:286
-- fwSwAutoAll Index_ExtrasTimer.html:287
-- autoLead Index_ExtrasTimer.html:288
-- autoLeadNext Index_ExtrasTimer.html:289
-- autoSetHtml Index_ExtrasTimer.html:290
-- autoRun Index_ExtrasTimer.html:299
-- x0 Index_ExtrasTimer.html:323
-- whenS Index_ExtrasTimer.html:324
-- fwSwAuto Index_ExtrasTimer.html:328
-- fwSwAutoOn Index_ExtrasTimer.html:329
-- fwSwAutoSet Index_ExtrasTimer.html:330
-- swRunning Index_ExtrasTimer.html:334
-- joinC Index_ExtrasTimer.html:337
-- swAppend Index_ExtrasTimer.html:338
-- fwSwRunning Index_ExtrasTimer.html:348
-- fwSwAppend Index_ExtrasTimer.html:349
-- swAddText Index_ExtrasTimer.html:354
-- fwSwAddText Index_ExtrasTimer.html:363
-- pieces Index_ExtrasTimer.html:365
-- yAt Index_ExtrasTimer.html:373
-- ctl Index_ExtrasTimer.html:382
-- addPaint Index_ExtrasTimer.html:407
-- addSave Index_ExtrasTimer.html:419
-- addMic Index_ExtrasTimer.html:424
-- swAlign Index_ExtrasTimer.html:433
-- wire Index_ExtrasTimer.html:443
-- go Index_ExtrasTimer.html:471
-- pushApply Index_ExtrasTimer.html:485
-- pushSoon Index_ExtrasTimer.html:509
-- paint Index_ExtrasTimer.html:514
-- hm Index_ExtrasTimer.html:591
-- hhmm Index_ExtrasTimer.html:593
-- laMs Index_ExtrasTimer.html:594
-- durIn Index_ExtrasTimer.html:604
-- closeCard Index_ExtrasTimer.html:614
-- openCard Index_ExtrasTimer.html:615
-- q Index_ExtrasTimer.html:640
-- cardB Index_ExtrasTimer.html:661
-- cardOk Index_ExtrasTimer.html:662
-- cardFill Index_ExtrasTimer.html:663
-- set Index_ExtrasTimer.html:665
-- cardChange Index_ExtrasTimer.html:674
-- cardSave Index_ExtrasTimer.html:689
-- cardTick Index_ExtrasTimer.html:701
-- closeBlk Index_ExtrasTimer.html:714
-- bcardHtml Index_ExtrasTimer.html:715
-- bcardKey Index_ExtrasTimer.html:728
-- openBlkCard Index_ExtrasTimer.html:729
-- bcardTick Index_ExtrasTimer.html:751
-- iinSave Index_ExtrasTimer.html:761
-- tmRoll Index_ExtrasTimer.html:776
-- tmRollSet Index_ExtrasTimer.html:777
-- tmQHideSet Index_ExtrasTimer.html:787
-- tmGaps Index_ExtrasTimer.html:788
-- tmGapsSet Index_ExtrasTimer.html:789
-- gapX Index_ExtrasTimer.html:790
-- gapXAdd Index_ExtrasTimer.html:791
-- fwTmGaps Index_ExtrasTimer.html:792
-- tmSplitApply Index_ExtrasTimer.html:793
-- tmSplitWire Index_ExtrasTimer.html:795
-- mv Index_ExtrasTimer.html:801
-- up Index_ExtrasTimer.html:803
-- fwTmRoll Index_ExtrasTimer.html:808
-- tmGrow Index_ExtrasTimer.html:811
-- todayGaps Index_ExtrasTimer.html:814
-- gapGuess Index_ExtrasTimer.html:825
-- gapFill Index_ExtrasTimer.html:835
-- didParse Index_ExtrasTimer.html:846
-- didAdd Index_ExtrasTimer.html:855
-- hm Index_ExtrasTimer.html:862
-- fwSwDidParse Index_ExtrasTimer.html:867
-- fwSwDid Index_ExtrasTimer.html:868
-- pvPaint Index_ExtrasTimer.html:870
-- splitDim Index_ExtrasTimer.html:877
-- FOLDI Index_ExtrasTimer.html:880
-- listPaint Index_ExtrasTimer.html:882
-- keep Index_ExtrasTimer.html:994
-- gk Index_ExtrasTimer.html:1004
-- rowH Index_ExtrasTimer.html:1006
-- gapH Index_ExtrasTimer.html:1017
-- gapsBefore Index_ExtrasTimer.html:1020
-- itemsH Index_ExtrasTimer.html:1021
-- drawU Index_ExtrasTimer.html:1037
-- fwSwPaint Index_ExtrasTimer.html:1115
+- runSplit Index_ExtrasTimer.html:226
+- blkKnown Index_ExtrasTimer.html:230
+- runSplitRecs Index_ExtrasTimer.html:237
+- name Index_ExtrasTimer.html:240
+- add Index_ExtrasTimer.html:241
+- blkQueued Index_ExtrasTimer.html:258
+- blkQueue Index_ExtrasTimer.html:259
+- blkNew Index_ExtrasTimer.html:272
+- fwSwNewBlock Index_ExtrasTimer.html:280
+- blkQGo Index_ExtrasTimer.html:281
+- blkDrop Index_ExtrasTimer.html:282
+- fwSwDropBlock Index_ExtrasTimer.html:283
+- fwSwQueue Index_ExtrasTimer.html:284
+- autoMap Index_ExtrasTimer.html:296
+- autoPut Index_ExtrasTimer.html:297
+- autoKey Index_ExtrasTimer.html:298
+- calShort Index_ExtrasTimer.html:299
+- calOn Index_ExtrasTimer.html:300
+- calSet Index_ExtrasTimer.html:301
+- autoOn Index_ExtrasTimer.html:302
+- autoSet Index_ExtrasTimer.html:303
+- autoAllSet Index_ExtrasTimer.html:307
+- fwSwAutoAll Index_ExtrasTimer.html:308
+- autoLead Index_ExtrasTimer.html:309
+- autoLeadNext Index_ExtrasTimer.html:310
+- autoSetHtml Index_ExtrasTimer.html:311
+- autoRun Index_ExtrasTimer.html:320
+- x0 Index_ExtrasTimer.html:344
+- whenS Index_ExtrasTimer.html:345
+- fwSwAuto Index_ExtrasTimer.html:349
+- fwSwAutoOn Index_ExtrasTimer.html:350
+- fwSwAutoSet Index_ExtrasTimer.html:351
+- swRunning Index_ExtrasTimer.html:355
+- joinC Index_ExtrasTimer.html:358
+- swAppend Index_ExtrasTimer.html:359
+- fwSwRunning Index_ExtrasTimer.html:369
+- fwSwAppend Index_ExtrasTimer.html:370
+- swAddText Index_ExtrasTimer.html:375
+- fwSwAddText Index_ExtrasTimer.html:384
+- pieces Index_ExtrasTimer.html:386
+- yAt Index_ExtrasTimer.html:394
+- ctl Index_ExtrasTimer.html:403
+- addPaint Index_ExtrasTimer.html:428
+- addSave Index_ExtrasTimer.html:440
+- addMic Index_ExtrasTimer.html:445
+- swAlign Index_ExtrasTimer.html:454
+- wire Index_ExtrasTimer.html:464
+- go Index_ExtrasTimer.html:492
+- pushApply Index_ExtrasTimer.html:506
+- pushSoon Index_ExtrasTimer.html:530
+- paint Index_ExtrasTimer.html:535
+- hm Index_ExtrasTimer.html:612
+- hhmm Index_ExtrasTimer.html:614
+- laMs Index_ExtrasTimer.html:615
+- durIn Index_ExtrasTimer.html:625
+- closeCard Index_ExtrasTimer.html:635
+- openCard Index_ExtrasTimer.html:636
+- q Index_ExtrasTimer.html:661
+- cardB Index_ExtrasTimer.html:682
+- cardOk Index_ExtrasTimer.html:683
+- cardFill Index_ExtrasTimer.html:684
+- set Index_ExtrasTimer.html:686
+- cardChange Index_ExtrasTimer.html:695
+- cardSave Index_ExtrasTimer.html:710
+- cardTick Index_ExtrasTimer.html:722
+- closeBlk Index_ExtrasTimer.html:735
+- bcardHtml Index_ExtrasTimer.html:736
+- bcardKey Index_ExtrasTimer.html:749
+- openBlkCard Index_ExtrasTimer.html:750
+- bcardTick Index_ExtrasTimer.html:772
+- iinSave Index_ExtrasTimer.html:782
+- tmRoll Index_ExtrasTimer.html:797
+- tmRollSet Index_ExtrasTimer.html:798
+- tmQHideSet Index_ExtrasTimer.html:808
+- tmGaps Index_ExtrasTimer.html:809
+- tmGapsSet Index_ExtrasTimer.html:810
+- gapX Index_ExtrasTimer.html:811
+- gapXAdd Index_ExtrasTimer.html:812
+- fwTmGaps Index_ExtrasTimer.html:813
+- tmSplitApply Index_ExtrasTimer.html:814
+- tmSplitWire Index_ExtrasTimer.html:816
+- mv Index_ExtrasTimer.html:822
+- up Index_ExtrasTimer.html:824
+- fwTmRoll Index_ExtrasTimer.html:829
+- tmGrow Index_ExtrasTimer.html:832
+- todayGaps Index_ExtrasTimer.html:835
+- gapGuess Index_ExtrasTimer.html:846
+- gapFill Index_ExtrasTimer.html:856
+- didParse Index_ExtrasTimer.html:867
+- didAdd Index_ExtrasTimer.html:876
+- hm Index_ExtrasTimer.html:883
+- fwSwDidParse Index_ExtrasTimer.html:888
+- fwSwDid Index_ExtrasTimer.html:889
+- pvPaint Index_ExtrasTimer.html:891
+- splitDim Index_ExtrasTimer.html:898
+- FOLDI Index_ExtrasTimer.html:899
+- listPaint Index_ExtrasTimer.html:901
+- keep Index_ExtrasTimer.html:1004
+- gk Index_ExtrasTimer.html:1014
+- rowH Index_ExtrasTimer.html:1016
+- gapH Index_ExtrasTimer.html:1027
+- gapsBefore Index_ExtrasTimer.html:1030
+- itemsH Index_ExtrasTimer.html:1031
+- drawU Index_ExtrasTimer.html:1047
+- fwSwPaint Index_ExtrasTimer.html:1125
 
 ### Index_Layout.html
 

@@ -9,9 +9,8 @@ export default t => {
   const g = todayGaps([e(0, 1), e(2, 3)], base + 3.5 * H, day);
   t.eq(g.map(x => [(x.a - base) / H, (x.b - base) / H, !!x.open]), [[1, 2, false], [3, 3.5, true]], 'gap between entries + open gap to now');
   t.eq(todayGaps([e(0, 1), e(2, null, true)], base + 3 * H, day).map(x => !!x.open), [false], 'running timer → no open gap at the end');
-  // ✂ while running (12/15)
+  // ✂ while running (12/16): the typed parts that aren't an item of the block yet
   const { runSplit } = t.load(['blkSplit', 'runSplit'], {});
-  t.eq(runSplit('A, b , c', null), { keep: ['A'], next: ['b', 'c'] }, '✂ plain entry: first part stays');
-  t.eq(runSplit('A', null).next, [], '✂ plain entry without a comma: nothing to move');
-  t.eq(runSplit('A, B, A, C', [['a'], ['B2', 'B']]), { keep: ['A', 'B'], next: ['A', 'C'] }, '✂ running block: only parts that are no item yet (renamed items count)');
+  t.eq(runSplit('A, B, A, C', [['a'], ['B2', 'B']]), ['A', 'C'], '✂ running block: only parts that are no item yet (renamed items count)');
+  t.eq(runSplit('A, b', [['A'], ['B']]), [], '✂ running block: all parts are items → nothing to add');
 };

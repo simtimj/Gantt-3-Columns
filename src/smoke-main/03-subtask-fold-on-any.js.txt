@@ -184,6 +184,20 @@
           bt.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace', bubbles: true, cancelable: true})); await wait(40);
           const h = [...ed.children].find(n => n.textContent.trim() === 'KD s3');
           if (!h || h.querySelector('input') || h.getAttribute('data-tl') !== '1' || h.getAttribute('data-level') !== '2') out.push('Backspace at start: not a plain title (' + (h ? h.outerHTML.slice(0, 90) : 'gone') + ')'); }
+        // 12/17 (Julius): checkbox hold → ☐ Remove checkbox; a task with subtasks keeps its fold arrow (▾ / ▸) after.
+        { const m = f('KD mon'), mr = m.getBoundingClientRect(); getSelection().removeAllRanges();
+          showUrgencyPicker(m.querySelector(':scope > input[type=checkbox]'), mr.left + 5, mr.top + 4); await wait(40);
+          const b = document.querySelector('.urg-picker [data-kim-unbox]'); if (!b) out.push('no ☐ Remove checkbox in the hold menu');
+          else { b.click(); await wait(80); refreshCards(ed); if (window.kimRepaintGroups) window.kimRepaintGroups(); await wait(80);
+            const h = [...ed.children].find(n => n.textContent.trim() === 'KD mon');
+            const scan = async n => { const r = n.getBoundingClientRect(), xs = [];
+              for (let x = r.left + 1; x < r.right; x += 3) { const was = n.dataset.fold === '1', o = {bubbles: true, cancelable: true, clientX: x, clientY: r.top + 8, pointerId: 1, isPrimary: true, button: 0};
+                n.dispatchEvent(new PointerEvent('pointerdown', o)); n.dispatchEvent(new PointerEvent('pointerup', o)); n.dispatchEvent(new MouseEvent('click', o)); await wait(20);
+                if ((n.dataset.fold === '1') !== was) { xs.push(Math.round(x - r.left)); n.dispatchEvent(new PointerEvent('pointerdown', o)); n.dispatchEvent(new PointerEvent('pointerup', o)); await wait(20); } }
+              return xs.length ? xs[0] + '-' + xs[xs.length - 1] + ' of ' + Math.round(r.width) : 'none'; };
+            if (!h || h.querySelector('input') || !h.hasAttribute('data-tlsub') || !h.hasAttribute('data-tlon')) out.push('☐ Remove checkbox: no fold arrow kept (' + (h ? h.outerHTML.slice(0, 120) : 'gone') + ')');
+            else { const bs = getComputedStyle(h, '::before'); if (!/▾/.test(bs.content) || bs.position !== 'absolute') out.push('☐ Remove checkbox: ▾ not on the left (' + bs.content + ' ' + bs.position + ')');
+              const tap = await scan(h); if (!/^(1\d|2\d)-/.test(tap)) out.push('☐ Remove checkbox: arrow tap spot ' + tap); } } }
         // 12/16 (Julius): Backspace at the start of a line right under a track title never merges it into the title.
         { const t = document.createElement('div'); t.setAttribute('data-tl', '1'); t.textContent = 'BS track'; const ln = document.createElement('div'); ln.setAttribute('data-tl', '1'); ln.setAttribute('data-level', '1'); ln.textContent = 'BS first';
           const gp = document.createElement('div'); gp.innerHTML = '<br>'; ed.append(gp, t, ln); ed.focus(); const r = document.createRange(); r.setStart(ln.firstChild, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);

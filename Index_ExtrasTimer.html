@@ -159,8 +159,14 @@
   // A leading "[]" on a piece (his checkbox mark in routine titles, 12/13) is dropped from the item name.
   /* "[x]" (or "[X]", "[✓]") on a piece = already done (12/17, Julius: "[] check Tyler message, [x] respond to Teresa… that X
      means it's done… you should read it as completed"): the item is made with swdone 1. blkParts → [{n, done}]. */
-  function blkParts(title){ return String(title || '').split(',').map(t => { t = t.replace(/\s+/g, ' ').trim();
-    const m = t.match(/^\[\s*([xX✓✔]?)\s*\]\s*/); return {n: m ? t.slice(m[0].length).trim() : t, done: !!(m && m[1])}; }).filter(p => p.n); }
+  /* Box split (12/17 07:37, Julius: "[] coffee, meds, [] yoga, exercise… that's going to be how they're grouped… while still
+     keeping commas. But if you don't see a checkbox, just split it with the commas"): a title that STARTS with a box splits
+     only at the boxes (commas stay inside each item, a trailing comma is dropped); no leading box = one item per comma. */
+  const boxed = title => /^\s*\[\s*[xX✓✔]?\s*\]/.test(String(title || ''));
+  function blkParts(title){ const s = String(title || '').replace(/\s+/g, ' ').trim();
+    const pcs = boxed(s) ? s.split(/(?=\[\s*[xX✓✔]?\s*\])/).map(t => t.replace(/[\s,]+$/, '')) : s.split(',');
+    return pcs.map(t => { t = t.trim();
+      const m = t.match(/^\[\s*([xX✓✔]?)\s*\]\s*/); return {n: m ? t.slice(m[0].length).trim() : t, done: !!(m && m[1])}; }).filter(p => p.n); }
   function blkSplit(title){ return blkParts(title).map(p => p.n); }
   const doneRec = (id, p) => p && p.done ? [{act: 'fix', id, item: 'swdone', value: 1}] : [];
   // ▶ in the event card: a title with commas → a block (first item starts); otherwise a plain entry. Returns item count.
@@ -254,7 +260,7 @@
       parts.slice(1).forEach((n, i) => add(bid, n, i + 2));
     } else {
       const known = blkKnown(bid);
-      b.items.forEach((it, k) => { const ps = it.done ? [] : blkSplit(it.name); if(ps.length < 2) return;
+      b.items.forEach((it, k) => { const ps = it.done || boxed(t) ? [] : blkSplit(it.name); if(ps.length < 2) return; // box-split text: items keep their commas
         const gap = ((b.items[k + 1] ? b.items[k + 1].pos : it.pos + 1) - it.pos) / ps.length;
         name(it.id, ps[0]); ps.slice(1).forEach((n, i) => add(bid, n, it.pos + gap * (i + 1))); ps.forEach(n => known.push([n])); });
       const end = b.items[b.items.length - 1].pos;
@@ -1017,7 +1023,7 @@
       // ✂ never takes the focus first: that would save + redraw the box between press and click (12/15).
       v.addEventListener('mousedown', e => { if(e.target.closest('[data-tm="split"],[data-tm="nbsplit"]')) e.preventDefault(); });
       v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) splitDim(v, e.target.value); if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
-        if(e.target.matches('.cp-tm-nbin')){ nbDraft = e.target.value; const nsb = v.querySelector('[data-tm="nbsplit"]'); if(nsb) nsb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(nbDraft)); }
+        if(e.target.matches('.cp-tm-nbin')){ nbDraft = e.target.value; const nsb = v.querySelector('[data-tm="nbsplit"]'); if(nsb) nsb.classList.toggle('cp-dim', blkSplit(nbDraft).length < 2); }
         else if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; if(!e.target.matches('.cp-tm-gin')) pvPaint(v); const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
@@ -1068,7 +1074,7 @@
       /* 12/17 03:30 Julius ("I still want a field for loading up next blocks in that upper portion… I'm taking a break, but when
          I get back, I want to do some squats and then focus on the resume… load that up for when my break is over"): the
          ＋ Next block box shows when no timer runs too (was: only while running, 12/14). */
-      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block or task" placeholder="＋ Next block / task">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (/[^,\s][^,]*,\s*[^,\s]/.test(nbDraft) ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-nbb" data-tm="nblk" aria-label="Add as the next block (Up next)" title="Block: a new Up next block with an add-task line (Enter)">Block</button><button type="button" class="cp-tm-nbb" data-tm="ntask" aria-label="Add as one task (Up next)" title="Task: one task in Up next">Task</button></div>'; // 12/14 ＋ Next block; 12/17 05:14 Block / Task
+      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block or task" placeholder="＋ Next block / task">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (blkSplit(nbDraft).length > 1 ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-nbb" data-tm="nblk" aria-label="Add as the next block (Up next)" title="Block: a new Up next block with an add-task line (Enter)">Block</button><button type="button" class="cp-tm-nbb" data-tm="ntask" aria-label="Add as one task (Up next)" title="Task: one task in Up next">Task</button></div>'; // 12/14 ＋ Next block; 12/17 05:14 Block / Task
       const on = swShow();
       const todayD0 = laParts(now).date;
       /* 12/17 03:00 Julius ("when I work on a block with it cut up, it stays right underneath the task area when it should be under

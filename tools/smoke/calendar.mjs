@@ -2194,8 +2194,8 @@ let fails = 0;
                       window.fwTimer.swStop(); await window.__settle(1100); }
                     { // Auto Up next (12/13): a repeating comma event on a "Repeat" calendar loads itself once; ✕ sticks; ⚙ has its pills.
                       if (!window.fwSwAuto) out.push('Auto Up next: no fwSwAuto');
-                      else { const st = Date.now() + 3600e3, ev = {title: '[]Smoke auto A, Smoke auto B', eventId: 'smk-auto', startMs: st, calId: 'smk-rep', cal: 'Jan 1, 2025 Repeat Tasks', recurring: true};
-                        const ab = () => [...v.querySelectorAll('.cp-tm-qb')].filter(b => /Smoke auto A, Smoke auto B/.test(b.textContent));
+                      else { const st = Date.now() + 3600e3, ev = {title: '[]Smoke auto A, []Smoke auto B' /* 12/17: a leading box = split at boxes */, eventId: 'smk-auto', startMs: st, calId: 'smk-rep', cal: 'Jan 1, 2025 Repeat Tasks', recurring: true};
+                        const ab = () => [...v.querySelectorAll('.cp-tm-qb')].filter(b => /Smoke auto A, \[\]Smoke auto B/.test(b.textContent));
                         window.fwSwAuto([ev, Object.assign({}, ev, {eventId: 'smk-auto-x', calId: 'smk-other', cal: 'Other'})]); await window.__settle(2000);
                         if (ab().length !== 1) out.push('Auto Up next: expected 1 auto block, got ' + ab().length);
                         else if (/\[\]/.test([...ab()[0].querySelectorAll('.cp-tm-it textarea')].map(i => i.textContent).join('|'))) out.push('Auto Up next: [] mark kept on an item');

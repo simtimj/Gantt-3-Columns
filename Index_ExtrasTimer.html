@@ -695,7 +695,7 @@
   function cardChange(inp){
     if(!card || !inp || !inp.matches) return;
     const v = inp.value, date = laParts(card.A).date;
-    if(inp.matches('.tm-c-a') && v){ card.A = laMs(date, v); }
+    if(inp.matches('.tm-c-a') && v){ const A = laMs(date, v); if(!card.run) card.B += A - card.A; card.A = A; } // a new start moves the end too, length kept (12/17, Julius; like Google)
     else if(inp.matches('.tm-c-b') && v && !card.run){ let B = laMs(date, v); if(B + 6e4 <= card.A) B += 864e5; card.B = B; } // an earlier minute = past midnight; the same minute = flagged
     else if(inp.matches('.tm-c-date') && /^\d{4}-\d\d-\d\d$/.test(v) && v !== date){
       const A = laMs(v, hhmm(card.A)) + (card.A % 6e4), dA = A - card.A; card.A = A; if(!card.run) card.B += dA; }
@@ -741,6 +741,8 @@
       '<div class="tm-c-bt">' + esc(b.name || 'Block') + '</div>' +
       '<div class="tm-c-tot" data-bct="tot"></div>' +
       '<div class="tm-c-meta">' + (st.length ? hm(b.a) + ' – ' + (end ? hm(end) : 'now') + ' · ' : '') + b.items.length + ' parts</div>' +
+      (st.length ? '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time" data-bt="a" aria-label="Block start"></label><span class="tm-c-arr" aria-hidden="true">→</span><label><span>End</span>' +
+        (b.run ? '<input class="tm-c-b" type="text" value="now" disabled aria-label="End">' : '<input class="tm-c-b" type="time" data-bt="b" aria-label="Block end">') + '</label></div><div class="tm-c-msg" role="alert"></div>' : '') +
       '<div class="tm-c-parts' + (b.items.length > 5 ? ' cols' : '') + '">' + b.items.map(i => { const x = i.x, k = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
         return '<button type="button" class="tm-c-part ' + k + (i.skip ? ' skip' : '') + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (i.skip ? '✕' : k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
           '<span class="tm-c-pn">' + esc(i.name || 'Item') + '</span>' + (x ? '<span class="tm-c-pw">' + hm(x.segs[0][0]) + '–' + (x.run ? 'now' : hm(x.segs[x.segs.length - 1][1])) + '</span><span class="tm-c-pd" data-bcp="' + esc(i.id) + '"></span>' : '') + '</button>'; }).join('') + '</div>' +
@@ -763,6 +765,8 @@
       else if(t === 'bnext'){ blkNext(id); paint(); }
       else if(t === 'bgo'){ const bb = blkOf(id), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(id, nx.id); paint(); }
     });
+    el.addEventListener('change', e => { if(e.target.matches && e.target.matches('[data-bt]')) blkTime(e.target); });
+    el.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches && e.target.matches('[data-bt]')){ e.preventDefault(); e.target.blur(); } });
     bcard.key = e => { if(e.key === 'Escape' && bcard){ e.preventDefault(); e.stopPropagation(); closeBlk(); } };
     document.addEventListener('keydown', bcard.key, true);
     document.documentElement.classList.add('tm-card-open');
@@ -772,10 +776,36 @@
   function bcardTick(bMap){
     if(!bcard) return; const b = bMap ? bMap[bcard.bid] : blkOf(bcard.bid); if(!b){ closeBlk(); return; }
     const c = bcard.el.querySelector('.tm-card'), k = bcardKey(b);
-    if(bcard.k !== k){ bcard.k = k; c.innerHTML = bcardHtml(b); c.classList.toggle('run', !!b.run); }
+    if(bcard.k !== k){ bcard.k = k; c.innerHTML = bcardHtml(b); c.classList.toggle('run', !!b.run);
+      const sp = blkSpan(b); if(sp){ const ia = c.querySelector('[data-bt="a"]'), ib = c.querySelector('[data-bt="b"]'); if(ia) ia.value = hhmm(sp.a); if(ib && sp.b) ib.value = hhmm(sp.b); } }
     const tot = c.querySelector('[data-bct]'); if(tot) tot.textContent = fmt(b.ms);
     const by = {}; b.items.forEach(i => by[i.id] = i);
     c.querySelectorAll('[data-bcp]').forEach(n => { const i = by[n.dataset.bcp]; if(i && i.x) n.textContent = fmt(i.x.ms); });
+  }
+  /* Block start / end (12/17, Julius: "no way to change the block time… the same as when I click a single event… a start
+     time and an end time"): Start = the whole block moves (every part shifts, lengths kept; the running part keeps ending
+     now); End (finished blocks) = the last part's end. Saved at once as swa / swb fixes on the parts (one swRec). */
+  function blkSpan(b){
+    const xs = b.items.map(i => i.x).filter(Boolean); if(!xs.length) return null;
+    const last = xs.reduce((m, x) => x.segs[x.segs.length - 1][1] > m.segs[m.segs.length - 1][1] ? x : m, xs[0]);
+    return {xs, a: Math.min(...xs.map(x => x.segs[0][0])), b: b.run ? null : last.segs[last.segs.length - 1][1], last};
+  }
+  function blkTime(inp){
+    if(!bcard || !inp.value || !window.fwTimer || !fwTimer.swRec) return;
+    const b = blkOf(bcard.bid), sp = b && blkSpan(b), msg = bcard.el.querySelector('.tm-c-msg'); if(!sp) return;
+    const say = t => { if(msg) msg.textContent = t; }, now = Date.now(), recs = [];
+    if(inp.dataset.bt === 'a'){
+      const d = laMs(laParts(sp.a).date, inp.value) + (sp.a % 6e4) - sp.a; if(!d) return;
+      if(sp.xs.some(x => x.run && x.segs[0][0] + d >= now)) return say('Start must be before now.');
+      sp.xs.forEach(x => { recs.push({act: 'fix', id: x.id, item: 'swa', value: x.segs[0][0] + d});
+        if(!x.run) recs.push({act: 'fix', id: x.id, item: 'swb', value: x.segs[x.segs.length - 1][1] + d}); });
+    } else if(inp.dataset.bt === 'b' && sp.b){
+      const x = sp.last, a = x.segs[0][0]; let B = laMs(laParts(sp.b).date, inp.value) + (sp.b % 6e4);
+      if(B === sp.b) return; if(B + 6e4 <= a) B += 864e5; // an earlier minute = past midnight
+      if(B <= a) return say('End must be after the last part starts (' + hm(a) + ').');
+      recs.push({act: 'fix', id: x.id, item: 'swb', value: B});
+    } else return;
+    say(''); fwTimer.swRec(recs); paint();
   }
   let nbDraft = ''; // ＋ Next block box text (kept across redraws)
   let focusIid = ''; // block item to focus after the next redraw (Enter / + made it)

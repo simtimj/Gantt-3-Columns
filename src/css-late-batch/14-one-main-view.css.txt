@@ -480,4 +480,11 @@
   @media (max-width:720px){
     #calPanel .cp-tm-top.run > .cp-tm-btn{width:24px;height:24px;}
   }
+  /* 12/17 03:00 Skipped list at the bottom of the Timer tab's top area: ✕ name (tap = copy) · ＋ add to the running block · ✕ clear */
+  #calPanel .cp-tm-sk{border-top:1px solid var(--cp-line);margin-top:var(--g-gap-3);padding-top:var(--g-gap-2);max-height:min(30vh,240px);overflow-y:auto;overscroll-behavior:contain;}
+  #calPanel .cp-tm-ski{display:flex;align-items:center;gap:var(--g-gap-2);padding:var(--g-gap-1) 2px;}
+  #calPanel .cp-tm-ski .cp-tm-ck{color:var(--g-red);}
+  #calPanel .cp-tm-skn{all:unset;flex:1 1 auto;min-width:0;cursor:pointer;font-size:var(--g-fs-md);overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;}
+  #calPanel .cp-tm-skn.cp-tm-cp{color:var(--g-blue-dk);}
+  #calPanel .cp-tm-skn.cp-tm-cp::after{content:" · copied";font-size:var(--g-fs-xs);color:var(--cp-muted,var(--muted));}
 </style>

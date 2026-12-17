@@ -2088,9 +2088,21 @@ let fails = 0;
                               if (!it3 || !it3.classList.contains('skip') || (it3.querySelector('.cp-tm-ck') || {}).textContent !== '✕') out.push('Block item ✕: not shown as skipped');
                               const tgt = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smoke q next/.test(b.textContent));
                               if (!tgt || ![...tgt.querySelectorAll('.cp-tm-iin')].some(t => t.value === 'Smoke q A')) out.push('Block item ✕ → Next block: item not added to the next Up next block');
+                              if (v.querySelector('.cp-tm-ski[data-iid="' + iid + '"]')) out.push('Skipped list: a part carried to the next block is listed too');
                               if (tgt) { window.fwSwDropBlock(tgt.dataset.bid); await window.__settle(1100); }
                               const ck4 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] [data-tm="ick"]'); if (ck4) { ck4.click(); await window.__settle(1100); } // ✕ tap = open again
-                              if ((v.querySelector('.cp-tm-it[data-iid="' + iid + '"]') || {className: 'done'}).className.includes('done')) out.push('Block item ✕: tap did not reopen'); } } }
+                              if ((v.querySelector('.cp-tm-it[data-iid="' + iid + '"]') || {className: 'done'}).className.includes('done')) out.push('Block item ✕: tap did not reopen');
+                              // 12/17 03:00: ✕ Skip → listed under Skipped (bottom of the top area); ＋ there (idle) = into the box, gone from the list
+                              const ck5 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] .cp-tm-ck'); if (ck5) ck5.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
+                              const sk = document.querySelector('.cp-tm-ckm [data-tm-ck="skip"]'); if (sk) { sk.click(); await window.__settle(1100); }
+                              const ski = v.querySelector('.cp-tm-now .cp-tm-sk .cp-tm-ski[data-iid="' + iid + '"]');
+                              if (!ski) out.push('Skipped list: ✕ part not listed at the bottom of the top area');
+                              else { ski.querySelector('[data-tm="skadd"]').click(); await window.__settle(1100);
+                                const box = v.querySelector('.cp-tm-in:not(.cp-tm-rn)');
+                                if (!box || !/Smoke q A/.test(box.value)) out.push('Skipped list: ＋ did not put the part in the timer box');
+                                if (v.querySelector('.cp-tm-ski[data-iid="' + iid + '"]')) out.push('Skipped list: ＋ did not clear it from the list');
+                                if (box) { box.value = ''; box.dispatchEvent(new Event('input', {bubbles: true})); } }
+                              const ck6 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] [data-tm="ick"]'); if (ck6) { ck6.click(); await window.__settle(1100); } } } }
                         if (q) { const bid = q.dataset.bid; (qb() || q).querySelector('[data-tm="qgo"]').click(); await window.__settle(1200);
                           if (qb() || !v.querySelector('.cp-tm-topb') || !/Smoke q A/.test((v.querySelector('.cp-tm-topb') || {}).textContent || '')) out.push('Up next: ▶ did not start the block at the top');
                           window.fwTimer.swStop(); await window.__settle(1100); window.fwSwDropBlock(bid); await window.__settle(1100); }

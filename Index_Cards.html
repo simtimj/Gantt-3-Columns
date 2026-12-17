@@ -1400,6 +1400,7 @@
       b.addEventListener('click',e => { e.preventDefault(); e.stopPropagation(); hideTitleModeMenu(); window.__tlFoldAt = Date.now(); setTitleMode(t,ed,k); });
       m.appendChild(b);
     });
+    if(window.fwKimFoldItems) try { window.fwKimFoldItems(m,t); } catch (err) {} // Tracks: ▤ Subtitle on / off (2026-12-17)
     document.body.appendChild(m);
     const r = m.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
     m.style.left = Math.max(8,Math.min(W - r.width - 8,x - r.width / 2)) + 'px';

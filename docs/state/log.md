@@ -186,4 +186,7 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-16 · Tracks: empty blank lines (no <br>) normalized, so outlines stop overlapping (Gantt → Mobility) · 🧪 · README
 - 2026-12-17 · Timer blocks: hold the ○ on a part → ✓ Done · ✕ Skip · ✕ → Next block (swdone 2 = skipped, counts as finished); stale Tracks indent smoke 42 → 36 · 🧪 · notes "Block parts ✓ / ✕"
 - 2026-12-16 · ✂ while running: list opens into items under the running timer, nothing to Up next · 🧪 · notes "✂ while running = expand in place"
+- 2026-12-17 · All day footer: [Send n →][Tomorrow ▾] together on the left; chip = native date picker, Send goes to the picked day (default tomorrow); Open-tomorrow button removed · 🧪 · README "Send to a day"
+- 2026-12-17 · Running timer box: ■ · ✂ · time on one top row, title full width below; ■/✂ 26 px (phone 24) · 🧪 · README "Running timer box: one top row"
+- 2026-12-17 · Timer block card: Start → End (Start moves the whole block, End = last part); timer entry Start keeps length · 🧪 · notes "Block start / end in the block card"
 - 2026-12-17 · Timer blocks: [x] comma parts come in done; block + sits under the open parts · 🧪 · notes "[x] parts = done"

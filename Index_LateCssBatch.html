@@ -1452,9 +1452,12 @@
   #calPanel .cp-tm-nm:empty{display:none;} /* no title = blank; tap the row to add one */
   #calPanel .cp-tm-q{margin-top:0;padding-top:0;margin-bottom:var(--g-gap-3);} /* Up next right under the top box (12/15) */
   /* Tomorrow row (2026-12-15): stays at the bottom edge of the All day box while the list scrolls. */
-  #calPanel .cp-fadft{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;gap:var(--g-gap-2);margin-top:var(--g-gap-2);padding:var(--g-gap-1) 0;background:var(--cp-bg);}
-  #calPanel .cp-fadft button{all:unset;box-sizing:border-box;cursor:pointer;min-height:24px;display:flex;align-items:center;padding:0 var(--g-gap-4);border:1px solid var(--cp-line);border-radius:var(--g-pill);font-size:var(--g-fs-sm);white-space:nowrap;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
-  #calPanel .cp-fadft [data-fad-send]{margin-right:auto;color:var(--g-blue-dk);}
+  #calPanel .cp-fadft{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-start;gap:var(--g-gap-2);margin-top:var(--g-gap-2);padding:var(--g-gap-1) 0;background:var(--cp-bg);}
+  #calPanel .cp-fadft :is(button,.cp-fadto){all:unset;box-sizing:border-box;cursor:pointer;min-height:24px;display:flex;align-items:center;padding:0 var(--g-gap-4);border:1px solid var(--cp-line);border-radius:var(--g-pill);font-size:var(--g-fs-sm);white-space:nowrap;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
+  #calPanel .cp-fadft [data-fad-send]{color:var(--g-blue-dk);}
+  /* Send-to day chip (12/17): a transparent native date input covers it, so a tap opens the phone's calendar. */
+  #calPanel .cp-fadft .cp-fadto{position:relative;overflow:hidden;}
+  #calPanel .cp-fadto input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;}
   html[data-theme=light] #calPanel .cp-fadft [data-fad-send]{color:var(--g-blue);}
   /* Compact event card (2026-12-16, Julius: "make it more compact… a lot of empty space"): icons share the title's row
      (float right), date + start – end time on one line (end date only for another day; All day = a small switch at the
@@ -1519,4 +1522,16 @@
   .tm-c-part.skip .tm-c-pn{text-decoration:line-through;}
   .urg-picker.cp-tm-ckm{display:flex;flex-direction:column;gap:var(--g-gap-1);}
   .urg-picker.cp-tm-ckm .urg-goto{text-align:left;}
+  /* 12/17 Running timer top box (Julius: "so much empty space under the column of the stop button… the line at the top. So
+     it'll be the stop… the scissors, and the time. And then underneath that can be the big text area"): one short row
+     ■ · ✂ · time (time at the right end), the title full width under it. ■ / ✂ a touch smaller. */
+  #calPanel .cp-tm-top.run{flex-wrap:wrap;align-items:center;column-gap:var(--g-gap-3);row-gap:0;padding-top:var(--g-gap-1);padding-bottom:var(--g-gap-1);}
+  #calPanel .cp-tm-top.run > .cp-tm-rn{order:9;flex:1 0 100%;width:100%;padding-left:var(--g-gap-1);}
+  #calPanel .cp-tm-top.run > .cp-tm-btn.stop{margin-top:0;}
+  #calPanel .cp-tm-top.run > .cp-tm-d{margin-left:auto;padding-right:var(--g-gap-2);font-size:var(--g-fs-lg);font-weight:600;line-height:1;}
+  #calPanel .cp-tm-top.run > .cp-tm-btn{width:26px;height:26px;}
+  #calPanel .cp-tm-top.run > .cp-tm-btn.split{font-size:var(--g-fs-xl);}
+  @media (max-width:720px){
+    #calPanel .cp-tm-top.run > .cp-tm-btn{width:24px;height:24px;}
+  }
 </style>

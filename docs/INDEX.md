@@ -27,15 +27,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:909 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:939 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:612 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:110 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:235 ×4 |
-|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:529 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:56 |
-| Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:106 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:529 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:69 |
+| Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:119 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:809 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:253 · Index_CalPlan.html:381 · Index_Calendar.html:233 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
@@ -154,11 +154,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/08-tracks-lists-as-chips.css.txt ×2
   - src/css-late-batch/12-promote-in-the-full.css.txt ×3
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×2
-  - src/css-late-batch/14-one-main-view.css.txt ×13
+  - src/css-late-batch/14-one-main-view.css.txt ×15
   - src/cal-full/01-full-screen-calendar.js.txt ×6: openFull fswLeft closeOrHome
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: fadSoon
   - src/cal-full/03-scheduled-which-calendars.js.txt ×15: fadCalsMenu fadRender row isArc
-  - src/cal-full/04-today.js.txt ×7: tmrFoot fadFoldToggle hide fadClearDone
+  - src/cal-full/04-today.js.txt ×9: tmrFoot fadFoldToggle hide fadClearDone
   - src/cal-full/05-quick-add.js.txt ×5: micFan fadAddOpen drop qaOpen
   - src/cal-full/06-all-day-tap-quick-add.js.txt ×19: qaRefocus fadOver fadMove fadAdTarget fadRowOf fadStep fadSideways fadEnd +2
   - src/cal-full/08-typing-in-linked-line.js.txt ×2: dayLab
@@ -186,7 +186,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×41
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
-  - src/css-late-batch/14-one-main-view.css.txt ×102
+  - src/css-late-batch/14-one-main-view.css.txt ×109
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×5: prevMove unhide dropBacklog blSendReqs blSendMany
   - Index_CalTaskLog.html ×15: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend +1
@@ -290,7 +290,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 30 | 473 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 107 | 1144 |
+| Index_ExtrasTimer.html | 110 | 1174 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -345,11 +345,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 55 | 469 |
+| src/css-late-batch/14-one-main-view.css.txt | 56 | 484 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |
-| src/cal-full/04-today.js.txt | 13 | 140 |
+| src/cal-full/04-today.js.txt | 14 | 153 |
 | src/cal-full/05-quick-add.js.txt | 11 | 118 |
 | src/cal-full/06-all-day-tap-quick-add.js.txt | 15 | 152 |
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
@@ -488,12 +488,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 79 | 616 |
+| src/smoke-calendar/13-half-calendar.js.txt | 80 | 626 |
 | src/smoke-calendar/14-cells.js.txt | 19 | 151 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
-| src/smoke-calendar/18-full-screen-all-day.js.txt | 22 | 182 |
+| src/smoke-calendar/18-full-screen-all-day.js.txt | 23 | 184 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
@@ -860,7 +860,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 939 Tracks indents = Prev (2026-12-16 18:08, Julius: "make the indenting of tracks match the same indenting of pre
 - 945 Block parts ✓ / ✕ (2026-12-17 00:26, Julius: "a task is incompleted or completed… if I click it, it's just goi
 - 953 ✂ while running = expand in place (2026-12-16 16:27, Julius: "When I press scissors on a running timer, it sho
-- 957 [x] parts = done · + under the open parts (2026-12-17 02:40, Julius: "[] check Tyler message, [x] respond to T
+- 957 Block start / end in the block card; Start keeps length (2026-12-17, Julius: "when I click on a time block on 
+- 961 [x] parts = done · + under the open parts (2026-12-17 02:40, Julius: "[] check Tyler message, [x] respond to T
 
 ## Functions (one per line: name file:line)
 
@@ -1612,44 +1613,47 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - cardTick Index_ExtrasTimer.html:729
 - closeBlk Index_ExtrasTimer.html:742
 - bcardHtml Index_ExtrasTimer.html:743
-- bcardKey Index_ExtrasTimer.html:756
-- openBlkCard Index_ExtrasTimer.html:757
-- bcardTick Index_ExtrasTimer.html:779
-- iinSave Index_ExtrasTimer.html:789
-- tmRoll Index_ExtrasTimer.html:804
-- tmRollSet Index_ExtrasTimer.html:805
-- tmQHideSet Index_ExtrasTimer.html:815
-- tmGaps Index_ExtrasTimer.html:816
-- tmGapsSet Index_ExtrasTimer.html:817
-- gapX Index_ExtrasTimer.html:818
-- gapXAdd Index_ExtrasTimer.html:819
-- fwTmGaps Index_ExtrasTimer.html:820
-- tmSplitApply Index_ExtrasTimer.html:821
-- tmSplitWire Index_ExtrasTimer.html:823
-- mv Index_ExtrasTimer.html:829
-- up Index_ExtrasTimer.html:831
-- fwTmRoll Index_ExtrasTimer.html:836
-- tmGrow Index_ExtrasTimer.html:839
-- todayGaps Index_ExtrasTimer.html:842
-- gapGuess Index_ExtrasTimer.html:853
-- gapFill Index_ExtrasTimer.html:863
-- didParse Index_ExtrasTimer.html:874
-- didAdd Index_ExtrasTimer.html:883
-- hm Index_ExtrasTimer.html:890
-- fwSwDidParse Index_ExtrasTimer.html:895
-- fwSwDid Index_ExtrasTimer.html:896
-- pvPaint Index_ExtrasTimer.html:898
-- splitDim Index_ExtrasTimer.html:905
-- FOLDI Index_ExtrasTimer.html:906
-- listPaint Index_ExtrasTimer.html:908
-- keep Index_ExtrasTimer.html:1011
-- gk Index_ExtrasTimer.html:1021
-- rowH Index_ExtrasTimer.html:1023
-- gapH Index_ExtrasTimer.html:1034
-- gapsBefore Index_ExtrasTimer.html:1037
-- itemsH Index_ExtrasTimer.html:1038
-- drawU Index_ExtrasTimer.html:1059
-- fwSwPaint Index_ExtrasTimer.html:1137
+- bcardKey Index_ExtrasTimer.html:758
+- openBlkCard Index_ExtrasTimer.html:759
+- bcardTick Index_ExtrasTimer.html:783
+- blkSpan Index_ExtrasTimer.html:795
+- blkTime Index_ExtrasTimer.html:800
+- say Index_ExtrasTimer.html:803
+- iinSave Index_ExtrasTimer.html:819
+- tmRoll Index_ExtrasTimer.html:834
+- tmRollSet Index_ExtrasTimer.html:835
+- tmQHideSet Index_ExtrasTimer.html:845
+- tmGaps Index_ExtrasTimer.html:846
+- tmGapsSet Index_ExtrasTimer.html:847
+- gapX Index_ExtrasTimer.html:848
+- gapXAdd Index_ExtrasTimer.html:849
+- fwTmGaps Index_ExtrasTimer.html:850
+- tmSplitApply Index_ExtrasTimer.html:851
+- tmSplitWire Index_ExtrasTimer.html:853
+- mv Index_ExtrasTimer.html:859
+- up Index_ExtrasTimer.html:861
+- fwTmRoll Index_ExtrasTimer.html:866
+- tmGrow Index_ExtrasTimer.html:869
+- todayGaps Index_ExtrasTimer.html:872
+- gapGuess Index_ExtrasTimer.html:883
+- gapFill Index_ExtrasTimer.html:893
+- didParse Index_ExtrasTimer.html:904
+- didAdd Index_ExtrasTimer.html:913
+- hm Index_ExtrasTimer.html:920
+- fwSwDidParse Index_ExtrasTimer.html:925
+- fwSwDid Index_ExtrasTimer.html:926
+- pvPaint Index_ExtrasTimer.html:928
+- splitDim Index_ExtrasTimer.html:935
+- FOLDI Index_ExtrasTimer.html:936
+- listPaint Index_ExtrasTimer.html:938
+- keep Index_ExtrasTimer.html:1041
+- gk Index_ExtrasTimer.html:1051
+- rowH Index_ExtrasTimer.html:1053
+- gapH Index_ExtrasTimer.html:1064
+- gapsBefore Index_ExtrasTimer.html:1067
+- itemsH Index_ExtrasTimer.html:1068
+- drawU Index_ExtrasTimer.html:1089
+- fwSwPaint Index_ExtrasTimer.html:1167
 
 ### Index_Layout.html
 
@@ -2482,24 +2486,26 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - tmrHidden src/cal-full/04-today.js.txt:26
 - tmrList src/cal-full/04-today.js.txt:34
-- tmrFoot src/cal-full/04-today.js.txt:39
-- tmrSend src/cal-full/04-today.js.txt:44
-- show src/cal-full/04-today.js.txt:53
-- end src/cal-full/04-today.js.txt:55
-- fin src/cal-full/04-today.js.txt:58
-- go src/cal-full/04-today.js.txt:60
-- done src/cal-full/04-today.js.txt:61
-- start src/cal-full/04-today.js.txt:63
-- fadArcList src/cal-full/04-today.js.txt:70
-- fadArcMenu src/cal-full/04-today.js.txt:73
-- item src/cal-full/04-today.js.txt:78
-- fadRestore src/cal-full/04-today.js.txt:84
-- fadFoldToggle src/cal-full/04-today.js.txt:91
-- fadDoneMenu src/cal-full/04-today.js.txt:92
-- item src/cal-full/04-today.js.txt:97
-- fadDeleteUndo src/cal-full/04-today.js.txt:110
-- hide src/cal-full/04-today.js.txt:113
-- fadClearDone src/cal-full/04-today.js.txt:121
+- tmrTo src/cal-full/04-today.js.txt:44
+- tmrLbl src/cal-full/04-today.js.txt:45
+- tmrFoot src/cal-full/04-today.js.txt:46
+- tmrSend src/cal-full/04-today.js.txt:57
+- show src/cal-full/04-today.js.txt:66
+- end src/cal-full/04-today.js.txt:68
+- fin src/cal-full/04-today.js.txt:71
+- go src/cal-full/04-today.js.txt:73
+- done src/cal-full/04-today.js.txt:74
+- start src/cal-full/04-today.js.txt:76
+- fadArcList src/cal-full/04-today.js.txt:83
+- fadArcMenu src/cal-full/04-today.js.txt:86
+- item src/cal-full/04-today.js.txt:91
+- fadRestore src/cal-full/04-today.js.txt:97
+- fadFoldToggle src/cal-full/04-today.js.txt:104
+- fadDoneMenu src/cal-full/04-today.js.txt:105
+- item src/cal-full/04-today.js.txt:110
+- fadDeleteUndo src/cal-full/04-today.js.txt:123
+- hide src/cal-full/04-today.js.txt:126
+- fadClearDone src/cal-full/04-today.js.txt:134
 
 ### src/cal-full/05-quick-add.js.txt
 

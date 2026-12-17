@@ -74,6 +74,7 @@
       { const nt = kUnit(line).length > 1 ? kimTickedIn(line) : 0; if(nt) add('↻ Uncheck all (' + nt + ')', () => kimUncheckAll(line), 'data-kim-uncheck'); }
       // ☐ Remove checkbox (2026-12-17, Julius: "an option to get rid of the checkbox"): same as Backspace at the text start.
       if(line.classList.contains('check-line') && line.querySelector(':scope > input[type=checkbox]')) add('☐ Remove checkbox', () => { if(window.fwKimUnbox(line)) ed.dispatchEvent(new Event('input', {bubbles: true})); }, 'data-kim-unbox');
+      if(line.classList.contains('check-line') && kHasKids(line)) add('▤ Make subtitle', () => kimSubtitle(line, true), 'data-kim-sub');
       if(line.dataset.tl === '1') return; // titles: "🗑 Delete section" is already in the menu
       const inArch = (() => { for(let q = line.previousElementSibling; q && !isBlankK(q); q = q.previousElementSibling) if(q.hasAttribute('data-karch')) return true; return false; })();
       if(!inArch) add('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
@@ -98,6 +99,36 @@
       kAfterEdit();
       return h;
     };
+    /* Subtitles inside a track (2026-12-17, Julius: "titleize it, bold it, underline it, and have everything underneath, so
+       there could be like subgroups within a track"): saved data-ksub on a plain line = bold + underlined, its deeper lines
+       fold under it (data-tlsub). Hold its ▾ (the folded-look menu) = ▤ Subtitle on / off; a task with subtasks gets
+       ▤ Make subtitle in its checkbox hold menu (checkbox goes, same as ☐ Remove checkbox). */
+    function kimSubtitle(line, on){
+      if(!line || line.parentElement !== ed) return;
+      if(on && line.classList.contains('check-line')){ line = window.fwKimUnbox(line); if(!line) return; }
+      if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
+      if(on){ line.removeAttribute('data-tl'); line.removeAttribute('data-tcr'); line.setAttribute('data-ksub', '1'); } else line.removeAttribute('data-ksub');
+      if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
+      kAfterEdit(); ed.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    window.fwKimSubtitle = kimSubtitle;
+    const kHasKids = line => { const nx = line.nextElementSibling; return !!(nx && !isBlankK(nx) && !nx.hasAttribute('data-render-kd') && kLv(nx) > kLv(line)); };
+    window.fwKimFoldItems = (m, t) => {
+      if(!t || t.parentElement !== ed || t.classList.contains('check-line') || t.getAttribute('data-tl') === '1') return;
+      const on = t.hasAttribute('data-ksub'), b = document.createElement('button'); b.type = 'button'; b.className = 'tl-mode-opt'; b.setAttribute('data-kim-sub', '');
+      b.innerHTML = '<b>▤ ' + (on ? 'Plain line' : 'Make subtitle') + '</b><span>' + (on ? 'not bold / underlined' : 'bold + underlined, a group') + '</span>';
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const mm = document.getElementById('tlModeMenu'); if(mm) mm.remove(); window.__tlFoldAt = Date.now(); kimSubtitle(t, !on); });
+      m.appendChild(b);
+    };
+    // Enter at the end of a subtitle: the browser clones its attributes onto the new line → that line is a normal line again.
+    ed.addEventListener('keydown', e => {
+      if(e.key !== 'Enter' || e.isComposing) return;
+      const s = getSelection(); let l = s && s.anchorNode; while(l && l.parentElement !== ed) l = l.parentElement;
+      if(!l || !l.hasAttribute || !l.hasAttribute('data-ksub')) return;
+      setTimeout(() => { const s2 = getSelection(); let n = s2 && s2.anchorNode; while(n && n.parentElement !== ed) n = n.parentElement;
+        if(n && n !== l && n.hasAttribute && n.hasAttribute('data-ksub')){ ['data-ksub', 'data-tlsub', 'data-tlon', 'data-tlinfo', 'data-fold'].forEach(x => n.removeAttribute(x)); schedule(); } }, 0);
+    });
     // Task text in Tracks = native selection / browser menu (the hold / right-click code in Index_Editors skips its own menus).
     window.fwKimText = target => {
       const el = target && (target.nodeType === 1 ? target : target.parentElement);

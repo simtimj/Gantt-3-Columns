@@ -512,4 +512,6 @@
      subtasks shows its ▾ / ▸ on the left in the task's spot (was the far right, while the tap spot was already the left). */
   #kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]:not(.check-line){position:relative;padding-left:34px!important;}
   #kimScroll#kimScroll#kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]:not(.check-line)::before{position:absolute!important;left:19px!important;top:0!important;order:0!important;margin:0!important;padding:0!important;width:12px!important;text-align:center!important;line-height:20px!important;}
+  /* Subtitle inside a track (12/17, Julius: "titleize it, bold it, underline it"): data-ksub = bold + underlined. */
+  #kimScroll#kimScroll .kim-editor > [data-ksub]{font-weight:700!important;text-decoration:underline!important;text-underline-offset:3px;}
 </style>

@@ -72,6 +72,8 @@
         b.addEventListener('click', e => { e.stopPropagation(); if(typeof hideUrgencyPicker === 'function') hideUrgencyPicker(); fn(); }); p.appendChild(b); };
       if(line.closest('.cp-kimv') && window.fwSendToDay && typeof window.fwSendToDay.kim === 'function') add('↑ Send to the day on screen', () => window.fwSendToDay.kim(line), 'data-kim-send');
       { const nt = kUnit(line).length > 1 ? kimTickedIn(line) : 0; if(nt) add('↻ Uncheck all (' + nt + ')', () => kimUncheckAll(line), 'data-kim-uncheck'); }
+      // ☐ Remove checkbox (2026-12-17, Julius: "an option to get rid of the checkbox"): same as Backspace at the text start.
+      if(line.classList.contains('check-line') && line.querySelector(':scope > input[type=checkbox]')) add('☐ Remove checkbox', () => { if(window.fwKimUnbox(line)) ed.dispatchEvent(new Event('input', {bubbles: true})); }, 'data-kim-unbox');
       if(line.dataset.tl === '1') return; // titles: "🗑 Delete section" is already in the menu
       const inArch = (() => { for(let q = line.previousElementSibling; q && !isBlankK(q); q = q.previousElementSibling) if(q.hasAttribute('data-karch')) return true; return false; })();
       if(!inArch) add('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
@@ -84,10 +86,13 @@
       if(!line || line.parentElement !== ed || !line.classList.contains('check-line')) return null;
       const tx = line.querySelector(':scope > .check-text'); if(!tx || !(tx.textContent || '').replace(/[\s\u200b\u00a0]/g, '')) return null;
       if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
-      const h = document.createElement('div'); h.setAttribute('data-tl', '1'); h.setAttribute('data-tcr', String(Date.now())); h.innerHTML = tx.innerHTML;
-      ['data-level', 'data-tbc', 'data-urg'].forEach(a => { const v = line.getAttribute(a); if(v && v !== '0') h.setAttribute(a, v); });
+      // 12/17 (Julius: "if it's a drop-down with a checkbox… it should still retain the drop-down arrow"): a task with subtasks
+      // inside a track becomes a plain line (no data-tl), so it keeps the subtask fold ▾ / ▸ (data-tlsub); an inner title had none.
+      const nx = line.nextElementSibling, pv = line.previousElementSibling, kids = !!(nx && nx.classList.contains('check-line') && kLv(nx) > kLv(line)), plain = kids && pv && !isBlankK(pv);
+      const h = document.createElement('div'); if(!plain){ h.setAttribute('data-tl', '1'); h.setAttribute('data-tcr', String(Date.now())); } h.innerHTML = tx.innerHTML;
+      ['data-level', 'data-tbc', 'data-urg', 'data-fold'].forEach(a => { const v = line.getAttribute(a); if(v && v !== '0') h.setAttribute(a, v); });
       line.replaceWith(h);
-      try { const st = kcOpen(); st.add(h.getAttribute('data-tcr')); kcSave(st); } catch (e) {}
+      if(!plain) try { const st = kcOpen(); st.add(h.getAttribute('data-tcr')); kcSave(st); } catch (e) {}
       try { const r = document.createRange(), first = h.firstChild; if(first && first.nodeType === 3) r.setStart(first, 0); else r.setStart(h, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {}
       if(typeof finishEditorEdit === 'function') finishEditorEdit(ed);
       kAfterEdit();

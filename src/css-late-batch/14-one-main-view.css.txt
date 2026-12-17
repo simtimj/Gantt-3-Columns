@@ -508,4 +508,8 @@
   #calPanel .cp-prevsecw[data-prev-sec=today] > .cp-prevsec,#calPanel .cp-prevsecw[data-prev-sec=today] + .cp-prevsecw > .cp-prevsec{border-top:0;margin-top:0;}
   #calPanel .cp-prevsecw[data-prev-sec=today],#calPanel .cp-prevsecw[data-prev-sec=today] + .cp-prevsecw{margin-top:var(--g-gap-3);border-top:1px solid var(--g-prev-today-line);}
   html[data-theme=light] #calPanel .cp-prevsecw[data-prev-sec=today],html[data-theme=light] #calPanel .cp-prevsecw[data-prev-sec=today] + .cp-prevsecw{border-top-color:var(--g-grey-800);}
+  /* Checkbox removed, subtasks kept (12/17, Julius: "it should still retain the drop-down arrow"): a plain Tracks line with
+     subtasks shows its ▾ / ▸ on the left in the task's spot (was the far right, while the tap spot was already the left). */
+  #kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]:not(.check-line){position:relative;padding-left:34px!important;}
+  #kimScroll#kimScroll#kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]:not(.check-line)::before{position:absolute!important;left:19px!important;top:0!important;order:0!important;margin:0!important;padding:0!important;width:12px!important;text-align:center!important;line-height:20px!important;}
 </style>

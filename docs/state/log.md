@@ -196,3 +196,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Timer tab: Next block / task box: Block (= Enter) · Task (one Up next item) buttons; ＋ replaced · 🧪 · notes "Block parts ✓ / ✕"
 - 2026-12-17 · Timer tab: Up next Task = one plain line (swbtask), was drawn as a block · 🧪 · notes "Block parts ✓ / ✕"
 - 2026-12-17 · Fun ⚙ sort: By category / Recently added (flat, newest first, category tags) · 🧪 · notes: README Fun sort
+- 2026-12-17 · Timer: titles starting with a [] / [x] box split only at the boxes (commas stay in a part) · 🧪 · notes "Box split"

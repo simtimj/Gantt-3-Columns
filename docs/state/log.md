@@ -198,3 +198,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Fun ⚙ sort: By category / Recently added (flat, newest first, category tags) · 🧪 · notes: README Fun sort
 - 2026-12-17 · Timer tab: Up next at the bottom of the top area again, divider hugs Today, running time flush right · 🧪 · README "Timer tab spacing"
 - 2026-12-17 · Timer: titles starting with a [] / [x] box split only at the boxes (commas stay in a part) · 🧪 · notes "Box split"
+- 2026-12-17 · Tracks title fold arrow bigger (16 px) + wider tap zone · 🧪 · README "bigger title ▾ / ▸ arrows"

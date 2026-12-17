@@ -344,6 +344,15 @@
                         if (!q2) out.push('Up next: one-item queue not listed');
                         else { q2.querySelector('[data-tm="qx"]').click(); await window.__settle(1100);
                           if ([...v.querySelectorAll('.cp-tm-qb')].some(b => /Smoke q drop/.test(b.textContent))) out.push('Up next: ✕ did not remove it'); } } }
+                    { // 12/17: "[x]" on a comma part = done; "[]" / "[ ]" = open (mark dropped); + sits under the open items, above the done ones
+                      window.fwSwQueue('[] Smk x1, [x] Smk x2, [ ] Smk x3, [X] Smk x4'); await window.__settle(1100);
+                      const qx = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smk x1/.test(b.textContent));
+                      if (!qx) out.push('[x] parts: queued block not listed');
+                      else { const its = [...qx.querySelectorAll('.cp-tm-its > *')], nm = e => (e.querySelector('.cp-tm-iin') || {}).value;
+                        const sig = its.map(e => e.matches('.cp-tm-badd') ? '+' : nm(e) + (e.classList.contains('done') ? '✓' : '○')).join('|');
+                        if (sig !== 'Smk x1○|Smk x3○|+|Smk x2✓|Smk x4✓') out.push('[x] parts / + spot: got ' + sig);
+                        window.fwTimer.swRec([...qx.querySelectorAll('.cp-tm-it.done')].map(e => ({act: 'fix', id: e.dataset.iid, item: 'swdone', value: 0}))); await window.__settle(1100); // reopen first (a later phase trips on done leftovers)
+                        window.fwSwDropBlock(qx.dataset.bid); await window.__settle(1100); } }
                     { // 12/15 batch: blank title · ✂ while running → items under it · done parts last · Up next above today's blocks · arrow
                       const T = window.fwTimer, w = () => window.__settle(1200), ids = [], qn = () => [...v.querySelectorAll('.cp-tm-now .cp-tm-qb')], nm = b => (b.querySelector('.cp-tm-bn') || {}).textContent;
                       const bids = []; window.fwSwQueue('Smk old A, Smk old B'); await w();

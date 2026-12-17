@@ -190,3 +190,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Running timer box: ■ · ✂ · time on one top row, title full width below; ■/✂ 26 px (phone 24) · 🧪 · README "Running timer box: one top row"
 - 2026-12-17 · Timer block card: Start → End (Start moves the whole block, End = last part); timer entry Start keeps length · 🧪 · notes "Block start / end in the block card"
 - 2026-12-17 · Timer tab: stopped blocks go to Today (only running stays up top); Skipped list (copy · ＋ to running · ✕ clear; swskx) · 🧪 · notes "Block parts ✓ / ✕"
+- 2026-12-17 · Timer blocks: [x] comma parts come in done; block + sits under the open parts · 🧪 · notes "[x] parts = done"

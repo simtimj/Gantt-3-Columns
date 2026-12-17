@@ -131,7 +131,7 @@
   /* 12/13 Julius: a split block's parts go in columns when there's room, filled top to bottom then the next column
      (CSS columns = column-major). Timer tab: as many 13em columns as fit; details card: 2 columns from 6 parts, 1 on a narrow phone. */
   #calPanel .cp-tm-its{column-width:13em;column-gap:var(--g-gap-3);column-rule:1px solid rgba(255,255,255,.06);}
-  #calPanel .cp-tm-its > .cp-tm-it{break-inside:avoid;}
+  #calPanel .cp-tm-its > .cp-tm-it, #calPanel .cp-tm-its > .cp-tm-badd{break-inside:avoid;}
   .tm-c-parts.cols{display:block;column-width:13em;column-gap:var(--g-gap-3);width:min(28em,calc(100vw - 48px));}
   .tm-c-parts.cols > .tm-c-part{display:flex;box-sizing:border-box;width:100%;break-inside:avoid;}
   html[data-theme=light] #calPanel .cp-tm-its{column-rule-color:rgba(0,0,0,.07);}

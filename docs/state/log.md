@@ -191,3 +191,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Timer block card: Start → End (Start moves the whole block, End = last part); timer entry Start keeps length · 🧪 · notes "Block start / end in the block card"
 - 2026-12-17 · Timer tab: stopped blocks go to Today (only running stays up top); Skipped list (copy · ＋ to running · ✕ clear; swskx) · 🧪 · notes "Block parts ✓ / ✕"
 - 2026-12-17 · Timer blocks: [x] comma parts come in done; block + sits under the open parts · 🧪 · notes "[x] parts = done"
+- 2026-12-17 · Timer tab: ＋ Next block box shown while idle too (was running-only since 12/14, not removed by #139/#141) · 🧪 · notes "Block parts ✓ / ✕"

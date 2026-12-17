@@ -290,7 +290,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 30 | 473 |
 | Index_ExtrasBlocks.html | 37 | 554 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 113 | 1194 |
+| Index_ExtrasTimer.html | 113 | 1197 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -1648,14 +1648,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - skList Index_ExtrasTimer.html:943
 - skH Index_ExtrasTimer.html:945
 - listPaint Index_ExtrasTimer.html:951
-- keep Index_ExtrasTimer.html:1061
-- gk Index_ExtrasTimer.html:1071
-- rowH Index_ExtrasTimer.html:1073
-- gapH Index_ExtrasTimer.html:1084
-- gapsBefore Index_ExtrasTimer.html:1087
-- itemsH Index_ExtrasTimer.html:1088
-- drawU Index_ExtrasTimer.html:1109
-- fwSwPaint Index_ExtrasTimer.html:1187
+- keep Index_ExtrasTimer.html:1064
+- gk Index_ExtrasTimer.html:1074
+- rowH Index_ExtrasTimer.html:1076
+- gapH Index_ExtrasTimer.html:1087
+- gapsBefore Index_ExtrasTimer.html:1090
+- itemsH Index_ExtrasTimer.html:1091
+- drawU Index_ExtrasTimer.html:1112
+- fwSwPaint Index_ExtrasTimer.html:1190
 
 ### Index_Layout.html
 

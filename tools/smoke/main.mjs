@@ -1092,6 +1092,15 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     pt(document, 'pointerup', hh.left + 20, hh.top + hh.height / 2); await window.__settle(100);
     const sec2 = document.querySelector('#funList .fun-cat[data-cat]');
     if(!sec2.querySelector('.fun-item') || !/Play Hades/.test(sec2.querySelector('.fun-item').textContent)) return ['drag onto Shows header did not move it to the top of Shows'];
+    // 2026-12-17: ⚙ → Recently added = one flat list, newest first, with category tags; back to By category.
+    { document.getElementById('funSortBtn').click(); await wait(20);
+      document.querySelector('.fun-menu [data-s="new"]').click(); await window.__settle(50);
+      const rows = [...document.querySelectorAll('#funList .fun-recent > .fun-item')].map(x => x.querySelector('.fun-t').textContent);
+      if(document.querySelector('#funList .fun-cat') || rows[0] !== 'Play Hades' || rows[1] !== 'Watch Severance') return ['recently added order: ' + rows.join(' | ')];
+      if(!/Shows/.test((document.querySelector('#funList .fun-recent .fun-tag') || {}).textContent || '')) return ['no category tag'];
+      document.getElementById('funSortBtn').click(); await wait(20);
+      document.querySelector('.fun-menu [data-s="cat"]').click(); await window.__settle(50);
+      if(!document.querySelector('#funList .fun-cat[data-cat]')) return ['back to categories failed']; }
     document.querySelector('[data-ctab="notes"]')?.click(); await window.__settle(100);
     return [];
   });

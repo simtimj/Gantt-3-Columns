@@ -523,4 +523,8 @@
      the line below it in the border"); open titles keep it. */
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"][data-tlon="c"]:not([data-level]:not([data-level="0"])):not(.check-line),
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"][data-tlon="c"]:not([data-level]:not([data-level="0"])).check-line > .check-text{text-decoration:none!important;}
+  /* Buy tab indent (12/17, Julius: the first items' margin "should be the starting point for anything under buy… make it more
+     obvious what belongs to what"): only the card title stays at the left edge; plain lines (e.g. "Lowes/Home Depot:") start
+     where the item checkboxes start. */
+  #calPanel .cp-buyhost > .ref-cell > :not(:first-child):not(.check-line):not(.ref-actions){padding-left:11px!important;}
 </style>

@@ -474,7 +474,7 @@
   #calPanel .cp-tm-top.run{flex-wrap:wrap;align-items:center;column-gap:var(--g-gap-3);row-gap:0;padding-top:var(--g-gap-1);padding-bottom:var(--g-gap-1);}
   #calPanel .cp-tm-top.run > .cp-tm-rn{order:9;flex:1 0 100%;width:100%;padding-left:var(--g-gap-1);}
   #calPanel .cp-tm-top.run > .cp-tm-btn.stop{margin-top:0;}
-  #calPanel .cp-tm-top.run > .cp-tm-d{margin-left:auto;padding-right:var(--g-gap-2);font-size:var(--g-fs-lg);font-weight:600;line-height:1;}
+  #calPanel .cp-tm-top.run > .cp-tm-d{margin-left:auto;padding-right:0;text-align:right;font-size:var(--g-fs-lg);font-weight:600;line-height:1;}
   #calPanel .cp-tm-top.run > .cp-tm-btn{width:26px;height:26px;}
   #calPanel .cp-tm-top.run > .cp-tm-btn.split{font-size:var(--g-fs-xl);}
   @media (max-width:720px){
@@ -497,4 +497,11 @@
   .fun-add .fun-sort-btn.on{color:var(--g-blue);}
   .fun-item .fun-tag{flex:0 0 auto;margin:2px 0 0 auto;font-size:var(--g-fs-xs);color:var(--muted,var(--g-text-dim));white-space:nowrap;max-width:6em;overflow:hidden;text-overflow:ellipsis;}
   .fun-item .fun-tag + .fun-date{margin-left:var(--g-gap-2);}
+  /* 12/17 (Julius: "up next… closer to the bottom of its current area… empty space… above the today text… time… aligned
+     to the very right side"): Up next (or its folded bar) sits at the bottom of the top area again, the divider line hugs
+     the Today header (no padding over the first day), the running time flush right (padding-right 0 above). */
+  #calPanel .cp-tm-now > :is(.cp-tm-q,.cp-tm-qbar){margin-top:auto!important;margin-bottom:0!important;border-bottom:0;}
+  #calPanel .cp-tm-split::before{top:auto;bottom:0;}
+  #calPanel .cp-tm-split{height:10px;}
+  #calPanel .cp-tm-hist > .cp-tm-day:first-child{padding-top:var(--g-gap-1);}
 </style>

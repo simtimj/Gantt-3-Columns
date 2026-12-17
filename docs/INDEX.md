@@ -432,7 +432,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |
 | src/pwa-shim/01-gantt-pwa-shim.js.txt | 11 | 153 |
 | src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
-| src/pwa-shim/03-live-sync-another-device.js.txt | 20 | 325 |
+| src/pwa-shim/03-live-sync-another-device.js.txt | 21 | 341 |
 | src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
 | src/pwa-shim/05-focus-inbox-plan-cal.js.txt | 22 | 328 |
 | src/pwa-shim/06-block-timer.js.txt | 20 | 302 |
@@ -468,7 +468,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/pwa-cal.mjs | 15 | 158 |
 | tools/smoke/pwa-d2.mjs | 26 | 280 |
-| tools/smoke/pwa-days.mjs | 15 | 172 |
+| tools/smoke/pwa-days.mjs | 15 | 177 |
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
@@ -863,6 +863,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 957 Block start / end in the block card; Start keeps length (2026-12-17, Julius: "when I click on a time block on 
 - 962 [x] parts = done · + under the open parts (2026-12-17 02:40, Julius: "[] check Tyler message, [x] respond to T
 - 972 Box split (2026-12-17 07:37, Julius: "at the very beginning of the string, if you see a checkbox, that will be
+- 977 Live timer sync (2026-12-17 19:34, Julius: "Put a refresh button in the timer tab… if I start it on the phone 
 
 ## Functions (one per line: name file:line)
 
@@ -3569,8 +3570,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - build src/pwa-shim/03-live-sync-another-device.js.txt:249
 - range src/pwa-shim/03-live-sync-another-device.js.txt:255
 - overlay src/pwa-shim/03-live-sync-another-device.js.txt:264
-- watchDays src/pwa-shim/03-live-sync-another-device.js.txt:283
-- editable src/pwa-shim/03-live-sync-another-device.js.txt:307
+- liveTimer src/pwa-shim/03-live-sync-another-device.js.txt:287
+- watchDays src/pwa-shim/03-live-sync-another-device.js.txt:298
+- editable src/pwa-shim/03-live-sync-another-device.js.txt:323
 
 ### src/pwa-shim/04-reference-archive.js.txt
 

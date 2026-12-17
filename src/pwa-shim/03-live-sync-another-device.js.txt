@@ -280,6 +280,21 @@
       }
       // Live: another device's save within today ± 7 → the normal sync merges it in. Also settles edits left from an
       // earlier session: in the database → forget them; the database kept something else → the leftover goes to Backup.
+      /* Live timer (2026-12-17, Julius: "if I start it on the phone and turn on my computer … I should still see it"):
+         the same snapshot carries each day's tmr map (the Timer Log), so a start / stop on another device merges into
+         this one at once instead of waiting for the next open / calm-return pull. Merge dedupes by op. */
+      var tmrSeen = {};
+      function liveTimer(qs) {
+        var T = window.fwTimer; if (!T || typeof T.merge !== 'function') return;
+        var out = [];
+        qs.docs.forEach(function (snap) {
+          if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+          var x = snap.data(), d = x.date || snap.id, m = x.tmr || {}, ks = Object.keys(m), sig = ks.length + ':' + ks.sort().join(',');
+          if (tmrSeen[d] === sig) return; tmrSeen[d] = sig;
+          ks.forEach(function (k) { try { var e = JSON.parse(m[k]); if (e && e.op && Number(e.at) > 0) out.push(e); } catch (z) {} });
+        });
+        if (out.length) try { T.merge(out, true); } catch (e) { console.warn('Timer live merge: ' + (e && e.message || e)); }
+      }
       function watchDays() {
         if (watching) return; watching = true;
         var w = win(), first = true;
@@ -302,6 +317,7 @@
           });
           first = false;
           if (changed && typeof window.fwSync === 'function') try { window.fwSync(false); } catch (e) {}
+          liveTimer(qs);
         }, function (e) { watching = false; console.warn('Days live sync stopped: ' + (e.code || e)); });
       }
       function editable(el) {

@@ -514,4 +514,9 @@
   #kimScroll#kimScroll#kimScroll#kimScroll .kim-editor > [data-tlsub][data-tlon]:not(.check-line)::before{position:absolute!important;left:19px!important;top:0!important;order:0!important;margin:0!important;padding:0!important;width:12px!important;text-align:center!important;line-height:20px!important;}
   /* Subtitle inside a track (12/17, Julius: "titleize it, bold it, underline it"): data-ksub = bold + underlined. */
   #kimScroll#kimScroll .kim-editor > [data-ksub]{font-weight:700!important;text-decoration:underline!important;text-underline-offset:3px;}
+  /* Track title air + checkbox gap (12/17, Julius: "a little bit more space between the first item of a track and its title";
+     "more margin between the checkbox and the text… maybe double"): open titles get 6 px under them; checkbox → text 2 → 4 px. */
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not([data-level]:not([data-level="0"])):not([data-tlon="c"]){margin-bottom:var(--g-gap-3)!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > .check-line{column-gap:var(--g-gap-2)!important;gap:var(--g-gap-2)!important;}
+  .pane-narrow #kimScroll#kimScroll#kimScroll .kim-editor > .check-line:not([data-tlon]) > input[type=checkbox]{margin-right:var(--g-gap-2)!important;}
 </style>

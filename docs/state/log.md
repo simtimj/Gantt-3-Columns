@@ -204,3 +204,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Tracks: ☐ Remove checkbox in checkbox hold menu; unboxed task with subtasks keeps its ▾ (plain line, arrow left) · 🧪 · README "Remove checkbox"
 - 2026-12-17 · Tracks subtitles: hold ▾ → ▤ Make subtitle (data-ksub, bold + underline, group under it) · 🧪 · README "subtitles"
 - 2026-12-17 · Tracks: unbox inside a track = plain line, never a track title (☀️ Mobility split); restored via Tracks Inbox replace · 🧪 · README "never splits a track"
+- 2026-12-17 · Tracks: 6 px under open titles, checkbox → text gap 2 → 4 px · 🧪 · README "more air under titles"

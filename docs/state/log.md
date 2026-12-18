@@ -215,3 +215,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-18 · Wake catch-up (sleep detect → reconnect + calm return) + Timer tab ↻ · 🧪 · notes "Wake catch-up + Timer ↻"
 - 2026-12-18 · Timer under the calendar: running box + block parts + ＋ Next block in a resizable panel under the calendar while a timer runs (grows to fit; Timer ⚙ on/off) · 🧪 · notes "Timer under the calendar"
 - 2026-12-18 · Timer dock: ⏱ ＋ / 🎤 moved into a fixed bottom-left row of the dock; floating ⏱ bar hidden while it shows · 🧪 · notes "Timer under the calendar"
+- 2026-12-18 · Tracks title fold arrow = outlined 28 px button (--g-trk-arr), tap zone = the button · 🧪 · README "title ▾ / ▸ is a real button"

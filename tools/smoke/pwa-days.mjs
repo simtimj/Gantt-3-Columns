@@ -41,7 +41,7 @@ if (only('pwa-days')) {
     const q = { where: () => q, onSnapshot: (o, cb) => { S.qcb = cb; setTimeout(S.push, 0); return () => {}; } };
     const auth = () => ({ onAuthStateChanged: cb => setTimeout(() => cb({ email: 'juliussimtim@gmail.com' }), 0), signOut: () => {} });
     auth.GoogleAuthProvider = function () { this.setCustomParameters = () => {}; };
-    const firestore = () => ({ enablePersistence: () => Promise.resolve(),
+    const firestore = () => ({ enablePersistence: () => Promise.resolve(), disableNetwork: () => { S.kicks = (S.kicks || 0) + 1; return Promise.resolve(); }, enableNetwork: () => Promise.resolve(),
       collection: n => n === 'gantt' ? { doc: () => kimDoc } : n === 'ganttDays' ? { doc: dayDoc, where: q.where } : { add: r => { S.backups.push(r); return Promise.resolve(); } } });
     firestore.FieldValue = { serverTimestamp: () => 'SERVER_TS' };
     return { initializeApp: () => {}, auth, firestore };
@@ -115,6 +115,9 @@ if (only('pwa-days')) {
   await H.settle(pg, 500);
   const lt = await pg.evaluate(() => window.fwTimer ? window.fwTimer.events().filter(e => e.op === 'pc-live1').length : -1);
   if (lt !== 1) errs.push('live timer: another device\'s start not merged (' + lt + ')');
+  // Laptop wake (12/18): 'fw-wake' drops and reopens the database link so the live listeners come back at once.
+  const kicks = await pg.evaluate(async () => { window.dispatchEvent(new CustomEvent('fw-wake')); await new Promise(r => setTimeout(r, 50)); return __fs.kicks || 0; });
+  if (kicks !== 1) errs.push('wake: database link not reconnected (' + kicks + ')');
   // Newest wins: the doc has a newer Today than this edit → refused, copy goes to ganttBackup.
   await pg.evaluate(t => { __fs.days[t].tasksAt = Date.now() + 9e8; }, today);
   syncAnswer = { build: 'smoke', ref: {}, inbox: [], days: {} };
@@ -170,7 +173,7 @@ if (only('pwa-days')) {
   }
   srv.close();
   if (errs.length) { fails += errs.length; console.error('✗ pwa-days:\n  ' + errs.join('\n  ')); }
-  else console.log('✓ pwa-days: Today saves to the day doc (server hashes), pending edits survive a sync, live sync + live timer, newest-wins backup, offline days, first save after open waits for the catch-up (ok, not conflict)');
+  else console.log('✓ pwa-days: Today saves to the day doc (server hashes), pending edits survive a sync, live sync + live timer + wake reconnect, newest-wins backup, offline days, first save after open waits for the catch-up (ok, not conflict)');
 }
 return fails;
 }

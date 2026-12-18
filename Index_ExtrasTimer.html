@@ -862,6 +862,16 @@
      timer; he didn't know what they were or how to remove one) = Off by default; when On, each row has + (name it) and ✕
      (hide that one; fw.tmGapX keeps the hidden start times). */
   let tmSet = false;
+  /* ↻ Get latest (12/18, Julius: "when I'm using a timer on my phone and then I switch over to my desktop, I need to refresh
+     the whole thing"): reconnects the live database link and reads the Timer Log again; only the Timer tab redraws. */
+  let tmSync = 0;
+  function tmSyncNow(v){
+    if(tmSync || !window.fwTimer) return; tmSync = 1; v.dataset.k = '';
+    try{ if(window.fwDbKick) fwDbKick(); }catch(e){}
+    const end = () => { tmSync = 0; v.dataset.k = ''; if(window.fwSwPaint) fwSwPaint(); };
+    const t = setTimeout(end, 10000);
+    fwTimer.pull(() => { clearTimeout(t); end(); });
+  }
   /* Up next panel (12/16, Julius: "a dividing line between what's up next and what's currently running… its own individual
      thing that can scroll… close it or hide it with a button also on the bottom"): lines above + below, its own scroll
      (max ~40 % of the screen), "▴ Hide" at its bottom; hidden = one "▸ Up next · n" bar. Device-local fw.tmQHide. */
@@ -1010,6 +1020,7 @@
         else if(a === 'qgo' && bid) blkQGo(bid);
         else if(a === 'qx' && bid) blkDrop(bid);
         else if(a === 'set'){ tmSet = !tmSet; v.dataset.k = ''; }
+        else if(a === 'sync') tmSyncNow(v);
         else if(a === 'aall'){ autoAllSet(!autoAll()); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'alead'){ autoLeadNext(); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'acal'){ calSet(b.dataset.cal, !calOn(b.dataset.cal)); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
@@ -1205,6 +1216,7 @@
       if(tmSet) h += '<div class="cp-tm-set"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button>' +
         '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button>' + autoSetHtml() + '</div>';
       h += '<div class="cp-tm-foot">' + (units.length && (hid || !tmRoll) ? '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Show past days (' + hid + ')' : '▴ Hide past days') + '</button>' : '') +
+        '<button type="button" class="cp-tm-roll cp-tm-cog cp-tm-sync" data-tm="sync"' + (tmSync ? ' disabled' : '') + ' aria-label="Get the latest timer" title="Get the latest timer from your other devices">' + (tmSync ? '…' : '↻') + '</button>' +
         '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
       const qs0 = v.querySelector('.cp-tm-qs'), qTop = qs0 ? qs0.scrollTop : 0; // keep the Up next scroll across redraws
       v.innerHTML = h;

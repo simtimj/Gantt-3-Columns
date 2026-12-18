@@ -27,9 +27,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:975 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:985 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:636 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
-|  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:502 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
+|  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:504 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:110 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
@@ -181,7 +181,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
-  - Index_ExtrasTimer.html ×115: holdMenu autoSetHtml swAddText ctl iinSave tmSplitWire mv todayGaps +10
+  - Index_ExtrasTimer.html ×116: holdMenu autoSetHtml swAddText ctl iinSave tmSplitWire mv todayGaps +10
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×41
@@ -288,9 +288,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CssMisc.html | 41 | 444 |
 | Index_CssRef.html | 38 | 529 |
 | Index_Extras.html | 30 | 473 |
-| Index_ExtrasBlocks.html | 37 | 554 |
+| Index_ExtrasBlocks.html | 38 | 558 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 118 | 1233 |
+| Index_ExtrasTimer.html | 119 | 1245 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -414,7 +414,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/reference/07-column-widths-focus-mode.js.txt | 3 | 59 |
 | src/main/01-script.html.txt | 8 | 171 |
 | src/main/02-narrow-panes-use-sat.js.txt | 10 | 160 |
-| src/main/03-one-calm-return.js.txt | 8 | 113 |
+| src/main/03-one-calm-return.js.txt | 9 | 129 |
 | src/main/04-the-early-script.js.txt | 12 | 220 |
 | src/main/05-prefer-live-loaded-data.js.txt | 18 | 357 |
 | src/next-steps/01-script.html.txt | 8 | 124 |
@@ -431,7 +431,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-gcal/05-plan-box-flatter-quieter.css.txt | 9 | 86 |
 | src/css-late-gcal/06-weekday-colors.css.txt | 7 | 78 |
 | src/pwa-shim/01-gantt-pwa-shim.js.txt | 11 | 153 |
-| src/pwa-shim/02-calendar-copy.js.txt | 9 | 123 |
+| src/pwa-shim/02-calendar-copy.js.txt | 10 | 135 |
 | src/pwa-shim/03-live-sync-another-device.js.txt | 21 | 341 |
 | src/pwa-shim/04-reference-archive.js.txt | 15 | 234 |
 | src/pwa-shim/05-focus-inbox-plan-cal.js.txt | 22 | 328 |
@@ -468,7 +468,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tools/smoke/drafts.mjs | 7 | 66 |
 | tools/smoke/pwa-cal.mjs | 15 | 158 |
 | tools/smoke/pwa-d2.mjs | 26 | 280 |
-| tools/smoke/pwa-days.mjs | 15 | 177 |
+| tools/smoke/pwa-days.mjs | 16 | 180 |
 | tools/smoke/pwa-fb.mjs | 10 | 121 |
 | tools/smoke/pwa-hist.mjs | 19 | 194 |
 | tools/smoke/pwa-ref.mjs | 14 | 156 |
@@ -866,6 +866,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 977 Live timer sync (2026-12-17 19:34, Julius: "Put a refresh button in the timer tab… if I start it on the phone 
 - 981 ☀️ under 🌙 (2026-12-18, Julius: "day mobility, it's at the bottom under night mobility. That's where the refr
 - 984 Event + timer = one block (2026-12-18 08:39, Julius: "If I have a timer running, or if I have text in the inpu
+- 990 Wake catch-up + Timer ↻ (2026-12-18 17:47, Julius: "once I turn it on, the site is basically not live… I need 
 
 ## Functions (one per line: name file:line)
 
@@ -1435,48 +1436,48 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - start Index_ExtrasBlocks.html:51
 - flush Index_ExtrasBlocks.html:79
 - pull Index_ExtrasBlocks.html:96
-- isTitle Index_ExtrasBlocks.html:105
-- isBlank Index_ExtrasBlocks.html:106
-- groups Index_ExtrasBlocks.html:107
-- lineName Index_ExtrasBlocks.html:117
-- isDone Index_ExtrasBlocks.html:118
-- idFor Index_ExtrasBlocks.html:119
-- dedupe Index_ExtrasBlocks.html:127
-- findLine Index_ExtrasBlocks.html:132
-- record Index_ExtrasBlocks.html:141
-- act Index_ExtrasBlocks.html:146
-- parseDur Index_ExtrasBlocks.html:177
-- correct Index_ExtrasBlocks.html:187
-- fmt Index_ExtrasBlocks.html:202
-- attach Index_ExtrasBlocks.html:207
-- qaLines Index_ExtrasBlocks.html:257
-- qaNext Index_ExtrasBlocks.html:270
-- qaOpen Index_ExtrasBlocks.html:271
-- go Index_ExtrasBlocks.html:279
-- fwTimerQuickAdd Index_ExtrasBlocks.html:292
-- hm Index_ExtrasBlocks.html:298
-- at Index_ExtrasBlocks.html:299
-- gapData Index_ExtrasBlocks.html:300
-- gapClose Index_ExtrasBlocks.html:329
-- gapOpen Index_ExtrasBlocks.html:330
-- save Index_ExtrasBlocks.html:344
-- fwGaps Index_ExtrasBlocks.html:357
-- paint Index_ExtrasBlocks.html:359
-- esc Index_ExtrasBlocks.html:431
-- paintAll Index_ExtrasBlocks.html:432
-- checkForgot Index_ExtrasBlocks.html:439
-- closeMenu Index_ExtrasBlocks.html:454
-- topOf Index_ExtrasBlocks.html:457
-- wireTitleMenu Index_ExtrasBlocks.html:458
-- openMenu Index_ExtrasBlocks.html:474
-- swStart Index_ExtrasBlocks.html:504
-- swStop Index_ExtrasBlocks.html:509
-- swFix Index_ExtrasBlocks.html:516
-- swDone Index_ExtrasBlocks.html:520
-- swEdit Index_ExtrasBlocks.html:521
-- swDel Index_ExtrasBlocks.html:528
-- swRec Index_ExtrasBlocks.html:533
-- fwTimer Index_ExtrasBlocks.html:539
+- isTitle Index_ExtrasBlocks.html:107
+- isBlank Index_ExtrasBlocks.html:108
+- groups Index_ExtrasBlocks.html:109
+- lineName Index_ExtrasBlocks.html:119
+- isDone Index_ExtrasBlocks.html:120
+- idFor Index_ExtrasBlocks.html:121
+- dedupe Index_ExtrasBlocks.html:129
+- findLine Index_ExtrasBlocks.html:134
+- record Index_ExtrasBlocks.html:143
+- act Index_ExtrasBlocks.html:148
+- parseDur Index_ExtrasBlocks.html:179
+- correct Index_ExtrasBlocks.html:189
+- fmt Index_ExtrasBlocks.html:204
+- attach Index_ExtrasBlocks.html:209
+- qaLines Index_ExtrasBlocks.html:259
+- qaNext Index_ExtrasBlocks.html:272
+- qaOpen Index_ExtrasBlocks.html:273
+- go Index_ExtrasBlocks.html:281
+- fwTimerQuickAdd Index_ExtrasBlocks.html:294
+- hm Index_ExtrasBlocks.html:300
+- at Index_ExtrasBlocks.html:301
+- gapData Index_ExtrasBlocks.html:302
+- gapClose Index_ExtrasBlocks.html:331
+- gapOpen Index_ExtrasBlocks.html:332
+- save Index_ExtrasBlocks.html:346
+- fwGaps Index_ExtrasBlocks.html:359
+- paint Index_ExtrasBlocks.html:361
+- esc Index_ExtrasBlocks.html:433
+- paintAll Index_ExtrasBlocks.html:434
+- checkForgot Index_ExtrasBlocks.html:441
+- closeMenu Index_ExtrasBlocks.html:456
+- topOf Index_ExtrasBlocks.html:459
+- wireTitleMenu Index_ExtrasBlocks.html:460
+- openMenu Index_ExtrasBlocks.html:476
+- swStart Index_ExtrasBlocks.html:506
+- swStop Index_ExtrasBlocks.html:511
+- swFix Index_ExtrasBlocks.html:518
+- swDone Index_ExtrasBlocks.html:522
+- swEdit Index_ExtrasBlocks.html:523
+- swDel Index_ExtrasBlocks.html:530
+- swRec Index_ExtrasBlocks.html:535
+- fwTimer Index_ExtrasBlocks.html:541
 
 ### Index_ExtrasMisc.html
 
@@ -1628,40 +1629,42 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - iinSave Index_ExtrasTimer.html:843
 - tmRoll Index_ExtrasTimer.html:858
 - tmRollSet Index_ExtrasTimer.html:859
-- tmQHideSet Index_ExtrasTimer.html:869
-- tmGaps Index_ExtrasTimer.html:870
-- tmGapsSet Index_ExtrasTimer.html:871
-- gapX Index_ExtrasTimer.html:872
-- gapXAdd Index_ExtrasTimer.html:873
-- fwTmGaps Index_ExtrasTimer.html:874
-- tmSplitApply Index_ExtrasTimer.html:875
-- tmSplitWire Index_ExtrasTimer.html:877
-- mv Index_ExtrasTimer.html:883
-- up Index_ExtrasTimer.html:885
-- fwTmRoll Index_ExtrasTimer.html:890
-- tmGrow Index_ExtrasTimer.html:893
-- todayGaps Index_ExtrasTimer.html:896
-- gapGuess Index_ExtrasTimer.html:907
-- gapFill Index_ExtrasTimer.html:917
-- didParse Index_ExtrasTimer.html:928
-- didAdd Index_ExtrasTimer.html:937
-- hm Index_ExtrasTimer.html:944
-- fwSwDidParse Index_ExtrasTimer.html:949
-- fwSwDid Index_ExtrasTimer.html:950
-- pvPaint Index_ExtrasTimer.html:952
-- splitDim Index_ExtrasTimer.html:959
-- FOLDI Index_ExtrasTimer.html:960
-- skList Index_ExtrasTimer.html:966
-- skH Index_ExtrasTimer.html:968
-- listPaint Index_ExtrasTimer.html:974
-- keep Index_ExtrasTimer.html:1096
-- gk Index_ExtrasTimer.html:1106
-- rowH Index_ExtrasTimer.html:1108
-- gapH Index_ExtrasTimer.html:1119
-- gapsBefore Index_ExtrasTimer.html:1122
-- itemsH Index_ExtrasTimer.html:1123
-- drawU Index_ExtrasTimer.html:1145
-- fwSwPaint Index_ExtrasTimer.html:1226
+- tmSyncNow Index_ExtrasTimer.html:868
+- end Index_ExtrasTimer.html:871
+- tmQHideSet Index_ExtrasTimer.html:879
+- tmGaps Index_ExtrasTimer.html:880
+- tmGapsSet Index_ExtrasTimer.html:881
+- gapX Index_ExtrasTimer.html:882
+- gapXAdd Index_ExtrasTimer.html:883
+- fwTmGaps Index_ExtrasTimer.html:884
+- tmSplitApply Index_ExtrasTimer.html:885
+- tmSplitWire Index_ExtrasTimer.html:887
+- mv Index_ExtrasTimer.html:893
+- up Index_ExtrasTimer.html:895
+- fwTmRoll Index_ExtrasTimer.html:900
+- tmGrow Index_ExtrasTimer.html:903
+- todayGaps Index_ExtrasTimer.html:906
+- gapGuess Index_ExtrasTimer.html:917
+- gapFill Index_ExtrasTimer.html:927
+- didParse Index_ExtrasTimer.html:938
+- didAdd Index_ExtrasTimer.html:947
+- hm Index_ExtrasTimer.html:954
+- fwSwDidParse Index_ExtrasTimer.html:959
+- fwSwDid Index_ExtrasTimer.html:960
+- pvPaint Index_ExtrasTimer.html:962
+- splitDim Index_ExtrasTimer.html:969
+- FOLDI Index_ExtrasTimer.html:970
+- skList Index_ExtrasTimer.html:976
+- skH Index_ExtrasTimer.html:978
+- listPaint Index_ExtrasTimer.html:984
+- keep Index_ExtrasTimer.html:1107
+- gk Index_ExtrasTimer.html:1117
+- rowH Index_ExtrasTimer.html:1119
+- gapH Index_ExtrasTimer.html:1130
+- gapsBefore Index_ExtrasTimer.html:1133
+- itemsH Index_ExtrasTimer.html:1134
+- drawU Index_ExtrasTimer.html:1156
+- fwSwPaint Index_ExtrasTimer.html:1238
 
 ### Index_Layout.html
 
@@ -3364,11 +3367,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - stop src/main/03-one-calm-return.js.txt:50
 - start src/main/03-one-calm-return.js.txt:51
 - __FW_RESUME_LAST src/main/03-one-calm-return.js.txt:59
-- fwSnapInfo src/main/03-one-calm-return.js.txt:83
-- fwSpeedLog src/main/03-one-calm-return.js.txt:88
-- fwUpdTapInfo src/main/03-one-calm-return.js.txt:91
-- loadWorkspace src/main/03-one-calm-return.js.txt:103
-- __FW_INITIAL__ src/main/03-one-calm-return.js.txt:105
+- fwSnapInfo src/main/03-one-calm-return.js.txt:99
+- fwSpeedLog src/main/03-one-calm-return.js.txt:104
+- fwUpdTapInfo src/main/03-one-calm-return.js.txt:107
+- loadWorkspace src/main/03-one-calm-return.js.txt:119
+- __FW_INITIAL__ src/main/03-one-calm-return.js.txt:121
 
 ### src/main/04-the-early-script.js.txt
 
@@ -3527,15 +3530,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - load src/pwa-shim/02-calendar-copy.js.txt:35
 - go src/pwa-shim/02-calendar-copy.js.txt:52
-- withTimeout src/pwa-shim/02-calendar-copy.js.txt:81
-- doc src/pwa-shim/02-calendar-copy.js.txt:84
-- shape src/pwa-shim/02-calendar-copy.js.txt:85
-- refused src/pwa-shim/02-calendar-copy.js.txt:91
-- read src/pwa-shim/02-calendar-copy.js.txt:92
-- cacheOnly src/pwa-shim/02-calendar-copy.js.txt:93
-- backup src/pwa-shim/02-calendar-copy.js.txt:96
-- unconf src/pwa-shim/02-calendar-copy.js.txt:100
-- save src/pwa-shim/02-calendar-copy.js.txt:101
+- fwDbKick src/pwa-shim/02-calendar-copy.js.txt:84
+- withTimeout src/pwa-shim/02-calendar-copy.js.txt:93
+- doc src/pwa-shim/02-calendar-copy.js.txt:96
+- shape src/pwa-shim/02-calendar-copy.js.txt:97
+- refused src/pwa-shim/02-calendar-copy.js.txt:103
+- read src/pwa-shim/02-calendar-copy.js.txt:104
+- cacheOnly src/pwa-shim/02-calendar-copy.js.txt:105
+- backup src/pwa-shim/02-calendar-copy.js.txt:108
+- unconf src/pwa-shim/02-calendar-copy.js.txt:112
+- save src/pwa-shim/02-calendar-copy.js.txt:113
 
 ### src/pwa-shim/03-live-sync-another-device.js.txt
 

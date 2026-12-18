@@ -229,6 +229,18 @@
       });
     });
     boot.catch(function (e) { console.warn('Firebase: ' + (e && e.message || e)); });
+    /* Reconnect (2026-12-18): after a laptop sleeps, the live link can look open but be dead for minutes, so other devices'
+       saves (timer, Today…) never arrive. Wake / network back / Timer ↻ → drop and reopen it; the listeners resume and
+       re-send what changed. Writes made meanwhile wait in the offline queue as usual. */
+    var kickAt = 0;
+    window.fwDbKick = function () {
+      if (!db || typeof db.disableNetwork !== 'function' || !user || !navigator.onLine || Date.now() - kickAt < 3000) return false;
+      kickAt = Date.now();
+      db.disableNetwork().then(function () { return db.enableNetwork(); }).catch(function (e) { console.warn('Database reconnect: ' + (e && (e.code || e.message) || e)); });
+      return true;
+    };
+    window.addEventListener('fw-wake', function () { window.fwDbKick(); });
+    window.addEventListener('online', function () { setTimeout(window.fwDbKick, 500); });
 
     function withTimeout(p, ms) {
       return Promise.race([p, new Promise(function (_, bad) { setTimeout(function () { bad(new Error('timeout')); }, ms); })]);

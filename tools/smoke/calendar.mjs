@@ -2040,6 +2040,15 @@ let fails = 0;
                       const pe = (t, yy) => g.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: yy, pointerId: 7, button: 0 }));
                       const h1 = dk.offsetHeight; pe('pointerdown', y); pe('pointermove', y - 60); pe('pointerup', y - 60); await window.__settle(1100);
                       if (Math.abs(dk.offsetHeight - (h1 + 60)) > 3) out.push('timer dock: dragging the top line did not resize (' + h1 + ' → ' + dk.offsetHeight + ')');
+                      { // 12/18 19:07: the ⏱ bar's ＋ (append to the running timer) sits in the dock's bottom-left row; the floating bar hides
+                        const sw = p.querySelector('.fc-view-harness > .cp-sw'); if (sw && sw.offsetParent) out.push('timer dock: floating ⏱ bar still shown');
+                        const ft = dk.querySelector('.cp-tmdfoot'), ad = ft && ft.querySelector('[data-df="add"]');
+                        if (!ad) out.push('timer dock: no ＋ in the bottom row');
+                        else { const fr = ft.getBoundingClientRect(), kr = dk.getBoundingClientRect(); if (kr.bottom - fr.bottom > 6) out.push('timer dock: ＋ row not at the bottom');
+                          ad.click(); await window.__settle(100); const ai = ft.querySelector('.cp-sw-ain');
+                          if (!ai) out.push('timer dock: ＋ did not open a box');
+                          else { ai.value = 'Smk d4'; ai.dispatchEvent(new Event('input', { bubbles: true })); ai.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await window.__settle(1100);
+                            if (![...dv.querySelectorAll('.cp-tm-topb .cp-tm-iin')].some(i => i.value === 'Smk d4')) out.push('timer dock: ＋ did not add to the running block'); } } }
                       dv.querySelector('[data-tm="stop"]').click(); await window.__settle(1200);
                       if (!dk.hidden) out.push('timer dock: still shown after ■');
                       if (!v.querySelector('.cp-tm-in') || !v.querySelector('.cp-tm-nbin')) out.push('timer dock: idle box not back in the Timer tab'); }

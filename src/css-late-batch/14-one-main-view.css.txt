@@ -274,10 +274,12 @@
   /* Tracks fold arrow on the left (2026-12-13 17:10, Julius: "put it on the left side of the text, like typically"): titles get
      a left pad for the drawn ▾ / ▸ (.kg-arr, 03-paint-groups), the count pill keeps just n/m; a subtask's ▾ sits in its indent,
      left of the checkbox. ↻ = a small ring at the end of the text (.kg-rc: "a little border… circle border"). */
-  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd]){padding-left:calc(var(--g-gap-5) + var(--g-gap-4) + var(--g-gap-2))!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd]){padding-left:calc(var(--g-trk-arr) + var(--g-gap-3))!important;}
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd])::before{content:attr(data-tlv)!important;}
-  #kimScroll .kg-arr{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;width:calc(var(--g-gap-5) + var(--g-gap-4));text-align:center;font-size:var(--g-fs-xl);line-height:1;color:var(--g-blue-dk);}
-  html[data-theme=light] #kimScroll .kg-arr{color:var(--g-blue);} /* 2026-12-17 Julius: "too small… to press… don't make them too big": 13 → 16 px arrow in a 20 px column (was 12), tap zone widened in 12-tap-the */
+  /* 12/18 (Julius: "the margin was increased, but the arrow size was not… give it a button so I know exactly the pressing area"): a
+     --g-trk-arr square button, outlined like the ＋ / count buttons, bigger ▾ / ▸; the tap zone (12-tap-the) = this square. */
+  #kimScroll .kg-arr{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;box-sizing:border-box;width:var(--g-trk-arr);height:var(--g-trk-arr);display:flex;align-items:center;justify-content:center;font-size:var(--g-fs-xl);line-height:1;color:var(--g-blue-dk);border:1px solid var(--g-grey-700);border-radius:var(--g-radius);background:var(--g-grey-900);}
+  html[data-theme=light] #kimScroll .kg-arr{color:var(--g-blue);border-color:var(--g-grey-300);background:var(--g-grey-100);}
   /* ↻ button (18:47 Julius: "centered and a little bit smaller and a little grayer and a little further… can't be too close to the
      text"): the trailing ↻ is wrapped at paint in a render-only span (data-krc, unwrapped on save) drawn as a small grey circle. */
   #kimScroll .kim-editor [data-krc]{display:inline-block;text-align:center;box-sizing:border-box;width:1.6em;height:1.6em;line-height:calc(1.6em - 2px)!important;margin-left:var(--g-gap-5);vertical-align:middle;position:relative;top:-1px;font-size:.68em;font-weight:400;text-decoration:none!important;color:var(--g-grey-500);border:1px solid var(--g-grey-700);border-radius:var(--g-radius-sm);cursor:pointer;-webkit-user-select:none;user-select:none;}
@@ -495,8 +497,13 @@
   /* 12/17 Fun ⚙ sort button (end of the add row) + category tag in Recently added */
   .fun-add .fun-sort-btn{flex:0 0 auto;border:0;background:transparent;color:var(--muted,var(--g-text-dim));cursor:pointer;font:inherit;padding:0 var(--g-gap-1);}
   .fun-add .fun-sort-btn.on{color:var(--g-blue);}
-  .fun-item .fun-tag{flex:0 0 auto;margin:2px 0 0 auto;font-size:var(--g-fs-xs);color:var(--muted,var(--g-text-dim));white-space:nowrap;max-width:6em;overflow:hidden;text-overflow:ellipsis;}
-  .fun-item .fun-tag + .fun-date{margin-left:var(--g-gap-2);}
+  /* 12/18: tag moved left of the text ("Anime: …"); category tints inside the cell, soft */
+  .fun-item .fun-tag{flex:0 0 auto;margin-right:calc(-1 * var(--g-gap-2));font-weight:600;white-space:nowrap;max-width:7em;overflow:hidden;text-overflow:ellipsis;opacity:.85;}
+  .fun-item[data-fc]{--fc:var(--g-grey-500);background:color-mix(in srgb,var(--fc) 13%,var(--panel,transparent));border-color:color-mix(in srgb,var(--fc) 45%,transparent);}
+  .fun-item[data-fc] .fun-tag{color:color-mix(in srgb,var(--fc) 80%,var(--text,#fff));}
+  .fun-item[data-fc="anime"]{--fc:var(--g-fun-anime);}
+  .fun-item[data-fc="games"]{--fc:var(--g-fun-games);}
+  .fun-item[data-fc="ln"]{--fc:var(--g-fun-ln);}
   /* 12/17 (Julius: "up next… closer to the bottom of its current area… empty space… above the today text… time… aligned
      to the very right side"): Up next (or its folded bar) sits at the bottom of the top area again, the divider line hugs
      the Today header (no padding over the first day), the running time flush right (padding-right 0 above). */
@@ -537,8 +544,14 @@
   #calPanel .cp-tmdv{flex:1 1 auto;min-height:0;overflow:auto;padding:0 3px var(--g-gap-1);font-size:var(--g-fs-md);}
   #calPanel .cp-tmdv > .cp-tm-topb,#calPanel .cp-tmdv > .cp-tm-top{margin-top:0;border:0;}
   #calPanel .cp-tmdv > .cp-tm-nb{margin-bottom:0;}
-  /* ⏱ bar while the dock shows: ■ + name live in the dock; only ＋ / 🎤 (append to the running timer) stay, down where ■ was */
-  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"]{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;}
-  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"] > :is(.cp-sw-stop,.cp-sw-name,.cp-sw-next){display:none;}
-  #calPanel.cp-tmdon .cp-sw[data-mode="run"] > .cp-sw-add{bottom:0;pointer-events:auto;}
+  /* ⏱ bar while the dock shows: hidden; its ＋ / 🎤 live in the dock's bottom-left row (.cp-tmdfoot, 12/18 19:07 Julius) */
+  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"]{display:none;}
+  #calPanel .cp-tmdfoot{flex:0 0 auto;display:flex;align-items:center;gap:var(--g-gap-3);padding:var(--g-gap-1) var(--g-gap-2) var(--g-gap-2);}
+  #calPanel .cp-tmdfoot:empty{display:none;}
+  #calPanel .cp-tmdfoot > button{flex:none;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:var(--g-radius-lg);font-size:var(--g-fs-xl);color:inherit;background:color-mix(in srgb,var(--g-grey-900) 45%,transparent);border:1px solid rgba(232,234,237,.2);cursor:pointer;}
+  #calPanel .cp-tmdfoot > button.on{background:rgba(52,168,83,.32);border-color:rgba(150,230,170,.6);color:#d4f5dc;}
+  #calPanel .cp-tmdfoot > .cp-sw-aok{background:#81c995;color:#0d2a16;font-weight:700;}
+  #calPanel .cp-tmdfoot > .cp-sw-ain{flex:1 1 auto;min-width:0;height:32px;box-sizing:border-box;padding:0 var(--g-gap-4);border-radius:var(--g-radius-lg);border:1px solid rgba(255,138,61,.55);outline:0;color:inherit;font:inherit;font-size:var(--g-fs-lg);background:transparent;}
+  html[data-theme=light] #calPanel .cp-tmdfoot > button{background:rgba(255,255,255,.5);border-color:rgba(60,64,67,.25);}
+  html[data-theme=light] #calPanel .cp-tmdfoot > button.on{background:rgba(52,168,83,.18);color:#137333;}
 </style>

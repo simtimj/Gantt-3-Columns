@@ -144,7 +144,7 @@
         /* Fold arrow left of the title (2026-12-13 17:10, Julius: "put it on the left side of the text, like typically… typical
            drop downs"): ▾ / ▸ in the title's left padding (CSS), drawn here, pointer-events none; the tap code in Index_Cards
            (hit) toggles on that spot. The count pill keeps just the n/m. */
-        if(kimArrLeft(a)){ const ar = document.createElement('span'); ar.className = 'kg-arr'; ar.textContent = a.dataset.tlon === 'c' ? '▸' : '▾';
+        if(kimArrLeft(a)){ const ar = document.createElement('span'); ar.className = 'kg-arr'; ar._a = a; ar.textContent = a.dataset.tlon === 'c' ? '▸' : '▾';
           ar.style.left = (r.left - sr.left + scroller.scrollLeft) + 'px'; ar.style.top = (tr.top + Math.min(tr.height, 22) / 2 - sr.top + scroller.scrollTop) + 'px';
           scroller.appendChild(ar); }
         /* Number right of the buttons (12/8 22:11, Julius: "that number should be on the right side of all those buttons…

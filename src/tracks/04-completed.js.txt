@@ -11,7 +11,7 @@
       const isHead = n => n.hasAttribute('data-render-kd');
       const blank = n => !isHead(n) && !n.classList.contains('check-line') && !n.textContent.trim() && !n.querySelector('input,img');
       const groups = []; let cur = null;
-      [...ed.children].forEach(n => { if(blank(n)){ cur = null; return; } if(!cur){ cur = []; groups.push(cur); } cur.push(n); });
+      [...ed.children].forEach(n => { if(kimIsBreak(n)){ cur = null; return; } if(!cur && blank(n)) return; if(!cur){ cur = []; groups.push(cur); } cur.push(n); }); // 12/18: inner empty lines stay in the group
       const fold = kdFold(), lv = n => Number(n.getAttribute('data-level')) || 0;
       let moved = false, changed = false;
       groups.forEach((g0, gi) => {

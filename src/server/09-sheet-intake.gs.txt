@@ -151,6 +151,10 @@ function tracksInboxAdd_(html, track, lines) {
   const bl = tracksBlocks_(html), blank = b => !/<input|<img/i.test(b) && !tracksText_(b), want = String(track).trim().toLowerCase();
   const heads = bl.map((b, i) => (/^<div\b[^>]*\bdata-tl="1"/i.test(b) && tracksText_(b).toLowerCase() === want) ? i : -1).filter(i => i >= 0);
   if (heads.length > 1) throw new Error(heads.length + ' tracks titled "' + track + '"');
+  /* A track ends at the empty line right before the next top-level title (2026-12-18, Julius: empty lines inside a
+     track stay in it; same rule as kimIsBreak in the app). */
+  const isHead = b => { const t = (String(b).match(/^<[a-z]+\b[^>]*>/i) || [''])[0]; return /\bdata-tl="1"/.test(t) && !/data-level="[1-9]/.test(t) && !/data-(tlsub|ksub|render-kd)\b/.test(t); };
+  const trackEnd = h => { let i = h + 1; while (i < bl.length && !(blank(bl[i]) && (i + 1 >= bl.length || isHead(bl[i + 1])))) i++; return i; };
   /* Rename (2026-12-13, Julius: "change the names of those long ones… PT: STR… moon emoji and then… Mobility"): Lines =
      "rename: New title" → only that track's title text changes (attributes, tasks, ↻ untick-all kept). */
   const rn = String(lines || '').trim().match(/^rename:\s*(.+)$/i);
@@ -167,7 +171,7 @@ function tracksInboxAdd_(html, track, lines) {
   const rp = String(lines || '').match(/^\s*replace:[ \t]*\r?\n([\s\S]*)$/i);
   if (rp) {
     if (!heads.length) throw new Error('no track titled "' + track + '" to replace');
-    let stop = heads[0] + 1; while (stop < bl.length && !blank(bl[stop])) stop++;
+    const stop = trackEnd(heads[0]);
     const add = tracksLinesHtml_(rp[1], 1); if (!add) throw new Error('no "[ ] …" lines');
     return bl.slice(0, heads[0] + 1).join('') + add + bl.slice(stop).join('');
   }
@@ -176,10 +180,12 @@ function tracksInboxAdd_(html, track, lines) {
     const gap = bl.length && !blank(bl[bl.length - 1]) ? '<div><br></div>' : '';
     return bl.join('') + gap + '<div data-tl="1" data-tcr="' + Date.now() + '">' + tracksEsc_(String(track).trim()) + '</div>' + add;
   }
-  let end = heads[0] + 1, base = null;
-  for (; end < bl.length && !blank(bl[end]); end++) {
-    const lv = /class="[^"]*check-line/.test(bl[end]) && bl[end].match(/data-level="(\d+)"/);
-    if (lv && (base === null || Number(lv[1]) < base)) base = Number(lv[1]);
+  let end = trackEnd(heads[0]), base = null;
+  while (end > heads[0] + 1 && blank(bl[end - 1])) end--; // new lines go under the last line, above a bottom empty line
+  for (let i = heads[0] + 1; i < end; i++) {
+    if (blank(bl[i])) continue;
+    const lvm = /class="[^"]*check-line/.test(bl[i]) && bl[i].match(/data-level="(\d+)"/);
+    if (lvm && (base === null || Number(lvm[1]) < base)) base = Number(lvm[1]);
   }
   const add = tracksLinesHtml_(lines, base === null ? 1 : base); if (!add) throw new Error('no "[ ] …" lines');
   return bl.slice(0, end).join('') + add + bl.slice(end).join('');

@@ -326,7 +326,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
       const L = (t, lv, tl, done) => '<div class="check-line' + (done ? ' done' : '') + '" data-level="' + lv + '"' + (tl ? ' data-tl="1"' : '') + '><input type="checkbox"' + (done ? ' checked' : '') + '><span class="check-text">' + t + '</span></div>';
-      ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('Crab trip', 0, true) + L('Due day of trip', 1, true) + L('Check gear', 2) + L('Pack bait', 2, false, true) + L('Book boat', 1) + '<div><br></div>' + L('After gap', 0));
+      ed.insertAdjacentHTML('beforeend', '<div><br></div>' + L('Crab trip', 0, true) + L('Due day of trip', 1, true) + L('Check gear', 2) + L('Pack bait', 2, false, true) + L('Book boat', 1) + '<div><br></div>' + L('After gap', 0, true)); // 12/18: a new track title after the gap (a plain line there stays in the track)
       refreshCards(ed); await window.__settle(200);
       const f = t => [...ed.querySelectorAll('.check-line')].find(l => l.textContent.trim() === t);
       const names = a => a.map(x => x.textContent.trim()).join(',');
@@ -400,13 +400,39 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
       refreshCards(ed); await window.__settle(200);
       const f = t => [...ed.children].find(l => l.textContent.trim() === t);
       const cov = foldCovered(f('TF track')).map(n => n.textContent.trim()).filter(Boolean).join(',');
-      if (cov !== 'TF a,TF inner,TF b') out.push('track fold covers: ' + cov);
+      if (cov !== 'TF a,TF inner,TF b,TF c') out.push('track fold covers: ' + cov); // 12/18: an empty line inside a track stays in it; the one before the next title ends it
       const inner = foldCovered(f('TF inner')).map(n => n.textContent.trim()).join(',');
       if (inner !== 'TF b') out.push('inner title fold covers: ' + inner);
       f('TF a').remove(); f('TF b').remove(); f('TF c').remove(); f('TF d').remove(); ed.querySelectorAll('[data-tf-q]').forEach(n => n.remove());
       refreshCards(ed); document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });
     k.forEach(x => errs.push('Tracks fold: ' + x));
+  }
+  // 12/18 (Julius: ☀️ Mobility showed under 🌙 Mobility; "I still want to be able to have an empty line within a block"):
+  // a title right after a line gets the break before it; an empty line inside a track (or at its bottom) stays in its box.
+  {
+    const k = await pg.evaluate(async () => { const out = [];
+      document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
+      const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed || !window.fwKimTitleGaps) return ['no Tracks editor / fwKimTitleGaps'];
+      const L = t => '<div class="check-line" data-level="1" data-tg-q><input type="checkbox"><span class="check-text">' + t + '</span></div>';
+      ed.insertAdjacentHTML('beforeend', '<div data-tg-q><br></div><div data-tl="1" data-tg-q>TG day</div>' + L('TG d1') + '<div data-tg-q><br></div>' + L('TG d2') + '<div data-tg-q><br></div><div data-tl="1" data-tg-q>TG night ↻</div>' + L('TG n1') + '<div data-tg-q><br></div>');
+      const f = t => [...ed.children].find(n => n.textContent.trim() === t), night = f('TG night ↻');
+      window.fwKimTitleGaps();
+      const pv = night.previousElementSibling;
+      if (!pv || pv.textContent.trim() || pv.classList.contains('check-line')) out.push('no empty line before a title that follows a task');
+      else pv.setAttribute('data-tg-q', '');
+      if (window.fwKimTitleGaps()) out.push('second run changed again');
+      const cov = foldCovered(f('TG day')).map(n => n.textContent.trim() || '_').join(',');
+      if (cov !== 'TG d1,_,TG d2') out.push('day track covers ' + cov + ' (want TG d1,_,TG d2: inner empty line in, break out)');
+      // An empty line at the bottom: two empty lines before the next title, the first stays in the track.
+      const d2 = f('TG d2'), bot = document.createElement('div'); bot.innerHTML = '<br>'; bot.setAttribute('data-tg-q', ''); d2.after(bot);
+      const cov2 = foldCovered(f('TG day')).map(n => n.textContent.trim() || '_').join(',');
+      if (cov2 !== 'TG d1,_,TG d2,_') out.push('bottom empty line not in the track: ' + cov2);
+      if (!kimIsBreak(bot.nextElementSibling) || kimIsBreak(bot)) out.push('break is not the empty line right before the next title');
+      ed.querySelectorAll('[data-tg-q]').forEach(n => n.remove());
+      refreshCards(ed); document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
+      return out; });
+    k.forEach(x => errs.push('Tracks title gap: ' + x));
   }
   // Insert line above / below (2026-11-21, Julius): hold menu → empty line above the first line / below the last one,
   // cursor in it; below a title = right under it, unfolded, at its lines' indent.
@@ -843,7 +869,9 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     const k = await pg.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [];
       document.querySelector('[data-ctab="focus"]').click(); await window.__settle(300);
       const ed = document.querySelector('#kimScroll .kim-editor'); if (!ed) return ['no Keep In Mind editor'];
-      ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">ColT</div><div class="check-line" data-level="1" style="margin-left: 24px;"><input type="checkbox"><span class="check-text">ColT kid</span></div><div><br></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">ColLone</span></div><div><br></div><div><b>ColH</b></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">ColH kid</span></div><div><br></div>');
+      // 12/18: a task / plain header with no track title only stands alone above the first track (below one it is in that track).
+      ed.insertAdjacentHTML('afterbegin', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">ColLone</span></div><div data-coll-q><br></div><div><b>ColH</b></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">ColH kid</span></div><div data-coll-q><br></div>');
+      ed.insertAdjacentHTML('beforeend', '<div><br></div><div data-tl="1">ColT</div><div class="check-line" data-level="1" style="margin-left: 24px;"><input type="checkbox"><span class="check-text">ColT kid</span></div>');
       refreshCards(ed); refreshTitleLines(ed); await window.__settle(150);
       const f = t => [...ed.children].find(l => l.textContent.trim() === t);
       const open = t => { const n = f(t), tx = n.querySelector('.check-text') || n, r = document.createRange(); r.setStart(tx.firstChild || tx, 0); r.collapse(true);
@@ -882,7 +910,7 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
         if (!p2) out.push('no picker for a header line'); else { p2.querySelector('[data-c="#43a047"]').click(); await window.__settle(200);
           if (f('ColH').getAttribute('data-tbc') !== '#43a047') out.push('header line did not get the color');
           if (![...document.querySelectorAll('#kimScroll .kg-box')].some(x => /43a047/i.test(x.style.getPropertyValue('--kgc')))) out.push('header group box not in the color'); } }
-      captureBeforeEdit(ed); ['ColT', 'ColT kid', 'ColLone', 'ColH', 'ColH kid'].forEach(t => { const n = f(t); n && n.remove(); });
+      captureBeforeEdit(ed); ['ColT', 'ColT kid', 'ColLone', 'ColH', 'ColH kid'].forEach(t => { const n = f(t); n && n.remove(); }); ed.querySelectorAll('[data-coll-q]').forEach(n => n.remove());
       while (ed.lastElementChild && isEmptyLine(ed.lastElementChild) && ed.lastElementChild.previousElementSibling && isEmptyLine(ed.lastElementChild.previousElementSibling)) ed.lastElementChild.remove();
       finishEditorEdit(ed); document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200);
       return out; });

@@ -5,7 +5,7 @@
        divider under it). Drag: a category dropped right above a Focus topic joins Focus; a Focus topic dragged anywhere
        else leaves it (the hold menu's 📌 Pin / Unpin still works). */
     const isBlankK = n => !n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !n.textContent.trim() && !n.querySelector('input,img');
-    function kfGroups(){ const gs = []; let cur = null; [...ed.children].forEach(n => { if(n.hasAttribute('data-render-kd')) { if(cur) cur.push(n); return; } if(isBlankK(n)){ cur = null; return; } if(!cur){ cur = []; gs.push(cur); } cur.push(n); }); return gs; }
+    function kfGroups(){ const gs = []; let cur = null; [...ed.children].forEach(n => { if(n.hasAttribute('data-render-kd')) { if(cur) cur.push(n); return; } if(kimIsBreak(n)){ cur = null; return; } if(!cur && isBlankK(n)) return; if(!cur){ cur = []; gs.push(cur); } cur.push(n); }); return gs; }
     let kfPrev = null, kfPrevPin = null;
     function kfLayout(){
       if(!loaded || dictating) return;

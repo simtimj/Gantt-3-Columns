@@ -102,11 +102,21 @@
   /* A Tracks track title's fold (2026-12-12, Julius: collapsing took Weekend "out of active"; "that's how I'm going to find
      it"): its ▾ / ▸ folds the whole track in place, every line down to the blank line, titles inside it included. Fold only
      (refreshTitleLines); moves and pins keep titleCovered. */
+  /* Where a track ends (2026-12-18, Julius: "I still want to be able to have an empty line within a block… if it's within the
+     border, then it is in that block… I should also be able to have an empty line at the bottom"): empty lines inside a track
+     stay in it; only the empty line right before the next track title (or the editor's end) is the break between tracks.
+     So an empty line at a track's bottom = two empty lines before the next title (squeezeBlanks keeps pairs). */
+  function kimIsTrackHead(n){ return !!(n && n.nodeType === 1 && n.getAttribute('data-tl') === '1' && !(Number(n.getAttribute('data-level')) || 0) && !['data-tlsub','data-ksub','data-render-kd'].some(a => n.hasAttribute(a))); }
+  function kimBlankLine(n){ return !!(n && n.nodeType === 1 && !n.classList.contains('check-line') && !n.hasAttribute('data-render-kd') && !(n.textContent || '').trim() && !n.querySelector('input,img')); }
+  // A plain top-level header line (no checkbox, not indented, e.g. an old "<b>Trip</b>") starts a group too; indented category
+  // lines (☀️ Mobility's Stretch / Daily Strengthening) and tasks stay in the track above them.
+  function kimPlainHead(n){ return !!(n && n.nodeType === 1 && /^(DIV|P)$/.test(n.tagName) && !n.classList.contains('check-line') && !(Number(n.getAttribute('data-level')) || 0) && !n.hasAttribute('data-render-kd') && (n.textContent || '').trim()); }
+  function kimIsBreak(n){ if(!kimBlankLine(n)) return false; const nx = n.nextElementSibling; return !nx || kimIsTrackHead(nx) || kimPlainHead(nx) || nx.hasAttribute('data-kpin'); }
   function foldCovered(t){
     const ed = t.parentElement, pv = t.previousElementSibling;
     if(!(t.dataset && t.dataset.tl === '1' && !(Number(t.dataset.level) || 0) && ed && ed.classList.contains('kim-editor') && (!pv || isEmptyLine(pv)))) return titleCovered(t);
     const out = [];
-    for(let n = t.nextElementSibling; n && !isEmptyLine(n); n = n.nextElementSibling) out.push(n);
+    for(let n = t.nextElementSibling; n && !kimIsBreak(n); n = n.nextElementSibling) out.push(n);
     return out;
   }
   /* Folded look per title (2026-11-15, Julius): saved data-tlmode="c" = Compact (every task name under it, open and

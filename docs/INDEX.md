@@ -864,6 +864,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 962 [x] parts = done · + under the open parts (2026-12-17 02:40, Julius: "[] check Tyler message, [x] respond to T
 - 972 Box split (2026-12-17 07:37, Julius: "at the very beginning of the string, if you see a checkbox, that will be
 - 977 Live timer sync (2026-12-17 19:34, Julius: "Put a refresh button in the timer tab… if I start it on the phone 
+- 981 ☀️ under 🌙 (2026-12-18, Julius: "day mobility, it's at the bottom under night mobility. That's where the refr
 
 ## Functions (one per line: name file:line)
 

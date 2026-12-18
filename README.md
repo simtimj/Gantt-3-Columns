@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -98,6 +98,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - 🧪 **Tracks: arrow on the left, ↻ button at the end, drag the bottom cells** (2026-12-13 later): a track title's ▾ / ▸ fold arrow now sits left of the title (the pill keeps just the count); a subtask's ▾ sits left of its checkbox. A ↻ moves to the end of its title / task text with a small round border (tap it = uncheck all). Bottom track cells (chips) follow the tracks' order; hold one and drag it onto another = move that track there (hold and let go = color, as before).
 - 🧪 **☀️ Mobility keeps its order when ticked** (2026-12-16): the track had lost its ↻, so ticks dropped into a Completed section. ↻ back on the title (ticks stay in place, ↻ button shows) and the routine restored in its Sit / On knees / On back / Bathroom groups via a new Tracks Inbox `replace:` row. A rename now keeps a ↻.
 - 🧪 **Tracks: ↻ from the drop-down** (2026-12-17): hold any ▾ / ▸ arrow (track title, subtitle, task with subtasks) → **↻ Add refresh**: a ↻ button at the end of that line; tapping it unticks everything under it (10 s Undo). Same menu → ↻ Remove refresh. A ↻ on a plain subgroup line now unticks only its own lines (it used to untick the rest of the track).
+- 🧪 **Tracks: a track title always starts its own track** (2026-12-18): ☀️ Mobility's last line ran straight into the 🌙 Mobility ↻ title (no empty line), so both were one group and ☀️'s ticks dropped below 🌙. At load / sync an empty line goes before any track title that follows a line. ↻ put back on ☀️ Mobility via a Tracks Inbox rename row.
 - 🧪 **Tracks: removing a checkbox never splits a track** (2026-12-17): a task inside a track whose checkbox is removed (☐ / Backspace) becomes a plain line, never a new track title (a level-0 one used to start a second track and take every line under it: ☀️ Mobility looked deleted).
 - 🧪 **Tracks: subtitles (subgroups inside a track)** (2026-12-17): hold a line's ▾ / ▸ drop-down arrow → **▤ Make subtitle**: the line turns bold + underlined and its lines fold under it (a group inside the track). Same menu → ▤ Plain line undoes it. A task with subtasks also has ▤ Make subtitle in its checkbox hold menu (the checkbox goes). Enter at the end of a subtitle starts a normal line.
 - 🧪 **Tracks: ☐ Remove checkbox in the checkbox hold menu** (2026-12-17): hold a task's checkbox → ☐ Remove checkbox (same as Backspace at the text start). A task with subtasks keeps its ▾ / ▸ fold arrow (it becomes a plain line, arrow on the left where it was); before, the arrow disappeared. Plain lines with subtasks now show their arrow on the left too (was the far right).

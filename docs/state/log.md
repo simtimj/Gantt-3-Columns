@@ -212,3 +212,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-18 · Tracks: empty line forced before a track title that follows a line (☀️ Mobility merged into 🌙's group, ticks fell below it); ☀️ ↻ back via Inbox rename · 🧪 · notes "☀️ under 🌙"
 - 2026-12-18 · Timer: adding an event merges into the running timer / typed box as one block (parts under it); idle ▶ on commas = block · 🧪 · notes "Event + timer = one block"
 - 2026-12-18 · Tracks: empty lines inside a track stay in it (break = the empty line before the next title; pairs kept); title-gap code actually shipped this time (PR 163 lost it to the parts regen) · 🧪 · notes "☀️ under 🌙"
+- 2026-12-18 · Wake catch-up (sleep detect → reconnect + calm return) + Timer tab ↻ · 🧪 · notes "Wake catch-up + Timer ↻"

@@ -93,12 +93,14 @@
     }).saveTimerEvents(todo);
   }
   let pulling = false, lastPull = 0;
-  function pull(){
-    const r = run(); if(!r || pulling) return;
+  function pull(cb){
+    const fin = typeof cb === 'function' ? cb : () => {};
+    const r = run(); if(!r) return fin(false);
+    if(pulling){ setTimeout(() => fin(true), 1500); return; }
     pulling = true; lastPull = Date.now();
     const since = new Date(Date.now() - 7 * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,10);
-    r.withSuccessHandler(list => { pulling = false; merge(Array.isArray(list) ? list : [], true); paintAll(); checkForgot(); flush(); })
-     .withFailureHandler(() => { pulling = false; }).getTimerEvents(since);
+    r.withSuccessHandler(list => { pulling = false; merge(Array.isArray(list) ? list : [], true); paintAll(); if(window.fwSwPaint) fwSwPaint(); checkForgot(); flush(); fin(true); })
+     .withFailureHandler(() => { pulling = false; fin(false); }).getTimerEvents(since);
   }
 
   /* ---- lines <-> ids ---- */
@@ -546,6 +548,8 @@
     paintAll(); checkForgot(); flush(); // device-only + sending unsent: right away, never queued
   });
   window.fwResume && fwResume.add('timer', pull, () => lastPull); // Timer Log merge: calm-return queue
+  // Laptop woke up (12/18): the calm-return queue pulls at once; Wi-Fi is often still joining, so pull once more a bit later.
+  window.addEventListener('fw-wake', () => setTimeout(() => pull(), 8000));
   // After the page has drawn: show device events at once, then merge the Timer Log and send anything unsent.
   setTimeout(() => { paintAll(); checkForgot(); }, 300);
   setTimeout(pull, 1500);

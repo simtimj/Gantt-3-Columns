@@ -76,6 +76,22 @@
     document.addEventListener('visibilitychange', () => {
       if(document.visibilityState === 'visible') setTimeout(start, 0); else { hiddenAt = Date.now(); stop(); }
     });
+    /* Wake from sleep (2026-12-18, Julius: "once I turn [the Mac] on, the site is basically not live… I need to refresh"):
+       a laptop waking with the window open fires no visibilitychange. A 5 s tick that sees a gap > 30 s while the page is
+       visible = woke up → 'fw-wake' (the database link reconnects) and the queue runs. Coming back to the window after
+       > 60 s elsewhere (focus) or the network returning runs it too; FRESH still skips anything just refreshed. */
+    let tick = Date.now(), blurAt = 0;
+    if(typeof setInterval === 'function') setInterval(() => {
+      const n = Date.now();
+      if(n - tick > 30000 && document.visibilityState === 'visible'){
+        hiddenAt = tick; try{ window.dispatchEvent(new CustomEvent('fw-wake', {detail: {away: n - tick}})); }catch(e){}
+        setTimeout(start, 1500);
+      }
+      tick = n;
+    }, 5000);
+    window.addEventListener('blur', () => { blurAt = Date.now(); });
+    window.addEventListener('focus', () => { const b = blurAt; blurAt = 0; if(b && Date.now() - b > FRESH && document.visibilityState === 'visible'){ hiddenAt = b; start(); } });
+    window.addEventListener('online', () => { if(document.visibilityState === 'visible') setTimeout(start, 1000); });
     return {add, start, stop, ORDER, GAP, FRESH, get jobs(){ return Object.keys(jobs); }};
   })();
   /* Load numbers for the Speed Log, ms since the page started opening: reqMs (data asked early), dataMs (arrived),

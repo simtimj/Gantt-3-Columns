@@ -995,23 +995,49 @@
   function tmDock(show){
     const body = document.querySelector('#calPanel .cp-body'), mount = body && body.querySelector('#calMount'), cp = document.getElementById('calPanel');
     let d = body && body.querySelector(':scope > .cp-tmdock');
-    if(!show || !mount){ if(d && !d.hidden){ d.hidden = true; tdNeed = 0; } if(cp) cp.classList.remove('cp-tmdon'); return null; }
+    if(!show || !mount){ if(d && !d.hidden){ d.hidden = true; tdNeed = 0; dfOpen = false; dfDraft = ''; } if(cp) cp.classList.remove('cp-tmdon'); return null; }
     if(!d){ d = document.createElement('div'); d.className = 'cp-tmdock';
-      d.innerHTML = '<div class="cp-tmdgrip" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the timer" title="Drag to resize"></div><div class="cp-tmdv"></div>';
-      tmDockGrip(d); }
+      d.innerHTML = '<div class="cp-tmdgrip" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the timer" title="Drag to resize"></div><div class="cp-tmdv"></div><div class="cp-tmdfoot"></div>';
+      tmDockGrip(d); tmDockFootWire(d); }
     if(mount.nextElementSibling !== d) mount.after(d);
     if(d.hidden){ d.hidden = false; tdNeed = 0; }
-    cp.classList.add('cp-tmdon');
+    cp.classList.add('cp-tmdon'); tmDockFoot(d);
     return d.querySelector('.cp-tmdv');
   }
   const tdMax = d => { const b = d.parentElement; return Math.max(80, Math.round((b ? b.clientHeight : 600) * .7)); };
   function tmDockFit(d){ // after a paint: grow to show everything that was added; no dragged height = fit the content
-    const v = d.querySelector('.cp-tmdv'), g = d.querySelector('.cp-tmdgrip'); if(!v) return;
-    const need = Math.ceil(v.scrollHeight + (g ? g.offsetHeight : 0) + 2), u = tdUserH(), mx = tdMax(d);
+    const v = d.querySelector('.cp-tmdv'), g = d.querySelector('.cp-tmdgrip'), f = d.querySelector('.cp-tmdfoot'); if(!v) return;
+    const need = Math.ceil(v.scrollHeight + (g ? g.offsetHeight : 0) + (f ? f.offsetHeight : 0) + 2), u = tdUserH(), mx = tdMax(d);
     let hh = u || need;
     if(u && need > tdNeed && need > u){ hh = need; try{ localStorage.setItem(TDH, String(Math.min(mx, need))); }catch(e){} }
     tdNeed = need;
     d.style.height = Math.max(48, Math.min(mx, hh)) + 'px';
+  }
+  /* 12/18 19:07 Julius ("the buttons floating above that are still in the calendar section, they have to do with the timer…
+     I would also like those on the bottom left as usual within that timer section. It stays there"): the ⏱ bar's ＋ (type a
+     task → appended to the running timer) and 🎤 (say it) sit in a fixed row at the dock's bottom left (not scrolled);
+     the floating ⏱ bar is hidden while the dock shows. */
+  let dfOpen = false, dfDraft = '';
+  function tmDockFoot(d){
+    const r = d.querySelector('.cp-tmdfoot'); if(!r) return;
+    const mic = typeof window.fwMicTo === 'function' && !!(window.fwMicOk && window.fwMicOk());
+    const want = dfOpen ? 'in' : mic ? 'bm' : 'b'; if(r.dataset.v === want) return; r.dataset.v = want;
+    if(dfOpen){
+      r.innerHTML = '<button type="button" class="cp-sw-at on" data-df="x" title="Close" aria-label="Close">＋</button><input class="cp-sw-ain" type="text" enterkeyhint="done" autocomplete="off" placeholder="Add to this timer…" aria-label="Task to add to the running timer"><button type="button" class="cp-sw-aok" data-df="ok" title="Add" aria-label="Add">✓</button>';
+      const i = r.querySelector('input'); i.value = dfDraft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
+    } else r.innerHTML = '<button type="button" class="cp-sw-at" data-df="add" title="Add a task to this timer (type)" aria-label="Add a task to the running timer">＋</button>' +
+      (mic ? '<button type="button" class="cp-sw-am" data-df="mic" title="Add a task to this timer (say it; tap again to save)" aria-label="Say a task to add to the running timer">' + MICI + '</button>' : '');
+  }
+  function tmDockFootWire(d){
+    const r = d.querySelector('.cp-tmdfoot');
+    const save = () => { const t = dfDraft.trim(); dfOpen = false; dfDraft = ''; if(t && swRunning()){ window.fwSwAppend(t); try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){} } tmDockFoot(d); paint(); };
+    r.addEventListener('click', e => { const b = e.target.closest('[data-df]'); if(!b) return; e.stopPropagation(); const a = b.dataset.df;
+      if(a === 'add'){ dfOpen = true; tmDockFoot(d); } else if(a === 'x'){ dfOpen = false; dfDraft = ''; tmDockFoot(d); } else if(a === 'ok') save(); else if(a === 'mic') addMic(null, b); });
+    r.addEventListener('mousedown', e => { if(e.target.closest('[data-df="ok"]')) e.preventDefault(); });
+    r.addEventListener('input', e => { if(e.target.matches('.cp-sw-ain')) dfDraft = e.target.value; });
+    r.addEventListener('keydown', e => { if(!e.target.matches('.cp-sw-ain')) return;
+      if(e.key === 'Enter'){ e.preventDefault(); save(); } else if(e.key === 'Escape'){ e.preventDefault(); dfOpen = false; dfDraft = ''; tmDockFoot(d); } });
+    r.addEventListener('focusout', e => { if(e.target.matches('.cp-sw-ain')) setTimeout(() => { if(dfOpen && !r.contains(document.activeElement) && !dfDraft.trim()){ dfOpen = false; tmDockFoot(d); } }, 150); });
   }
   function tmDockGrip(d){
     d.addEventListener('pointerdown', e => {

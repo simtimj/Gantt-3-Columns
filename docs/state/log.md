@@ -214,3 +214,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-18 · Tracks: empty lines inside a track stay in it (break = the empty line before the next title; pairs kept); title-gap code actually shipped this time (PR 163 lost it to the parts regen) · 🧪 · notes "☀️ under 🌙"
 - 2026-12-18 · Wake catch-up (sleep detect → reconnect + calm return) + Timer tab ↻ · 🧪 · notes "Wake catch-up + Timer ↻"
 - 2026-12-18 · Timer under the calendar: running box + block parts + ＋ Next block in a resizable panel under the calendar while a timer runs (grows to fit; Timer ⚙ on/off) · 🧪 · notes "Timer under the calendar"
+- 2026-12-18 · Timer dock: ⏱ ＋ / 🎤 moved into a fixed bottom-left row of the dock; floating ⏱ bar hidden while it shows · 🧪 · notes "Timer under the calendar"

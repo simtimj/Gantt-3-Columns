@@ -3,7 +3,7 @@
     let kgRaf = 0;
     const KG_COLORS = ['#fdd835','#43a047','#1e88e5','#fb8c00','#8e24aa','#00acc1','#ec407a','#e53935']; // the hold = color swatches, yellow first
     // Move a track (title + its lines) to spot k among the open tracks; Undo like Delete / Archive.
-    function kimTrackNodes(head){ const out = [head]; for(let n = head.nextElementSibling; n && !isBlankK(n); n = n.nextElementSibling) out.push(n); return out; }
+    function kimTrackNodes(head){ const out = [head]; for(let n = head.nextElementSibling; n && !kimIsBreak(n); n = n.nextElementSibling) out.push(n); return out; } // down to the break (12/18: inner empty lines stay)
     function kimMoveTrack(head, tops, k){
       const from = tops.indexOf(head), to = Math.max(0, Math.min(tops.length - 1, k));
       if(from < 0 || from === to) return;
@@ -71,7 +71,8 @@
         // A hidden line (folded subtask, chip-hidden list) is skipped, not a break (2026-12-11 11:11, Julius: "a lot of other
         // overlapping borders under your career"): folding a line inside a track used to split it into several boxes.
         if(getComputedStyle(n).display === 'none') return;
-        if(blank(n)){ cur = null; return; }
+        if(kimIsBreak(n)){ cur = null; return; } // 12/18: only the empty line before the next title ends a box; inner ones stay in it
+        if(!cur && blank(n)) return;
         if(!cur){ cur = [n,n]; groups.push(cur); } else cur[1] = n;
       });
       const sr = scroller.getBoundingClientRect(), er = ed.getBoundingClientRect();

@@ -47,8 +47,8 @@
       if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
       if(head.dataset.fold === '1') delete head.dataset.fold; // a folded title opens to show the new task
       let last = head, lvl = null;
-      for(let n = head.nextElementSibling; n && !isBlankK(n) && !n.hasAttribute('data-render-kd'); n = n.nextElementSibling){
-        last = n; if(n.classList.contains('check-line') && (lvl === null || kLv(n) < lvl)) lvl = kLv(n);
+      for(let n = head.nextElementSibling; n && !kimIsBreak(n) && !n.hasAttribute('data-render-kd'); n = n.nextElementSibling){
+        if(isBlankK(n)) continue; last = n; if(n.classList.contains('check-line') && (lvl === null || kLv(n) < lvl)) lvl = kLv(n);
       }
       const nx = head.nextElementSibling, reuse = nx && nx.hasAttribute('data-kopen') && !(nx.textContent || '').trim() ? nx : null; // the list's always-open empty line = that's the new task
       const line = reuse || (typeof createCheckboxLine === 'function' ? createCheckboxLine(lvl || 0) : null);
@@ -76,7 +76,7 @@
       if(line.classList.contains('check-line') && line.querySelector(':scope > input[type=checkbox]')) add('☐ Remove checkbox', () => { if(window.fwKimUnbox(line)) ed.dispatchEvent(new Event('input', {bubbles: true})); }, 'data-kim-unbox');
       if(line.classList.contains('check-line') && kHasKids(line)) add('▤ Make subtitle', () => kimSubtitle(line, true), 'data-kim-sub');
       if(line.dataset.tl === '1') return; // titles: "🗑 Delete section" is already in the menu
-      const inArch = (() => { for(let q = line.previousElementSibling; q && !isBlankK(q); q = q.previousElementSibling) if(q.hasAttribute('data-karch')) return true; return false; })();
+      const inArch = (() => { for(let q = line.previousElementSibling; q && !kimIsBreak(q); q = q.previousElementSibling) if(q.hasAttribute('data-karch')) return true; return false; })();
       if(!inArch) add('🗄 Archive', () => kimItemArchive(line), 'data-kim-arch');
       add('🗑 Delete', () => kimItemDelete(line), 'data-kim-del');
     };
@@ -89,7 +89,7 @@
       if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed);
       // 12/17 (Julius: "if it's a drop-down with a checkbox… it should still retain the drop-down arrow"): a task with subtasks
       // inside a track becomes a plain line (no data-tl), so it keeps the subtask fold ▾ / ▸ (data-tlsub); an inner title had none.
-      const pv = line.previousElementSibling, plain = !!(pv && !isBlankK(pv));
+      const pv = line.previousElementSibling, plain = (() => { for(let q = pv; q; q = q.previousElementSibling) if(!isBlankK(q)) return true; return false; })(); // 12/18: under an empty line inside a track too
       // 12/17 16:23 (Julius: ☀️ Mobility "all just deleted"): a level-0 task made into a title inside a track became a second
       // track header and took every line under it; inside a track it is always a plain line now (kids → ▾, ▤ Make subtitle).
       const h = document.createElement('div'); if(!plain){ h.setAttribute('data-tl', '1'); h.setAttribute('data-tcr', String(Date.now())); } h.innerHTML = tx.innerHTML;

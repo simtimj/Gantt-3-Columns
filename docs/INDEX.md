@@ -66,7 +66,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:114 · src/cards/12-tap-the.js.txt:64 |
-|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/06-item-menu.js.txt:91 ×3 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:36 ×2 · +10 |
+|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/06-item-menu.js.txt:91 ×3 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:36 ×2 · +11 |
 | hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:221 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:37 ×2 · Index_Layout.html:129 ×2 · +7 |
 
 ## Features (where.mjs <feature> for full ranges)
@@ -307,9 +307,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
-| src/tracks/01-load-save.js.txt | 11 | 177 |
+| src/tracks/01-load-save.js.txt | 12 | 192 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
-| src/tracks/03-paint-groups.js.txt | 18 | 190 |
+| src/tracks/03-paint-groups.js.txt | 18 | 191 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
 | src/tracks/05-recurring.js.txt | 7 | 73 |
 | src/tracks/06-item-menu.js.txt | 19 | 223 |
@@ -317,14 +317,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
 | src/tracks/09-title-copies.js.txt | 4 | 45 |
 | src/tracks/10-chips-layout.js.txt | 13 | 135 |
-| src/tracks/11-new-track-wiring.js.txt | 3 | 53 |
+| src/tracks/11-new-track-wiring.js.txt | 4 | 54 |
 | src/tracks/12-tapped-cell.js.txt | 3 | 46 |
 | src/cards/01-script.html.txt | 8 | 151 |
 | src/cards/02-reference-only-padding.js.txt | 8 | 105 |
 | src/cards/03-explicit-tag-at-the.js.txt | 9 | 169 |
 | src/cards/04-card-edges-add-little.js.txt | 8 | 118 |
 | src/cards/05-main-point-in-bold.js.txt | 9 | 102 |
-| src/cards/06-title-lines.js.txt | 9 | 146 |
+| src/cards/06-title-lines.js.txt | 10 | 156 |
 | src/cards/07-adds-whichever-of-morning.js.txt | 8 | 105 |
 | src/cards/08-header-line-runs-edge.js.txt | 8 | 123 |
 | src/cards/09-done-count-on-the.js.txt | 9 | 136 |
@@ -449,7 +449,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/server/06-claude-items-can-be.gs.txt | 11 | 200 |
 | src/server/07-fun-list.gs.txt | 10 | 197 |
 | src/server/08-doneitemhtml.gs.txt | 10 | 204 |
-| src/server/09-sheet-intake.gs.txt | 17 | 283 |
+| src/server/09-sheet-intake.gs.txt | 18 | 289 |
 | src/server/10-syncconfirmcard.gs.txt | 13 | 260 |
 | src/server/11-note-html.gs.txt | 11 | 182 |
 | src/server/12-calendar-access.gs.txt | 11 | 175 |
@@ -497,10 +497,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
-| src/smoke-main/02-each-chip-shows-done.js.txt | 24 | 188 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 32 | 287 |
+| src/smoke-main/02-each-chip-shows-done.js.txt | 25 | 188 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 34 | 313 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
-| src/smoke-main/05-pin.js.txt | 15 | 161 |
+| src/smoke-main/05-pin.js.txt | 16 | 163 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
 | src/smoke-main/07-fun-tab-shows-its.js.txt | 14 | 149 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
@@ -2138,7 +2138,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - kimTrackHeads src/tracks/01-load-save.js.txt:136
 - lv src/tracks/01-load-save.js.txt:138
 - fwKimTrackHeads src/tracks/01-load-save.js.txt:152
-- load src/tracks/01-load-save.js.txt:153
+- kimTitleGaps src/tracks/01-load-save.js.txt:157
+- fwKimTitleGaps src/tracks/01-load-save.js.txt:166
+- load src/tracks/01-load-save.js.txt:167
 
 ### src/tracks/02-undo.js.txt
 
@@ -2159,9 +2161,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwKimMoveTrack src/tracks/03-paint-groups.js.txt:62
 - paintGroups src/tracks/03-paint-groups.js.txt:63
 - blank src/tracks/03-paint-groups.js.txt:68
-- kcNumOf src/tracks/03-paint-groups.js.txt:99
-- kimArrLeft src/tracks/03-paint-groups.js.txt:188
-- fwKimArrLeft src/tracks/03-paint-groups.js.txt:189
+- kcNumOf src/tracks/03-paint-groups.js.txt:100
+- kimArrLeft src/tracks/03-paint-groups.js.txt:189
+- fwKimArrLeft src/tracks/03-paint-groups.js.txt:190
 
 ### src/tracks/04-completed.js.txt
 
@@ -2270,11 +2272,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwKimDoneLayout src/tracks/11-new-track-wiring.js.txt:23
 - repaint src/tracks/11-new-track-wiring.js.txt:24
 - kimRepaintGroups src/tracks/11-new-track-wiring.js.txt:25
-- squeezeBlanks src/tracks/11-new-track-wiring.js.txt:35
-- kimSave src/tracks/11-new-track-wiring.js.txt:46
-- kimUnsaved src/tracks/11-new-track-wiring.js.txt:47
-- kimFlush src/tracks/11-new-track-wiring.js.txt:48
-- start src/tracks/11-new-track-wiring.js.txt:50
+- squeezeBlanks src/tracks/11-new-track-wiring.js.txt:36
+- kimSave src/tracks/11-new-track-wiring.js.txt:47
+- kimUnsaved src/tracks/11-new-track-wiring.js.txt:48
+- kimFlush src/tracks/11-new-track-wiring.js.txt:49
+- start src/tracks/11-new-track-wiring.js.txt:51
 
 ### src/tracks/12-tapped-cell.js.txt
 
@@ -2360,10 +2362,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - isSecStop src/cards/06-title-lines.js.txt:66
 - titleCovered src/cards/06-title-lines.js.txt:67
 - lv src/cards/06-title-lines.js.txt:91
-- foldCovered src/cards/06-title-lines.js.txt:105
-- titleCompactSum src/cards/06-title-lines.js.txt:115
-- setTitleMode src/cards/06-title-lines.js.txt:127
-- ensureDaySections src/cards/06-title-lines.js.txt:137
+- kimIsTrackHead src/cards/06-title-lines.js.txt:109
+- kimBlankLine src/cards/06-title-lines.js.txt:110
+- kimPlainHead src/cards/06-title-lines.js.txt:113
+- kimIsBreak src/cards/06-title-lines.js.txt:114
+- foldCovered src/cards/06-title-lines.js.txt:115
+- titleCompactSum src/cards/06-title-lines.js.txt:125
+- setTitleMode src/cards/06-title-lines.js.txt:137
+- ensureDaySections src/cards/06-title-lines.js.txt:147
 
 ### src/cards/07-adds-whichever-of-morning.js.txt
 
@@ -3923,12 +3929,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - tracksBlocks_ src/server/09-sheet-intake.gs.txt:127
 - tracksLinesHtml_ src/server/09-sheet-intake.gs.txt:137
 - tracksInboxAdd_ src/server/09-sheet-intake.gs.txt:150
-- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:187
-- confirmRows_ src/server/09-sheet-intake.gs.txt:214
-- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:233
-- short src/server/09-sheet-intake.gs.txt:235
-- clip src/server/09-sheet-intake.gs.txt:236
-- render src/server/09-sheet-intake.gs.txt:245
+- isHead src/server/09-sheet-intake.gs.txt:156
+- trackEnd src/server/09-sheet-intake.gs.txt:157
+- applyTracksInbox_ src/server/09-sheet-intake.gs.txt:193
+- confirmRows_ src/server/09-sheet-intake.gs.txt:220
+- confirmCardHtml_ src/server/09-sheet-intake.gs.txt:239
+- short src/server/09-sheet-intake.gs.txt:241
+- clip src/server/09-sheet-intake.gs.txt:242
+- render src/server/09-sheet-intake.gs.txt:251
 
 ### src/server/10-syncconfirmcard.gs.txt
 

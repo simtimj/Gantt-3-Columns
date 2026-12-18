@@ -19,8 +19,8 @@
   let rnT = 0, rnId = '', rnVal = '';
   function renameSoon(id, val){ clearTimeout(rnT); rnId = id; rnVal = val; rnT = setTimeout(renameNow, 500); }
   // Block name typed in the top box (12/13): saved 500 ms after the last key, same record as blkStart's name.
-  let bnT = 0;
-  function bnameSoon(bid, val){ clearTimeout(bnT); bnT = setTimeout(() => { const n = String(val).replace(/\s+/g, ' ').trim(); if(n && bid && window.fwTimer && fwTimer.swRec) fwTimer.swRec([{act: 'fix', id: bid, item: 'swbname', name: n}]); }, 500); }
+  let bnT = 0, bnPend = null; // bnPend = {bid, val} until saved (12/18: ＋ Add to current reads it)
+  function bnameSoon(bid, val){ clearTimeout(bnT); bnPend = {bid, val}; bnT = setTimeout(() => { bnPend = null; const n = String(val).replace(/\s+/g, ' ').trim(); if(n && bid && window.fwTimer && fwTimer.swRec) fwTimer.swRec([{act: 'fix', id: bid, item: 'swbname', name: n}]); }, 500); }
   function renameNow(){ clearTimeout(rnT); const id = rnId, v = rnVal.replace(/\s+/g,' ').trim(); rnId = '';
     if(!id || !v || !window.fwTimer || !fwTimer.swEdit) return;
     const x = entries(Date.now()).find(q => q.id === id); if(x && x.name !== v) fwTimer.swEdit(id, {name: v}); }
@@ -374,14 +374,24 @@
   /* Comma join (2026-12-13, Julius: "check if there's a comma before that. If not, add one"): "a" + "b" → "a, b";
      "a," + "b" → "a, b"; empty + "b" → "b". */
   function joinC(a, b){ a = String(a || '').replace(/\s+$/, ''); b = String(b || '').replace(/\s+/g, ' ').trim(); if(!b) return a; return !a.trim() ? b : /,$/.test(a) ? a + ' ' + b : a + ', ' + b; }
+  /* 12/18 (Julius: "if I have a timer running, or if I have text in the input box… both titles will be combined, the event
+     will be appended, and the tasks will be under that block"): the base is what the title box shows now (a rename still
+     waiting for its 500 ms save counts), and a plain running entry becomes a block of ALL the parts (its own commas too),
+     not one item holding "a, b" + the event. */
   function swAppend(title){
     const T = window.fwTimer, run = swRunning(); if(!T || !T.swRec || !run) return 0;
     const names = blkSplit(title); if(!names.length) return 0;
     const f = lastF[run.id] || {}, bid0 = f.swblk ? String(f.swblk.name || '') : '', b0 = bid0 && blkOf(bid0);
     // 12/13: the block title (the big top box) gets the appended text too, so it always shows the whole comma list.
-    if(b0){ let after = ''; names.forEach(n => { after = itemAdd(bid0, after || null, n); }); T.swRec([{act: 'fix', id: bid0, item: 'swbname', name: joinC(b0.name, title).slice(0, NAME_MAX)}]); return names.length; }
-    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: joinC(run.name, title).slice(0, NAME_MAX)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}];
-    names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 2}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}); });
+    if(b0){
+      const base = bnPend && bnPend.bid === bid0 ? String(bnPend.val).replace(/\s+/g, ' ').trim() || b0.name : b0.name; clearTimeout(bnT); bnPend = null;
+      let after = ''; runSplit(base, blkKnown(bid0)).concat(names).forEach(n => { after = itemAdd(bid0, after || null, n); }); // parts typed in the box but not items yet come first
+      T.swRec([{act: 'fix', id: bid0, item: 'swbname', name: joinC(base, title).slice(0, NAME_MAX)}]); return names.length; }
+    const base = rnId === run.id ? String(rnVal).replace(/\s+/g, ' ').trim() : String(run.name || ''); clearTimeout(rnT); rnId = '';
+    const all = joinC(base, title), ps = blkParts(all);
+    if(ps.length < 2){ T.swEdit(run.id, {name: (ps[0] ? ps[0].n : all).slice(0, 120)}); return names.length; } // untitled timer + one name = its name
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: all.slice(0, NAME_MAX)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id: run.id, item: 'swname', name: ps[0].n.slice(0, 120)}];
+    ps.slice(1).forEach((p, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 2}, {act: 'fix', id, item: 'swname', name: p.n.slice(0, 120)}, ...doneRec(id, p)); });
     T.swRec(recs); return names.length;
   }
   window.fwSwRunning = () => { try{ return swRunning(); }catch(e){ return null; } };
@@ -394,7 +404,10 @@
     const t = String(title || '').replace(/\s+/g, ' ').trim(); if(!t) return null;
     // 12/16: redraw right away so the big box shows the whole list (it showed the list from before the add, and ✂ read that).
     if(swRunning()){ const n = swAppend(t), v0 = document.querySelector('#calPanel .cp-tmrv'); if(v0) v0.dataset.k = ''; paint(); return {n, run: true}; }
-    lDraft = joinC(lDraft, t); draft = joinC(draft, t);
+    // 12/18: the Timer tab box and the ⏱ bar box are one draft: text typed in either is kept, then the event joins it.
+    const ti = document.querySelector('#calPanel .cp-tm-top:not(.run) .cp-tm-in'); if(ti && ti.value.trim()) lDraft = ti.value;
+    const d0 = lDraft.trim() && draft.trim() && lDraft.trim() !== draft.trim() ? joinC(lDraft, draft) : lDraft.trim() ? lDraft : draft;
+    lDraft = draft = joinC(d0, t);
     const v = document.querySelector('#calPanel .cp-tmrv'); if(v) v.dataset.k = '';
     const c = document.querySelector('#calPanel .cp-sw[data-mode="edit"] .cp-sw-in'); if(c) c.value = draft;
     paint(); return {n: blkSplit(lDraft).length, run: false};
@@ -512,7 +525,7 @@
     const i = c.querySelector('.cp-sw-in'); const name = (i ? i.value : draft).trim();
     if(i) i.blur();
     open = false; draft = '';
-    fwTimer.swStart(name);
+    blkStart(name); // 12/18: a comma list (e.g. box text + added events) = a block, its parts under it, first one running
   }
   /* ---- ember lines → boxes (12/6 14:27, Julius: the recorded cell is the size of its time span) ----
      Each entry = a narrow box from start to end (name + time inside), overlapping ones side by side. */
@@ -977,7 +990,7 @@
           const i = v.querySelector('.cp-tm-rn'), recs = runSplitRecs(i.value); if(!recs.length){ i.focus(); return; }
           clearTimeout(rnT); rnId = ''; clearTimeout(bnT); fwTimer.swRec(recs); i.blur(); v.dataset.k = ''; }
         else if(a === 'split'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); if(!n){ if(i) i.focus(); return; } lDraft = ''; if(i){ i.value = ''; i.blur(); } blkQueue(n, '', true); v.dataset.k = ''; } // 12/13 21:05 Julius: ✂ = into Up next (staging), not started
-        else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; if(i){ i.value = ''; i.blur(); } fwTimer.swStart(n); }
+        else if(a === 'go'){ const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); const n = (i ? i.value : lDraft).trim(); lDraft = ''; draft = ''; if(i){ i.value = ''; i.blur(); } blkStart(n); } // 12/18: commas = a block, like the preview shows
         else if(a === 'again') fwTimer.swStart(b.dataset.n || '');
         else if(a === 'qhide' || a === 'qshow'){ tmQHideSet(a === 'qhide'); v.dataset.k = ''; }
         else if(a === 'roll'){ tmRollSet(!tmRoll); v.dataset.k = ''; if(tmRoll) v.scrollTop = 0; }

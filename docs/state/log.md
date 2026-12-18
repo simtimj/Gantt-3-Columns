@@ -209,3 +209,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-17 · Tracks: folded (▸) titles drop the underline · 🧪 · README "folded titles not underlined"
 - 2026-12-17 · Timer: live sync across devices (days listener merges tmr), no refresh button · 🧪 · notes "Live timer sync"
 - 2026-12-17 · Buy tab: plain lines under the title indent to the item checkboxes · 🧪 · README "Buy indent"
+- 2026-12-18 · Timer: adding an event merges into the running timer / typed box as one block (parts under it); idle ▶ on commas = block · 🧪 · notes "Event + timer = one block"

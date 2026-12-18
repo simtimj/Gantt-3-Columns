@@ -3190,6 +3190,15 @@ let fails = 0;
                   window.fwAiRun = old;
                   if (sent.length !== 1 || sent[0][0] !== 'aiCommand' || sent[0][1].text !== 'call Bo and wash the car' || !/^\d{4}-\d{2}-\d{2}$/.test(sent[0][1].day)) return 'ramble not sent to the AI: ' + JSON.stringify(sent);
                   if (Object.values(window.__cal.ev).some(x => x.title === 'call Bo and wash the car')) return 'ramble also saved as one task';
+                  // 12/18: Chrome's "network" (Google speech unreachable) with nothing heard → no save, not left listening, a real hint (offline speech / other browser), not the bare code.
+                  const n0 = Object.keys(window.__cal.ev).length; document.querySelector('#calPanel [data-fad-in]').value = 'pre';
+                  b.click(); await w(30); window.__fakeRec.onerror({ error: 'network' }); window.__fakeRec.onend(); await w(50);
+                  if (b.classList.contains('cp-micon')) return 'network: still listening';
+                  if (Object.keys(window.__cal.ev).length !== n0) return 'network: saved the box text';
+                  const fl = [...document.querySelectorAll('body *')].map(x => x.childElementCount ? '' : x.textContent).join('|');
+                  if (/Couldn’t listen \(network\)/.test(fl)) return 'network: bare error code shown';
+                  if (!/Google speech/.test(fl)) return 'network: no hint shown';
+                  document.querySelector('#calPanel [data-fad-in]').value = ''; try { localStorage.removeItem('fw.micLocal'); } catch (e) {}
                   return ''; });
                 if (mr) errs.push('quick add mic: ' + mr);
               }

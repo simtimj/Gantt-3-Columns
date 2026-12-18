@@ -124,12 +124,14 @@
   });
   // ✓🎤 just did: its own listener; words show in #aiSay; tap again / the recognizer's own end = save (fwSwDid).
   var didRec = null;
+  // Offline speech (12/18): Index_CalFull's quick add 🎤 sets fw.micLocal after Chrome's "network" error; listen on the device then.
+  function micLoc(r) { try { if (localStorage.getItem('fw.micLocal') === '1' && 'processLocally' in r) r.processLocally = true; } catch (e) {} }
   // cb / btn (2026-12-14): another button can borrow this listener (fwMicTo: timer append 🎤); the words go to cb, btn gets .on.
   function didStart(cb, btn, again) {
     var R = window.__fwMicFake || window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || didRec) return;
     var r; try { r = new R(); } catch (e) { return; }
     var d = { rec: r, text: '', save: true, cb: cb || null, btn: btn || null }; didRec = d;
-    r.lang = 'en-US'; r.interimResults = true; r.continuous = true;
+    r.lang = 'en-US'; r.interimResults = true; r.continuous = true; micLoc(r);
     r.onresult = function (ev) { if (didRec !== d) return; var t = ''; for (var k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; d.text = t.replace(/\s+/g, ' ').trim(); say.textContent = d.text; };
     r.onerror = function (ev) { if (ev && ev.error && ev.error !== 'aborted') d.err = 1; if (ev && ev.error === 'not-allowed') say.textContent = 'Microphone blocked'; };
     var t0 = Date.now(); // ended by itself at once with nothing heard (the keyboard closing can cut it off) → start again, once
@@ -285,7 +287,7 @@
   function stopMic() { if (rec) try { rec.stop(); } catch (e) {} }
   mic.addEventListener('click', function () {
     if (rec) return stopMic();
-    rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false;
+    rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false; micLoc(rec);
     var base = input.value ? input.value.replace(/\s*$/, ' ') : '';
     mic.classList.add('on');
     rec.onresult = function (ev) {
@@ -378,7 +380,7 @@
     if (!R) { vstate('No speech on this browser', 'Use the ＋ quick add instead', 'ask'); vshow([]); return; }
     vheard = '';
     try { vrec = new R(); } catch (e) { vrec = null; vstate('Couldn’t start the microphone', '', 'ask'); vshow(['again']); return; }
-    vrec.lang = 'en-US'; vrec.interimResults = true; vrec.continuous = false;
+    vrec.lang = 'en-US'; vrec.interimResults = true; vrec.continuous = false; micLoc(vrec);
     vrec.onresult = function (ev) { var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; vheard = t.replace(/\s+/g, ' ').trim(); vstate('Listening…', vheard, 'listen'); };
     vrec.onerror = function (ev) {
       var er = ev && ev.error;

@@ -12,6 +12,25 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micOk = () => !!SR || !!window.__fwMicFake;
   let mic = null;
+  /* Offline speech (12/18, Julius: desktop 🎤 → "Couldn't listen (network)"): Chrome sends the audio to Google's
+     speech servers; when it can't reach them it fails with "network". Newer Chrome can recognise on the device
+     (SpeechRecognition.install / processLocally): after one "network" it downloads the en-US pack, remembers it
+     (device-local fw.micLocal = 1) and listens offline from then on, starting again by itself. Offline failing too →
+     forget it (next tap = online again). No offline support (Brave, older browsers) → say so instead of a bare code.
+     tools/pwa/ai.js's own listeners read the same flag. */
+  const MICL = 'fw.micLocal', MICO = {langs: ['en-US'], processLocally: true};
+  const micLocOk = () => !!(SR && typeof SR.install === 'function' && 'processLocally' in SR.prototype);
+  const micLoc = v => { try { if(v === undefined) return localStorage.getItem(MICL) === '1'; if(v) localStorage.setItem(MICL, '1'); else localStorage.removeItem(MICL); } catch (e) {} return false; };
+  let micInst = null; // the install promise (once a session; .done once the pack is on the device)
+  const micInstall = () => micInst || (micInst = Promise.resolve().then(() => SR.install(MICO)).then(ok => { if(ok) micInst.done = true; else micInst = null; return !!ok; }, () => { micInst = null; return false; }));
+  function micNet(){ // "network" with nothing heard → switch to offline speech and listen again
+    if(!micLocOk()){ flash('🎤 Couldn’t reach Google speech (network) — this browser has no offline speech; try Chrome or Edge'); return; }
+    flash('🎤 Google speech unreachable — getting offline speech…');
+    micInstall().then(ok => {
+      if(!ok){ flash('🎤 Couldn’t get offline speech — tap 🎤 to try again'); return; }
+      micLoc(true); if(!mic) micStart(true, true);
+    });
+  }
   function micStop(save){ const m = mic; if(!m) return; m.save = save; m.stopped = true; try { m.rec.stop(); } catch (e) { micEnd(); } }
   function micEnd(){
     const m = mic; mic = null; const b = fadNew.querySelector('[data-fad-mic]'); if(b) b.classList.remove('cp-micon'); micEv(false);
@@ -34,17 +53,27 @@
       if(n) refetchFresh();
     }, err => { if(!i.value) i.value = text; moveFail('Couldn’t split — ' + ((err && err.message) || err) + ' · the text is back in the box'); });
   }
-  function micStart(again){
+  function micStart(again, local){
     const Rec = window.__fwMicFake || SR; if(!Rec) return;
+    if(!local && !window.__fwMicFake && micLoc() && micLocOk()){ // offline pack: make sure it's there (first tap of a session), then listen
+      if(!micInst || !micInst.done){ micInstall().then(ok => { if(!ok) micLoc(false); if(!mic) micStart(again, ok); }); return; }
+      local = true;
+    }
     const i = fadNew.querySelector('[data-fad-in]'), base = i.value ? i.value.replace(/\s+$/, '') + ' ' : '';
     let rec; try { rec = new Rec(); } catch (e) { return; }
     rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
+    if(local) try { rec.processLocally = true; } catch (e) {}
+    const t0 = Date.now(), v0 = i.value; // used by onerror / onend below
     rec.onresult = ev => { if(!mic || mic.rec !== rec || mic.save === false) return; // ✕ / cancel: late words never refill the box
       let t = ''; for(let k = 0; k < ev.results.length; k++) t += ev.results[k][0].transcript; i.value = (base + t).replace(/\s+/g, ' ').replace(/^\s/, ''); micEv(true, i.value); };
-    rec.onerror = ev => { if(mic && mic.rec === rec && ev && ev.error && ev.error !== 'aborted') mic.err = true; if(ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') flash('🎤 ' + (ev.error === 'not-allowed' ? 'Microphone blocked — allow it in the browser' : 'Couldn’t listen (' + ev.error + ')')); };
+    rec.onerror = ev => { const e = ev && ev.error; if(mic && mic.rec === rec && e && e !== 'aborted'){ mic.err = true; if(e === 'network' && !local && i.value === v0) mic.net = true; }
+      if(!e || e === 'no-speech' || e === 'aborted') return;
+      if(e === 'not-allowed'){ flash('🎤 Microphone blocked — allow it in the browser'); return; }
+      if(local){ micLoc(false); micInst = null; flash('🎤 Offline speech failed (' + e + ') — next tap uses online speech'); return; }
+      if(e !== 'network' || i.value !== v0) flash('🎤 Couldn’t listen (' + e + ')'); };
     // Cut off at once with nothing heard (12/15: the keyboard closing after a tap from Tracks) → start again, once.
-    const t0 = Date.now(), v0 = i.value;
     rec.onend = () => { const m = mic; if(!m || m.rec !== rec) return;
+      if(m.net && !m.stopped){ mic = null; micEnd(); micNet(); return; }
       if(!m.stopped && !m.err && !again && i.value === v0 && Date.now() - t0 < 1200){ mic = null; micStart(true); if(mic) return; mic = m; } micEnd(); };
     mic = {rec: rec, save: true};
     try { rec.start(); } catch (e) { mic = null; return; }

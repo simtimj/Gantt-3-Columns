@@ -32,7 +32,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:504 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
-|  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:110 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
+|  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:139 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:235 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:529 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:69 |
 | Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:119 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
@@ -43,7 +43,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:379 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +19 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:476 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
-| Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:72 ×3 · tools/pwa/ai.js.txt:300 |
+| Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:72 ×3 · tools/pwa/ai.js.txt:302 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:71 ×2 |
 | calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
@@ -249,7 +249,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - functions/index.mjs ×3: calendar
   - functions/watch-core.mjs ×1
   - tools/pwa/ai.js.txt ×29: run stats fwAiSpark VSR vbuild vopen vlisten vsend +2
-  - src/cal-full/05-quick-add.js.txt ×7: micEnd micAi micStart micTap drop
+  - src/cal-full/05-quick-add.js.txt ×9: micNet micEnd micAi micStart micTap drop
   - src/pwa-shim/09-gaunt-ai.js.txt ×1: fwAiRun
 - **watch** (watchPair, watchAdd, watch-core)
   - functions/index.mjs ×6: calendar
@@ -302,7 +302,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/cal-core.mjs | 67 | 981 |
 | functions/index.mjs | 9 | 129 |
 | functions/watch-core.mjs | 4 | 66 |
-| tools/pwa/ai.js.txt | 38 | 466 |
+| tools/pwa/ai.js.txt | 38 | 468 |
 | tools/pwa/sw.js.txt | 3 | 64 |
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
@@ -350,7 +350,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |
 | src/cal-full/04-today.js.txt | 14 | 153 |
-| src/cal-full/05-quick-add.js.txt | 11 | 118 |
+| src/cal-full/05-quick-add.js.txt | 13 | 147 |
 | src/cal-full/06-all-day-tap-quick-add.js.txt | 15 | 152 |
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 14 | 193 |
@@ -493,7 +493,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
-| src/smoke-calendar/18-full-screen-all-day.js.txt | 23 | 184 |
+| src/smoke-calendar/18-full-screen-all-day.js.txt | 24 | 193 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
@@ -868,6 +868,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 984 Event + timer = one block (2026-12-18 08:39, Julius: "If I have a timer running, or if I have text in the inpu
 - 990 Wake catch-up + Timer ↻ (2026-12-18 17:47, Julius: "once I turn it on, the site is basically not live… I need 
 - 996 Timer under the calendar (2026-12-18 18:39, Julius: "when I have a running timer. Put the running timer inform
+- 1004 Desktop mic network (2026-12-18 19:08, Julius: "on desktop … I press the mic button on the bottom right … for 
 
 ## Functions (one per line: name file:line)
 
@@ -1943,50 +1944,51 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### tools/pwa/ai.js.txt
 
 - mount tools/pwa/ai.js.txt:117
-- didStart tools/pwa/ai.js.txt:128
-- didEnd tools/pwa/ai.js.txt:142
-- didStop tools/pwa/ai.js.txt:150
-- fwDidTap tools/pwa/ai.js.txt:151
-- fwMicOk tools/pwa/ai.js.txt:152
-- fwMicTo tools/pwa/ai.js.txt:153
-- el tools/pwa/ai.js.txt:162
-- open tools/pwa/ai.js.txt:163
-- close tools/pwa/ai.js.txt:167
-- fabTap tools/pwa/ai.js.txt:179
-- save tools/pwa/ai.js.txt:201
-- restore tools/pwa/ai.js.txt:202
-- hint tools/pwa/ai.js.txt:207
-- bubble tools/pwa/ai.js.txt:208
-- remember tools/pwa/ai.js.txt:215
-- newId tools/pwa/ai.js.txt:218
-- send tools/pwa/ai.js.txt:219
-- run tools/pwa/ai.js.txt:227
-- fail tools/pwa/ai.js.txt:244
-- addRetry tools/pwa/ai.js.txt:250
-- refresh tools/pwa/ai.js.txt:255
-- stats tools/pwa/ai.js.txt:259
-- sec tools/pwa/ai.js.txt:263
-- grow tools/pwa/ai.js.txt:275
-- stopMic tools/pwa/ai.js.txt:285
-- fwAiDock tools/pwa/ai.js.txt:300
-- fwAiUndock tools/pwa/ai.js.txt:308
-- fwAiSpark tools/pwa/ai.js.txt:315
-- VSR tools/pwa/ai.js.txt:324
-- vbuild tools/pwa/ai.js.txt:344
-- vonGet tools/pwa/ai.js.txt:366
-- vonSet tools/pwa/ai.js.txt:367
-- vshow tools/pwa/ai.js.txt:368
-- vstate tools/pwa/ai.js.txt:369
-- vopen tools/pwa/ai.js.txt:374
-- vclose tools/pwa/ai.js.txt:375
-- vlisten tools/pwa/ai.js.txt:376
-- vtrack tools/pwa/ai.js.txt:392
-- vtrackAdd tools/pwa/ai.js.txt:397
-- norm tools/pwa/ai.js.txt:399
-- vsend tools/pwa/ai.js.txt:412
-- vpair tools/pwa/ai.js.txt:430
-- vundo tools/pwa/ai.js.txt:440
-- fwVoiceAdd tools/pwa/ai.js.txt:449
+- micLoc tools/pwa/ai.js.txt:128
+- didStart tools/pwa/ai.js.txt:130
+- didEnd tools/pwa/ai.js.txt:144
+- didStop tools/pwa/ai.js.txt:152
+- fwDidTap tools/pwa/ai.js.txt:153
+- fwMicOk tools/pwa/ai.js.txt:154
+- fwMicTo tools/pwa/ai.js.txt:155
+- el tools/pwa/ai.js.txt:164
+- open tools/pwa/ai.js.txt:165
+- close tools/pwa/ai.js.txt:169
+- fabTap tools/pwa/ai.js.txt:181
+- save tools/pwa/ai.js.txt:203
+- restore tools/pwa/ai.js.txt:204
+- hint tools/pwa/ai.js.txt:209
+- bubble tools/pwa/ai.js.txt:210
+- remember tools/pwa/ai.js.txt:217
+- newId tools/pwa/ai.js.txt:220
+- send tools/pwa/ai.js.txt:221
+- run tools/pwa/ai.js.txt:229
+- fail tools/pwa/ai.js.txt:246
+- addRetry tools/pwa/ai.js.txt:252
+- refresh tools/pwa/ai.js.txt:257
+- stats tools/pwa/ai.js.txt:261
+- sec tools/pwa/ai.js.txt:265
+- grow tools/pwa/ai.js.txt:277
+- stopMic tools/pwa/ai.js.txt:287
+- fwAiDock tools/pwa/ai.js.txt:302
+- fwAiUndock tools/pwa/ai.js.txt:310
+- fwAiSpark tools/pwa/ai.js.txt:317
+- VSR tools/pwa/ai.js.txt:326
+- vbuild tools/pwa/ai.js.txt:346
+- vonGet tools/pwa/ai.js.txt:368
+- vonSet tools/pwa/ai.js.txt:369
+- vshow tools/pwa/ai.js.txt:370
+- vstate tools/pwa/ai.js.txt:371
+- vopen tools/pwa/ai.js.txt:376
+- vclose tools/pwa/ai.js.txt:377
+- vlisten tools/pwa/ai.js.txt:378
+- vtrack tools/pwa/ai.js.txt:394
+- vtrackAdd tools/pwa/ai.js.txt:399
+- norm tools/pwa/ai.js.txt:401
+- vsend tools/pwa/ai.js.txt:414
+- vpair tools/pwa/ai.js.txt:432
+- vundo tools/pwa/ai.js.txt:442
+- fwVoiceAdd tools/pwa/ai.js.txt:451
 
 ### tools/pwa/sw.js.txt
 
@@ -2543,21 +2545,25 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/cal-full/05-quick-add.js.txt
 
 - micOk src/cal-full/05-quick-add.js.txt:13
-- micStop src/cal-full/05-quick-add.js.txt:15
-- micEnd src/cal-full/05-quick-add.js.txt:16
-- micMany src/cal-full/05-quick-add.js.txt:25
-- micAi src/cal-full/05-quick-add.js.txt:26
-- micStart src/cal-full/05-quick-add.js.txt:37
-- micEv src/cal-full/05-quick-add.js.txt:58
-- micTap src/cal-full/05-quick-add.js.txt:59
-- micFan src/cal-full/05-quick-add.js.txt:66
-- fadAddOpen src/cal-full/05-quick-add.js.txt:71
-- fadAddClose src/cal-full/05-quick-add.js.txt:76
-- fadAddSend src/cal-full/05-quick-add.js.txt:78
-- qaSend src/cal-full/05-quick-add.js.txt:83
-- drop src/cal-full/05-quick-add.js.txt:90
-- qaClose src/cal-full/05-quick-add.js.txt:107
-- qaOpen src/cal-full/05-quick-add.js.txt:108
+- micLocOk src/cal-full/05-quick-add.js.txt:22
+- micLoc src/cal-full/05-quick-add.js.txt:23
+- micInstall src/cal-full/05-quick-add.js.txt:25
+- micNet src/cal-full/05-quick-add.js.txt:26
+- micStop src/cal-full/05-quick-add.js.txt:34
+- micEnd src/cal-full/05-quick-add.js.txt:35
+- micMany src/cal-full/05-quick-add.js.txt:44
+- micAi src/cal-full/05-quick-add.js.txt:45
+- micStart src/cal-full/05-quick-add.js.txt:56
+- micEv src/cal-full/05-quick-add.js.txt:87
+- micTap src/cal-full/05-quick-add.js.txt:88
+- micFan src/cal-full/05-quick-add.js.txt:95
+- fadAddOpen src/cal-full/05-quick-add.js.txt:100
+- fadAddClose src/cal-full/05-quick-add.js.txt:105
+- fadAddSend src/cal-full/05-quick-add.js.txt:107
+- qaSend src/cal-full/05-quick-add.js.txt:112
+- drop src/cal-full/05-quick-add.js.txt:119
+- qaClose src/cal-full/05-quick-add.js.txt:136
+- qaOpen src/cal-full/05-quick-add.js.txt:137
 
 ### src/cal-full/06-all-day-tap-quick-add.js.txt
 

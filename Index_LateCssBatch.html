@@ -1551,8 +1551,13 @@
   /* 12/17 Fun ⚙ sort button (end of the add row) + category tag in Recently added */
   .fun-add .fun-sort-btn{flex:0 0 auto;border:0;background:transparent;color:var(--muted,var(--g-text-dim));cursor:pointer;font:inherit;padding:0 var(--g-gap-1);}
   .fun-add .fun-sort-btn.on{color:var(--g-blue);}
-  .fun-item .fun-tag{flex:0 0 auto;margin:2px 0 0 auto;font-size:var(--g-fs-xs);color:var(--muted,var(--g-text-dim));white-space:nowrap;max-width:6em;overflow:hidden;text-overflow:ellipsis;}
-  .fun-item .fun-tag + .fun-date{margin-left:var(--g-gap-2);}
+  /* 12/18: tag moved left of the text ("Anime: …"); category tints inside the cell, soft */
+  .fun-item .fun-tag{flex:0 0 auto;margin-right:calc(-1 * var(--g-gap-2));font-weight:600;white-space:nowrap;max-width:7em;overflow:hidden;text-overflow:ellipsis;opacity:.85;}
+  .fun-item[data-fc]{--fc:var(--g-grey-500);background:color-mix(in srgb,var(--fc) 13%,var(--panel,transparent));border-color:color-mix(in srgb,var(--fc) 45%,transparent);}
+  .fun-item[data-fc] .fun-tag{color:color-mix(in srgb,var(--fc) 80%,var(--text,#fff));}
+  .fun-item[data-fc="anime"]{--fc:var(--g-fun-anime);}
+  .fun-item[data-fc="games"]{--fc:var(--g-fun-games);}
+  .fun-item[data-fc="ln"]{--fc:var(--g-fun-ln);}
   /* 12/17 (Julius: "up next… closer to the bottom of its current area… empty space… above the today text… time… aligned
      to the very right side"): Up next (or its folded bar) sits at the bottom of the top area again, the divider line hugs
      the Today header (no padding over the first day), the running time flush right (padding-right 0 above). */

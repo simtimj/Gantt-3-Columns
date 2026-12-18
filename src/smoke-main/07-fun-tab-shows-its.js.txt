@@ -57,7 +57,8 @@
       document.querySelector('.fun-menu [data-s="new"]').click(); await window.__settle(50);
       const rows = [...document.querySelectorAll('#funList .fun-recent > .fun-item')].map(x => x.querySelector('.fun-t').textContent);
       if(document.querySelector('#funList .fun-cat') || rows[0] !== 'Play Hades' || rows[1] !== 'Watch Severance') return ['recently added order: ' + rows.join(' | ')];
-      if(!/Shows/.test((document.querySelector('#funList .fun-recent .fun-tag') || {}).textContent || '')) return ['no category tag'];
+      { const tg = document.querySelector('#funList .fun-recent .fun-tag');
+        if(!tg || tg.textContent !== 'Shows:' || tg.nextElementSibling !== tg.parentElement.querySelector('.fun-t')) return ['no "Shows:" tag left of the text']; }
       document.getElementById('funSortBtn').click(); await wait(20);
       document.querySelector('.fun-menu [data-s="cat"]').click(); await window.__settle(50);
       if(!document.querySelector('#funList .fun-cat[data-cat]')) return ['back to categories failed']; }

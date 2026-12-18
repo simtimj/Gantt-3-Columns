@@ -76,8 +76,12 @@
       const live = data.items.filter(i => !i.x), open = live.filter(i => !i.d), done = live.filter(i => i.d);
       open.sort((a,b) => okey(a) - okey(b)); done.sort((a,b) => (b.u || 0) - (a.u || 0));
       const catName = {}; cs.forEach(c => catName[c.id] = c.name);
-      const tag = i => sortBy === 'new' && !i.d && catName[i.g] ? '<span class="fun-tag">' + h(catName[i.g]) + '</span>' : '';
-      const row = i => '<div class="fun-item' + (i.d ? ' done' : '') + '" data-id="' + h(i.id) + '"><input type="checkbox"' + (i.d ? ' checked' : '') + ' aria-label="Done"><div class="fun-t" contenteditable="true" spellcheck="true">' + h(i.t) + '</div>' + tag(i) + (i.c ? '<span class="fun-date" title="Added ' + h(new Date(i.c).toLocaleDateString()) + '">' + funDate(i.c) + '</span>' : '') + '<button type="button" class="fun-x" aria-label="Remove" title="Remove">✕</button></div>';
+      // 12/18 (Julius): Recently added shows "Anime: " on the LEFT of the text (not editable, not part of the title).
+      const tag = i => sortBy === 'new' && !i.d && catName[i.g] ? '<span class="fun-tag">' + h(catName[i.g]) + ':</span>' : '';
+      // Category tints (12/18, Julius: anime tangerine, games indigo, light novels grey) — matched by category name, both views.
+      const tint = i => { const n = String(catName[i.g] || '').toLowerCase();
+        return /anime/.test(n) ? 'anime' : /game/.test(n) ? 'games' : /light novel|^ln\b|novel/.test(n) ? 'ln' : ''; };
+      const row = i => '<div class="fun-item' + (i.d ? ' done' : '') + '" data-id="' + h(i.id) + '"' + (tint(i) ? ' data-fc="' + tint(i) + '"' : '') + '><input type="checkbox"' + (i.d ? ' checked' : '') + ' aria-label="Done">' + tag(i) + '<div class="fun-t" contenteditable="true" spellcheck="true">' + h(i.t) + '</div>' + (i.c ? '<span class="fun-date" title="Added ' + h(new Date(i.c).toLocaleDateString()) + '">' + funDate(i.c) + '</span>' : '') + '<button type="button" class="fun-x" aria-label="Remove" title="Remove">✕</button></div>';
       // One section per category (order made), then items without one.
       const groups = cs.map(c => ({c, items:open.filter(i => i.g === c.id)})).concat([{c:null, items:open.filter(i => !i.g || !catIds.has(i.g))}]);
       const body = sortBy === 'new' ? '<div class="fun-recent">' + open.slice().sort((a,b) => (b.c || 0) - (a.c || 0)).map(row).join('') + '</div>' : groups.filter(gr => gr.c || gr.items.length).map(gr => gr.c

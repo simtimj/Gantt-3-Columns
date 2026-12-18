@@ -382,9 +382,10 @@
                             if (getComputedStyle(qn()[0]).borderLeftWidth !== '0px') out.push('block still drawn as a box'); } } }
                       // a running block (12/16): nothing leaves it; new typed parts and items holding commas become items in it.
                       T.swStop(); await w(); T.swStart('Smk b1, Smk b2'); await w(); { const c = T.replay().cur; ids.push(c); }
-                      window.fwSwAddText('Smk b3'); await w(); // plain entry with commas + an add: first item still holds "b1, b2"
+                      window.fwSwAddText('Smk b3'); await w(); // 12/18: plain entry with commas + an add = one block of all the parts
                       const bt = v.querySelector('.cp-tm-topb .cp-tm-bnm'); if (!bt) out.push('✂ running block: block not on top');
                       else { if (bt.value !== 'Smk b1, Smk b2, Smk b3') out.push('＋ Add to current: box not updated: ' + bt.value);
+                        { const l0 = [...v.querySelectorAll('.cp-tm-topb .cp-tm-iin')].map(i => i.value).join('|'); if (l0 !== 'Smk b1|Smk b2|Smk b3') out.push('＋ Add to current: parts not under the block: ' + l0); }
                         bt.value = 'Smk b1, Smk b2, Smk b3, Smk b4'; bt.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('.cp-tm-topb [data-tm="split"]').click(); await w();
                         const li = [...v.querySelectorAll('.cp-tm-topb .cp-tm-iin')].map(i => i.value).join('|'); if (li !== 'Smk b1|Smk b2|Smk b3|Smk b4') out.push('✂ running block: items are ' + li);
                         if (v.querySelector('.cp-tm-topb .cp-tm-bnm').value !== 'Smk b1, Smk b2, Smk b3, Smk b4') out.push('✂ running block: title is ' + v.querySelector('.cp-tm-topb .cp-tm-bnm').value);
@@ -397,6 +398,14 @@
                       T.swStop(); await w(); // the started block (b2 left) is one of today's: Up next sits above it
                       { const q = v.querySelector('.cp-tm-q'), b = v.querySelector('.cp-tm-blk[data-bid="' + bids[bids.length - 1] + '"]'); if (!q || !b || q.getBoundingClientRect().top >= b.getBoundingClientRect().top) out.push('Up next not above today\'s blocks'); }
                       qn().filter(b => /^Smk /.test(nm(b))).forEach(b => bids.push(b.dataset.bid)); bids.forEach(b => b && window.fwSwDropBlock(b)); ids.forEach(i => i && T.swDel(i)); await w(); }
+                    { // 12/18: a title typed in the running box (save still waiting) + ＋ Add to current = both combined, parts under one block
+                    const T = window.fwTimer, w = () => window.__settle(1100); T.swStart('Smk rn0'); await w(); const id0 = T.replay().cur;
+                    const rn = v.querySelector('.cp-tm-rn'); if (!rn) out.push('＋ typed title: no running box');
+                    else { rn.value = 'Smk rn1, Smk rn2'; rn.dispatchEvent(new Event('input', { bubbles: true })); window.fwSwAddText('Smk rn3'); await w();
+                      const tb = v.querySelector('.cp-tm-topb'), nmv = tb && tb.querySelector('.cp-tm-bnm').value, li = tb ? [...tb.querySelectorAll('.cp-tm-iin')].map(i => i.value).join('|') : '';
+                      if (nmv !== 'Smk rn1, Smk rn2, Smk rn3' || li !== 'Smk rn1|Smk rn2|Smk rn3') out.push('＋ typed title: not combined: ' + nmv + ' / ' + li);
+                      if (tb) window.fwSwDropBlock(tb.dataset.bid); }
+                    T.swStop(); await w(); T.swDel(id0); await w(); }
                     { // ＋ Next block (12/14; 12/17 also while idle, "taking a break"): name → Up next block, empty first line focused; left empty = takes the name.
                       if (!v.querySelector('.cp-tm-nbin')) out.push('Next block: box missing while idle (12/17: on a break, load the next block)');
                       { const nb0 = v.querySelector('.cp-tm-nbin'), sp = v.querySelector('[data-tm="nbsplit"]'); // 12/17 04:41: ✂ in the Next block box = one Up next block

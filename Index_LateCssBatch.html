@@ -1596,8 +1596,14 @@
   #calPanel .cp-tmdv{flex:1 1 auto;min-height:0;overflow:auto;padding:0 3px var(--g-gap-1);font-size:var(--g-fs-md);}
   #calPanel .cp-tmdv > .cp-tm-topb,#calPanel .cp-tmdv > .cp-tm-top{margin-top:0;border:0;}
   #calPanel .cp-tmdv > .cp-tm-nb{margin-bottom:0;}
-  /* ⏱ bar while the dock shows: ■ + name live in the dock; only ＋ / 🎤 (append to the running timer) stay, down where ■ was */
-  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"]{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;}
-  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"] > :is(.cp-sw-stop,.cp-sw-name,.cp-sw-next){display:none;}
-  #calPanel.cp-tmdon .cp-sw[data-mode="run"] > .cp-sw-add{bottom:0;pointer-events:auto;}
+  /* ⏱ bar while the dock shows: hidden; its ＋ / 🎤 live in the dock's bottom-left row (.cp-tmdfoot, 12/18 19:07 Julius) */
+  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"]{display:none;}
+  #calPanel .cp-tmdfoot{flex:0 0 auto;display:flex;align-items:center;gap:var(--g-gap-3);padding:var(--g-gap-1) var(--g-gap-2) var(--g-gap-2);}
+  #calPanel .cp-tmdfoot:empty{display:none;}
+  #calPanel .cp-tmdfoot > button{flex:none;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:var(--g-radius-lg);font-size:var(--g-fs-xl);color:inherit;background:color-mix(in srgb,var(--g-grey-900) 45%,transparent);border:1px solid rgba(232,234,237,.2);cursor:pointer;}
+  #calPanel .cp-tmdfoot > button.on{background:rgba(52,168,83,.32);border-color:rgba(150,230,170,.6);color:#d4f5dc;}
+  #calPanel .cp-tmdfoot > .cp-sw-aok{background:#81c995;color:#0d2a16;font-weight:700;}
+  #calPanel .cp-tmdfoot > .cp-sw-ain{flex:1 1 auto;min-width:0;height:32px;box-sizing:border-box;padding:0 var(--g-gap-4);border-radius:var(--g-radius-lg);border:1px solid rgba(255,138,61,.55);outline:0;color:inherit;font:inherit;font-size:var(--g-fs-lg);background:transparent;}
+  html[data-theme=light] #calPanel .cp-tmdfoot > button{background:rgba(255,255,255,.5);border-color:rgba(60,64,67,.25);}
+  html[data-theme=light] #calPanel .cp-tmdfoot > button.on{background:rgba(52,168,83,.18);color:#137333;}
 </style>

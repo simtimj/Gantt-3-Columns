@@ -284,7 +284,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Calendar.html | 40 | 500 |
 | Index_CardsDrag.html | 27 | 452 |
 | Index_CardsPanes.html | 36 | 614 |
-| Index_Css.html | 22 | 537 |
+| Index_Css.html | 22 | 534 |
 | Index_CssMisc.html | 41 | 444 |
 | Index_CssRef.html | 38 | 529 |
 | Index_Extras.html | 30 | 473 |

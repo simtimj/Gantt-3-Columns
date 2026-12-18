@@ -2020,6 +2020,33 @@ let fails = 0;
                   window.fwFadTimer(false); return false; })()) {}
                 else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await window.__settle(1100); }
                   if (window.fwTmRoll) window.fwTmRoll(false); // the checks below read the full list (rolled-up test after ■)
+                  if (window.fwTmDock) { // 12/18 Julius: while a timer runs, the running box + block parts + ＋ Next block sit under the calendar (.cp-tmdock)
+                    window.fwTmDock(true); try { localStorage.removeItem('fw.tmDockH'); } catch (e) {}
+                    const i0 = v.querySelector('.cp-tm-in'); i0.value = 'Smk dock, Smk d1, Smk d2'; i0.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="go"]').click(); await window.__settle(1200);
+                    const dk = p.querySelector('.cp-tmdock'), dv = dk && dk.querySelector('.cp-tmdv'), mount = p.querySelector('#calMount'), dRun = window.fwTimer.replay().cur, dBid = dv && dv.querySelector('.cp-tm-topb') && dv.querySelector('.cp-tm-topb').dataset.bid;
+                    if (!dk || dk.hidden || !dv || !dv.querySelector('.cp-tm-topb .cp-tm-bnm')) out.push('timer dock: running block not under the calendar');
+                    else {
+                      if (v.querySelector('.cp-tm-rn,.cp-tm-nbin')) out.push('timer dock: running box still drawn in the Timer tab too');
+                      if (!dv.querySelector('.cp-tm-nbin')) out.push('timer dock: no ＋ Next block box');
+                      const mr = mount.getBoundingClientRect(), dr = dk.getBoundingClientRect();
+                      if (dr.top < mr.bottom - 1 || Math.abs(dr.left - mr.left) > 4) out.push('timer dock: not under the calendar (' + [mr.left, mr.bottom, dr.left, dr.top].map(Math.round) + ')');
+                      if (dv.scrollHeight > dv.clientHeight + 2) out.push('timer dock: not all in view by default (' + dv.scrollHeight + ' > ' + dv.clientHeight + ')');
+                      const h0 = dk.offsetHeight; dv.querySelector('.cp-tm-topb [data-tm="badd"]').click(); await window.__settle(300);
+                      const ni = document.activeElement; if (!ni || !ni.matches('.cp-tmdv .cp-tm-iin')) out.push('timer dock: + did not focus a new part');
+                      else { ni.value = 'Smk d3'; ni.dispatchEvent(new Event('input', { bubbles: true })); ni.blur(); await window.__settle(900);
+                        if (!(dk.offsetHeight > h0)) out.push('timer dock: did not grow when a part was added (' + h0 + ' → ' + dk.offsetHeight + ')');
+                        if (dv.scrollHeight > dv.clientHeight + 2) out.push('timer dock: added part not in view'); }
+                      const g = dk.querySelector('.cp-tmdgrip'), gr = g.getBoundingClientRect(), y = gr.top + gr.height / 2, x = gr.left + gr.width / 2;
+                      const pe = (t, yy) => g.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: yy, pointerId: 7, button: 0 }));
+                      const h1 = dk.offsetHeight; pe('pointerdown', y); pe('pointermove', y - 60); pe('pointerup', y - 60); await window.__settle(1100);
+                      if (Math.abs(dk.offsetHeight - (h1 + 60)) > 3) out.push('timer dock: dragging the top line did not resize (' + h1 + ' → ' + dk.offsetHeight + ')');
+                      dv.querySelector('[data-tm="stop"]').click(); await window.__settle(1200);
+                      if (!dk.hidden) out.push('timer dock: still shown after ■');
+                      if (!v.querySelector('.cp-tm-in') || !v.querySelector('.cp-tm-nbin')) out.push('timer dock: idle box not back in the Timer tab'); }
+                    if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await window.__settle(1100); }
+                    if (dBid) window.fwSwDropBlock(dBid); if (dRun) window.fwTimer.swDel(dRun); await window.__settle(1100); // later checks count today's lane boxes
+                    window.fwTmDock(false); // the older checks below read the running box in the Timer tab
+                  }
                   { // 12/16: the event menu's Start timer on a calendar card (.cp-ev has no data-ce-title) must use the event's title.
                     const cb = [...document.querySelectorAll('#calPanel .fc-event .cp-ev .cp-chk')].find(c => c.closest('.fc-event').dataset.lkEv);
                     const fe = cb && cb.closest('.fc-event'), want = fe && window.fwCalendar.api().getEventById(fe.dataset.lkEv).title;

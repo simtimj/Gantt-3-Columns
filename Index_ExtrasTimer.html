@@ -403,7 +403,7 @@
   function swAddText(title){
     const t = String(title || '').replace(/\s+/g, ' ').trim(); if(!t) return null;
     // 12/16: redraw right away so the big box shows the whole list (it showed the list from before the add, and ✂ read that).
-    if(swRunning()){ const n = swAppend(t), v0 = document.querySelector('#calPanel .cp-tmrv'); if(v0) v0.dataset.k = ''; paint(); return {n, run: true}; }
+    if(swRunning()){ const n = swAppend(t); document.querySelectorAll('#calPanel .cp-tmrv,#calPanel .cp-tmdv').forEach(v0 => v0.dataset.k = ''); paint(); return {n, run: true}; }
     // 12/18: the Timer tab box and the ⏱ bar box are one draft: text typed in either is kept, then the event joins it.
     const ti = document.querySelector('#calPanel .cp-tm-top:not(.run) .cp-tm-in'); if(ti && ti.value.trim()) lDraft = ti.value;
     const d0 = lDraft.trim() && draft.trim() && lDraft.trim() !== draft.trim() ? joinC(lDraft, draft) : lDraft.trim() ? lDraft : draft;
@@ -981,8 +981,59 @@
       '<button type="button" class="cp-tm-skn" data-tm="skcopy" title="Copy">' + esc(i.name || 'Item') + '</button>' +
       '<button type="button" class="cp-tm-btn go" data-tm="skadd" aria-label="Add to the running block" title="Add to the running block (idle: to the box)">＋</button>' +
       '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Skipped" title="Clear from Skipped">✕</button></div>').join('') + '</div>'; }
+  /* Timer under the calendar (2026-12-18, Julius: "when I have a running timer… put the running timer information, the input
+     box, the current block, like the subtasks underneath it… underneath the calendar on the right side with a sliding window
+     so I can expand to where I think is comfortable. But by default, whenever I add anything to that and it expands, then
+     everything should be in view"): while a timer runs, the running box (■ · ✂ · time, title, block parts) + the ＋ Next block
+     box move from the Timer tab into .cp-tmdock under #calMount. Grip on top = drag height (fw.tmDockH, device-local); with
+     no dragged height it fits its content; content that grows past the height grows the dock (capped at 70 % of the column).
+     Timer ⚙ "Under calendar · On/Off" (fw.tmDockOff). Same painter + handlers as the tab (listPaintIn, one per container). */
+  const TDKEY = 'fw.tmDockOff', tmDockOn = () => { try{ return localStorage.getItem(TDKEY) !== '1'; }catch(e){ return true; } };
+  const tmDockSet = on => { try{ if(on) localStorage.removeItem(TDKEY); else localStorage.setItem(TDKEY, '1'); }catch(e){} };
+  const TDH = 'fw.tmDockH', tdUserH = () => { try{ return +localStorage.getItem(TDH) || 0; }catch(e){ return 0; } };
+  let tdNeed = 0;
+  function tmDock(show){
+    const body = document.querySelector('#calPanel .cp-body'), mount = body && body.querySelector('#calMount'), cp = document.getElementById('calPanel');
+    let d = body && body.querySelector(':scope > .cp-tmdock');
+    if(!show || !mount){ if(d && !d.hidden){ d.hidden = true; tdNeed = 0; } if(cp) cp.classList.remove('cp-tmdon'); return null; }
+    if(!d){ d = document.createElement('div'); d.className = 'cp-tmdock';
+      d.innerHTML = '<div class="cp-tmdgrip" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the timer" title="Drag to resize"></div><div class="cp-tmdv"></div>';
+      tmDockGrip(d); }
+    if(mount.nextElementSibling !== d) mount.after(d);
+    if(d.hidden){ d.hidden = false; tdNeed = 0; }
+    cp.classList.add('cp-tmdon');
+    return d.querySelector('.cp-tmdv');
+  }
+  const tdMax = d => { const b = d.parentElement; return Math.max(80, Math.round((b ? b.clientHeight : 600) * .7)); };
+  function tmDockFit(d){ // after a paint: grow to show everything that was added; no dragged height = fit the content
+    const v = d.querySelector('.cp-tmdv'), g = d.querySelector('.cp-tmdgrip'); if(!v) return;
+    const need = Math.ceil(v.scrollHeight + (g ? g.offsetHeight : 0) + 2), u = tdUserH(), mx = tdMax(d);
+    let hh = u || need;
+    if(u && need > tdNeed && need > u){ hh = need; try{ localStorage.setItem(TDH, String(Math.min(mx, need))); }catch(e){} }
+    tdNeed = need;
+    d.style.height = Math.max(48, Math.min(mx, hh)) + 'px';
+  }
+  function tmDockGrip(d){
+    d.addEventListener('pointerdown', e => {
+      const sp = e.target.closest('.cp-tmdgrip'); if(!sp || e.button > 0) return;
+      e.preventDefault(); e.stopPropagation(); try{ sp.setPointerCapture(e.pointerId); }catch(x){}
+      sp.classList.add('drag'); const y0 = e.clientY, h0 = d.offsetHeight; let hh = 0;
+      const mv = ev => { hh = Math.round(Math.max(48, Math.min(tdMax(d), h0 + (y0 - ev.clientY)))); d.style.height = hh + 'px'; };
+      const up = () => { sp.classList.remove('drag'); sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up);
+        if(hh){ try{ localStorage.setItem(TDH, String(hh)); }catch(x){} } };
+      sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
+    });
+    d.addEventListener('dblclick', e => { if(!e.target.closest('.cp-tmdgrip')) return; try{ localStorage.removeItem(TDH); }catch(x){} tmDockFit(d); }); // double-click the grip = fit again
+  }
+  window.fwTmDock = on => { if(on !== undefined){ tmDockSet(on); document.querySelectorAll('#calPanel .cp-tmrv,#calPanel .cp-tmdv').forEach(v => v.dataset.k = ''); paint(); } return tmDockOn(); };
   function listPaint(now, list){
-    const v = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv'); if(!v) return;
+    const tv = document.querySelector('#calPanel.cp-tmrtab .cp-tmrv');
+    const dv = tmDock(!!list.find(x => x.run) && tmDockOn());
+    if(dv){ listPaintIn(dv, now, list, 'dock'); tmDockFit(dv.parentElement); }
+    if(tv) listPaintIn(tv, now, list, dv ? 'rest' : 'all');
+    focusIid = '';
+  }
+  function listPaintIn(v, now, list, mode){
     if(!v._w){ v._w = 1;
       v.addEventListener('click', e => {
         const b = e.target.closest('[data-tm]');
@@ -1025,6 +1076,7 @@
         else if(a === 'alead'){ autoLeadNext(); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'acal'){ calSet(b.dataset.cal, !calOn(b.dataset.cal)); v.dataset.k = ''; if(autoL) fwSwAuto(autoL); }
         else if(a === 'gaps'){ tmGapsSet(!tmGaps()); v.dataset.k = ''; }
+        else if(a === 'dock'){ window.fwTmDock(!tmDockOn()); return; }
         else if(a === 'gapx'){ const gr = b.closest('[data-gap]'); if(gr){ gapXAdd(gr.dataset.gap.split('-')[0]); if(gapOpen === gr.dataset.gap) gapOpen = ''; } v.dataset.k = ''; }
         else if(a === 'gap'){ const gr = b.closest('[data-gap]'); gapOpen = gapOpen === gr.dataset.gap ? '' : gr.dataset.gap; v.dataset.k = ''; paint(); const gi = v.querySelector('.cp-tm-gin'); if(gi){ try{ gi.focus(); gi.select(); }catch(x){} } return; }
         else if(a === 'gapsave'){ const gi = v.querySelector('.cp-tm-gin'), nm = gi ? gi.value.replace(/\s+/g, ' ').trim() : '', ab = gapOpen.split('-').map(Number);
@@ -1053,7 +1105,7 @@
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
       });
-      tmSplitWire(v);
+      if(mode !== 'dock') tmSplitWire(v);
       holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); }, {not: '.cp-tm-ck'});
       holdWire(v, '.cp-tm-it .cp-tm-ck', ckMenu, {btn: true}); // 12/17: hold the ○ = ✓ Done · ✕ Skip · ✕ → Next block
       v.addEventListener('contextmenu', e => { const ck = e.target.closest && e.target.closest('.cp-tm-it .cp-tm-ck'); if(ck){ e.preventDefault(); ckMenu(ck); } });
@@ -1077,7 +1129,7 @@
     const units = rows.map(r => ({a: r.a, r})).concat(bl.filter(b => !blkQueued(b)).map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
-    const key = (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
+    const key = mode + '|' + (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
       '|' + bl.map(b => b.id + '=' + b.name + '{' + b.items.map(i => i.id + (i.skip ? (i.skx ? '✕x' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
@@ -1089,8 +1141,30 @@
          the place of the header box, and underneath it the divvied up stuff"): a running block = the top box holds the
          block's whole text (editable = renames the block) + its total + ✓, and its items list right under it, always open.
          The block isn't drawn again in the list below. */
+      function itemsH(b, task){ let o = '<div class="cp-tm-its">'; // task (12/17 05:23): a lone Up next task = its line + ✕, no + add // hoisted: the top box uses it too
+          // 12/14–15 Julius: a new task lands above the finished ones, never below them → open parts first, done ones last.
+          /* 12/17 Julius ("I want the plus to be at the bottom of the incomplete, because that's where it'll jump anyways"): the +
+             sits right under the open items, above the done ones. */
+          const ADD = '<button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button>';
+          let addAt = false;
+          b.items.filter(i => !i.done).concat(b.items.filter(i => i.done)).forEach(i => {
+            if(i.done && !addAt){ o += ADD; addAt = true; }
+            const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
+            o += '<div class="cp-tm-it ' + st + (i.skip ? ' skip' : '') + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
+              /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
+                 is a button: tap = done with no time (swdone only, nothing recorded), tap ✓ again = open. Running = the dot. */
+              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ✕ Skip"></span>'
+                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Skipped. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Skipped · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / ✕ options">' + (i.skip ? '✕' : st === 'done' ? '✓' : '○') + '</button>') +
+              '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
+              (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
+              (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +
+              (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
+                : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') +
+              (task ? '<button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button>' : '') + '</div>';
+          });
+        return o + (addAt || task ? '' : ADD) + '</div>'; }
       const curBlk = cur && cur.blk ? bl.find(b => b.id === cur.blk) || null : null;
-      let h = curBlk
+      let h = mode === 'rest' ? '' : curBlk
         ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span></div>' + itemsH(curBlk) + '</div>'
         : cur
         ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename" placeholder="Add a title">' + esc(cur.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
@@ -1098,7 +1172,8 @@
       /* 12/17 03:30 Julius ("I still want a field for loading up next blocks in that upper portion… I'm taking a break, but when
          I get back, I want to do some squats and then focus on the resume… load that up for when my break is over"): the
          ＋ Next block box shows when no timer runs too (was: only while running, 12/14). */
-      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block or task" placeholder="＋ Next block / task">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (blkSplit(nbDraft).length > 1 ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-nbb" data-tm="nblk" aria-label="Add as the next block (Up next)" title="Block: a new Up next block with an add-task line (Enter)">Block</button><button type="button" class="cp-tm-nbb" data-tm="ntask" aria-label="Add as one task (Up next)" title="Task: one task in Up next">Task</button></div>'; // 12/14 ＋ Next block; 12/17 05:14 Block / Task
+      if(mode !== 'rest') h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block or task" placeholder="＋ Next block / task">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (blkSplit(nbDraft).length > 1 ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-nbb" data-tm="nblk" aria-label="Add as the next block (Up next)" title="Block: a new Up next block with an add-task line (Enter)">Block</button><button type="button" class="cp-tm-nbb" data-tm="ntask" aria-label="Add as one task (Up next)" title="Task: one task in Up next">Task</button></div>'; // 12/14 ＋ Next block; 12/17 05:14 Block / Task
+      if(mode !== 'dock'){ // the dock (timer under the calendar) holds only the running box + ＋ Next block
       const on = swShow();
       const todayD0 = laParts(now).date;
       /* 12/17 03:00 Julius ("when I work on a block with it cut up, it stays right underneath the task area when it should be under
@@ -1131,28 +1206,6 @@
         '<span class="cp-tm-d">' + fmt(g.b - g.a) + '</span><button type="button" class="cp-tm-btn again" data-tm="gap" aria-label="Name this time" title="Name this time">+</button><button type="button" class="cp-tm-btn again" data-tm="gapx" aria-label="Hide this" title="Hide this">✕</button></div>' +
         (gapOpen === g.a + '-' + g.b ? '<div class="cp-tm-gapf"><textarea class="cp-tm-in cp-tm-gin" rows="1" enterkeyhint="done" autocomplete="off" placeholder="What were you doing?">' + esc(gapGuess(g)) + '</textarea><button type="button" class="cp-tm-btn go" data-tm="gapsave" aria-label="Save" title="Save">✓</button></div>' : '');
       const gapsBefore = a => { let o = ''; gaps.forEach(g => { if(!gapDone.has(g) && g.b > a){ gapDone.add(g); o += gapH(g); } }); return o; };
-      function itemsH(b, task){ let o = '<div class="cp-tm-its">'; // task (12/17 05:23): a lone Up next task = its line + ✕, no + add // hoisted: the top box uses it too
-          // 12/14–15 Julius: a new task lands above the finished ones, never below them → open parts first, done ones last.
-          /* 12/17 Julius ("I want the plus to be at the bottom of the incomplete, because that's where it'll jump anyways"): the +
-             sits right under the open items, above the done ones. */
-          const ADD = '<button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button>';
-          let addAt = false;
-          b.items.filter(i => !i.done).concat(b.items.filter(i => i.done)).forEach(i => {
-            if(i.done && !addAt){ o += ADD; addAt = true; }
-            const x = i.x, st = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
-            o += '<div class="cp-tm-it ' + st + (i.skip ? ' skip' : '') + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
-              /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
-                 is a button: tap = done with no time (swdone only, nothing recorded), tap ✓ again = open. Running = the dot. */
-              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ✕ Skip"></span>'
-                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Skipped. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Skipped · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / ✕ options">' + (i.skip ? '✕' : st === 'done' ? '✓' : '○') + '</button>') +
-              '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
-              (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
-              (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +
-              (st === 'run' ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
-                : st === 'done' ? '<span class="cp-tm-dot0"></span>' : '<button type="button" class="cp-tm-btn again" data-tm="igo" aria-label="Start this item" title="Start this item">▶</button>') +
-              (task ? '<button type="button" class="cp-tm-btn again" data-tm="qx" aria-label="Remove from Up next" title="Remove">✕</button>' : '') + '</div>';
-          });
-        return o + (addAt || task ? '' : ADD) + '</div>'; }
       const drawU = (arr, heads) => arr.forEach(u => {
         const d = laParts(u.a).date;
         if(d !== day && heads){
@@ -1214,18 +1267,20 @@
       if(histU.length){ h += '<div class="cp-tm-split" role="separator" aria-orientation="horizontal" aria-label="Drag to resize" title="Drag to resize"></div><div class="cp-tm-hist">'; drawU(histU, true); h += '</div>'; }
       if(!units.length) h += '<div class="cp-blmsg">No timer entries yet. Type what you’re doing and press ▶, or open an event and tap ▶ (commas in its title = a block, one item each).</div>';
       if(tmSet) h += '<div class="cp-tm-set"><button type="button" data-tm="lane" aria-pressed="' + on + '">Calendar lane · ' + (on ? 'On' : 'Off') + '</button>' +
-        '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button>' + autoSetHtml() + '</div>';
+        '<button type="button" data-tm="gaps" aria-pressed="' + tmGaps() + '" title="Today\'s stretches of 15 min+ with no timer">Untracked time · ' + (tmGaps() ? 'On' : 'Off') + '</button>' +
+        '<button type="button" data-tm="dock" aria-pressed="' + tmDockOn() + '" title="While a timer runs, show it under the calendar (drag its top line to resize)">Under calendar · ' + (tmDockOn() ? 'On' : 'Off') + '</button>' + autoSetHtml() + '</div>';
       h += '<div class="cp-tm-foot">' + (units.length && (hid || !tmRoll) ? '<button type="button" class="cp-tm-roll" data-tm="roll" aria-expanded="' + !tmRoll + '">' + (tmRoll ? '▾ Show past days (' + hid + ')' : '▴ Hide past days') + '</button>' : '') +
         '<button type="button" class="cp-tm-roll cp-tm-cog cp-tm-sync" data-tm="sync"' + (tmSync ? ' disabled' : '') + ' aria-label="Get the latest timer" title="Get the latest timer from your other devices">' + (tmSync ? '…' : '↻') + '</button>' +
         '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
+      }
       const qs0 = v.querySelector('.cp-tm-qs'), qTop = qs0 ? qs0.scrollTop : 0; // keep the Up next scroll across redraws
       v.innerHTML = h;
       if(qTop){ const qs1 = v.querySelector('.cp-tm-qs'); if(qs1) qs1.scrollTop = qTop; }
       if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i){ i.value = lDraft; if(!tmFS) tmGrow(i); } pvPaint(v); { const sb = v.querySelector('[data-tm="split"]'); if(sb) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); }
       { const rn = v.querySelector('.cp-tm-rn'); if(rn) splitDim(v, rn.value); }
-      if(focusIid){ const f = v.querySelector('.cp-tm-iin[data-iid="' + CSS.escape(focusIid) + '"]'); focusIid = '';
-        if(f){ try{ f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest'}); }catch(e){} } }
+      if(focusIid){ const f = v.querySelector('.cp-tm-iin[data-iid="' + CSS.escape(focusIid) + '"]');
+        if(f){ focusIid = ''; try{ f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest'}); }catch(e){} } }
     }
     const byId = {}; list.forEach(x => byId[x.id] = x);
     v.querySelectorAll('[data-tmt]').forEach(el => { const x = byId[el.dataset.tmt]; if(x) el.textContent = fmt(x.ms); });

@@ -7,7 +7,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
-| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · src/css-late-batch/06-title-subtasks.css.txt:29 ×2 · +2 |
+| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_ExtrasTimer.html:988 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · +4 |
 |  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:111 |
 | big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:46 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +17 |
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
@@ -27,8 +27,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:985 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
-|  | `listPaint` | Index_ExtrasTimer.html:636 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1030 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
+|  | `listPaint` | Index_ExtrasTimer.html:636 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:531 |
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:504 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
@@ -181,12 +181,12 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **timer** (cp-tm-, cp-tmrtab, tmOpen, todayGaps, Stopwatch)
   - Index_CalTaskLog.html ×3: fullTab fullTabSet
   - Index_ExtrasBlocks.html ×3: openMenu swStop
-  - Index_ExtrasTimer.html ×116: holdMenu autoSetHtml swAddText ctl iinSave tmSplitWire mv todayGaps +10
+  - Index_ExtrasTimer.html ×116: holdMenu autoSetHtml swAddText ctl iinSave tmSplitWire mv todayGaps +11
   - src/css-late-batch/09-stopwatch-on-the-main.css.txt ×28
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×41
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
-  - src/css-late-batch/14-one-main-view.css.txt ×122
+  - src/css-late-batch/14-one-main-view.css.txt ×124
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×5: prevMove unhide dropBacklog blSendReqs blSendMany
   - Index_CalTaskLog.html ×15: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend +1
@@ -290,7 +290,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 30 | 473 |
 | Index_ExtrasBlocks.html | 38 | 558 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 119 | 1245 |
+| Index_ExtrasTimer.html | 124 | 1300 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -345,7 +345,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 62 | 531 |
+| src/css-late-batch/14-one-main-view.css.txt | 64 | 545 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |
@@ -488,7 +488,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 85 | 662 |
+| src/smoke-calendar/13-half-calendar.js.txt | 89 | 689 |
 | src/smoke-calendar/14-cells.js.txt | 19 | 151 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
@@ -867,6 +867,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 981 ☀️ under 🌙 (2026-12-18, Julius: "day mobility, it's at the bottom under night mobility. That's where the refr
 - 984 Event + timer = one block (2026-12-18 08:39, Julius: "If I have a timer running, or if I have text in the inpu
 - 990 Wake catch-up + Timer ↻ (2026-12-18 17:47, Julius: "once I turn it on, the site is basically not live… I need 
+- 996 Timer under the calendar (2026-12-18 18:39, Julius: "when I have a running timer. Put the running timer inform
 
 ## Functions (one per line: name file:line)
 
@@ -1656,15 +1657,24 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - FOLDI Index_ExtrasTimer.html:970
 - skList Index_ExtrasTimer.html:976
 - skH Index_ExtrasTimer.html:978
-- listPaint Index_ExtrasTimer.html:984
-- keep Index_ExtrasTimer.html:1107
-- gk Index_ExtrasTimer.html:1117
-- rowH Index_ExtrasTimer.html:1119
-- gapH Index_ExtrasTimer.html:1130
-- gapsBefore Index_ExtrasTimer.html:1133
-- itemsH Index_ExtrasTimer.html:1134
-- drawU Index_ExtrasTimer.html:1156
-- fwSwPaint Index_ExtrasTimer.html:1238
+- tmDockSet Index_ExtrasTimer.html:992
+- tmDock Index_ExtrasTimer.html:995
+- tdMax Index_ExtrasTimer.html:1007
+- tmDockFit Index_ExtrasTimer.html:1008
+- tmDockGrip Index_ExtrasTimer.html:1016
+- mv Index_ExtrasTimer.html:1021
+- up Index_ExtrasTimer.html:1022
+- fwTmDock Index_ExtrasTimer.html:1028
+- listPaint Index_ExtrasTimer.html:1029
+- listPaintIn Index_ExtrasTimer.html:1036
+- itemsH Index_ExtrasTimer.html:1144
+- keep Index_ExtrasTimer.html:1182
+- gk Index_ExtrasTimer.html:1192
+- rowH Index_ExtrasTimer.html:1194
+- gapH Index_ExtrasTimer.html:1205
+- gapsBefore Index_ExtrasTimer.html:1208
+- drawU Index_ExtrasTimer.html:1209
+- fwSwPaint Index_ExtrasTimer.html:1293
 
 ### Index_Layout.html
 

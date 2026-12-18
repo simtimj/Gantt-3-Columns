@@ -242,12 +242,12 @@
   html[data-theme=light] #calPanel .cp-tm-split::before{background:var(--g-grey-300);}
   #calPanel .cp-tm-foot{margin-top:0;}
   #calPanel .cp-tm-set{margin-top:0;}
-  #calPanel .cp-tmrv :is(.cp-tm-top,.cp-tm-row,.cp-tm-grp,.cp-tm-gap,.cp-tm-bh,.cp-tm-it){align-items:flex-start;}
-  #calPanel .cp-tmrv :is(.cp-tm-row,.cp-tm-grp,.cp-tm-gap,.cp-tm-bh,.cp-tm-it) > .cp-tm-main{flex-direction:column;align-items:flex-start;gap:0;}
-  #calPanel .cp-tmrv :is(.cp-tm-row,.cp-tm-grp,.cp-tm-gap,.cp-tm-bh,.cp-tm-it) > :is(.cp-tm-d,.cp-tm-btn,.cp-tm-dot,.cp-tm-gn,.cp-tm-ck,.cp-tm-bc,.cp-tm-bdone){align-self:flex-start;margin-top:1px;}
-  #calPanel .cp-tmrv .cp-tm-main > :is(.cp-tm-nm,.cp-tm-bn,.cp-tm-iin){width:100%;}
-  #calPanel .cp-tmrv .cp-tm-bh .cp-tm-when{overflow:visible;white-space:nowrap;}
-  #calPanel .cp-tmrv .cp-tm-its{column-width:22em;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) :is(.cp-tm-top,.cp-tm-row,.cp-tm-grp,.cp-tm-gap,.cp-tm-bh,.cp-tm-it){align-items:flex-start;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) :is(.cp-tm-row,.cp-tm-grp,.cp-tm-gap,.cp-tm-bh,.cp-tm-it) > .cp-tm-main{flex-direction:column;align-items:flex-start;gap:0;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) :is(.cp-tm-row,.cp-tm-grp,.cp-tm-gap,.cp-tm-bh,.cp-tm-it) > :is(.cp-tm-d,.cp-tm-btn,.cp-tm-dot,.cp-tm-gn,.cp-tm-ck,.cp-tm-bc,.cp-tm-bdone){align-self:flex-start;margin-top:1px;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-main > :is(.cp-tm-nm,.cp-tm-bn,.cp-tm-iin){width:100%;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-bh .cp-tm-when{overflow:visible;white-space:nowrap;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-its{column-width:22em;}
   #calPanel .cp-tm-btn.split{color:var(--g-blue-dk);font-size:var(--g-fs-xl);}
   #calPanel .cp-tm-btn.split.cp-dim{opacity:.8;}
   html[data-theme=light] #calPanel .cp-tm-btn.split{color:var(--g-blue);}
@@ -527,4 +527,18 @@
      obvious what belongs to what"): only the card title stays at the left edge; plain lines (e.g. "Lowes/Home Depot:") start
      where the item checkboxes start. */
   #calPanel .cp-buyhost > .ref-cell > :not(:first-child):not(.check-line):not(.ref-actions){padding-left:11px!important;}
+  /* Timer under the calendar (2026-12-18, Julius: running box + block parts + ＋ Next block under the calendar, drag to
+     resize, grows to show what's added). .cp-tmdock = flex child after #calMount in .cp-body; height set by listPaint. */
+  #calPanel .cp-tmdock{flex:0 0 auto;display:flex;flex-direction:column;min-height:0;margin-top:var(--g-gap-1);border:1px solid rgba(255,138,61,.55);border-radius:var(--g-radius-xl);overflow:hidden;}
+  #calPanel .cp-tmdock[hidden]{display:none;}
+  #calPanel .cp-tmdgrip{flex:0 0 auto;height:12px;cursor:ns-resize;touch-action:none;position:relative;}
+  #calPanel .cp-tmdgrip::after{content:"";position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:var(--g-pill);background:var(--g-grey-500);opacity:.6;}
+  #calPanel .cp-tmdgrip.drag::after{opacity:1;background:var(--g-blue);}
+  #calPanel .cp-tmdv{flex:1 1 auto;min-height:0;overflow:auto;padding:0 3px var(--g-gap-1);font-size:var(--g-fs-md);}
+  #calPanel .cp-tmdv > .cp-tm-topb,#calPanel .cp-tmdv > .cp-tm-top{margin-top:0;border:0;}
+  #calPanel .cp-tmdv > .cp-tm-nb{margin-bottom:0;}
+  /* ⏱ bar while the dock shows: ■ + name live in the dock; only ＋ / 🎤 (append to the running timer) stay, down where ■ was */
+  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"]{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;}
+  #calPanel.cp-tmdon .fc-view-harness > .cp-sw[data-mode="run"] > :is(.cp-sw-stop,.cp-sw-name,.cp-sw-next){display:none;}
+  #calPanel.cp-tmdon .cp-sw[data-mode="run"] > .cp-sw-add{bottom:0;pointer-events:auto;}
 </style>

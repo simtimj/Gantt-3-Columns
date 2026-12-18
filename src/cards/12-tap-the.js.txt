@@ -12,7 +12,9 @@
         return e.clientX >= r.left + 17 && e.clientX <= r.left + 34 && e.clientY >= r.top - 2 && e.clientY <= r.top + 24 ? t : null; } // 18:47: between the checkbox and the text
       // Tracks title fold arrow: in the title's left padding (12/13 17:10); the count pill after the text still toggles too (below).
       if(window.fwKimArrLeft && window.fwKimArrLeft(t)){ const r = t.getBoundingClientRect(), pl = parseFloat(getComputedStyle(t).paddingLeft) || 0;
-        if(e.clientX >= r.left - 8 && e.clientX <= r.left + pl + 4 && e.clientY >= r.top - 4 && e.clientY <= r.top + 28) return t; } // 12/17: bigger arrow + tap zone
+        const a = [...document.querySelectorAll('#kimScroll > .kg-arr')].find(x => x._a === t), ar = a && a.getBoundingClientRect();
+        if(ar && ar.width ? e.clientX >= ar.left - 4 && e.clientX <= ar.right + 4 && e.clientY >= ar.top - 4 && e.clientY <= ar.bottom + 4
+          : e.clientX >= r.left - 8 && e.clientX <= r.left + pl + 4 && e.clientY >= r.top - 4 && e.clientY <= r.top + 28) return t; } // 12/18: the drawn button's square (+4 px), else the left pad
       // The button sits right after the text: find where the text ends.
       let right = -Infinity;
       t.childNodes.forEach(n => {

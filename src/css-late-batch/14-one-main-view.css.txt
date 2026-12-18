@@ -274,10 +274,12 @@
   /* Tracks fold arrow on the left (2026-12-13 17:10, Julius: "put it on the left side of the text, like typically"): titles get
      a left pad for the drawn ▾ / ▸ (.kg-arr, 03-paint-groups), the count pill keeps just n/m; a subtask's ▾ sits in its indent,
      left of the checkbox. ↻ = a small ring at the end of the text (.kg-rc: "a little border… circle border"). */
-  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd]){padding-left:calc(var(--g-gap-5) + var(--g-gap-4) + var(--g-gap-2))!important;}
+  #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd]){padding-left:calc(var(--g-trk-arr) + var(--g-gap-3))!important;}
   #kimScroll#kimScroll#kimScroll .kim-editor > [data-tl="1"]:not(.check-line)[data-tlon][data-tlv]:not([data-render-kd])::before{content:attr(data-tlv)!important;}
-  #kimScroll .kg-arr{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;width:calc(var(--g-gap-5) + var(--g-gap-4));text-align:center;font-size:var(--g-fs-xl);line-height:1;color:var(--g-blue-dk);}
-  html[data-theme=light] #kimScroll .kg-arr{color:var(--g-blue);} /* 2026-12-17 Julius: "too small… to press… don't make them too big": 13 → 16 px arrow in a 20 px column (was 12), tap zone widened in 12-tap-the */
+  /* 12/18 (Julius: "the margin was increased, but the arrow size was not… give it a button so I know exactly the pressing area"): a
+     --g-trk-arr square button, outlined like the ＋ / count buttons, bigger ▾ / ▸; the tap zone (12-tap-the) = this square. */
+  #kimScroll .kg-arr{position:absolute;z-index:2;transform:translateY(-50%);pointer-events:none;box-sizing:border-box;width:var(--g-trk-arr);height:var(--g-trk-arr);display:flex;align-items:center;justify-content:center;font-size:var(--g-fs-xl);line-height:1;color:var(--g-blue-dk);border:1px solid var(--g-grey-700);border-radius:var(--g-radius);background:var(--g-grey-900);}
+  html[data-theme=light] #kimScroll .kg-arr{color:var(--g-blue);border-color:var(--g-grey-300);background:var(--g-grey-100);}
   /* ↻ button (18:47 Julius: "centered and a little bit smaller and a little grayer and a little further… can't be too close to the
      text"): the trailing ↻ is wrapped at paint in a render-only span (data-krc, unwrapped on save) drawn as a small grey circle. */
   #kimScroll .kim-editor [data-krc]{display:inline-block;text-align:center;box-sizing:border-box;width:1.6em;height:1.6em;line-height:calc(1.6em - 2px)!important;margin-left:var(--g-gap-5);vertical-align:middle;position:relative;top:-1px;font-size:.68em;font-weight:400;text-decoration:none!important;color:var(--g-grey-500);border:1px solid var(--g-grey-700);border-radius:var(--g-radius-sm);cursor:pointer;-webkit-user-select:none;user-select:none;}

@@ -26,6 +26,10 @@
         const nx = p >= 0;
         if(h.classList.contains('cp-next') !== nx) h.classList.toggle('cp-next', nx);
         if(nx) cpLink(h, hs[p], e, evs[p]);
+        // 12/19 (Julius's phone shot: oval half hidden under the card before it, which was itself linked): a linked card
+        // sits above every card that starts before it, so its oval is never covered (inline !important beats the CSS 6).
+        const z = nx ? String(6 + Math.min(40, evs.filter(x => x && x.start && e && +x.start < +e.start).length)) : '';
+        if((h.dataset.cpZ || '') !== z){ h.dataset.cpZ = z; if(z) h.style.setProperty('z-index', z, 'important'); else h.style.removeProperty('z-index'); }
       });
     }); };
   // The link's place + colors (vars on the card, not the harness, so the watcher below doesn't fire on its own write):

@@ -219,3 +219,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-18 · Timer dock: ⏱ ＋ / 🎤 moved into a fixed bottom-left row of the dock; floating ⏱ bar hidden while it shows · 🧪 · notes "Timer under the calendar"
 - 2026-12-18 · Tracks title fold arrow = outlined 28 px button (--g-trk-arr), tap zone = the button · 🧪 · README "title ▾ / ▸ is a real button"
 - 2026-12-18 · Tracks title fold button 28 → 24 px (in-between) · 🧪 · README "title ▾ / ▸ is a real button"
+- 2026-12-19 · Back-to-back event links: diagonal bar → upright rectangle with full border (no nub) · 🧪 · README "Back-to-back links on every pair"

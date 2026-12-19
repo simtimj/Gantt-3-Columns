@@ -39,8 +39,13 @@
   const cpCol = (ev, el) => el.style.getPropertyValue('--cp-evbg').trim() || (ev && ev.backgroundColor) || getComputedStyle(el).backgroundColor;
   const cpLink = (h, ph, e, pe) => { const el = h.querySelector('.fc-timegrid-event'), pel = ph.querySelector('.fc-timegrid-event'); if(!el || !pel) return;
     const r = el.getBoundingClientRect(), q = pel.getBoundingClientRect(); if(!r.width || !q.width) return;
-    const y = r.top, cx = Math.max(r.left + 8, r.right - 10); // 12/19 Julius: in the empty corner, never over the checkbox / text
-    const v = [(cx - r.left).toFixed(1) + 'px', (y - r.top).toFixed(1) + 'px', '-35deg', cpCol(pe, pel), cpCol(e, el)];
+    // 12/19 Julius: diagonal neighbours = across the gap between them, slanting from the earlier card into this one (as
+    // before); right underneath = a vertical stitch on the top edge in the empty top-right corner (clear of checkbox / text).
+    const y = r.top; let cx, ang;
+    if(q.right <= r.left + 2){ cx = (q.right + r.left) / 2; ang = '35deg'; }
+    else if(q.left >= r.right - 2){ cx = (q.left + r.right) / 2; ang = '145deg'; }
+    else { cx = Math.max(r.left + 8, r.right - 10); ang = '90deg'; }
+    const v = [(cx - r.left).toFixed(1) + 'px', (y - r.top).toFixed(1) + 'px', ang, cpCol(pe, pel), cpCol(e, el)];
     if(el.dataset.cpLink === v.join('|')) return; el.dataset.cpLink = v.join('|');
     ['--cn-x', '--cn-y', '--cn-r', '--cn-a', '--cn-b'].forEach((k, i) => el.style.setProperty(k, v[i])); };
   new MutationObserver(ms => { if(ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => !(n.classList && n.classList.contains('cp-gap'))) : m.target.classList && m.target.classList.contains('fc-timegrid-event-harness'))){ cancelAnimationFrame(cpOvlT); cpOvlT = requestAnimationFrame(cpOvl); } })

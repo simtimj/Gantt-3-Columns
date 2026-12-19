@@ -294,7 +294,8 @@
   const newOp = () => 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   // One timer per message: an older flash's timer never clears a newer message (e.g. a save error right after "Moved ✓").
   let flashTok = 0;
-  function flash(msg){ const k = ++flashTok; flashUntil = Date.now() + 2500; setState('ok', msg); setTimeout(() => { if(k !== flashTok) return; flashUntil = 0; refreshState(); }, 2600); }
+  // Quiet sync (12/19, Julius: "saving is fine"): plain save / add / delete / send confirmations don't flash.
+  function flash(msg){ if(/^(Saved|Added|Deleted|Sent( to Backlog)?) ✓$/.test(String(msg || ''))) return; const k = ++flashTok; flashUntil = Date.now() + 2500; setState('ok', msg); setTimeout(() => { if(k !== flashTok) return; flashUntil = 0; refreshState(); }, 2600); }
   // f = {allDay, sd, st, ed, et} in Los Angeles wall time; ed is the LAST day (inclusive) for all-day events.
   /* New-event form closes on a tap / click outside it, like the event card (Julius 2026-11-28). formAt skips the
      click that comes with the tap / drag that opened it. Edit form, delete and scope prompts still stay. */

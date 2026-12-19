@@ -2092,7 +2092,7 @@
         };
         var watchInstall = function (w) {
           if (!w) return;
-          if (hadCtl && !document.hidden) say('Downloading new version…', 0);
+          // 12/19 quiet sync (Julius: only problems): no "Downloading new version…"; "Update" still shows once it's ready.
           w.addEventListener('statechange', function () {
             if (w.state === 'installed') take(w);
             else if (w.state === 'redundant' && !reg.waiting && !cur) say('Update did not download · will try again', 4000);
@@ -2101,13 +2101,12 @@
         if (reg.waiting) take(reg.waiting);
         else if (reg.installing) watchInstall(reg.installing);
         reg.addEventListener('updatefound', function () { watchInstall(reg.installing); });
-        var check = function (loud) {
+        var check = function () {
           if (document.hidden || !navigator.onLine) return;
-          if (loud && hadCtl && !cur && !reg.installing && !shown) say('Checking for update…', 0);
+          // 12/19 quiet sync (Julius: "I don't need to see that every time I refresh"): no "Checking for update…" /
+          // "✓ Up to date" on open; the check runs silently and only a new version shows ("Update").
           shown = false;
-          reg.update().catch(function () {}).then(function () {
-            if (loud && !cur && !reg.installing && !reg.waiting && bub && /^Checking/.test(bub.textContent)) say('✓ Up to date' + verTxt(), 1500);
-          });
+          reg.update().catch(function () {});
         };
         check(true);
         var hiddenAt = 0;

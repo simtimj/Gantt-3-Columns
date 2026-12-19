@@ -122,6 +122,7 @@
   const isOpen = () => document.body.classList.contains('cal-open');
 
   function setState(kind, msg){
+    if(kind === 'loading') kind = null; // quiet sync (12/19, Julius: only show problems): no "Loading…" on every open
     if(!kind){ stateEl.hidden = true; stateEl.className = 'cp-state'; stateEl.innerHTML = ''; return; }
     stateEl.hidden = false; stateEl.className = 'cp-state' + (kind === 'error' ? ' err' : kind === 'ok' ? ' ok' : '');
     stateEl.innerHTML = '<span>' + esc(msg) + '</span>' + (kind === 'error' ? '<button type="button" data-cal-retry>Retry</button>' : '');

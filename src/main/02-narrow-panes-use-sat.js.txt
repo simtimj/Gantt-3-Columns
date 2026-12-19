@@ -7,7 +7,12 @@
   // Tue=fire, Wed=water, Thu=wood, Fri=gold, Sat=earth. The PNG (WeekdayIcons.html) is used as a
   // mask filled with the day's own color (--note-line-adj: Saturday = dirt brown), text height.
   const WD_RATIO = [187/187,186/195,169/202,157/207,174/234,225/126,245/152]; // width / height per PNG
+  // Quiet sync (2026-12-19, Julius: "just let me know if there's any problems… I don't need to see that every time I
+  // refresh or log in. Like saving is fine. Or resolving something"): routine load / save / sync / merge notes clear
+  // the pill instead of showing. Problems (not saved, error, conflict, "check for doubled lines"…) still show.
+  const STATUS_QUIET = /^(Ready\b|Today$|Saved$|Saving\b|Unsaved\b|Unsaved scratch|Sending…|Moved inside — saving|Making the |Tracks saved$|Focus saved$|Keep In Mind saved|Synced\b|Merged with changes from elsewhere$|Plan merged|Thoughts merged|Using shared Focus list|Restored an unsaved copy automatically|Recovered device copy — saving)/;
   function setStatus(s){
+    if(STATUS_QUIET.test(String(s || ''))) s = '';
     const status=document.getElementById('status');
     const focusStatus=document.getElementById('focusStatus');
     if(status){ status.textContent=s; status.classList.toggle('st-tap', /tap here/i.test(s)); } // pill is click-through unless it offers a tap (UI batch 2026-11-21)

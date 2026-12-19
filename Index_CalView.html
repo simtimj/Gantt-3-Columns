@@ -546,16 +546,13 @@
     }); };
   // The link's place + colors (vars on the card, not the harness, so the watcher below doesn't fire on its own write):
   // a small diagonal oval across the seam (2026-12-14 slash; 12/19 rectangles; 12/19 Julius: back to "ovals, same as
-  // before, but make sure all the borders have their lines"). Side by side = across the gap; stacked = across the top
-  // edge, kept inside the card's width. Going down = later; colored from the earlier card's color into this one's.
+  // before, but make sure all the borders have their lines"). 12/19 Julius: "where there isn't any checkbox or text…
+  // right top corner": always on the later card's top edge at its right corner (side by side too). Going down = later; colored from the earlier card's color into this one's.
   const cpCol = (ev, el) => el.style.getPropertyValue('--cp-evbg').trim() || (ev && ev.backgroundColor) || getComputedStyle(el).backgroundColor;
   const cpLink = (h, ph, e, pe) => { const el = h.querySelector('.fc-timegrid-event'), pel = ph.querySelector('.fc-timegrid-event'); if(!el || !pel) return;
     const r = el.getBoundingClientRect(), q = pel.getBoundingClientRect(); if(!r.width || !q.width) return;
-    const y = r.top; let cx, dx;
-    if(q.right <= r.left + 2){ cx = (q.right + r.left) / 2; dx = 1; }
-    else if(q.left >= r.right - 2){ cx = (q.left + r.right) / 2; dx = -1; }
-    else { cx = Math.max(Math.max(r.left, q.left) + 12, Math.min(r.right, q.right) - 14); dx = 1; }
-    const v = [(cx - r.left).toFixed(1) + 'px', (y - r.top).toFixed(1) + 'px', dx > 0 ? '35deg' : '145deg', cpCol(pe, pel), cpCol(e, el)];
+    const y = r.top, cx = Math.max(r.left + 8, r.right - 10); // 12/19 Julius: in the empty corner, never over the checkbox / text
+    const v = [(cx - r.left).toFixed(1) + 'px', (y - r.top).toFixed(1) + 'px', '35deg', cpCol(pe, pel), cpCol(e, el)];
     if(el.dataset.cpLink === v.join('|')) return; el.dataset.cpLink = v.join('|');
     ['--cn-x', '--cn-y', '--cn-r', '--cn-a', '--cn-b'].forEach((k, i) => el.style.setProperty(k, v[i])); };
   new MutationObserver(ms => { if(ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => !(n.classList && n.classList.contains('cp-gap'))) : m.target.classList && m.target.classList.contains('fc-timegrid-event-harness'))){ cancelAnimationFrame(cpOvlT); cpOvlT = requestAnimationFrame(cpOvl); } })

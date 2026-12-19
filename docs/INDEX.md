@@ -368,7 +368,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
 | src/cal-view/04-ignore-the-made-up.html.txt | 12 | 140 |
-| src/cal-view/05-urgency-group-labels-in.html.txt | 12 | 136 |
+| src/cal-view/05-urgency-group-labels-in.html.txt | 12 | 133 |
 | src/cal-view/06-title-fills-the-card.html.txt | 20 | 171 |
 | src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 107 |
 | src/cal-view/08-double-tap-gate-for.html.txt | 10 | 132 |
@@ -2891,16 +2891,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - cpOvl src/cal-view/05-urgency-group-labels-in.html.txt:10
 - cpCol src/cal-view/05-urgency-group-labels-in.html.txt:39
 - cpLink src/cal-view/05-urgency-group-labels-in.html.txt:40
-- cpGroups src/cal-view/05-urgency-group-labels-in.html.txt:51
-- cpGapsSoon src/cal-view/05-urgency-group-labels-in.html.txt:67
-- gapFmt src/cal-view/05-urgency-group-labels-in.html.txt:68
-- cpGaps src/cal-view/05-urgency-group-labels-in.html.txt:69
-- gapFit src/cal-view/05-urgency-group-labels-in.html.txt:86
-- adScroller src/cal-view/05-urgency-group-labels-in.html.txt:96
-- adLayout src/cal-view/05-urgency-group-labels-in.html.txt:100
-- move src/cal-view/05-urgency-group-labels-in.html.txt:124
-- up src/cal-view/05-urgency-group-labels-in.html.txt:126
-- adReset src/cal-view/05-urgency-group-labels-in.html.txt:135
+- cpGroups src/cal-view/05-urgency-group-labels-in.html.txt:48
+- cpGapsSoon src/cal-view/05-urgency-group-labels-in.html.txt:64
+- gapFmt src/cal-view/05-urgency-group-labels-in.html.txt:65
+- cpGaps src/cal-view/05-urgency-group-labels-in.html.txt:66
+- gapFit src/cal-view/05-urgency-group-labels-in.html.txt:83
+- adScroller src/cal-view/05-urgency-group-labels-in.html.txt:93
+- adLayout src/cal-view/05-urgency-group-labels-in.html.txt:97
+- move src/cal-view/05-urgency-group-labels-in.html.txt:121
+- up src/cal-view/05-urgency-group-labels-in.html.txt:123
+- adReset src/cal-view/05-urgency-group-labels-in.html.txt:132
 
 ### src/cal-view/06-title-fills-the-card.html.txt
 

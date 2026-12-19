@@ -526,8 +526,8 @@
         const o = parseFloat(h.style.left) > 0;
         if(h.classList.contains('cp-ovl') !== o) h.classList.toggle('cp-ovl', o);
         // Right-after link (2026-11-30; 2026-12-14 Julius: "2 to 2:10, 2:10 to 2:20, 2:20 to 2:30… each of those would be
-        // linked"): every event that starts exactly when another one in this column ends gets cp-next + a small diagonal
-        // bar across the seam, wherever the two are drawn (stacked, or side by side either way). Before, only an event
+        // linked"): every event that starts exactly when another one in this column ends gets cp-next + a small
+        // rectangle across the seam, wherever the two are drawn (stacked, or side by side either way). Before, only an event
         // pushed RIGHT by a short one was marked, so a chain's third block (back at the left) had no link. Also kept: an
         // event beside another only because a short one is drawn taller (no real overlap) links to the latest one before it.
         evs = evs || hs.map(cpEvOf); const e = evs[hs.indexOf(h)]; let p = -1;
@@ -540,20 +540,20 @@
         if(nx) cpLink(h, hs[p], e, evs[p]);
       });
     }); };
-  // The link bar's place + colors (vars on the card, not the harness, so the watcher below doesn't fire on its own write):
-  // a short slash from the earlier card into this one, centered on the seam (the gap between side-by-side cards, or
-  // the top edge when stacked), going down = later; colored from the earlier card's color into this one's.
+  // The link's place + colors (vars on the card, not the harness, so the watcher below doesn't fire on its own write):
+  // a small upright rectangle bridging the seam (2026-12-19 Julius: "let's try rectangles, and always make sure the full
+  // border shows", no rotated bar poking out like a nub). Side by side = a wide one across the gap; stacked = a tall one
+  // across the top edge, kept fully inside the card's width. Colored from the earlier card's color into this one's.
   const cpCol = (ev, el) => el.style.getPropertyValue('--cp-evbg').trim() || (ev && ev.backgroundColor) || getComputedStyle(el).backgroundColor;
   const cpLink = (h, ph, e, pe) => { const el = h.querySelector('.fc-timegrid-event'), pel = ph.querySelector('.fc-timegrid-event'); if(!el || !pel) return;
     const r = el.getBoundingClientRect(), q = pel.getBoundingClientRect(); if(!r.width || !q.width) return;
-    const y = r.top; let px, py, qx, qy, g;
-    if(q.right <= r.left + 2){ g = (q.right + r.left) / 2; px = g - 6; qx = g + 6; py = y - 4; qy = y + 4; }
-    else if(q.left >= r.right - 2){ g = (q.left + r.right) / 2; px = g + 6; qx = g - 6; py = y - 4; qy = y + 4; }
-    else { g = Math.min(r.right, q.right) - 14; px = g - 4; qx = g + 4; py = y - 5; qy = y + 5; }
-    const v = [((px + qx) / 2 - r.left).toFixed(1) + 'px', ((py + qy) / 2 - r.top).toFixed(1) + 'px', Math.hypot(qx - px, qy - py).toFixed(1) + 'px',
-      (Math.atan2(qy - py, qx - px) * 180 / Math.PI).toFixed(1) + 'deg', cpCol(pe, pel), cpCol(e, el)];
+    const y = r.top; let cx, w, ht, d;
+    if(q.right <= r.left + 2){ cx = (q.right + r.left) / 2; w = Math.max(14, r.left - q.right + 10); ht = 8; d = '90deg'; }
+    else if(q.left >= r.right - 2){ cx = (q.left + r.right) / 2; w = Math.max(14, q.left - r.right + 10); ht = 8; d = '270deg'; }
+    else { w = 8; ht = 12; d = '180deg'; cx = Math.max(Math.max(r.left, q.left) + w / 2 + 3, Math.min(r.right, q.right) - 14); }
+    const v = [(cx - r.left).toFixed(1) + 'px', (y - r.top).toFixed(1) + 'px', w.toFixed(1) + 'px', ht + 'px', d, cpCol(pe, pel), cpCol(e, el)];
     if(el.dataset.cpLink === v.join('|')) return; el.dataset.cpLink = v.join('|');
-    ['--cn-x', '--cn-y', '--cn-l', '--cn-r', '--cn-a', '--cn-b'].forEach((k, i) => el.style.setProperty(k, v[i])); };
+    ['--cn-x', '--cn-y', '--cn-w', '--cn-h', '--cn-d', '--cn-a', '--cn-b'].forEach((k, i) => el.style.setProperty(k, v[i])); };
   new MutationObserver(ms => { if(ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => !(n.classList && n.classList.contains('cp-gap'))) : m.target.classList && m.target.classList.contains('fc-timegrid-event-harness'))){ cancelAnimationFrame(cpOvlT); cpOvlT = requestAnimationFrame(cpOvl); } })
     .observe(mount, {subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class']});
   function cpGroups(){

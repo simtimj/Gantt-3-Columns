@@ -16,7 +16,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · src/css-late-batch/05-fun-on-break.css.txt:12 ×2 · src/css-late-batch/06-title-subtasks.css.txt:22 ×9 · src/css-late-batch/07-tracks-sizes.css.txt:10 ×8 · src/css-late-gcal/04-urgency-groups-in-the.css.txt:57 ×5 |
 |  | `cp-equick` | Index_CalCard.html:137 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-title-subtasks.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +3 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
-|  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-title-subtasks.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 · src/css-late-batch/14-one-main-view.css.txt:369 |
+|  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-title-subtasks.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:7 · src/css-late-batch/14-one-main-view.css.txt:371 |
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
 |  | `cp-kimv` | Index_CalTaskLog.html:58 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:73 · src/css-late-batch/03-recurring-title.css.txt:18 · +7 |
 |  | `kimItemMenu` | — (not found) |
@@ -27,8 +27,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1056 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:186 ×2 |
-|  | `listPaint` | Index_ExtrasTimer.html:636 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:538 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1056 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:188 ×2 |
+|  | `listPaint` | Index_ExtrasTimer.html:636 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:540 |
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:504 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:252 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
@@ -345,7 +345,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 8 | 71 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 66 | 558 |
+| src/css-late-batch/14-one-main-view.css.txt | 66 | 560 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |
@@ -2889,8 +2889,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - cpGroupsSoon src/cal-view/05-urgency-group-labels-in.html.txt:4
 - cpEvOf src/cal-view/05-urgency-group-labels-in.html.txt:9
 - cpOvl src/cal-view/05-urgency-group-labels-in.html.txt:10
-- cpCol src/cal-view/05-urgency-group-labels-in.html.txt:34
-- cpLink src/cal-view/05-urgency-group-labels-in.html.txt:35
+- cpCol src/cal-view/05-urgency-group-labels-in.html.txt:35
+- cpLink src/cal-view/05-urgency-group-labels-in.html.txt:36
 - cpGroups src/cal-view/05-urgency-group-labels-in.html.txt:47
 - cpGapsSoon src/cal-view/05-urgency-group-labels-in.html.txt:63
 - gapFmt src/cal-view/05-urgency-group-labels-in.html.txt:64

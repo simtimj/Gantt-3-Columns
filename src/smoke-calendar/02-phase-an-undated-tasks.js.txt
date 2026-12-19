@@ -90,12 +90,12 @@
             if (off(B) && !B.parentElement.classList.contains('cp-next')) out.push('right-after event offset without the cp-next mark');
             if (B.parentElement.classList.contains('cp-next') && getComputedStyle(B, '::after').content === 'none') out.push('right-after event has no link line');
             if (W.parentElement.classList.contains('cp-next')) out.push('cp-next on a real overlap (Walk)');
-            // 2026-12-14: every back-to-back pair is linked (stacked too); 2026-12-19: each link is an upright rectangle with a full border.
+            // 2026-12-14: every back-to-back pair is linked (stacked too); 2026-12-19: each link is a diagonal oval with a full border in a color that shows over the page too.
             const nx = x => x && x.parentElement.classList.contains('cp-next');
             if (!nx(S)) out.push('stacked back-to-back (Meditate → Sleep) has no link');
             for (const t of ['Chain B', 'Chain C']) { const c = el(t); if (!c) { out.push(t + ' not drawn'); continue; }
               if (!nx(c)) out.push(t + ': back-to-back chain step has no link');
-              else { const a = getComputedStyle(c, '::after'); if (a.transform !== 'none' || parseFloat(a.borderTopWidth) < 1 || parseFloat(a.borderLeftWidth) < 1) out.push(t + ': link not an upright bordered rectangle (2026-12-19)'); } }
+              else { const a = getComputedStyle(c, '::after'); if (a.transform === 'none' || parseFloat(a.borderTopWidth) < 1 || parseFloat(a.borderLeftWidth) < 1 || a.borderTopColor === getComputedStyle(document.body).backgroundColor) out.push(t + ': link not a diagonal oval with a full visible border (2026-12-19)'); } }
             if (nx(el('Chain A'))) out.push('Chain A linked with nothing before it');
             // Zoomed out, a short event covering the next one keeps a page-colored edge (2026-11-21 12:48, Julius: "they merge into one").
             if (!/rgb/.test(getComputedStyle(P).boxShadow || '')) out.push('short event has no edge ring: ' + getComputedStyle(P).boxShadow); }

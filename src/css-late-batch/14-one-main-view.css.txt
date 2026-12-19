@@ -158,7 +158,7 @@
   #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{content:none!important;}
   #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{left:calc(var(--cn-x,0px) - 6.5px)!important;top:calc(var(--cn-y,0px) - 3px)!important;
     width:13px!important;height:6px!important;border:1.5px solid #000!important;border-radius:var(--g-pill)!important;box-sizing:border-box!important;
-    transform:rotate(var(--cn-r,35deg))!important;transform-origin:50% 50%!important;
+    transform:rotate(var(--cn-r,-35deg))!important;transform-origin:50% 50%!important;
     background:linear-gradient(90deg,color-mix(in srgb,var(--cn-a,var(--cp-muted)) 70%,white),color-mix(in srgb,var(--cn-b,var(--cp-evbg,var(--cp-muted))) 70%,white))!important;
     box-shadow:none!important;z-index:7!important;}
   /* Event checkbox menu (2026-12-12, Julius: "simple… Backlog… Delete… bigger buttons… colored… best practices on delete

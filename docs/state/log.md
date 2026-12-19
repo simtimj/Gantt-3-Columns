@@ -225,3 +225,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-19 · Back-to-back ovals always on the later event's top-right corner (clear of checkbox/text) · 🧪 · README "Back-to-back links on every pair"
 - 2026-12-19 · Back-to-back ovals slant / (top right → down left) · 🧪 · README "Back-to-back links on every pair"
 - 2026-12-19 · Back-to-back ovals: diagonal pairs = slanted in the gap; stacked = vertical stitch top-right · 🧪 · README "Back-to-back links on every pair"
+- 2026-12-19 · Back-to-back ovals: all the same diagonal (stacked too) · 🧪 · README "Back-to-back links on every pair"

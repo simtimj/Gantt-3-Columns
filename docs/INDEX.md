@@ -45,7 +45,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:72 ×3 · tools/pwa/ai.js.txt:302 |
 |  | `aiTabEnsure` | Index_CalTaskLog.html:71 ×2 |
-| calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:124 |
+| calendar pickup (1-min pull) | `calPullTick` | functions/index.mjs:128 |
 |  | `pullSoon` | src/pwa-shim/02-calendar-copy.js.txt:73 · src/pwa-shim/07-opening-from-the-database.js.txt:103 ×2 |
 | Speed Log | `logSpeed` | Store.gs:1325 · src/main/02-narrow-panes-use-sat.js.txt:117 ×4 · src/server/02-speed-plan.gs.txt:101 ×2 |
 |  | `calSave` | Index_Calendar.html:161 ×3 · functions/cal-core.mjs:119 · src/pwa-shim/08-offline-calendar-edits.js.txt:95 |
@@ -251,9 +251,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - tools/pwa/ai.js.txt ×29: run stats fwAiSpark VSR vbuild vopen vlisten vsend +2
   - src/cal-full/05-quick-add.js.txt ×9: micNet micEnd micAi micStart micTap drop
   - src/pwa-shim/09-gaunt-ai.js.txt ×1: fwAiRun
-- **watch** (watchPair, watchAdd, watch-core)
-  - functions/index.mjs ×6: calendar
-  - functions/watch-core.mjs ×4: sha keys
+- **watch** (watchPair, watchAdd, watch-core, watchTimer, timer-core)
+  - functions/index.mjs ×10: calendar
+  - functions/timer-core.mjs ×2: view
+  - functions/watch-core.mjs ×5: sha keys
   - tools/pwa/ai.js.txt ×2: vsend vpair
 - **speed-log** (logSpeed, __fwFnMs, fwSpeedContext)
   - Index_Calendar.html ×2: sendSaveMs
@@ -300,7 +301,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Timer.gs | 3 | 57 |
 | functions/ai-core.mjs | 18 | 264 |
 | functions/cal-core.mjs | 67 | 981 |
-| functions/index.mjs | 9 | 129 |
+| functions/index.mjs | 9 | 133 |
+| functions/timer-core.mjs | 16 | 236 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 38 | 468 |
 | tools/pwa/sw.js.txt | 3 | 64 |
@@ -869,6 +871,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 990 Wake catch-up + Timer ↻ (2026-12-18 17:47, Julius: "once I turn it on, the site is basically not live… I need 
 - 996 Timer under the calendar (2026-12-18 18:39, Julius: "when I have a running timer. Put the running timer inform
 - 1004 Desktop mic network (2026-12-18 19:08, Julius: "on desktop … I press the mic button on the bottom right … for 
+- 1009 Watch timer remote (2026-12-19 20:51, Julius: "use the timer portion of this app and connect it to my watch… w
 
 ## Functions (one per line: name file:line)
 
@@ -1934,8 +1937,34 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### functions/index.mjs
 
-- ai functions/index.mjs:24
-- calendar functions/index.mjs:29
+- ai functions/index.mjs:25
+- calendar functions/index.mjs:30
+
+### functions/timer-core.mjs
+
+- isSw functions/timer-core.mjs:10
+- num functions/timer-core.mjs:11
+- clean functions/timer-core.mjs:12
+- close functions/timer-core.mjs:28
+- qOrder functions/timer-core.mjs:67
+- st functions/timer-core.mjs:84
+- parts functions/timer-core.mjs:85
+- name functions/timer-core.mjs:100
+- doneRec functions/timer-core.mjs:101
+- queue functions/timer-core.mjs:102
+- next functions/timer-core.mjs:110
+- go functions/timer-core.mjs:118
+- next functions/timer-core.mjs:126
+- item functions/timer-core.mjs:132
+- later functions/timer-core.mjs:139
+- say functions/timer-core.mjs:154
+- routine functions/timer-core.mjs:177
+- now functions/timer-core.mjs:188
+- rid functions/timer-core.mjs:189
+- events functions/timer-core.mjs:190
+- calToday functions/timer-core.mjs:197
+- save functions/timer-core.mjs:205
+- view functions/timer-core.mjs:215
 
 ### functions/watch-core.mjs
 

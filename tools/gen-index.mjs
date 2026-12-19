@@ -62,7 +62,7 @@ export const FEATURES = [
   ['sync', ['fwSync', 'syncDb', 'fwResume', 'fwCatchUpStart', 'fwImportsDue']],
   ['calendar-save', ['calSave', 'sendSaveMs', 'calQ', 'calPullTick', 'intoCopyMany']],
   ['ai-voice', ['fwAiRun', 'aiCommand', 'micStart', 'fwVoice', 'vsend']],
-  ['watch', ['watchPair', 'watchAdd', 'watch-core']],
+  ['watch', ['watchPair', 'watchAdd', 'watch-core', 'watchTimer', 'timer-core']],
   ['speed-log', ['logSpeed', '__fwFnMs', 'fwSpeedContext']],
   ['drag', ['holdTarget', 'wantLevel', 'tc-ghost', 'tcGrip', 'tcdrag']],
 ];

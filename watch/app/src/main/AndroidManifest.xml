@@ -3,12 +3,13 @@
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <queries>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
     <application
         android:label="@string/app_name"
-        android:icon="@android:drawable/ic_btn_speak_now"
+        android:icon="@android:drawable/ic_media_play"
         android:theme="@android:style/Theme.DeviceDefault"
         android:allowBackup="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
@@ -18,5 +19,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".AddActivity" android:exported="false" />
+        <receiver android:name=".EndBuzz" android:exported="false" />
+        <service android:name=".TimerTile" android:exported="true" android:label="Gaunt timer"
+            android:icon="@android:drawable/ic_media_play"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@android:drawable/ic_media_play" />
+        </service>
     </application>
 </manifest>

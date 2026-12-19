@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
     paths: ['watch/**', '.github/workflows/watch.yaml']
+  pull_request:
+    paths: ['watch/**', '.github/workflows/watch.yaml']
   workflow_dispatch:
 
 jobs:

@@ -67,7 +67,10 @@ function fakeDb(docs) {
       .map(k => ({ id: k.split('/')[1], data: () => JSON.parse(JSON.stringify(D[k])) })) }) });
   // A real read takes a network trip: the 1–2 ms waits let parallel saves interleave like they do live.
   const doc = p => ({ get: async () => { await new Promise(r => setTimeout(r, 1)); const v = D[p] && JSON.stringify(D[p]); return { exists: !!v, data: () => JSON.parse(v) }; },
-    set: async (v, o) => { await new Promise(r => setTimeout(r, 2)); D[p] = o && o.merge ? Object.assign({}, D[p], v) : v; } });
+    set: async (v, o) => { await new Promise(r => setTimeout(r, 2)); D[p] = o && o.merge ? deep(D[p], v) : v; } });
+  // set(…, {merge: true}) merges maps one level down, like Firestore (timer events = map field tmr.<op>).
+  const plain = x => x && typeof x === 'object' && !Array.isArray(x);
+  const deep = (a, b) => { const o = Object.assign({}, a); Object.keys(b).forEach(k => { o[k] = plain(o[k]) && plain(b[k]) ? Object.assign({}, o[k], b[k]) : b[k]; }); return o; };
   // Transactions run one at a time (same end result as Firestore's retry on a race).
   let txq = Promise.resolve();
   const runTransaction = f => { const r = txq.then(async () => { const w = []; const out = await f({ get: ref => ref.get(), set: (ref, v, o) => w.push([ref, v, o]) }); for (const [ref, v, o] of w) await ref.set(v, o); return out; }); txq = r.catch(() => {}); return r; };
@@ -607,4 +610,60 @@ console.log('✓ functions AI: fast path, AI path, validation, color, no duplica
   assert.equal((await w.watchList()).length, 1); await w.watchUnpair('all'); assert.equal(await w.check(key), null);
 }
 console.log('✓ functions watch: pair code → key once (hashes only), wrong / expired / 5 tries, check, undo own add within 2 min, unpair');
+
+// ---- Watch timer remote (12/19): summary + every op writes the phone's records (functions/timer-core.mjs)
+{
+  const tc = await import('../functions/timer-core.mjs'), core = await import('../functions/cal-core.mjs');
+  let t = core.wallMs(2026, 12, 19, 8, 0);
+  const db = fakeDb({ 'ganttCal/2026-12': { ev: JSON.stringify([
+    { eventId: 'r1@google.com', startMs: core.wallMs(2026, 12, 19, 9, 0), end: core.isoLocal(core.wallMs(2026, 12, 19, 9, 45)), calId: 'c', cal: 'Repeat Tasks', title: '[] coffee, [] yoga', recurring: true, allDay: false },
+    { eventId: 'r2@google.com', startMs: core.wallMs(2026, 12, 19, 10, 0), end: '', calId: 'c', cal: 'Julius', title: 'a, b', recurring: true, allDay: false },
+    { eventId: 'r3@google.com', startMs: core.wallMs(2026, 12, 21, 9, 0), end: '', calId: 'c', cal: 'Repeat Tasks', title: 'x, y', recurring: true, allDay: false }]) } });
+  const w = tc.makeWatchTimer(db, { now: () => t }), step = ms => { t += ms; };
+  const names = b => b.items.map(i => i.n + ':' + i.s).join(' ');
+  let s = await w.watchTimer();
+  assert.equal(s.run, null); assert.equal(s.next.length, 0);
+  assert.deepEqual(s.routines.map(r => r.n), ['[] coffee, [] yoga'], 'only today\'s Repeat… comma events');
+  s = await w.watchTimerDo({ do: 'say', text: 'shake, meds, stretch' }); step(1000);
+  assert.equal(s.run, null); assert.equal(s.next.length, 1); assert.equal(names(s.next[0]), 'shake:0 meds:0 stretch:0');
+  const ev0 = Object.values(db.D['ganttDays/2026-12-19'].tmr).map(x => JSON.parse(x));
+  assert.ok(ev0.every(e => e.date === '2026-12-19' && e.dev === 'watch' && e.act === 'fix' && e.blk.startsWith('sw-')), 'records shaped like the phone\'s');
+  s = await w.watchTimerDo({ do: 'go', bid: s.next[0].bid }); step(60000);
+  assert.equal(s.run.n, 'shake'); assert.equal(s.run.bn, 'shake, meds, stretch'); assert.equal(s.next.length, 0, 'started = out of Up next');
+  s = await w.watchTimerDo({ do: 'next' }); step(1000);
+  assert.equal(names(s.run), 'shake:1 meds:3 stretch:0'); assert.equal(s.run.n, 'meds');
+  s = await w.watchTimerDo({ do: 'say', text: 'email Bo' }); step(1000);
+  assert.equal(names(s.run), 'shake:1 meds:3 stretch:0 email Bo:0'); assert.equal(s.run.bn, 'shake, meds, stretch, email Bo');
+  s = await w.watchTimerDo({ do: 'item', id: s.run.items[1].id, v: 2 }); step(1000); // skip the running part → next starts
+  assert.equal(names(s.run), 'shake:1 meds:2 stretch:3 email Bo:0');
+  s = await w.watchTimerDo({ do: 'later', id: s.run.items[3].id }); step(1000);
+  assert.equal(names(s.run), 'shake:1 meds:2 stretch:3 email Bo:2'); assert.equal(s.next.length, 1); assert.equal(names(s.next[0]), 'email Bo:0');
+  s = await w.watchTimerDo({ do: 'say', text: 'call mom', to: 'next' }); step(1000);
+  assert.equal(s.next.length, 2, 'to: next = new Up next block while running');
+  s = await w.watchTimerDo({ do: 'later', id: s.run.items[2].id }); step(1000); // running part → skipped, next open starts, carried to first Up next block
+  assert.equal(s.run, null, 'nothing open left'); assert.equal(names(s.next[0]), 'call mom:0 stretch:0', 'said adds go on top of Up next');
+  s = await w.watchTimerDo({ do: 'drop', bid: s.next[1].bid }); step(1000);
+  assert.deepEqual(s.next.map(b => b.n), ['call mom']);
+  s = await w.watchTimerDo({ do: 'del', id: s.next[0].items[1].id }); step(1000);
+  assert.equal(names(s.next[0]), 'call mom:0');
+  // routine: loaded with the Auto Up next tag, first open part starts, end = the event's end; never offered again
+  s = await w.watchTimerDo({ do: 'routine', tag: s.routines[0].tag }); step(1000);
+  assert.equal(names(s.run), 'coffee:3 yoga:0'); assert.equal(s.run.end, core.wallMs(2026, 12, 19, 9, 45)); assert.equal(s.routines.length, 0);
+  const tags = Object.values(db.D['ganttDays/2026-12-19'].tmr).map(x => JSON.parse(x)).filter(e => e.item === 'swbsrc').map(e => e.name);
+  assert.deepEqual(tags, ['r1@google.com@' + core.wallMs(2026, 12, 19, 9, 0)]);
+  s = await w.watchTimerDo({ do: 'stop' }); step(1000);
+  assert.equal(s.run, null);
+  // plain timer (started on the phone) + said parts → becomes a block; one word = its name
+  db.D['ganttDays/2026-12-19'].tmr.tp = JSON.stringify({ op: 'tp', date: '2026-12-19', at: t, act: 'start', blk: 'sw-plain', item: '', name: '', value: null, dev: 'd' }); step(1000);
+  s = await w.watchTimerDo({ do: 'say', text: 'laundry' }); step(1000);
+  assert.equal(s.run.n, 'laundry'); assert.equal(s.run.bid, '');
+  s = await w.watchTimerDo({ do: 'say', text: 'fold, iron' }); step(1000);
+  assert.equal(s.run.bn, 'laundry, fold, iron'); assert.equal(names(s.run), 'laundry:3 fold:0 iron:0');
+  s = await w.watchTimerDo({ do: 'say', text: 'dishes', start: true }); step(1000);
+  assert.equal(s.run.n, 'laundry', 'running: start flag ignored, appended'); assert.equal(s.run.items.length, 4);
+  await w.watchTimerDo({ do: 'stop' }); s = await w.watchTimerDo({ do: 'say', text: 'read', start: true });
+  assert.equal(s.run.n, 'read'); assert.ok(s.run.ms >= 0 && s.run.since >= t && s.run.since < t + 10);
+  await assert.rejects(w.watchTimerDo({ do: 'nope' }), /Unknown/);
+}
+console.log('✓ functions watch timer: summary, say (Up next / append / plain → block), go, next, skip, later, drop, del, routine tag + end, stop');
 

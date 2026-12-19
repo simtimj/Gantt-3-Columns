@@ -1,23 +1,25 @@
 package io.github.simtimj.gauntwatch;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
-import android.os.Build;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
+import android.os.SystemClock;
 import android.speech.RecognizerIntent;
-import android.text.InputType;
+import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -25,218 +27,322 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/* Gaunt watch quick-add (2026-12-08; plan: docs/notes/2026-12.md "Watch quick-add route", built: "Watch app").
-   Open (double-press the Home key once it's assigned) → it listens at once → what you say goes to the Gaunt Cloud
-   Function (watchAdd: Gaunt AI, yellow unless you say an urgency) → "Added ✓" + buzz, Undo for 5 s, Again.
-   First run: type the 6-digit code from Gaunt (Voice add → ⌚ Pair a watch). Offline: the words wait and go next time. */
+/* Gaunt watch timer remote (2026-12-19, Julius: "I wake up, I look at my watch, I can go to the timer. I can select tasks
+   or blocks… quickly start… small edits… append to an existing task… mostly through mic"; NOTES "Watch timer remote").
+   One scrolling screen (turn the bezel): the running part + its block (✓ Next · ■ Stop · 🎤 Add to this block, parts:
+   tap = done, hold = Skip / → Next block / Start / Delete), then Up next (tap ▶ = start, hold = remove), today's routines
+   (repeating comma events not loaded yet), 🎤 Add to Up next, 📅 Add to calendar (the old quick-add), ↻.
+   Reads / writes the same timer as the phone through the function (watchTimer / watchTimerDo, functions/timer-core.mjs). */
 public class MainActivity extends Activity {
-    private static final String FN = "https://us-west1-gantt-2ee94.cloudfunctions.net/cal";
-    private static final int SPEAK = 1;
+    private static final int SAY_RUN = 11, SAY_NEXT = 12, SAY_START = 13, PAIR = 14;
+    private static final int GREY = Color.parseColor("#9AA0A6"), GREEN = Color.parseColor("#81C995"), YELLOW = Color.parseColor("#FDD663"),
+        BLUE = Color.parseColor("#1A73E8"), DARK = Color.parseColor("#303134"), RED = Color.parseColor("#8C1D18");
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private SharedPreferences prefs;
-    private TextView state, text;
-    private Button main, undo, second;
-    private EditText codeBox;
-    private String lastId = "";
-    private Runnable hideUndo;
+    private ScrollView sv;
+    private LinearLayout col;
+    private TextView status, clock;
+    private JSONObject view = new JSONObject();
+    private long viewAt = 0;
+    private boolean busy = false;
+    private final Runnable tick = new Runnable() { @Override public void run() { paintClock(); ui.postDelayed(this, 1000); } };
+    private final Runnable poll = new Runnable() { @Override public void run() { if (!busy) load(false); ui.postDelayed(this, 30000); } };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        prefs = getSharedPreferences("gaunt", MODE_PRIVATE);
-        buildUi();
-        if (key().isEmpty()) showPair(""); else start();
-    }
-
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (!key().isEmpty()) start(); }
-
-    private String key() { return prefs.getString("key", ""); }
-
-    private void buildUi() {
-        ScrollView sv = new ScrollView(this);
-        LinearLayout col = new LinearLayout(this);
+        sv = new ScrollView(this);
+        col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(18);
-        col.setPadding(pad, dp(28), pad, dp(36));
-        state = label(14, Color.parseColor("#9AA0A6"), false);
-        text = label(20, Color.WHITE, true);
-        codeBox = new EditText(this);
-        codeBox.setInputType(InputType.TYPE_CLASS_NUMBER);
-        codeBox.setHint("6-digit code");
-        codeBox.setGravity(Gravity.CENTER);
-        codeBox.setTextSize(22);
-        main = button("🎤 Speak", true);
-        undo = button("↩ Undo", false);
-        second = button("Pair again", false);
-        col.addView(state); col.addView(text); col.addView(codeBox); col.addView(main); col.addView(undo); col.addView(second);
+        col.setPadding(dp(22), dp(30), dp(22), dp(48));
         sv.addView(col);
         setContentView(sv);
-        undo.setOnClickListener(v -> doUndo());
+        view = Api.kept(this); viewAt = Api.prefs(this).getLong("timerAt", 0);
+        if (Api.prefs(this).getLong("timerWall", 0) < System.currentTimeMillis() - 10 * 60000) view = new JSONObject(); // too old to show
+        paint("");
+        if (Api.key(this).isEmpty()) pair();
+        else fromTile(getIntent());
     }
 
-    private TextView label(int sp, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setTextSize(sp); t.setTextColor(color); t.setGravity(Gravity.CENTER);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(4), 0, dp(6));
-        return t;
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); fromTile(i); }
+
+    // The Tile's 🎤 opens the app straight into the mic.
+    private void fromTile(Intent i) {
+        if (i == null || !"1".equals(i.getStringExtra("say"))) return;
+        i.removeExtra("say");
+        listen(view.optJSONObject("run") != null ? SAY_RUN : SAY_START);
     }
 
-    private Button button(String s, boolean primary) {
-        Button btn = new Button(this);
-        btn.setText(s); btn.setAllCaps(false); btn.setTextSize(16);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
-        lp.topMargin = dp(6);
-        btn.setLayoutParams(lp);
-        if (primary) { btn.setBackgroundColor(Color.parseColor("#1A73E8")); btn.setTextColor(Color.WHITE); }
-        return btn;
+    @Override protected void onResume() {
+        super.onResume();
+        sv.requestFocus();
+        ui.post(tick);
+        if (!Api.key(this).isEmpty()) { load(false); ui.postDelayed(poll, 30000); }
     }
 
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    @Override protected void onPause() { super.onPause(); ui.removeCallbacks(tick); ui.removeCallbacks(poll); }
 
-    private void show(String st, String tx, int color) { state.setText(st); text.setText(tx); text.setTextColor(color); }
-
-    // ---- pairing
-    private void showPair(String msg) {
-        show(msg.isEmpty() ? "Pair with Gaunt" : msg, "In Gaunt: Voice add → ⌚ Pair a watch, then type the code here", Color.WHITE);
-        codeBox.setVisibility(View.VISIBLE); codeBox.setText("");
-        main.setText("Pair"); main.setVisibility(View.VISIBLE);
-        main.setOnClickListener(v -> pair(codeBox.getText().toString()));
-        undo.setVisibility(View.GONE); second.setVisibility(View.GONE);
+    // Bezel / crown: scroll the screen (when the list itself didn't take the turn).
+    @Override public boolean onGenericMotionEvent(MotionEvent ev) {
+        if (ev.getAction() == MotionEvent.ACTION_SCROLL && ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) {
+            float d = -ev.getAxisValue(MotionEvent.AXIS_SCROLL) * ViewConfiguration.get(this).getScaledVerticalScrollFactor();
+            sv.smoothScrollBy(0, Math.round(d));
+            return true;
+        }
+        return super.onGenericMotionEvent(ev);
     }
 
-    private void pair(String code) {
-        show("Pairing…", "", Color.WHITE);
+    private void pair() {
+        Intent i = new Intent(this, AddActivity.class).putExtra("pairOnly", true);
+        startActivityForResult(i, PAIR);
+    }
+
+    // ---- talking to Gaunt
+    private void load(boolean shout) { run(null, shout ? "Refreshing…" : ""); }
+
+    private void act(JSONObject op) { run(op, "…"); }
+
+    private void run(JSONObject op, String note) {
+        if (!note.isEmpty()) setStatus(note, GREY);
+        busy = true;
         net.execute(() -> {
+            JSONObject v = null; String err = ""; int errColor = YELLOW; boolean unpaired = false;
             try {
-                JSONObject body = new JSONObject().put("fn", "watchPair").put("code", code.replaceAll("\\D", "")).put("name", Build.MODEL);
-                JSONObject r = post(body, "");
-                if (!r.optBoolean("ok")) { String e = r.optString("e", "Couldn’t pair"); ui.post(() -> showPair(e)); return; }
-                prefs.edit().putString("key", r.getJSONObject("r").getString("key")).apply();
-                ui.post(() -> { buzz(); codeBox.setVisibility(View.GONE); start(); });
-            } catch (Exception e) { ui.post(() -> showPair("No connection — try again")); }
+                // Taps that couldn't go earlier go first, in order.
+                JSONArray q = Api.waiting(this);
+                for (int i = 0; i < q.length(); i++) {
+                    try { v = Api.timer(this, q.getJSONObject(i)); }
+                    catch (IOException e) { throw e; }
+                    catch (Api.Unpaired e) { throw e; }
+                    catch (Exception e) { /* refused (already done / gone): drop it */ }
+                    Api.waitDrop(this);
+                }
+                v = Api.timer(this, op);
+                if (op != null) Api.buzz(this, new long[] { 40 });
+            } catch (Api.Unpaired e) { unpaired = true; }
+            catch (IOException e) {
+                if (op != null) { Api.waitPut(this, op); err = "No connection — it goes when you’re back online"; }
+                else err = "No connection — showing the last view";
+            } catch (Exception e) { err = e.getMessage() == null ? "Didn’t work" : e.getMessage(); }
+            final JSONObject nv = v; final String fe = err; final int fc = errColor; final boolean up = unpaired;
+            ui.post(() -> {
+                busy = false;
+                if (up) { pair(); return; }
+                if (nv != null) { view = nv; viewAt = Api.prefs(this).getLong("timerAt", SystemClock.elapsedRealtime()); }
+                paint(fe);
+                if (!fe.isEmpty()) status.setTextColor(fc);
+                TimerTile.refresh(this);
+            });
         });
     }
 
-    // ---- speak → add
-    private void start() {
-        codeBox.setVisibility(View.GONE);
-        second.setVisibility(View.GONE);
-        JSONArray q = queue();
-        if (q.length() > 0) { send(q.optString(0), true); return; }
-        listen();
-    }
-
-    private void listen() {
-        undo.setVisibility(View.GONE);
-        main.setText("🎤 Speak"); main.setVisibility(View.VISIBLE); main.setOnClickListener(v -> listen());
-        show("Listening…", "", Color.WHITE);
+    // ---- 🎤
+    private void listen(int why) {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
-        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "What to add?");
-        try { startActivityForResult(i, SPEAK); }
-        catch (ActivityNotFoundException e) { show("No speech on this watch", "Install or turn on Google / Samsung voice input", Color.parseColor("#FDD663")); }
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, why == SAY_RUN ? "Add to this block" : why == SAY_NEXT ? "Add to Up next" : "Start what?");
+        try { startActivityForResult(i, why); }
+        catch (ActivityNotFoundException e) { setStatus("No speech on this watch — turn on Google / Samsung voice input", YELLOW); }
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != SPEAK) return;
+        if (req == PAIR) { if (!Api.key(this).isEmpty()) load(true); else setStatus("Not paired yet", YELLOW); return; }
+        if (req != SAY_RUN && req != SAY_NEXT && req != SAY_START) return;
         ArrayList<String> got = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (res != RESULT_OK || got == null || got.isEmpty() || got.get(0).trim().isEmpty()) { show("Didn’t catch that", "Tap 🎤 Speak", Color.parseColor("#FDD663")); return; }
-        send(got.get(0).trim(), false);
-    }
-
-    // Offline queue (C5, 12/8): every add that couldn't go waits here (oldest first), sent one by one on the next open.
-    private JSONArray queue() {
-        try { JSONArray q = new JSONArray(prefs.getString("queue", "[]")); String old = prefs.getString("pending", ""); if (!old.isEmpty()) { q.put(old); prefs.edit().remove("pending").putString("queue", q.toString()).apply(); } return q; }
-        catch (Exception e) { return new JSONArray(); }
-    }
-    private void queuePut(String words) { JSONArray q = queue(); q.put(words); prefs.edit().putString("queue", q.toString()).apply(); }
-    private void queueDrop() { JSONArray q = queue(), out = new JSONArray(); for (int i = 1; i < q.length(); i++) out.put(q.optString(i)); prefs.edit().putString("queue", out.toString()).apply(); }
-
-    private void send(String words, boolean fromQueue) {
-        show("Adding…", words, Color.WHITE);
-        main.setVisibility(View.GONE); undo.setVisibility(View.GONE);
-        final String id = Long.toString(System.currentTimeMillis(), 36);
-        net.execute(() -> {
-            try {
-                JSONObject r = post(new JSONObject().put("fn", "watchAdd").put("text", words).put("id", id), key());
-                if (r.optInt("_status") == 401) { if (!fromQueue) queuePut(words); prefs.edit().remove("key").apply(); ui.post(() -> showPair("Pair again — your words are kept")); return; }
-                if (fromQueue) queueDrop();
-                if (!r.optBoolean("ok")) { String e = r.optString("e", "Couldn’t add"); ui.post(() -> done("Couldn’t add", e, false)); return; }
-                JSONObject o = r.getJSONObject("r");
-                lastId = o.optString("id", "");
-                boolean ask = o.optBoolean("clarify") || o.optInt("n") == 0;
-                String reply = o.optString("reply", "").replaceAll("(?m)^✓ ", "");
-                final int left = queue().length();
-                ui.post(() -> { done(ask ? "Say it again?" : "Added ✓", reply + (left > 0 ? "\n(" + left + " more waiting)" : ""), !ask);
-                    if (left > 0) ui.postDelayed(() -> send(queue().optString(0), true), 1500); });
-            } catch (Exception e) {
-                if (!fromQueue) queuePut(words);
-                final int n = queue().length();
-                ui.post(() -> done("No connection", n + " waiting — they go next time you open this, or tap 🎤", false));
-            }
-        });
-    }
-
-    private void done(String st, String tx, boolean ok) {
-        show(st, tx, ok ? Color.parseColor("#81C995") : Color.parseColor("#FDD663"));
-        main.setText("🎤 Again"); main.setVisibility(View.VISIBLE); main.setOnClickListener(v -> listen());
-        if (ok) {
-            buzz();
-            undo.setVisibility(View.VISIBLE);
-            if (hideUndo != null) ui.removeCallbacks(hideUndo);
-            hideUndo = () -> undo.setVisibility(View.GONE);
-            ui.postDelayed(hideUndo, 5000);
-        }
-    }
-
-    private void doUndo() {
-        final String id = lastId; if (id.isEmpty()) return;
-        undo.setVisibility(View.GONE); show("Undoing…", "", Color.WHITE);
-        net.execute(() -> {
-            try {
-                JSONObject r = post(new JSONObject().put("fn", "watchUndo").put("id", id), key());
-                String msg = r.optBoolean("ok") ? "Undone" : r.optString("e", "Couldn’t undo");
-                ui.post(() -> show(msg, "", Color.WHITE));
-            } catch (Exception e) { ui.post(() -> show("No connection", "Remove it in Gaunt", Color.parseColor("#FDD663"))); }
-        });
-    }
-
-    private void buzz() {
+        if (res != RESULT_OK || got == null || got.isEmpty() || got.get(0).trim().isEmpty()) { setStatus("Didn’t catch that", YELLOW); return; }
         try {
-            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-            if (v != null) v.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE));
+            JSONObject op = new JSONObject().put("do", "say").put("text", got.get(0).trim());
+            if (req == SAY_NEXT) op.put("to", "next");
+            if (req == SAY_START) op.put("start", true);
+            act(op);
         } catch (Exception ignored) { }
     }
 
-    // POST JSON to the function; adds "_status" to the answer.
-    private JSONObject post(JSONObject body, String key) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(FN).openConnection();
-        c.setConnectTimeout(8000); c.setReadTimeout(20000);
-        c.setRequestMethod("POST"); c.setDoOutput(true);
-        c.setRequestProperty("Content-Type", "application/json");
-        if (!key.isEmpty()) c.setRequestProperty("X-Gaunt-Watch", key);
-        try (OutputStream o = c.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
-        int code = c.getResponseCode();
-        InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-        ByteArrayOutputStream buf = new ByteArrayOutputStream();
-        if (in != null) { byte[] b = new byte[4096]; int n; while ((n = in.read(b)) > 0) buf.write(b, 0, n); in.close(); }
-        JSONObject r;
-        try { r = new JSONObject(buf.toString("UTF-8")); } catch (Exception e) { r = new JSONObject().put("ok", false).put("e", "Server error " + code); }
-        r.put("_status", code);
-        return r;
+    // ---- drawing
+    private void setStatus(String s, int color) { if (status != null) { status.setText(s); status.setTextColor(color); status.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE); } }
+
+    private void paint(String err) {
+        col.removeAllViews();
+        status = label("", 13, GREY, false);
+        col.addView(status);
+        setStatus(err, YELLOW);
+        JSONObject run = view.optJSONObject("run");
+        if (run != null) paintRun(run);
+        else {
+            clock = null;
+            col.addView(label(view.has("now") ? "Nothing running" : "Loading…", 17, Color.WHITE, true));
+            col.addView(button("🎤 Start something", BLUE, v -> listen(SAY_START), null));
+        }
+        paintNext();
+        paintRoutines();
+        col.addView(gap(14));
+        col.addView(button("📅 Add to calendar", DARK, v -> startActivity(new Intent(this, AddActivity.class)), null));
+        col.addView(button("↻ Refresh", DARK, v -> load(true), null));
+        if (view.has("now")) col.addView(label("Updated " + new SimpleDateFormat("h:mm a", Locale.US).format(new Date(Api.prefs(this).getLong("timerWall", 0))), 11, GREY, false));
     }
+
+    private void paintRun(JSONObject run) {
+        String bn = run.optString("bn");
+        if (!bn.isEmpty()) { TextView b = label(bn, 12, GREY, false); b.setMaxLines(2); b.setEllipsize(TextUtils.TruncateAt.END); col.addView(b); }
+        col.addView(label(run.optString("n").isEmpty() ? "(no name)" : run.optString("n"), 19, Color.WHITE, true));
+        clock = label("", 26, GREEN, true);
+        col.addView(clock);
+        paintClock();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(button("✓ Next", Color.parseColor("#137333"), v -> act(op("next")), 1f));
+        row.addView(button("■ Stop", RED, v -> act(op("stop")), 1f));
+        col.addView(row);
+        col.addView(button("🎤 Add to this block", BLUE, v -> listen(SAY_RUN), null));
+        JSONArray items = run.optJSONArray("items");
+        if (items != null) for (int i = 0; i < items.length(); i++) col.addView(partRow(items.optJSONObject(i)));
+    }
+
+    private void paintClock() {
+        JSONObject run = view.optJSONObject("run");
+        if (clock != null && run != null) clock.setText(Api.clock(Api.runMs(run, viewAt)));
+    }
+
+    // One part of the running block. ● running · ○ open · ✓ done · ✕ skipped.
+    private View partRow(JSONObject it) {
+        final String id = it.optString("id"); final int s = it.optInt("s");
+        String mark = s == 3 ? "●" : s == 1 ? "✓" : s == 2 ? "✕" : "○";
+        TextView t = label(mark + "  " + (it.optString("n").isEmpty() ? "(no name)" : it.optString("n")), 15, s == 3 ? GREEN : s == 0 ? Color.WHITE : GREY, s == 3);
+        t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        t.setMinHeight(dp(40));
+        if (s == 1 || s == 2) t.setPaintFlags(t.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+        t.setOnClickListener(v -> act(s == 3 ? op("next") : s == 0 ? op("item", "id", id, "v", 1) : op("item", "id", id, "v", 0)));
+        t.setOnLongClickListener(v -> { partMenu(it); return true; });
+        return t;
+    }
+
+    private void partMenu(JSONObject it) {
+        final String id = it.optString("id"); final int s = it.optInt("s");
+        List<String> names = new ArrayList<>(); List<JSONObject> ops = new ArrayList<>();
+        if (s == 0 || s == 3 || s == 2) { names.add("✓ Done"); ops.add(op("item", "id", id, "v", 1)); }
+        if (s != 2) { names.add("✕ Skip"); ops.add(op("item", "id", id, "v", 2)); }
+        names.add("✕ → Next block"); ops.add(op("later", "id", id));
+        if (s != 3) { names.add("▶ Start this"); ops.add(op("start", "id", id)); }
+        if (s == 1 || s == 2) { names.add("○ Not done"); ops.add(op("item", "id", id, "v", 0)); }
+        names.add("🗑 Delete"); ops.add(op("del", "id", id));
+        menu(it.optString("n"), names, ops);
+    }
+
+    private void paintNext() {
+        JSONArray next = view.optJSONArray("next");
+        col.addView(header("Up next"));
+        if (next != null) for (int i = 0; i < next.length(); i++) {
+            final JSONObject b = next.optJSONObject(i); final String bid = b.optString("bid");
+            JSONArray items = b.optJSONArray("items");
+            StringBuilder sub = new StringBuilder();
+            if (items != null && items.length() > 1) for (int k = 0; k < items.length() && k < 6; k++) {
+                JSONObject p = items.optJSONObject(k);
+                if (p.optInt("s") != 0) continue;
+                if (sub.length() > 0) sub.append(" · ");
+                sub.append(p.optString("n"));
+            }
+            String title = b.optString("n");
+            if (items != null && items.length() > 1 && sub.length() > 0) title = firstPart(title, items) + "\n" + sub;
+            Button btn = button("▶ " + title, DARK, v -> act(op("go", "bid", bid)), null);
+            btn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            btn.setMinHeight(dp(52));
+            btn.getLayoutParams().height = LinearLayout.LayoutParams.WRAP_CONTENT;
+            btn.setMaxLines(4); btn.setEllipsize(TextUtils.TruncateAt.END);
+            btn.setOnLongClickListener(v -> {
+                List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
+                n.add("▶ Start"); o.add(op("go", "bid", bid));
+                n.add("🗑 Remove from Up next"); o.add(op("drop", "bid", bid));
+                menu(b.optString("n"), n, o); return true; });
+            col.addView(btn);
+        }
+        col.addView(button("🎤 Add to Up next", BLUE, v -> listen(SAY_NEXT), null));
+    }
+
+    // A block's own name is its whole comma list; on the watch the parts line shows those, so the title = a short name.
+    private String firstPart(String title, JSONArray items) {
+        String t = title.trim();
+        if (t.contains(",") || t.startsWith("[")) return items.length() + " parts";
+        return t;
+    }
+
+    private void paintRoutines() {
+        JSONArray rs = view.optJSONArray("routines");
+        if (rs == null || rs.length() == 0) return;
+        col.addView(header("Routines today"));
+        SimpleDateFormat hm = new SimpleDateFormat("h:mm", Locale.US);
+        for (int i = 0; i < rs.length(); i++) {
+            final JSONObject r = rs.optJSONObject(i); final String tag = r.optString("tag");
+            Button btn = button("▶ " + hm.format(new Date(r.optLong("at"))) + "  " + r.optString("n").replaceAll("\\[\\s*\\]\\s*", ""), DARK, v -> act(op("routine", "tag", tag)), null);
+            btn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            btn.getLayoutParams().height = LinearLayout.LayoutParams.WRAP_CONTENT;
+            btn.setMinHeight(dp(52)); btn.setMaxLines(3); btn.setEllipsize(TextUtils.TruncateAt.END);
+            btn.setOnLongClickListener(v -> {
+                List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
+                n.add("▶ Start now"); o.add(op("routine", "tag", tag));
+                n.add("＋ Put in Up next"); o.add(op("routine", "tag", tag, "start", false));
+                menu(r.optString("n"), n, o); return true; });
+            col.addView(btn);
+        }
+    }
+
+    private void menu(String title, List<String> names, List<JSONObject> ops) {
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(names.toArray(new String[0]), (d, w) -> act(ops.get(w)))
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    // {do: kind, k1: v1, …}
+    private static JSONObject op(String kind, Object... kv) {
+        JSONObject o = new JSONObject();
+        try { o.put("do", kind); for (int i = 0; i + 1 < kv.length; i += 2) o.put(String.valueOf(kv[i]), kv[i + 1]); } catch (Exception ignored) { }
+        return o;
+    }
+
+    private TextView header(String s) {
+        TextView t = label(s, 13, GREY, true);
+        t.setPadding(0, dp(14), 0, dp(4));
+        return t;
+    }
+
+    private View gap(int h) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h))); return v; }
+
+    private TextView label(String s, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s); t.setTextSize(sp); t.setTextColor(color); t.setGravity(Gravity.CENTER);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(0, dp(3), 0, dp(3));
+        t.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return t;
+    }
+
+    // weight != null = a half of a row.
+    private Button button(String s, int bg, View.OnClickListener on, Float weight) {
+        Button btn = new Button(this);
+        btn.setText(s); btn.setAllCaps(false); btn.setTextSize(15); btn.setTextColor(Color.WHITE);
+        GradientDrawable d = new GradientDrawable(); d.setColor(bg); d.setCornerRadius(dp(22));
+        btn.setBackground(d);
+        btn.setPadding(dp(14), dp(6), dp(14), dp(6));
+        LinearLayout.LayoutParams lp = weight == null ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48))
+            : new LinearLayout.LayoutParams(0, dp(48), weight);
+        lp.topMargin = dp(6);
+        if (weight != null) { lp.leftMargin = dp(3); lp.rightMargin = dp(3); }
+        btn.setLayoutParams(lp);
+        btn.setOnClickListener(on);
+        return btn;
+    }
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 }

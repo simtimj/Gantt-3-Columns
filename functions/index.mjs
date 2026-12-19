@@ -12,6 +12,7 @@ import { google } from 'googleapis';
 import { makeCal, Fallback, MAIN, EVENTS_CAL } from './cal-core.mjs';
 import { makeAi } from './ai-core.mjs';
 import { makeWatch } from './watch-core.mjs';
+import { makeWatchTimer } from './timer-core.mjs';
 
 initializeApp();
 const OWNER = 'juliussimtim@gmail.com';
@@ -59,14 +60,17 @@ export const cal = onRequest({ region: REGION, serviceAccount: SA, memory: '256M
   }
   if (req.method !== 'POST') return res.status(405).json({ ok: false, e: 'POST only' });
   /* Watch (2026-12-08, functions/watch-core.mjs): no Firebase sign-in on the watch — a paired device key (header
-     X-Gaunt-Watch) that can only add by voice and undo its own last add. Pairing needs a code the owner made. */
+     X-Gaunt-Watch) that can only add by voice, undo its own last add and (12/19) drive the timer. Pairing needs a code the owner made. */
   const body0 = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } })() : req.body || {};
-  if (body0.fn === 'watchPair' || body0.fn === 'watchAdd' || body0.fn === 'watchUndo') {
+  if (['watchPair', 'watchAdd', 'watchUndo', 'watchTimer', 'watchTimerDo'].includes(body0.fn)) {
     const w = makeWatch(getFirestore());
     try {
       if (body0.fn === 'watchPair') return res.json({ ok: true, r: await w.watchPair(body0) });
       const k = await w.check(req.get('x-gaunt-watch') || body0.key);
       if (!k) return res.status(401).json({ ok: false, e: 'Watch not paired — pair it again in Gaunt' });
+      // Timer remote (12/19, functions/timer-core.mjs): read the running block + Up next / one tap or 🎤 on them.
+      if (body0.fn === 'watchTimer') return res.json({ ok: true, r: await makeWatchTimer(getFirestore()).watchTimer() });
+      if (body0.fn === 'watchTimerDo') return res.json({ ok: true, r: await makeWatchTimer(getFirestore()).watchTimerDo(body0) });
       const ops = makeCal(calendar(), getFirestore()).OPS;
       if (body0.fn === 'watchAdd') {
         const id = 'w' + (String(body0.id || '').replace(/[^\w-]/g, '').slice(0, 40) || Date.now().toString(36));

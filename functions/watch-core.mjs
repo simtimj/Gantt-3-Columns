@@ -1,6 +1,6 @@
 /* Watch quick-add route (2026-12-08, NOTES "Watch quick-add route" → watch step). The watch can't do the Firebase
    sign-in, so it gets its own key, allowed to do exactly three things: add by voice (aiCommand, yellow by default),
-   undo what it just added (≤ 2 min), and nothing else.
+   undo what it just added (≤ 2 min), and (12/19) read / drive the timer (timer-core.mjs); nothing else.
    Pairing: the app (owner, signed in) asks for a 6-digit code (10 min, 5 tries) → the watch sends the code → it gets a
    long random key once. Only SHA-256 hashes are stored (gantt/watchPair, gantt/watchKeys). Unpair = remove its hash. */
 import crypto from 'crypto';

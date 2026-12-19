@@ -147,17 +147,18 @@
      "make sure the text is aligned with the checkbox"). The invisible press area around the box stays. */
   #calPanel .fc .cp-chk,#calPanel .fc .fc-timegrid-event .cp-chk,#calPanel .fc .cp-tiny .cp-chk{width:1.1em!important;height:1.1em!important;}
   #calPanel .fc .fc-timegrid-event .cp-chkin .cp-chk{vertical-align:middle!important;margin-top:-.15em!important;}
-  /* Right-after link (12/12 23:49 + 12/13 00:06 straight bar; 2026-12-14 diagonal bar; 2026-12-19 Julius: "let's try
-     rectangles, and always make sure the full border shows"): every back-to-back pair, stacked or side by side. cpLink
-     (src/cal-view/05) puts a small upright rectangle across the seam via --cn-x/y (center, card px), --cn-w/h (size),
-     --cn-d (gradient direction); gradient from the earlier card's color (--cn-a) into this one's (--cn-b), both lightened,
-     with a full page-colored border so the whole outline reads over either card. Never rotated or clipped (no nub). */
+  /* Right-after link (12/12 23:49 straight bar; 2026-12-14 diagonal bar; 12/19 rectangles; 12/19 Julius: "ovals, same as
+     before, but make sure all the borders have their lines"): every back-to-back pair, stacked or side by side. cpLink
+     (src/cal-view/05) puts a small diagonal oval across the seam via --cn-x/y (center, card px) and --cn-r (angle); gradient
+     from the earlier card's color (--cn-a) into this one's (--cn-b), both lightened. The outline is the text color (light in
+     dark mode, dark in light): the old page-colored edge vanished wherever the oval sat over the page, so some looked open. */
   #calPanel .fc .fc-timegrid-event-harness.cp-next{z-index:6!important;}
   #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event{overflow:visible!important;}
   #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::before{content:none!important;}
-  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{left:calc(var(--cn-x,0px) - var(--cn-w,14px) / 2)!important;top:calc(var(--cn-y,0px) - var(--cn-h,8px) / 2)!important;
-    width:var(--cn-w,14px)!important;height:var(--cn-h,8px)!important;border:1.5px solid var(--cp-bg)!important;border-radius:2px!important;box-sizing:border-box!important;transform:none!important;
-    background:linear-gradient(var(--cn-d,90deg),color-mix(in srgb,var(--cn-a,var(--cp-muted)) 70%,white),color-mix(in srgb,var(--cn-b,var(--cp-evbg,var(--cp-muted))) 70%,white))!important;
+  #calPanel .fc .fc-timegrid-event-harness.cp-next>.fc-timegrid-event::after{left:calc(var(--cn-x,0px) - 8px)!important;top:calc(var(--cn-y,0px) - 3.5px)!important;
+    width:16px!important;height:7px!important;border:1.5px solid var(--cp-text)!important;border-radius:var(--g-pill)!important;box-sizing:border-box!important;
+    transform:rotate(var(--cn-r,35deg))!important;transform-origin:50% 50%!important;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--cn-a,var(--cp-muted)) 70%,white),color-mix(in srgb,var(--cn-b,var(--cp-evbg,var(--cp-muted))) 70%,white))!important;
     box-shadow:none!important;z-index:7!important;}
   /* Event checkbox menu (2026-12-12, Julius: "simple… Backlog… Delete… bigger buttons… colored… best practices on delete
      buttons"): one row of colored buttons (12/13: sized to their text, 28 px, no emojis). Start timer = blue fill (main action),

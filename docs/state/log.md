@@ -230,3 +230,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-19 · Watch timer remote: watch app opens on the timer (running part, ✓ Next / ■ Stop / 🎤 append, parts, Up next, routines), Tile, end buzz; function watchTimer / watchTimerDo · 🧪 needs install · notes "Watch timer remote"
 - 2026-12-20 · Watch: input box + see-through 🎤 + ➤ (Start / Append / Up next) replaces the 🎤 buttons; Add to calendar removed · 🧪 · notes "Watch timer remote"
 - 2026-12-20 · Watch APK: one fixed signing key, so updates install over the old app · 🧪 · notes "Watch timer remote"
+- 2026-12-20 · Watch: keyboard no longer pops up on open; no redraw while typing · 🧪 · notes "Watch timer remote"

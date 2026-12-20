@@ -67,11 +67,17 @@ public class MainActivity extends Activity {
     private long viewAt = 0;
     private boolean busy = false;
     private final Runnable tick = new Runnable() { @Override public void run() { paintClock(); ui.postDelayed(this, 1000); } };
-    private final Runnable poll = new Runnable() { @Override public void run() { if (!busy) load(false); ui.postDelayed(this, 30000); } };
+    private final Runnable poll = new Runnable() { @Override public void run() { if (!busy && (boxIn == null || !boxIn.hasFocus())) load(false); ui.postDelayed(this, 30000); } }; // no redraw while typing (it would drop the keyboard)
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         sv = new ScrollView(this);
+        /* 12/20 Julius: "it opens the keyboard for a second and then closes it": the input box took focus on open
+           (first focusable view), then the first redraw dropped it. The scroll view holds focus instead (bezel too);
+           the box only focuses on a tap. */
+        sv.setFocusableInTouchMode(true);
+        sv.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);

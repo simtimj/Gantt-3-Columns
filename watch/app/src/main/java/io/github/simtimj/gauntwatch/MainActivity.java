@@ -13,13 +13,19 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.RecognizerIntent;
+import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -38,12 +44,15 @@ import java.util.concurrent.Executors;
 
 /* Gaunt watch timer remote (2026-12-19, Julius: "I wake up, I look at my watch, I can go to the timer. I can select tasks
    or blocks… quickly start… small edits… append to an existing task… mostly through mic"; NOTES "Watch timer remote").
-   One scrolling screen (turn the bezel): the running part + its block (✓ Next · ■ Stop · 🎤 Add to this block, parts:
-   tap = done, hold = Skip / → Next block / Start / Delete), then Up next (tap ▶ = start, hold = remove), today's routines
-   (repeating comma events not loaded yet), 🎤 Add to Up next, 📅 Add to calendar (the old quick-add), ↻.
+   One scrolling screen (turn the bezel): the running part + its block (✓ Next · ■ Stop, parts: tap = done, hold = Skip /
+   → Next block / Start / Delete), the input box, then Up next (tap ▶ = start, hold = remove), today's routines (repeating
+   comma events not loaded yet), ↻.
+   Input box (12/20, Julius: "start something… make it an input… a transparent mic… left of the send button… like in my app…
+   see the next blocks underneath… press start or append"; "add to calendar… unnecessary", he uses the watch assistant):
+   type or 🎤 (the words land in the box), then ➤ = Start (idle) / Append to the running block, or ＋ Up next.
    Reads / writes the same timer as the phone through the function (watchTimer / watchTimerDo, functions/timer-core.mjs). */
 public class MainActivity extends Activity {
-    private static final int SAY_RUN = 11, SAY_NEXT = 12, SAY_START = 13, PAIR = 14;
+    private static final int SAY = 11, PAIR = 14;
     private static final int GREY = Color.parseColor("#9AA0A6"), GREEN = Color.parseColor("#81C995"), YELLOW = Color.parseColor("#FDD663"),
         BLUE = Color.parseColor("#1A73E8"), DARK = Color.parseColor("#303134"), RED = Color.parseColor("#8C1D18");
     private final ExecutorService net = Executors.newSingleThreadExecutor();
@@ -51,6 +60,9 @@ public class MainActivity extends Activity {
     private ScrollView sv;
     private LinearLayout col;
     private TextView status, clock;
+    private LinearLayout box, boxActs;
+    private EditText boxIn;
+    private Button actMain, actNext;
     private JSONObject view = new JSONObject();
     private long viewAt = 0;
     private boolean busy = false;
@@ -79,7 +91,7 @@ public class MainActivity extends Activity {
     private void fromTile(Intent i) {
         if (i == null || !"1".equals(i.getStringExtra("say"))) return;
         i.removeExtra("say");
-        listen(view.optJSONObject("run") != null ? SAY_RUN : SAY_START);
+        listen();
     }
 
     @Override protected void onResume() {
@@ -146,27 +158,93 @@ public class MainActivity extends Activity {
     }
 
     // ---- 🎤
-    private void listen(int why) {
+    private void listen() {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
-        i.putExtra(RecognizerIntent.EXTRA_PROMPT, why == SAY_RUN ? "Add to this block" : why == SAY_NEXT ? "Add to Up next" : "Start what?");
-        try { startActivityForResult(i, why); }
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, view.optJSONObject("run") != null ? "Add to this block?" : "Start what?");
+        try { startActivityForResult(i, SAY); }
         catch (ActivityNotFoundException e) { setStatus("No speech on this watch — turn on Google / Samsung voice input", YELLOW); }
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == PAIR) { if (!Api.key(this).isEmpty()) load(true); else setStatus("Not paired yet", YELLOW); return; }
-        if (req != SAY_RUN && req != SAY_NEXT && req != SAY_START) return;
+        if (req != SAY) return;
         ArrayList<String> got = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         if (res != RESULT_OK || got == null || got.isEmpty() || got.get(0).trim().isEmpty()) { setStatus("Didn’t catch that", YELLOW); return; }
+        // Said words go into the box (added after what's there); Start / Append / Up next sends them.
+        String had = boxIn.getText().toString().trim(), said = got.get(0).trim();
+        boxIn.setText(had.isEmpty() ? said : had + ", " + said);
+        boxIn.setSelection(boxIn.getText().length());
+    }
+
+    // ---- input box (built once, so a redraw never drops what's typed)
+    private void buildBox() {
+        box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = dp(8);
+        row.setLayoutParams(rp);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(DARK); bg.setCornerRadius(dp(22));
+        row.setBackground(bg);
+        row.setPadding(dp(12), dp(2), dp(4), dp(2));
+        boxIn = new EditText(this);
+        boxIn.setHint("Start or add…");
+        boxIn.setHintTextColor(GREY); boxIn.setTextColor(Color.WHITE); boxIn.setTextSize(15);
+        boxIn.setBackground(null);
+        boxIn.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        boxIn.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        boxIn.setMaxLines(3);
+        boxIn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        boxIn.setOnEditorActionListener((v, id, ev) -> { send(false); return true; });
+        boxIn.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void afterTextChanged(Editable e) { boxActs.setVisibility(e.toString().trim().isEmpty() ? View.GONE : View.VISIBLE); }
+        });
+        Button mic = new Button(this); // see-through, left of send (like the phone's ＋ mic)
+        mic.setText("🎤"); mic.setTextSize(16); mic.setBackground(null); mic.setPadding(0, 0, 0, 0);
+        mic.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
+        mic.setOnClickListener(v -> listen());
+        Button go = new Button(this);
+        go.setText("➤"); go.setTextSize(15); go.setTextColor(Color.WHITE); go.setPadding(0, 0, 0, 0);
+        GradientDrawable gb = new GradientDrawable(); gb.setColor(BLUE); gb.setCornerRadius(dp(18)); go.setBackground(gb);
+        go.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
+        go.setOnClickListener(v -> send(false));
+        row.addView(boxIn); row.addView(mic); row.addView(go);
+        boxActs = new LinearLayout(this);
+        boxActs.setOrientation(LinearLayout.HORIZONTAL);
+        actMain = button("▶ Start", Color.parseColor("#137333"), v -> send(false), 1f);
+        actNext = button("＋ Up next", DARK, v -> send(true), 1f);
+        boxActs.addView(actMain); boxActs.addView(actNext);
+        boxActs.setVisibility(View.GONE);
+        box.addView(row); box.addView(boxActs);
+    }
+
+    // ➤ / ▶ Start / ＋ Append: idle = start it now, running = add to the running block. toNext = a new Up next block.
+    private void send(boolean toNext) {
+        String t = boxIn.getText().toString().trim();
+        if (t.isEmpty()) { listen(); return; }
         try {
-            JSONObject op = new JSONObject().put("do", "say").put("text", got.get(0).trim());
-            if (req == SAY_NEXT) op.put("to", "next");
-            if (req == SAY_START) op.put("start", true);
+            JSONObject op = new JSONObject().put("do", "say").put("text", t);
+            if (toNext) op.put("to", "next"); else op.put("start", true);
+            boxIn.setText("");
+            boxIn.clearFocus();
             act(op);
         } catch (Exception ignored) { }
+    }
+
+    private View boxView(boolean running) {
+        if (box == null) buildBox();
+        if (box.getParent() != null) ((ViewGroup) box.getParent()).removeView(box);
+        actMain.setText(running ? "＋ Append" : "▶ Start");
+        boxIn.setHint(running ? "Add to this block…" : "Start something…");
+        return box;
     }
 
     // ---- drawing
@@ -182,12 +260,11 @@ public class MainActivity extends Activity {
         else {
             clock = null;
             col.addView(label(view.has("now") ? "Nothing running" : "Loading…", 17, Color.WHITE, true));
-            col.addView(button("🎤 Start something", BLUE, v -> listen(SAY_START), null));
+            col.addView(boxView(false));
         }
         paintNext();
         paintRoutines();
         col.addView(gap(14));
-        col.addView(button("📅 Add to calendar", DARK, v -> startActivity(new Intent(this, AddActivity.class)), null));
         col.addView(button("↻ Refresh", DARK, v -> load(true), null));
         if (view.has("now")) col.addView(label("Updated " + new SimpleDateFormat("h:mm a", Locale.US).format(new Date(Api.prefs(this).getLong("timerWall", 0))), 11, GREY, false));
     }
@@ -204,7 +281,7 @@ public class MainActivity extends Activity {
         row.addView(button("✓ Next", Color.parseColor("#137333"), v -> act(op("next")), 1f));
         row.addView(button("■ Stop", RED, v -> act(op("stop")), 1f));
         col.addView(row);
-        col.addView(button("🎤 Add to this block", BLUE, v -> listen(SAY_RUN), null));
+        col.addView(boxView(true));
         JSONArray items = run.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) col.addView(partRow(items.optJSONObject(i)));
     }
@@ -266,7 +343,6 @@ public class MainActivity extends Activity {
                 menu(b.optString("n"), n, o); return true; });
             col.addView(btn);
         }
-        col.addView(button("🎤 Add to Up next", BLUE, v -> listen(SAY_NEXT), null));
     }
 
     // A block's own name is its whole comma list; on the watch the parts line shows those, so the title = a short name.

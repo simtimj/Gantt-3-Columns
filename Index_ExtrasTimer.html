@@ -222,7 +222,7 @@
     const bid = bk.dataset.bid, iid = it.dataset.iid, b = blkOf(bid), i = b && b.items.find(q => q.id === iid); if(!i) return;
     const done = () => { if(window.fwSwPaint) fwSwPaint(); }, o = [];
     if(!i.done || i.skip) o.push(['✓ Done', '', () => { itemSet(bid, iid, 1); done(); }, 'done']);
-    if(!i.skip) o.push(['✕ Skip', '', () => { itemSet(bid, iid, 2); done(); }, 'skip']);
+    if(!i.skip) o.push(['⏳ Later', '', () => { itemSet(bid, iid, 2); done(); }, 'skip']); // 12/20 Julius: "instead of putting it skipped, just put it under later"
     o.push(['✕ → Next block', '', () => { itemSkipNext(bid, iid); done(); }, 'next']);
     if(i.done) o.push(['○ Not done', '', () => { itemSet(bid, iid, 0); done(); }, 'open']);
     holdMenu(iid, n, o); }
@@ -976,11 +976,11 @@
   function skList(bl, now){ const out = []; bl.forEach(b => { if(b.a && now - b.a > 14 * 864e5) return; b.items.forEach(i => { if(i.skip && !i.skx) out.push({b, i}); }); });
     return out.sort((p, q) => (q.b.a || 0) - (p.b.a || 0)).slice(0, 40); }
   function skH(bl, now){ const l = skList(bl, now); if(!l.length) return '';
-    return '<div class="cp-tm-sk"><div class="cp-tm-qh">Skipped · ' + l.length + '</div>' + l.map(({b, i}) =>
+    return '<div class="cp-tm-sk"><div class="cp-tm-qh">Later · ' + l.length + '</div>' + l.map(({b, i}) =>
       '<div class="cp-tm-ski" data-bid="' + esc(b.id) + '" data-iid="' + esc(i.id) + '"><span class="cp-tm-ck" aria-hidden="true">✕</span>' +
       '<button type="button" class="cp-tm-skn" data-tm="skcopy" title="Copy">' + esc(i.name || 'Item') + '</button>' +
       '<button type="button" class="cp-tm-btn go" data-tm="skadd" aria-label="Add to the running block" title="Add to the running block (idle: to the box)">＋</button>' +
-      '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Skipped" title="Clear from Skipped">✕</button></div>').join('') + '</div>'; }
+      '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Later" title="Clear from Later">✕</button></div>').join('') + '</div>'; }
   /* Timer under the calendar (2026-12-18, Julius: "when I have a running timer… put the running timer information, the input
      box, the current block, like the subtasks underneath it… underneath the calendar on the right side with a sliding window
      so I can expand to where I think is comfortable. But by default, whenever I add anything to that and it expands, then
@@ -1179,8 +1179,8 @@
             o += '<div class="cp-tm-it ' + st + (i.skip ? ' skip' : '') + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
               /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
                  is a button: tap = done with no time (swdone only, nothing recorded), tap ✓ again = open. Running = the dot. */
-              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ✕ Skip"></span>'
-                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Skipped. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Skipped · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / ✕ options">' + (i.skip ? '✕' : st === 'done' ? '✓' : '○') + '</button>') +
+              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ⏳ Later"></span>'
+                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Later. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Later · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / Later options">' + (i.skip ? '✕' : st === 'done' ? '✓' : '○') + '</button>') +
               '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
               (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
               (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +

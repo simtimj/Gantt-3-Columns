@@ -1612,4 +1612,12 @@
   #calPanel .cp-tmdfoot > .cp-sw-ain{flex:1 1 auto;min-width:0;height:32px;box-sizing:border-box;padding:0 var(--g-gap-4);border-radius:var(--g-radius-lg);border:1px solid rgba(255,138,61,.55);outline:0;color:inherit;font:inherit;font-size:var(--g-fs-lg);background:transparent;}
   html[data-theme=light] #calPanel .cp-tmdfoot > button{background:rgba(255,255,255,.5);border-color:rgba(60,64,67,.25);}
   html[data-theme=light] #calPanel .cp-tmdfoot > button.on{background:rgba(52,168,83,.18);color:#137333;}
+  /* Timer ○ hold area (12/20 17:31, Julius: "when I hold-click the section to the left of a single task in the new bottom right
+     timer section, it highlights the text closest to it"): the ○ was a 14 px target, so a hold beside it landed on the row or
+     the task text and the phone selected text instead of opening ✓ Done · Later · → Next block. Bigger invisible target
+     (left gutter + full row height) and no text selection on the row outside the task's own box. */
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it .cp-tm-iin{-webkit-user-select:text;user-select:text;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it > .cp-tm-ck{position:relative;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it > .cp-tm-ck::before{content:"";position:absolute;top:calc(-1 * var(--g-gap-4));bottom:calc(-1 * var(--g-gap-4));left:calc(-1 * var(--g-gap-5));right:calc(-1 * var(--g-gap-2));}
 </style>

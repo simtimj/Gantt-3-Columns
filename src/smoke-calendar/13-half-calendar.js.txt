@@ -351,6 +351,12 @@
                             if (ck3) ck3.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
                             const mb = [...document.querySelectorAll('.cp-tm-ckm [data-tm-ck]')].map(x => x.dataset.tmCk);
                             if (mb.join() !== 'done,skip,next') out.push('Block item menu: expected done,skip,next, got ' + (mb.join() || 'no menu'));
+                            // 12/20: the skip button reads "Later"; the ○ has a bigger invisible hold target and the row selects no text
+                            const lt = document.querySelector('.cp-tm-ckm [data-tm-ck="skip"]');
+                            if (!lt || !/Later/.test(lt.textContent)) out.push('Block item menu: Skip not renamed Later');
+                            if (ck3) { const pb = getComputedStyle(ck3, '::before'), r3 = ck3.closest('.cp-tm-it');
+                              if (pb.content === 'none' || !(parseFloat(pb.left) < 0)) out.push('Timer ○: hold target not widened (::before left ' + pb.left + ')');
+                              if (r3 && getComputedStyle(r3).userSelect !== 'none' && getComputedStyle(r3).webkitUserSelect !== 'none') out.push('Timer item row: text still selectable outside the box'); }
                             const nx = document.querySelector('.cp-tm-ckm [data-tm-ck="next"]');
                             if (nx) { nx.click(); await window.__settle(1100);
                               const it3 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');

@@ -44,7 +44,7 @@ import java.util.concurrent.Executors;
 
 /* Gaunt watch timer remote (2026-12-19, Julius: "I wake up, I look at my watch, I can go to the timer. I can select tasks
    or blocks… quickly start… small edits… append to an existing task… mostly through mic"; NOTES "Watch timer remote").
-   One scrolling screen (turn the bezel): the running part + its block (✓ Next · ■ Stop, parts: tap = done, hold = Skip /
+   One scrolling screen (turn the bezel): the running part + its block (✓ Next · ■ Stop, parts: tap = done, hold = Later /
    → Next block / Start / Delete), the input box, then Up next (tap ▶ = start, hold = remove), today's routines (repeating
    comma events not loaded yet), ↻.
    Input box (12/20, Julius: "start something… make it an input… a transparent mic… left of the send button… like in my app…
@@ -314,7 +314,7 @@ public class MainActivity extends Activity {
         final String id = it.optString("id"); final int s = it.optInt("s");
         List<String> names = new ArrayList<>(); List<JSONObject> ops = new ArrayList<>();
         if (s == 0 || s == 3 || s == 2) { names.add("✓ Done"); ops.add(op("item", "id", id, "v", 1)); }
-        if (s != 2) { names.add("✕ Skip"); ops.add(op("item", "id", id, "v", 2)); }
+        if (s != 2) { names.add("⏳ Later"); ops.add(op("item", "id", id, "v", 2)); }
         names.add("✕ → Next block"); ops.add(op("later", "id", id));
         if (s != 3) { names.add("▶ Start this"); ops.add(op("start", "id", id)); }
         if (s == 1 || s == 2) { names.add("○ Not done"); ops.add(op("item", "id", id, "v", 0)); }

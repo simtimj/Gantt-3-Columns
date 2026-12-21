@@ -566,4 +566,11 @@
   #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it .cp-tm-iin{-webkit-user-select:text;user-select:text;}
   #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it > .cp-tm-ck{position:relative;}
   #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it > .cp-tm-ck::before{content:"";position:absolute;top:calc(-1 * var(--g-gap-4));bottom:calc(-1 * var(--g-gap-4));left:calc(-1 * var(--g-gap-5));right:calc(-1 * var(--g-gap-2));}
+  /* Timer drag (12/21): held row lifts, a ghost follows the finger, a blue line / ring = where it lands. */
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-lift0{outline:2px solid var(--g-blue);outline-offset:-2px;border-radius:var(--g-radius);}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-lift{opacity:.35;}
+  #calPanel .cp-tm-ghost{position:fixed;z-index:10000;pointer-events:none;opacity:.92;background:var(--panel,#fff);border-radius:var(--g-radius);box-shadow:0 6px 18px rgba(0,0,0,.28);transform:scale(1.02);margin:0;}
+  #calPanel .cp-tm-dropln{position:fixed;z-index:10001;height:3px;pointer-events:none;background:var(--g-blue);border-radius:var(--g-pill);}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-dropin{outline:2px solid var(--g-blue);outline-offset:-2px;border-radius:var(--g-radius);}
+  body.cp-tm-dragging, body.cp-tm-dragging *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important;}
 </style>

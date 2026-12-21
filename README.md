@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-19
+Last updated: 2026-12-21
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -70,6 +70,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - 🧪 **Stopped blocks move to Today + Skipped list** (2026-12-17 03:00): only the running block stays at the top of the Timer tab; a stopped block (even with open parts) drops into Today. At the bottom of the top area, **Skipped · n** lists ✕ parts from the last 14 days: tap the name = copy, **＋** = add to the running block (no timer: into the "What are you doing?" box), **✕** = clear it from the list. Parts sent with ✕ → Next block aren't listed.
 - 🧪 **Box split** (2026-12-17): a comma title that **starts with a box** (`[]` or `[x]`) splits only at the boxes, so commas stay inside each part: `[] coffee, meds, [] yoga, exercise` = 2 parts. No box at the start = one part per comma, as before. Same for ▶, Up next, Auto Up next and both ✂ buttons.
 - 🧪 **[x] parts start done; + under the open parts** (2026-12-17): in a comma title, a part that starts with **[x]** (or [X]) comes in already ✓ done when it becomes a timer block (▶, Up next, Auto Up next, ✂). **[]** / **[ ]** parts stay open, the mark is dropped as before. The block's **+** (add a part) now sits right under the open parts, above the done ones, where the new part lands.
+- 🧪 **Drag to reorder in the timer** (2026-12-21): hold a task in Up next, an open part of the running block, an Up next block's title, or a Later row, then drag. Drop between parts = that spot (also into another block, e.g. the next one); on a block's title = its end; onto the middle of another Up next task = the two become one Up next block (▶ starts it); at a task's top / bottom edge or on the "Up next" heading = that spot in Up next. Later rows are copied and leave the Later list. On a computer, press and move (no hold needed).
 - 🧪 **Skip → Later + easier hold on the ○** (2026-12-20): the hold menu's "✕ Skip" is now **⏳ Later**, and the list at the bottom of the timer's top area is **Later · n** (Timer tab, the bottom-right timer section, and the watch). Holding the ○ left of a task now has a bigger target (the gap to its left too) and no longer selects the task's text.
 - 🧪 **Block parts: ✓ done or ✕ skipped** (2026-12-17): in a timer block, tap the ○ left of a part = ✓ done (as before). Hold it (phone) or right-click (computer) = a small menu: **✓ Done** · **✕ Skip** · **✕ → Next block** (skipped here and added as a part to the next Up next block, or a new Up next block if there is none) · **○ Not done**. A skipped part shows a red ✕ and a struck-through name; it counts as finished, so a block whose parts are all ✓ / ✕ is done. Works on the running part too (it stops and the next part starts).
 - 🧪 **Timer tab spacing** (2026-12-17): Up next sits at the bottom of the top area (just above the divider), no gap between the divider and Today, running time flush right.

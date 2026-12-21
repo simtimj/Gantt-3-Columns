@@ -564,6 +564,7 @@
     if(ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('fc-timegrid-event-harness') || (n.querySelector && n.querySelector('.fc-timegrid-event-harness')))))) pushSoon();
   }).observe(cp, {childList: true, subtree: true}); }, 0);
   function paint(){
+    if(tmDrag) return; // a drag is on (12/21): the list stays as it is under the finger
     const now = Date.now(), list = entries(now), cur = list.find(x => x.run) || null, bMap = {};
     blocks(list).forEach(b => bMap[b.id] = b);
     const harnesses = [...document.querySelectorAll('#calPanel .fc-view-harness')];
@@ -981,6 +982,124 @@
       '<button type="button" class="cp-tm-skn" data-tm="skcopy" title="Copy">' + esc(i.name || 'Item') + '</button>' +
       '<button type="button" class="cp-tm-btn go" data-tm="skadd" aria-label="Add to the running block" title="Add to the running block (idle: to the box)">＋</button>' +
       '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Later" title="Clear from Later">✕</button></div>').join('') + '</div>'; }
+  /* Drag to reorder (2026-12-21, Julius: "in the up next section… and in general for the timer, drag to rearrange things
+     order-wise… put an up next task or a later task into the next block… click, hold, drag"; then "drag individual later
+     tasks into a block… drag a task inside of another task… create a block automatically for next"; NOTES "Timer drag").
+     Hold (fwHoldMs; a mouse can just move) then drag: an open part (never started), an Up next block (its title) / task, or
+     a Later row. Drop: between the parts of the running block or an Up next block = there; an Up next block's title = its end;
+     the middle of an Up next task = the two become one Up next block (▶ starts it); a task / title's top or bottom edge or
+     the "Up next" heading = that spot in Up next (a part becomes its own task). Later rows are copied (gone from Later, like
+     ＋). Up next order = swbtop (newest top first), so a drop rewrites swbtop for the list. Paint waits while a drag is on. */
+  let tmDrag = null, dgP = null, dgEat = 0;
+  const DGV = '#calPanel .cp-tmrv, #calPanel .cp-tmdv', BTN = 'button:not(.cp-tm-ck):not(.cp-tm-skn)';
+  function dragSrc(t){
+    if(!t || !t.closest || !t.closest(DGV) || t.closest('textarea:focus, input, .cp-tm-badd, ' + BTN)) return null;
+    const sk = t.closest('.cp-tm-ski[data-iid]'); if(sk) return {kind: 'later', bid: sk.dataset.bid, iid: sk.dataset.iid, el: sk};
+    const qb = t.closest('.cp-tm-qb[data-bid]'), qt = qb && qb.classList.contains('cp-tm-qt');
+    if(qb && (qt || t.closest('.cp-tm-bh'))){ const it = qt && qb.querySelector('.cp-tm-it[data-iid]'); return {kind: 'q', bid: qb.dataset.bid, iid: it ? it.dataset.iid : '', el: qb}; }
+    const it = t.closest('.cp-tm-it.wait[data-iid]'), bk = it && it.closest('.cp-tm-blk[data-bid]');
+    return it && bk ? {kind: 'item', bid: bk.dataset.bid, iid: it.dataset.iid, el: it} : null;
+  }
+  // What a drop at (x, y) would do: {into: bid | '@run', before: iid} · {merge: bid} · {gap: n, list: [bid…]}; hi = lit box, ln = line [top, left, width].
+  function dragAt(x, y, s){
+    const el = document.elementFromPoint(x, y); if(!el || !el.closest || !el.closest(DGV)) return null;
+    const R = n => n.getBoundingClientRect(), frac = n => { const r = R(n); return (y - r.top) / Math.max(1, r.height); };
+    const LN = (n, bot) => { const r = R(n); return [bot ? r.bottom : r.top, r.left, r.width]; };
+    const gapAt = (b, after) => { const qs = b.parentElement, l = [...qs.querySelectorAll(':scope > .cp-tm-blk[data-bid]')];
+      return {gap: l.indexOf(b) + (after ? 1 : 0), list: l.map(n => n.dataset.bid), ln: LN(b, after)}; };
+    const blk = el.closest('.cp-tm-topb[data-bid], .cp-tm-qb[data-bid]'), q = el.closest('.cp-tm-q');
+    if(blk && blk.classList.contains('cp-tm-qt')){ if(blk.dataset.bid === s.bid) return null;
+      const f = frac(blk); return f > .25 && f < .75 ? {merge: blk.dataset.bid, hi: blk} : gapAt(blk, f >= .75); }
+    if(blk && blk.classList.contains('cp-tm-qb') && el.closest('.cp-tm-bh')){
+      if(s.kind === 'q') return blk.dataset.bid === s.bid ? null : gapAt(blk, frac(el.closest('.cp-tm-bh')) >= .5);
+      return {into: blk.dataset.bid, before: '', hi: blk}; }
+    if(blk){ if(s.kind === 'q' && blk.dataset.bid === s.bid) return null;
+      const rows = [...blk.querySelectorAll(':scope > .cp-tm-its > .cp-tm-it:not(.done)')].filter(r => r !== s.el);
+      const bf = rows.find(r => { const b = R(r); return y < b.top + b.height / 2; });
+      const its = blk.querySelector(':scope > .cp-tm-its');
+      return {into: blk.dataset.bid, before: bf ? bf.dataset.iid : '', hi: blk, ln: bf ? LN(bf) : rows.length ? LN(rows[rows.length - 1], true) : its ? LN(its) : null}; }
+    const top = el.closest('.cp-tm-top.run'); if(top && !top.dataset.bid) return {into: '@run', before: '', hi: top};
+    if(q){ const l = [...q.querySelectorAll('.cp-tm-qs > .cp-tm-blk[data-bid]')]; if(!l.length) return null;
+      const head = el.closest('.cp-tm-qh'); return gapAt(head ? l[0] : l[l.length - 1], !head); }
+    return null;
+  }
+  function dragDrop(s, d){
+    const T = window.fwTimer; if(!T || !T.swRec || !s || !d) return false;
+    const by = {}; blocks(entries(Date.now())).forEach(b => by[b.id] = b);
+    const sb = by[s.bid]; if(!sb) return false;
+    const mv = s.kind === 'q' ? sb.items.slice() : sb.items.filter(i => i.id === s.iid); if(!mv.length) return false;
+    const later = s.kind === 'later', recs = [], fix = (id, item, o) => recs.push(Object.assign({act: 'fix', id, item}, o));
+    const put = (bid, lo, hi) => mv.forEach((i, j) => { const value = lo + (hi - lo) * (j + 1) / (mv.length + 1);
+      if(!later) return fix(i.id, 'swblk', {name: bid, value});
+      const id = T.rid('sw-'); fix(id, 'swblk', {name: bid, value}); fix(id, 'swname', {name: String(i.name || '').slice(0, 120)}); });
+    if(later) fix(s.iid, 'swskx', {value: 1}); // carried: off the Later list (like ＋)
+    if(d.into === '@run'){ const run = swRunning(); if(!run || run.blk) return false; const bid = T.rid('sw-k');
+      fix(bid, 'swbname', {name: String(run.name || '').slice(0, NAME_MAX)}); fix(run.id, 'swblk', {name: bid, value: 1}); put(bid, 1, mv.length + 2); }
+    else if(d.into){ const b = by[d.into]; if(!b || b.id === s.bid && s.kind === 'q') return false;
+      const rest = b.items.filter(i => !mv.some(m => m.id === i.id)), k = d.before ? rest.findIndex(i => i.id === d.before) : -1;
+      let lo, hi;
+      if(k >= 0){ hi = rest[k].pos; lo = k ? rest[k - 1].pos : hi - 1; }
+      else { let li = -1; rest.forEach((i, n) => { if(!i.done) li = n; });
+        if(li >= 0){ lo = rest[li].pos; hi = rest[li + 1] ? rest[li + 1].pos : lo + 1; } else { hi = rest.length ? rest[0].pos : 2; lo = hi - 1; } }
+      put(b.id, lo, hi); }
+    else if(d.merge){ const b = by[d.merge]; if(!b || b.id === s.bid) return false; const mx = Math.max(0, ...b.items.map(i => i.pos));
+      fix(b.id, 'swbtask', {value: 0}); fix(b.id, 'swbname', {name: [b.name].concat(mv.map(i => i.name)).filter(Boolean).join(', ').slice(0, NAME_MAX)});
+      put(b.id, mx, mx + mv.length + 1); }
+    else if(d.gap != null){ const l = d.list.slice(); let g = d.gap, nb = s.bid;
+      if(s.kind === 'q'){ const k = l.indexOf(s.bid); if(k >= 0){ l.splice(k, 1); if(k < g) g--; } }
+      else { nb = T.rid('sw-k'); const nm = String(mv[0].name || '').slice(0, NAME_MAX); fix(nb, 'swbname', {name: nm}); fix(nb, 'swbtask', {value: 1}); put(nb, 0, 2); }
+      l.splice(Math.max(0, Math.min(g, l.length)), 0, nb);
+      const base = Date.now(); l.forEach((bid, n) => fix(bid, 'swbtop', {value: base - n})); }
+    else return false;
+    T.swRec(recs); return true;
+  }
+  function dgOff(){ if(dgP && dgP.t) clearTimeout(dgP.t); if(dgP && dgP.s.el) dgP.s.el.classList.remove('cp-tm-lift0'); dgP = null; }
+  function dgEnd(drop){ const g = tmDrag, p = dgP; dgOff(); if(!g) return; tmDrag = null;
+    g.gh.remove(); g.ln.remove(); g.s.el.classList.remove('cp-tm-lift'); document.querySelectorAll('.cp-tm-dropin').forEach(n => n.classList.remove('cp-tm-dropin'));
+    document.body.classList.remove('cp-tm-dragging'); cancelAnimationFrame(g.raf); dgEat = Date.now();
+    let ok = false; try{ if(drop && g.d) ok = dragDrop(g.s, g.d); }catch(e){ console.error(e); }
+    try{ if(ok && navigator.vibrate) navigator.vibrate(12); }catch(e){}
+    document.querySelectorAll(DGV).forEach(v => v.dataset.k = ''); paint(); }
+  function dgBegin(x, y){ const p = dgP, s = p.s, r = s.el.getBoundingClientRect(); holdMenuClose();
+    try{ const ae = document.activeElement; if(ae && s.el.contains(ae)) ae.blur(); const sl = getSelection(); if(sl) sl.removeAllRanges(); }catch(e){}
+    const gh = s.el.cloneNode(true); gh.classList.add('cp-tm-ghost'); gh.removeAttribute('data-bid'); gh.removeAttribute('data-iid');
+    gh.style.width = r.width + 'px'; gh.style.left = r.left + 'px'; gh.style.top = r.top + 'px';
+    (s.el.closest('#calPanel') || document.body).appendChild(gh);
+    const ln = document.createElement('div'); ln.className = 'cp-tm-dropln'; ln.hidden = true; gh.parentNode.appendChild(ln);
+    s.el.classList.remove('cp-tm-lift0'); s.el.classList.add('cp-tm-lift'); document.body.classList.add('cp-tm-dragging');
+    tmDrag = {s, gh, ln, dy: y - r.top, d: null, x, y, raf: 0}; }
+  function dgEdge(){ const g = tmDrag; if(!g) return; g.raf = 0;
+    let n = document.elementFromPoint(g.x, g.y); while(n && n !== document.body){ const cs = getComputedStyle(n);
+      if(/auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) break; n = n.parentElement; }
+    if(!n || n === document.body) return; const r = n.getBoundingClientRect(), E = 30;
+    const sp = g.y < r.top + E ? -Math.ceil(10 * (r.top + E - g.y) / E) : g.y > r.bottom - E ? Math.ceil(10 * (g.y - r.bottom + E) / E) : 0;
+    if(!sp) return; const t0 = n.scrollTop; n.scrollTop = t0 + sp; if(n.scrollTop !== t0){ dgFollow(g.x, g.y, true); g.raf = requestAnimationFrame(dgEdge); } }
+  function dgFollow(x, y, fromEdge){ const g = tmDrag; g.x = x; g.y = y; g.gh.style.top = (y - g.dy) + 'px';
+    const d = g.d = dragAt(x, y, g.s);
+    document.querySelectorAll('.cp-tm-dropin').forEach(n => { if(!d || n !== d.hi) n.classList.remove('cp-tm-dropin'); });
+    if(d && d.hi && !d.ln) d.hi.classList.add('cp-tm-dropin');
+    if(d && d.ln){ g.ln.hidden = false; g.ln.style.top = (d.ln[0] - 1) + 'px'; g.ln.style.left = d.ln[1] + 'px'; g.ln.style.width = d.ln[2] + 'px'; } else g.ln.hidden = true;
+    if(!fromEdge && !g.raf) g.raf = requestAnimationFrame(dgEdge); }
+  function dgDown(x, y, t, touch){ dgOff(); if(tmDrag) dgEnd(false); const s = dragSrc(t); if(!s) return;
+    const p = dgP = {x0: x, y0: y, touch, s, armed: false, ta: !!t.closest('textarea')};
+    if(touch || p.ta) p.t = setTimeout(() => { if(dgP !== p) return; p.armed = true; s.el.classList.add('cp-tm-lift0'); try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){} }, window.fwHoldMs ? fwHoldMs() : 450); }
+  function dgMove(x, y, e){ const p = dgP; if(!p && !tmDrag) return;
+    if(!tmDrag){ if(Math.hypot(x - p.x0, y - p.y0) <= 8) return; if(p.armed || !(p.touch || p.ta)) dgBegin(x, y); else { dgOff(); return; } }
+    if(e){ if(e.cancelable) e.preventDefault(); e.stopPropagation(); }
+    dgFollow(x, y); }
+  document.addEventListener('mousedown', e => { if(e.button === 0) dgDown(e.clientX, e.clientY, e.target, false); }, true);
+  document.addEventListener('touchstart', e => { if(e.touches.length === 1) dgDown(e.touches[0].clientX, e.touches[0].clientY, e.target, true); else { dgOff(); dgEnd(false); } }, {capture: true, passive: true});
+  document.addEventListener('mousemove', e => dgMove(e.clientX, e.clientY, e), true);
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if(t && (tmDrag || (dgP && dgP.armed))) dgMove(t.clientX, t.clientY, e); else if(t) dgMove(t.clientX, t.clientY, null); }, {capture: true, passive: false});
+  document.addEventListener('pointermove', e => { if(tmDrag) e.stopPropagation(); }, true); // the calendar / panels never see the dragging finger
+  document.addEventListener('mouseup', () => dgEnd(true), true);
+  document.addEventListener('touchend', () => dgEnd(true), {capture: true, passive: true});
+  document.addEventListener('touchcancel', () => dgEnd(false), {capture: true, passive: true});
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && tmDrag) dgEnd(false); }, true);
+  document.addEventListener('selectstart', e => { if(tmDrag || (dgP && (dgP.touch || dgP.armed))) e.preventDefault(); }, true);
+  document.addEventListener('contextmenu', e => { if(dgP && dgP.touch && !(e.target.closest && e.target.closest('.cp-tm-ck'))) e.preventDefault(); }, true); // a held row: no phone callout (the ○ keeps its menu)
+  document.addEventListener('click', e => { if(dgEat && Date.now() - dgEat < 400 && e.target.closest && e.target.closest(DGV)){ dgEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  window.fwTmDrag = {src: dragSrc, at: dragAt, drop: dragDrop, on: () => !!tmDrag}; // smoke hook
   /* Timer under the calendar (2026-12-18, Julius: "when I have a running timer… put the running timer information, the input
      box, the current block, like the subtasks underneath it… underneath the calendar on the right side with a sliding window
      so I can expand to where I think is comfortable. But by default, whenever I add anything to that and it expands, then
@@ -1156,7 +1275,7 @@
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
     const key = mode + '|' + (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
-      '|' + bl.map(b => b.id + '=' + b.name + '{' + b.items.map(i => i.id + (i.skip ? (i.skx ? '✕x' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
+      '|' + qd.map(b => b.id).join(',') /* Up next order (12/21 drag) */ + '|' + bl.map(b => b.id + '=' + b.name + (b.task ? '¶' : '') + '{' + b.items.map(i => i.id + '@' + i.pos + (i.skip ? (i.skx ? '✕x' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
       const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin');

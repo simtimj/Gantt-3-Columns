@@ -511,7 +511,8 @@
   function swStop(){
     const s = replay(Date.now()), id = s.cur;
     if(!id || !id.startsWith('sw-')) return false;
-    record('finish', id, '', '', today()); flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return true;
+    const tail = !!(window.fwSwBlankTail && fwSwBlankTail(id)); // 12/21: a block's blank "What's next?" part goes when the block is stopped
+    record('finish', id, '', '', today()); if(tail) record('fix', id, 'swdel', '', today(), 1); flush(); paintAll(); if(window.fwSwPaint) fwSwPaint(); return true;
   }
   /* Edit / delete an entry (2026-12-06, Timer tab): stored as `fix` events (item swname / swa / swb / swdel) on the
      entry's id, so the server, Firestore shim and Timer Log need no change; the Stopwatch IIFE applies the newest one. */

@@ -112,16 +112,20 @@ export function makeOps(rid) {
     if (cur) recs.push({ act: 'fix', id: cur.id, item: 'swdone', value: val === 2 ? 2 : 1 }, { act: 'finish', id: cur.id });
     const k = cur ? b.items.indexOf(cur) : -1, open = i => !i.done && i !== cur;
     const nx = b.items.slice(k + 1).find(open) || b.items.slice(0, Math.max(0, k)).find(open) || null;
+    // 12/21: the last ✓ keeps the block running on a blank part (PWA blkNext); ✓ on that blank part only moves on to a waiting one.
+    if (cur && blank(cur)) { if (!nx) return []; recs.splice(0, 1, { act: 'fix', id: cur.id, item: 'swdel', value: 1 }); }
     if (nx) recs.push({ act: 'start', id: nx.id, name: nx.name || '' });
+    else if (cur) { const id = rid('sw-'); recs.push({ act: 'fix', id, item: 'swblk', name: b.id, value: b.items[b.items.length - 1].pos + 1 }, { act: 'start', id, name: '' }); }
     return recs;
   }
+  const blank = it => !!it && !String(it.name || '').trim();
   const go = it => (it.done ? [{ act: 'fix', id: it.id, item: 'swdone', value: 0 }] : []).concat([{ act: 'start', id: it.id, name: it.name || '' }]);
   return {
     // ▶ on an Up next block: its first open part starts.
     go(S, q) { const b = S.blk(q.bid), it = b && b.items.find(i => !i.done); if (!it) throw new Error('Nothing left in that block'); return go(it); },
     // ▶ on one part.
     start(S, q) { const it = S.item(q.id); if (!it) throw new Error('Not found — pull to refresh'); return go(it); },
-    stop(S) { const run = S.run(); return run ? [{ act: 'finish', id: run.id }] : []; },
+    stop(S) { const run = S.run(); return run ? [{ act: 'finish', id: run.id }].concat(run.blk && blank(run) ? [{ act: 'fix', id: run.id, item: 'swdel', value: 1 }] : []) : []; },
     // ✓ the running part: done, the next open part of its block starts (a plain timer just stops, done).
     next(S) {
       const run = S.run(); if (!run) return [];
@@ -157,8 +161,9 @@ export function makeOps(rid) {
       if (run && q.to !== 'next') {
         const names = blkSplit(text), b = run.blk && S.blk(run.blk);
         if (b) {
-          let pos = b.items.length ? b.items[b.items.length - 1].pos : 0; const recs = [];
-          names.forEach(n => { const id = rid('sw-'); pos += 1; recs.push({ act: 'fix', id, item: 'swblk', name: b.id, value: pos }, name(id, n)); });
+          let pos = b.items.length ? b.items[b.items.length - 1].pos : 0; const recs = [], ns = names.slice();
+          if (blank(run) && ns.length) recs.push(name(run.id, ns.shift())); // 12/21: the blank "What's next?" part becomes the said task
+          ns.forEach(n => { const id = rid('sw-'); pos += 1; recs.push({ act: 'fix', id, item: 'swblk', name: b.id, value: pos }, name(id, n)); });
           recs.push({ act: 'fix', id: b.id, item: 'swbname', name: joinC(b.name, text).slice(0, NAME_MAX) });
           return recs;
         }

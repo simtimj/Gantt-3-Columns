@@ -65,8 +65,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
-| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:114 · src/cards/12-tap-the.js.txt:66 |
-|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/06-item-menu.js.txt:91 ×3 · src/tracks/09-title-copies.js.txt:6 · src/tracks/10-chips-layout.js.txt:36 ×2 · +11 |
+| fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:154 · src/cards/12-tap-the.js.txt:66 |
+|  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/01-load-save.js.txt:178 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/06-item-menu.js.txt:91 ×3 · src/tracks/09-title-copies.js.txt:6 · +12 |
 | hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:221 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:37 ×2 · Index_ExtrasTimer.html:1000 ×2 · +8 |
 
 ## Features (where.mjs <feature> for full ranges)
@@ -93,7 +93,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/cards/03-explicit-tag-at-the.js.txt ×2: cardEditors refreshCards
   - src/cards/06-title-lines.js.txt ×2: plainBox foldCovered
   - src/cards/10-title-folds.js.txt ×3: plainHead
-  - src/cards/11-list-mini-blank-lines.js.txt ×3: kimBackspaceCard
+  - src/cards/11-list-mini-blank-lines.js.txt ×4: kimGuardBreak kimBackspaceCard
   - src/cards/12-tap-the.js.txt ×9: hit __tlFoldAt editorOf
   - src/css-late-batch/01-from-index-layout.html.txt ×1
   - src/css-late-batch/02-history-log-title-left.css.txt ×8
@@ -309,7 +309,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | tracker/App.html | 67 | 891 |
 | tracker/Core.html | 29 | 585 |
 | tracker/Server.gs | 4 | 96 |
-| src/tracks/01-load-save.js.txt | 12 | 192 |
+| src/tracks/01-load-save.js.txt | 14 | 211 |
 | src/tracks/02-undo.js.txt | 2 | 34 |
 | src/tracks/03-paint-groups.js.txt | 18 | 191 |
 | src/tracks/04-completed.js.txt | 9 | 110 |
@@ -317,7 +317,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/tracks/06-item-menu.js.txt | 19 | 223 |
 | src/tracks/07-focus-pins.js.txt | 4 | 43 |
 | src/tracks/08-chips-setup.js.txt | 3 | 30 |
-| src/tracks/09-title-copies.js.txt | 4 | 45 |
+| src/tracks/09-title-copies.js.txt | 4 | 49 |
 | src/tracks/10-chips-layout.js.txt | 13 | 135 |
 | src/tracks/11-new-track-wiring.js.txt | 4 | 54 |
 | src/tracks/12-tapped-cell.js.txt | 3 | 46 |
@@ -331,7 +331,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cards/08-header-line-runs-edge.js.txt | 8 | 123 |
 | src/cards/09-done-count-on-the.js.txt | 9 | 136 |
 | src/cards/10-title-folds.js.txt | 9 | 123 |
-| src/cards/11-list-mini-blank-lines.js.txt | 11 | 143 |
+| src/cards/11-list-mini-blank-lines.js.txt | 14 | 183 |
 | src/cards/12-tap-the.js.txt | 9 | 117 |
 | src/cards/13-subject-editor-in-options.js.txt | 8 | 131 |
 | src/css-late-batch/01-from-index-layout.html.txt | 9 | 101 |
@@ -500,7 +500,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 25 | 188 |
-| src/smoke-main/03-subtask-fold-on-any.js.txt | 34 | 313 |
+| src/smoke-main/03-subtask-fold-on-any.js.txt | 39 | 346 |
 | src/smoke-main/04-checkbox-cursor.js.txt | 15 | 158 |
 | src/smoke-main/05-pin.js.txt | 16 | 163 |
 | src/smoke-main/06-urgent-tick-done-archived.js.txt | 12 | 134 |
@@ -875,6 +875,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1020 Timer: Skip → Later, ○ hold target (2026-12-20 17:31, Julius: "when I hold-click the section to the left of a 
 - 1024 Timer drag (2026-12-21 17:56, Julius: "in the up next section… and in general for the timer, drag to rearrange
 - 1029 Block stays after the last task (2026-12-21 18:36, Julius: "when I add or end the final task of a list, it sho
+- 1035 Tracks never join (2026-12-21 22:27 UTC, Julius: "I backspaced a line above it, and now it's become part of th
 
 ## Functions (one per line: name file:line)
 
@@ -2208,7 +2209,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwKimTrackHeads src/tracks/01-load-save.js.txt:152
 - kimTitleGaps src/tracks/01-load-save.js.txt:157
 - fwKimTitleGaps src/tracks/01-load-save.js.txt:166
-- load src/tracks/01-load-save.js.txt:167
+- kimTitleRejoin src/tracks/01-load-save.js.txt:171
+- load src/tracks/01-load-save.js.txt:186
 
 ### src/tracks/02-undo.js.txt
 
@@ -2314,7 +2316,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/tracks/09-title-copies.js.txt
 
 - kimTitleCopies src/tracks/09-title-copies.js.txt:7
-- fwKimTitleCopies src/tracks/09-title-copies.js.txt:44
+- fwKimTitleCopies src/tracks/09-title-copies.js.txt:48
 
 ### src/tracks/10-chips-layout.js.txt
 
@@ -2494,13 +2496,21 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/cards/11-list-mini-blank-lines.js.txt
 
 - hiddenEditBlocked src/cards/11-list-mini-blank-lines.js.txt:26
-- kimBackspaceCard src/cards/11-list-mini-blank-lines.js.txt:58
-- __fwKimBsDel src/cards/11-list-mini-blank-lines.js.txt:97
-- titleEditDone src/cards/11-list-mini-blank-lines.js.txt:102
-- toggleTitleLine src/cards/11-list-mini-blank-lines.js.txt:108
-- toggleTitleFold src/cards/11-list-mini-blank-lines.js.txt:114
-- hideTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:121
-- showTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:122
+- kimGuardBreak src/cards/11-list-mini-blank-lines.js.txt:62
+- stop src/cards/11-list-mini-blank-lines.js.txt:68
+- head src/cards/11-list-mini-blank-lines.js.txt:69
+- skip src/cards/11-list-mini-blank-lines.js.txt:70
+- prev src/cards/11-list-mini-blank-lines.js.txt:71
+- none src/cards/11-list-mini-blank-lines.js.txt:72
+- drop src/cards/11-list-mini-blank-lines.js.txt:77
+- caret src/cards/11-list-mini-blank-lines.js.txt:78
+- kimBackspaceCard src/cards/11-list-mini-blank-lines.js.txt:96
+- __fwKimBsDel src/cards/11-list-mini-blank-lines.js.txt:136
+- titleEditDone src/cards/11-list-mini-blank-lines.js.txt:142
+- toggleTitleLine src/cards/11-list-mini-blank-lines.js.txt:148
+- toggleTitleFold src/cards/11-list-mini-blank-lines.js.txt:154
+- hideTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:161
+- showTitleModeMenu src/cards/11-list-mini-blank-lines.js.txt:162
 
 ### src/cards/12-tap-the.js.txt
 

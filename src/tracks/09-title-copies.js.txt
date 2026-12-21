@@ -11,6 +11,10 @@
         if(n.getAttribute('data-tl') !== '1') return;
         const k = n.getAttribute('data-tcr'); if(!k) return;
         const head = seen.get(k); if(!head){ seen.set(k, n); return; }
+        // Enter at the very start of a title (12/21): the first half is the empty one. The text stays the title (it used to become
+        // an indented task = 🌙 Mobility fell into ☀️ Mobility); the empty half is a plain empty line.
+        if(!n.classList.contains('check-line') && !(head.textContent || '').replace(/\u200b/g, '').trim() && (n.textContent || '').replace(/\u200b/g, '').trim()){
+          TL_ATTRS.concat('data-level').forEach(a => head.removeAttribute(a)); seen.set(k, n); changed = true; return; }
         const txt = (n.textContent || '').replace(/\u200b/g, '').trim(), hasCaret = !!(an && (n === an || n.contains(an)));
         if(txt && txt === (head.textContent || '').replace(/\u200b/g, '').trim() && !hasCaret){ n.remove(); changed = true; return; }
         if(n.classList.contains('check-line')){ TL_ATTRS.forEach(a => n.removeAttribute(a)); changed = true; if(hasCaret) caretIn = n.querySelector('.check-text'); return; }

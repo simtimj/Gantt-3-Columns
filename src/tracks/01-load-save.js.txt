@@ -155,7 +155,7 @@
        Completed section below 🌙's lines). At load / sync, an empty line (the break, kimIsBreak) goes before any top-level
        track title that follows a non-empty line. */
     function kimTitleGaps(){
-      let changed = false;
+      let changed = kimTitleRejoin();
       [...ed.children].forEach(n => {
         const pv = n.previousElementSibling;
         if(!pv || !kimIsTrackHead(n) || n.classList.contains('check-line') || ['data-kpin','data-kfocus','data-karch'].some(a => n.hasAttribute(a)) || isBlankK(pv) || pv.hasAttribute('data-kpin')) return;
@@ -164,6 +164,25 @@
       return changed;
     }
     window.fwKimTitleGaps = kimTitleGaps;
+    /* A split title goes back together (2026-12-21, Julius: 🌙 Mobility "become part of the morning mobility track"): Enter at
+       the start of its title had left an empty top-level title above an indented "🌙 Mobility ↻" (kimTitleCopies, fixed), so
+       the text no longer started a track. The text title takes the empty one's stamp + color and is top-level again; the
+       empty one becomes the plain break line. A title being typed (caret in the empty one) is left alone. */
+    function kimTitleRejoin(){
+      let changed = false; const an = document.activeElement === ed && getSelection() ? getSelection().anchorNode : null;
+      [...ed.children].forEach(n => {
+        const nx = n.nextElementSibling;
+        if(!kimIsTrackHead(n) || !kimBlankLine(n) || n.hasAttribute('data-kpin') || (an && n.contains(an))) return;
+        if(!nx || nx.getAttribute('data-tl') !== '1' || nx.classList.contains('check-line') || !(Number(nx.getAttribute('data-level')) || 0) || !(nx.textContent || '').trim()) return;
+        ['data-tcr', 'data-tbc'].forEach(a => { const v = n.getAttribute(a); if(v) nx.setAttribute(a, v); });
+        ['data-level', 'data-tlsub'].forEach(a => nx.removeAttribute(a)); nx.style.marginLeft = '';
+        const gap = document.createElement('div'); gap.innerHTML = '<br>'; n.replaceWith(gap); changed = true;
+      });
+      return changed;
+    }
+    /* Any delete that took the empty line between two tracks (a selection, cut, a keyboard that skips the Backspace guard in
+       Index_Cards) puts it back right away, not only at the next load. Typing / Enter never adds lines here. */
+    ed.addEventListener('input', e => { if(!/^delete/.test(e.inputType || '') || dictating) return; if(kimTitleGaps()){ schedule(); repaint(); } });
     function load(first){
       if(inFlight || pending || dictating) return;
       google.script.run.withSuccessHandler(r => {

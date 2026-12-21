@@ -456,6 +456,8 @@
      to ■ was removed the same day (Julius: "unnecessary"); the lane label still shows it. */
   let addOpen = false, aDraft = '';
   const MICI = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V20h2v-2.1a7 7 0 0 0 6-6.9z" fill="currentColor"/></svg>';
+  /* Closed ＋ = a light bordered "input" with a bigger ＋ (12/21, Julius: "more visible, more than just a plus") */
+  const ABOX = '<span class="cp-sw-aplus" aria-hidden="true">＋</span><span class="cp-sw-aph">Add to timer…</span>';
   function addPaint(c){
     const r = c.querySelector(':scope > .cp-sw-add'); if(!r) return;
     const mic = typeof window.fwMicTo === 'function' && !!(window.fwMicOk && window.fwMicOk());
@@ -464,7 +466,7 @@
       r.innerHTML = '<input class="cp-sw-ain" type="text" enterkeyhint="done" autocomplete="off" placeholder="Add to this timer…" aria-label="Task to add to the running timer"><button type="button" class="cp-sw-aok" data-sw="addok" title="Add" aria-label="Add">✓</button>';
       const i = r.querySelector('input'); i.value = aDraft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
     } else {
-      r.innerHTML = '<button type="button" class="cp-sw-at" data-sw="addt" title="Add a task to this timer (type)" aria-label="Add a task to the running timer">＋</button>' +
+      r.innerHTML = '<button type="button" class="cp-sw-at cp-sw-abox" data-sw="addt" title="Add a task to this timer (type)" aria-label="Add a task to the running timer">' + ABOX + '</button>' +
         (mic ? '<button type="button" class="cp-sw-am" data-sw="addm" title="Add a task to this timer (say it; tap again to save)" aria-label="Say a task to add to the running timer">' + MICI + '</button>' : '');
     }
   }
@@ -1025,7 +1027,7 @@
     if(dfOpen){
       r.innerHTML = '<button type="button" class="cp-sw-at on" data-df="x" title="Close" aria-label="Close">＋</button><input class="cp-sw-ain" type="text" enterkeyhint="done" autocomplete="off" placeholder="Add to this timer…" aria-label="Task to add to the running timer"><button type="button" class="cp-sw-aok" data-df="ok" title="Add" aria-label="Add">✓</button>';
       const i = r.querySelector('input'); i.value = dfDraft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
-    } else r.innerHTML = '<button type="button" class="cp-sw-at" data-df="add" title="Add a task to this timer (type)" aria-label="Add a task to the running timer">＋</button>' +
+    } else r.innerHTML = '<button type="button" class="cp-sw-at cp-sw-abox" data-df="add" title="Add a task to this timer (type)" aria-label="Add a task to the running timer">' + ABOX + '</button>' +
       (mic ? '<button type="button" class="cp-sw-am" data-df="mic" title="Add a task to this timer (say it; tap again to save)" aria-label="Say a task to add to the running timer">' + MICI + '</button>' : '');
   }
   function tmDockFootWire(d){

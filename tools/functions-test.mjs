@@ -641,7 +641,15 @@ console.log('✓ functions watch: pair code → key once (hashes only), wrong / 
   s = await w.watchTimerDo({ do: 'say', text: 'call mom', to: 'next' }); step(1000);
   assert.equal(s.next.length, 2, 'to: next = new Up next block while running');
   s = await w.watchTimerDo({ do: 'later', id: s.run.items[2].id }); step(1000); // running part → skipped, next open starts, carried to first Up next block
-  assert.equal(s.run, null, 'nothing open left'); assert.equal(names(s.next[0]), 'call mom:0 stretch:0', 'said adds go on top of Up next');
+  assert.equal(names(s.run), 'shake:1 meds:2 stretch:2 email Bo:2 :3', '12/21: nothing open left → the block keeps running on a blank part'); assert.equal(names(s.next[0]), 'call mom:0 stretch:0', 'said adds go on top of Up next');
+  assert.deepEqual(await w.watchTimerDo({ do: 'next' }).then(x => names(x.run)), names(s.run), '✓ on the blank part with nothing waiting = no change');
+  s = await w.watchTimerDo({ do: 'say', text: 'tidy, sweep' }); step(1000);
+  assert.equal(names(s.run), 'shake:1 meds:2 stretch:2 email Bo:2 tidy:3 sweep:0', 'said text names the blank part');
+  s = await w.watchTimerDo({ do: 'next' }); step(1000); s = await w.watchTimerDo({ do: 'next' }); step(1000);
+  assert.equal(names(s.run), 'shake:1 meds:2 stretch:2 email Bo:2 tidy:1 sweep:1 :3');
+  s = await w.watchTimerDo({ do: 'stop' }); step(1000);
+  assert.equal(s.run, null, '■ ends it');
+  { const ev = Object.values(db.D['ganttDays/2026-12-19'].tmr).map(x => JSON.parse(x)); assert.ok(ev.some(e => e.item === 'swdel' && e.blk === ev.filter(q => q.act === 'start').pop().blk), '■ drops the blank part'); }
   s = await w.watchTimerDo({ do: 'drop', bid: s.next[1].bid }); step(1000);
   assert.deepEqual(s.next.map(b => b.n), ['call mom']);
   s = await w.watchTimerDo({ do: 'del', id: s.next[0].items[1].id }); step(1000);

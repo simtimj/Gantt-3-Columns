@@ -2406,6 +2406,16 @@ let fails = 0;
                             const x = document.querySelector('.tm-cardwrap [data-tc="cancel"]'); if (x) x.click(); await window.__settle(100); } }
                         bk().querySelector('.cp-tm-it.run [data-tm="bnext"]').click(); await window.__settle(1100);
                         if (top() !== 'Smoke blk B2') out.push('timer block: ✓ did not go to the added item (' + top() + ')');
+                        { // 12/21 Julius: ✓ on the last open part keeps the block running on a blank "What's next?" part; adding names it
+                          const lastRun = () => bk() && bk().querySelector('.cp-tm-it.run [data-tm="bnext"]');
+                          for (let g = 0; g < 4 && lastRun(); g++){ lastRun().click(); await window.__settle(1100); }
+                          const r = window.fwSwRunning && window.fwSwRunning();
+                          if (!r || r.name || !bk() || !bk().querySelector('.cp-tm-it.run')) out.push('timer block: last ✓ ended the block (should keep a blank part running)');
+                          else { if (bk().querySelector('.cp-tm-it.run [data-tm="bnext"]')) out.push('timer block: blank part still has a ✓');
+                            window.fwSwAppend('Smoke tail'); await window.__settle(1100);
+                            const r2 = window.fwSwRunning(); if (!r2 || r2.id !== r.id || r2.name !== 'Smoke tail') out.push('timer block: adding did not name the blank part (' + (r2 && r2.name) + ')');
+                            lastRun() && lastRun().click(); await window.__settle(1100); }
+                        }
                         const ids = its().map(i => i.dataset.iid); // read while the block is open at the top
                         window.fwTimer.swStop(); await window.__settle(200); window.fwTimer.swRec(ids.map(id => ({act: 'fix', id, item: 'swdel', value: 1}))); await window.__settle(1100);
                         if (bk()) out.push('timer block: still listed after deleting its items'); }

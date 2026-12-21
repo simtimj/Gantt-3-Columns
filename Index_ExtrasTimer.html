@@ -222,8 +222,8 @@
     const bid = bk.dataset.bid, iid = it.dataset.iid, b = blkOf(bid), i = b && b.items.find(q => q.id === iid); if(!i) return;
     const done = () => { if(window.fwSwPaint) fwSwPaint(); }, o = [];
     if(!i.done || i.skip) o.push(['✓ Done', '', () => { itemSet(bid, iid, 1); done(); }, 'done']);
-    if(!i.skip) o.push(['⏳ Later', '', () => { itemSet(bid, iid, 2); done(); }, 'skip']); // 12/20 Julius: "instead of putting it skipped, just put it under later"
-    o.push(['✕ → Next block', '', () => { itemSkipNext(bid, iid); done(); }, 'next']);
+    if(!i.skip) o.push(['↷ Later', '', () => { itemSet(bid, iid, 2); done(); }, 'skip']); // 12/20 Julius: "instead of putting it skipped, just put it under later"
+    o.push(['↷ → Next block', '', () => { itemSkipNext(bid, iid); done(); }, 'next']);
     if(i.done) o.push(['○ Not done', '', () => { itemSet(bid, iid, 0); done(); }, 'open']);
     holdMenu(iid, n, o); }
   window.fwSwBlock = title => { try{ return blkStart(title); }catch(e){ console.error(e); return 0; } };
@@ -777,7 +777,7 @@
       (st.length ? '<div class="tm-c-row"><label><span>Start</span><input class="tm-c-a" type="time" data-bt="a" aria-label="Block start"></label><span class="tm-c-arr" aria-hidden="true">→</span><label><span>End</span>' +
         (b.run ? '<input class="tm-c-b" type="text" value="now" disabled aria-label="End">' : '<input class="tm-c-b" type="time" data-bt="b" aria-label="Block end">') + '</label></div><div class="tm-c-msg" role="alert"></div>' : '') +
       '<div class="tm-c-parts' + (b.items.length > 5 ? ' cols' : '') + '">' + b.items.map(i => { const x = i.x, k = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
-        return '<button type="button" class="tm-c-part ' + k + (i.skip ? ' skip' : '') + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (i.skip ? '✕' : k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
+        return '<button type="button" class="tm-c-part ' + k + (i.skip ? ' skip' : '') + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (i.skip ? '↷' : k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
           '<span class="tm-c-pn">' + esc(i.name || 'Item') + '</span>' + (x ? '<span class="tm-c-pw">' + hm(x.segs[0][0]) + '–' + (x.run ? 'now' : hm(x.segs[x.segs.length - 1][1])) + '</span><span class="tm-c-pd" data-bcp="' + esc(i.id) + '"></span>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="tm-c-ac"><span></span>' + (b.run ? '<button type="button" class="tm-c-btn save" data-tc="bnext">✓ Next</button>' : b.items.some(i => !i.done) ? '<button type="button" class="tm-c-btn cont" data-tc="bgo">▶ Start</button>' : '') + '</div>';
   }
@@ -979,7 +979,7 @@
     return out.sort((p, q) => (q.b.a || 0) - (p.b.a || 0)).slice(0, 40); }
   function skH(bl, now){ const l = skList(bl, now); if(!l.length) return '';
     return '<div class="cp-tm-sk"><div class="cp-tm-qh">Later · ' + l.length + '</div>' + l.map(({b, i}) =>
-      '<div class="cp-tm-ski" data-bid="' + esc(b.id) + '" data-iid="' + esc(i.id) + '"><span class="cp-tm-ck" aria-hidden="true">✕</span>' +
+      '<div class="cp-tm-ski" data-bid="' + esc(b.id) + '" data-iid="' + esc(i.id) + '"><span class="cp-tm-ck" aria-hidden="true">↷</span>' +
       '<button type="button" class="cp-tm-skn" data-tm="skcopy" title="Copy">' + esc(i.name || 'Item') + '</button>' +
       '<button type="button" class="cp-tm-btn go" data-tm="skadd" aria-label="Add to the running block" title="Add to the running block (idle: to the box)">＋</button>' +
       '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Later" title="Clear from Later">✕</button></div>').join('') + '</div>'; }
@@ -1182,7 +1182,7 @@
               /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
                  is a button: tap = done with no time (swdone only, nothing recorded), tap ✓ again = open. Running = the dot. */
               (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ⏳ Later"></span>'
-                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Later. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Later · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / Later options">' + (i.skip ? '✕' : st === 'done' ? '✓' : '○') + '</button>') +
+                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Later. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Later · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / Later options">' + (i.skip ? '↷' : st === 'done' ? '✓' : '○') + '</button>') +
               '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="Item" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
               (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
               (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +

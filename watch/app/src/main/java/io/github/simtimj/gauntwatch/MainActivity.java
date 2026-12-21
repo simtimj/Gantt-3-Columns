@@ -297,10 +297,10 @@ public class MainActivity extends Activity {
         if (clock != null && run != null) clock.setText(Api.clock(Api.runMs(run, viewAt)));
     }
 
-    // One part of the running block. ● running · ○ open · ✓ done · ✕ skipped.
+    // One part of the running block. ● running · ○ open · ✓ done · ↷ later.
     private View partRow(JSONObject it) {
         final String id = it.optString("id"); final int s = it.optInt("s");
-        String mark = s == 3 ? "●" : s == 1 ? "✓" : s == 2 ? "✕" : "○";
+        String mark = s == 3 ? "●" : s == 1 ? "✓" : s == 2 ? "↷" : "○";
         TextView t = label(mark + "  " + (it.optString("n").isEmpty() ? "(no name)" : it.optString("n")), 15, s == 3 ? GREEN : s == 0 ? Color.WHITE : GREY, s == 3);
         t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         t.setMinHeight(dp(40));
@@ -314,8 +314,8 @@ public class MainActivity extends Activity {
         final String id = it.optString("id"); final int s = it.optInt("s");
         List<String> names = new ArrayList<>(); List<JSONObject> ops = new ArrayList<>();
         if (s == 0 || s == 3 || s == 2) { names.add("✓ Done"); ops.add(op("item", "id", id, "v", 1)); }
-        if (s != 2) { names.add("⏳ Later"); ops.add(op("item", "id", id, "v", 2)); }
-        names.add("✕ → Next block"); ops.add(op("later", "id", id));
+        if (s != 2) { names.add("↷ Later"); ops.add(op("item", "id", id, "v", 2)); }
+        names.add("↷ → Next block"); ops.add(op("later", "id", id));
         if (s != 3) { names.add("▶ Start this"); ops.add(op("start", "id", id)); }
         if (s == 1 || s == 2) { names.add("○ Not done"); ops.add(op("item", "id", id, "v", 0)); }
         names.add("🗑 Delete"); ops.add(op("del", "id", id));

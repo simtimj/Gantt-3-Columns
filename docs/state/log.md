@@ -232,5 +232,6 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-20 · Watch APK: one fixed signing key, so updates install over the old app · 🧪 · notes "Watch timer remote"
 - 2026-12-20 · Watch: keyboard no longer pops up on open; no redraw while typing · 🧪 · notes "Watch timer remote"
 - 2026-12-20 · Timer: Skip → Later (phone, dock, watch); bigger ○ hold target, no text selection on the row · 🧪 · notes "Timer: Skip → Later"
+- 2026-12-21 · Timer: hold-drag to reorder Up next / block parts / Later; task onto task = one block · 🧪 · notes "Timer drag"
 - 2026-12-21 · Timer ＋ add (dock foot + ⏱ bar) = light bordered box, bigger ＋, "Add to timer…" · 🧪 · README
 - 2026-12-21 · Timer: later parts show ↷ instead of ✕ (parts, Later list, hold menu, watch); ✕ = clear / close only · 🧪 · README

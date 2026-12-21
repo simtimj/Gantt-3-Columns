@@ -1333,7 +1333,46 @@
   /* Backspace deletes an emptied card (2026-12-03 23:00, Julius: "backspace the text, then at the very beginning backspace
      again deletes the card" in Tracks). An empty task line keeps its checkbox, so the browser had nothing to delete.
      Caret moves to the end of the line above. keydown (computer) + beforeinput (Android sends "Unidentified" keys). */
+  /* Two tracks never join by Backspace / Delete (2026-12-21, Julius: "I backspaced a line above it, and now it's become part of
+     the morning mobility track… prevent that from happening in the future"). The one empty line before a track title can't be
+     deleted: Backspace on it moves the caret to the end of the track above; Backspace at the title's start / Delete at the end
+     of the line above does nothing. A spare second empty line still goes. back = Backspace, else Delete. */
+  function kimGuardBreak(e, back){
+    const sel = window.getSelection(); if(!sel || !sel.rangeCount) return false;
+    const r = sel.getRangeAt(0), top = (n, ed) => { while(n && n.parentElement !== ed) n = n.parentElement; return n; };
+    const el0 = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor'); if(!ed) return false;
+    const line = top(r.startContainer, ed); if(!line) return false;
+    const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); return true; };
+    const head = n => kimIsTrackHead(n) && !n.classList.contains('check-line') && !n.hasAttribute('data-kpin') && !kimBlankLine(n);
+    const skip = (n, d) => { do n = n[d]; while(n && n.hasAttribute('data-render-kd')); return n; };
+    const prev = n => skip(n, 'previousElementSibling'), next = n => skip(n, 'nextElementSibling');
+    const none = (a, b, c, d) => { const q = document.createRange(); q.setStart(a, b); q.setEnd(c, d); return !q.toString().replace(/[\u200b\ufeff]/g, '') && !q.cloneContents().querySelector('input,img'); };
+    if(!sel.isCollapsed){ // only the empty space before a title selected: deleting it would pull the title up
+      const end = top(r.endContainer, ed);
+      return end && end !== line && head(end) && !sel.toString().trim() && none(end, 0, r.endContainer, r.endOffset) ? stop() : false;
+    }
+    const drop = n => { if(typeof captureBeforeEdit === 'function') captureBeforeEdit(ed); n.remove(); if(typeof finishEditorEdit === 'function') finishEditorEdit(ed); ed.dispatchEvent(new Event('input', {bubbles: true})); };
+    const caret = (n, atEnd) => { const q = document.createRange(); q.selectNodeContents(n.querySelector(':scope > .check-text') || n); q.collapse(!atEnd); sel.removeAllRanges(); sel.addRange(q); };
+    const pv = prev(line), nx = next(line);
+    if(kimBlankLine(line) && head(nx)){
+      if(!pv) return false; // empty line above the first track
+      if(kimBlankLine(pv)){ if(back) return false; caret(nx, false); drop(line); return stop(); } // a spare one
+      if(back){ let to = pv; while(to && getComputedStyle(to).display === 'none') to = prev(to); if(to) caret(to, true); }
+      return stop();
+    }
+    if(back){
+      if(!head(line) || !pv || !none(line, 0, r.startContainer, r.startOffset)) return false;
+      const p2 = kimBlankLine(pv) && prev(pv); if(p2 === null || (p2 && kimBlankLine(p2))) drop(pv);
+      return stop();
+    }
+    if(kimBlankLine(line) || !none(r.startContainer, r.startOffset, line, line.childNodes.length)) return false;
+    if(head(nx)) return stop();
+    if(!nx || !kimBlankLine(nx) || !head(next(nx))) return false;
+    return stop();
+  }
   function kimBackspaceCard(e){
+    if(kimGuardBreak(e, true)) return true;
     const sel = window.getSelection(); if(!sel || !sel.rangeCount || !sel.isCollapsed) return false;
     const r = sel.getRangeAt(0), sc = r.startContainer, el0 = sc.nodeType === 1 ? sc : sc.parentElement;
     const ed = el0 && el0.closest && el0.closest('#kimScroll .kim-editor, .thought-editor'); if(!ed) return false; // + Focus / Thinking pad (12/5 16:40, Julius: same in the Focus area)
@@ -1376,7 +1415,8 @@
     return true;
   }
   document.addEventListener('keydown', e => { if(e.key === 'Backspace' && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) kimBackspaceCard(e); }, true);
-  document.addEventListener('beforeinput', e => { if(e.inputType === 'deleteContentBackward') kimBackspaceCard(e); }, true);
+  document.addEventListener('beforeinput', e => { if(e.inputType === 'deleteContentBackward') kimBackspaceCard(e); else if(e.inputType === 'deleteContentForward') kimGuardBreak(e, false); }, true);
+  document.addEventListener('keydown', e => { if(e.key === 'Delete' && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey) kimGuardBreak(e, false); }, true);
   function titleEditDone(ed){
     finishEditorEdit(ed);
     refreshCards(ed);

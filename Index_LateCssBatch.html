@@ -1627,4 +1627,12 @@
   #calPanel .cp-tm-dropln{position:fixed;z-index:10001;height:3px;pointer-events:none;background:var(--g-blue);border-radius:var(--g-pill);}
   #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-dropin{outline:2px solid var(--g-blue);outline-offset:-2px;border-radius:var(--g-radius);}
   body.cp-tm-dragging, body.cp-tm-dragging *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important;}
+  /* Timer ＋ add (⏱ bar + dock foot): closed = a light bordered input box with a bigger ＋ and "Add to timer…" (12/21, Julius: "more visible, more than just a plus… a light bordered one with a plus") */
+  #calPanel :is(.cp-sw > .cp-sw-add,.cp-tmdfoot) > button.cp-sw-abox{flex:1 1 auto;width:auto;min-width:150px;max-width:260px;display:flex;align-items:center;justify-content:flex-start;gap:var(--g-gap-3);padding:0 var(--g-gap-5) 0 var(--g-gap-4);font-size:var(--g-fs-lg);color:var(--g-grey-500);background:color-mix(in srgb,var(--g-grey-900) 55%,transparent);border:1px solid var(--g-tm-add-line);text-align:left;cursor:text;}
+  #calPanel .cp-tmdfoot > button.cp-sw-abox{height:36px;}
+  #calPanel :is(.cp-sw > .cp-sw-add,.cp-tmdfoot) .cp-sw-aplus{font-size:var(--g-tm-add-plus);line-height:1;font-weight:700;color:var(--g-grey-100);}
+  #calPanel :is(.cp-sw > .cp-sw-add,.cp-tmdfoot) .cp-sw-aph{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-tmdfoot > button.cp-sw-at.on{font-size:var(--g-tm-add-plus);}
+  html[data-theme=light] #calPanel :is(.cp-sw > .cp-sw-add,.cp-tmdfoot) > button.cp-sw-abox{background:rgba(255,255,255,.85);border-color:var(--g-tm-add-line-lt);color:var(--g-grey-700);}
+  html[data-theme=light] #calPanel :is(.cp-sw > .cp-sw-add,.cp-tmdfoot) .cp-sw-aplus{color:var(--g-grey-800);}
 </style>

@@ -360,7 +360,7 @@
                             const nx = document.querySelector('.cp-tm-ckm [data-tm-ck="next"]');
                             if (nx) { nx.click(); await window.__settle(1100);
                               const it3 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');
-                              if (!it3 || !it3.classList.contains('skip') || (it3.querySelector('.cp-tm-ck') || {}).textContent !== '✕') out.push('Block item ✕: not shown as skipped');
+                              if (!it3 || !it3.classList.contains('skip') || (it3.querySelector('.cp-tm-ck') || {}).textContent !== '↷') out.push('Block item ✕: not shown as skipped');
                               const tgt = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smoke q next/.test(b.textContent));
                               if (!tgt || ![...tgt.querySelectorAll('.cp-tm-iin')].some(t => t.value === 'Smoke q A')) out.push('Block item ✕ → Next block: item not added to the next Up next block');
                               if (v.querySelector('.cp-tm-ski[data-iid="' + iid + '"]')) out.push('Skipped list: a part carried to the next block is listed too');

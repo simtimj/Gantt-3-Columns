@@ -7,7 +7,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 
 | Word | Term | Where (file:first line, count) |
 |---|---|---|
-| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_ExtrasTimer.html:1145 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · +4 |
+| main calendar (docked right-side) | `calMount` | Index_Calendar.html:26 ×2 · Index_ExtrasTimer.html:1148 ×2 · Index_LateCssCal.html:29 ×8 · Index_LateCssLayout.html:142 · src/css-late-batch/03-recurring-title.css.txt:53 ×2 · +4 |
 |  | `eventContent` | src/cal-view/06-title-fills-the-card.html.txt:111 |
 | big / full calendar (pop-out, home) | `cp-full` | Index_LateCss.html:211 · Index_LateCssCal.html:59 ×160 · src/css-late-batch/01-from-index-layout.html.txt:25 ×6 · src/css-late-batch/03-recurring-title.css.txt:46 ×10 · src/css-late-batch/04-app-name.css.txt:18 ×10 · +17 |
 |  | `fullStep` | src/cal-full/01-full-screen-calendar.js.txt:60 ×5 · src/cal-view/03-keep-the-device-copy.html.txt:105 |
@@ -27,11 +27,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1213 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:190 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1216 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:190 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:649 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:542 |
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:504 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
-| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:253 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:108 |
+| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:253 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:113 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/cal-full/05-quick-add.js.txt:139 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:235 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:530 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:69 |
@@ -291,7 +291,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 30 | 473 |
 | Index_ExtrasBlocks.html | 38 | 559 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 144 | 1485 |
+| Index_ExtrasTimer.html | 145 | 1488 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -353,7 +353,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 125 |
 | src/cal-full/04-today.js.txt | 14 | 153 |
 | src/cal-full/05-quick-add.js.txt | 13 | 147 |
-| src/cal-full/06-all-day-tap-quick-add.js.txt | 15 | 152 |
+| src/cal-full/06-all-day-tap-quick-add.js.txt | 16 | 157 |
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 14 | 193 |
 | src/cal-full/09-pure-part.js.txt | 9 | 92 |
@@ -490,7 +490,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 98 | 753 |
+| src/smoke-calendar/13-half-calendar.js.txt | 99 | 756 |
 | src/smoke-calendar/14-cells.js.txt | 19 | 151 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
@@ -1685,29 +1685,31 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - dgMove Index_ExtrasTimer.html:1108
 - evClear Index_ExtrasTimer.html:1128
 - evHover Index_ExtrasTimer.html:1129
-- fwTmEvDrop Index_ExtrasTimer.html:1136
-- fwTmDrag Index_ExtrasTimer.html:1140
-- tmDockSet Index_ExtrasTimer.html:1149
-- tmDock Index_ExtrasTimer.html:1152
-- tdMax Index_ExtrasTimer.html:1164
-- tmDockFit Index_ExtrasTimer.html:1165
-- tmDockFoot Index_ExtrasTimer.html:1178
-- tmDockFootWire Index_ExtrasTimer.html:1188
-- save Index_ExtrasTimer.html:1190
-- tmDockGrip Index_ExtrasTimer.html:1199
-- mv Index_ExtrasTimer.html:1204
-- up Index_ExtrasTimer.html:1205
-- fwTmDock Index_ExtrasTimer.html:1211
-- listPaint Index_ExtrasTimer.html:1212
-- listPaintIn Index_ExtrasTimer.html:1219
-- itemsH Index_ExtrasTimer.html:1327
-- keep Index_ExtrasTimer.html:1367
-- gk Index_ExtrasTimer.html:1377
-- rowH Index_ExtrasTimer.html:1379
-- gapH Index_ExtrasTimer.html:1390
-- gapsBefore Index_ExtrasTimer.html:1393
-- drawU Index_ExtrasTimer.html:1394
-- fwSwPaint Index_ExtrasTimer.html:1478
+- fwTmEvHover Index_ExtrasTimer.html:1134
+- evFcMove Index_ExtrasTimer.html:1136
+- fwTmEvDrop Index_ExtrasTimer.html:1139
+- fwTmDrag Index_ExtrasTimer.html:1143
+- tmDockSet Index_ExtrasTimer.html:1152
+- tmDock Index_ExtrasTimer.html:1155
+- tdMax Index_ExtrasTimer.html:1167
+- tmDockFit Index_ExtrasTimer.html:1168
+- tmDockFoot Index_ExtrasTimer.html:1181
+- tmDockFootWire Index_ExtrasTimer.html:1191
+- save Index_ExtrasTimer.html:1193
+- tmDockGrip Index_ExtrasTimer.html:1202
+- mv Index_ExtrasTimer.html:1207
+- up Index_ExtrasTimer.html:1208
+- fwTmDock Index_ExtrasTimer.html:1214
+- listPaint Index_ExtrasTimer.html:1215
+- listPaintIn Index_ExtrasTimer.html:1222
+- itemsH Index_ExtrasTimer.html:1330
+- keep Index_ExtrasTimer.html:1370
+- gk Index_ExtrasTimer.html:1380
+- rowH Index_ExtrasTimer.html:1382
+- gapH Index_ExtrasTimer.html:1393
+- gapsBefore Index_ExtrasTimer.html:1396
+- drawU Index_ExtrasTimer.html:1397
+- fwSwPaint Index_ExtrasTimer.html:1481
 
 ### Index_Layout.html
 
@@ -2640,18 +2642,18 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - qaRefocus src/cal-full/06-all-day-tap-quick-add.js.txt:23
 - fadOver src/cal-full/06-all-day-tap-quick-add.js.txt:30
 - fadMove src/cal-full/06-all-day-tap-quick-add.js.txt:38
-- fadAdTarget src/cal-full/06-all-day-tap-quick-add.js.txt:47
-- fadRowOf src/cal-full/06-all-day-tap-quick-add.js.txt:61
-- fadRaw src/cal-full/06-all-day-tap-quick-add.js.txt:62
-- fadIndentTarget src/cal-full/06-all-day-tap-quick-add.js.txt:63
-- fadStep src/cal-full/06-all-day-tap-quick-add.js.txt:73
-- fadLine src/cal-full/06-all-day-tap-quick-add.js.txt:75
-- fadSideways src/cal-full/06-all-day-tap-quick-add.js.txt:83
-- fadSubApply src/cal-full/06-all-day-tap-quick-add.js.txt:97
-- fadEnd src/cal-full/06-all-day-tap-quick-add.js.txt:102
-- move src/cal-full/06-all-day-tap-quick-add.js.txt:126
-- up src/cal-full/06-all-day-tap-quick-add.js.txt:127
-- fwFadTimer src/cal-full/06-all-day-tap-quick-add.js.txt:142
+- fadAdTarget src/cal-full/06-all-day-tap-quick-add.js.txt:48
+- fadRowOf src/cal-full/06-all-day-tap-quick-add.js.txt:62
+- fadRaw src/cal-full/06-all-day-tap-quick-add.js.txt:63
+- fadIndentTarget src/cal-full/06-all-day-tap-quick-add.js.txt:64
+- fadStep src/cal-full/06-all-day-tap-quick-add.js.txt:74
+- fadLine src/cal-full/06-all-day-tap-quick-add.js.txt:76
+- fadSideways src/cal-full/06-all-day-tap-quick-add.js.txt:84
+- fadSubApply src/cal-full/06-all-day-tap-quick-add.js.txt:98
+- fadEnd src/cal-full/06-all-day-tap-quick-add.js.txt:103
+- move src/cal-full/06-all-day-tap-quick-add.js.txt:131
+- up src/cal-full/06-all-day-tap-quick-add.js.txt:132
+- fwFadTimer src/cal-full/06-all-day-tap-quick-add.js.txt:147
 
 ### src/cal-full/07-task-calendar-linked.js.txt
 

@@ -1069,8 +1069,8 @@
        play"): the ＋ Next block box. First drop = a new Up next block on top (swbsrc 'drop'); while that block is still in Up
        next, each drop adds its parts at the end and to its title (like ✂). ▶ starts it; after that the next drop starts a new one. */
     else if(d.next){ const q = Object.values(by).filter(b => blkQueued(b) && b.src === 'drop').sort(qOrder)[0];
-      if(q){ const mx = Math.max(0, ...q.items.map(i => i.pos)); fix(q.id, 'swbname', {name: joinC(q.name, names).slice(0, NAME_MAX)}); put(q.id, mx, mx + mv.length + 1); }
-      else { const nb = T.rid('sw-k'); fix(nb, 'swbname', {name: names.slice(0, NAME_MAX)}); fix(nb, 'swbsrc', {name: 'drop'}); fix(nb, 'swbtop', {value: Date.now()}); put(nb, 0, mv.length + 1); } }
+      if(q){ const mx = Math.max(0, ...q.items.map(i => i.pos)); if(q.task) fix(q.id, 'swbtask', {value: 0}); fix(q.id, 'swbname', {name: joinC(q.name, names).slice(0, NAME_MAX)}); put(q.id, mx, mx + mv.length + 1); }
+      else { const nb = T.rid('sw-k'); fix(nb, 'swbname', {name: names.slice(0, NAME_MAX)}); fix(nb, 'swbsrc', {name: 'drop'}); fix(nb, 'swbtop', {value: Date.now()}); if(mv.length === 1) fix(nb, 'swbtask', {value: 1}); put(nb, 0, mv.length + 1); } } // one part = a task line (12/22 01:34 Julius: "it creates a task")
     else return false;
     T.swRec(recs); return true;
   }
@@ -1126,13 +1126,16 @@
      title's parts (commas / [] boxes, like ✂) go there and the event stays where it was. */
   let evLn = null, evOn = false;
   const evClear = () => { if(!evOn) return; evOn = false; dgMark(null, evLn); document.body.classList.remove('cp-tm-evdrag'); };
-  const evHover = (x, y) => { if(tmDrag || !document.querySelector('.fc-event-mirror')){ evClear(); return; }
-    const cp = document.getElementById('calPanel'); if(!cp) return;
+  const evHover = (x, y, ext) => { if(tmDrag || !(ext || document.querySelector('.fc-event-mirror'))){ evClear(); return null; }
+    const cp = document.getElementById('calPanel'); if(!cp) return null;
     if(!evLn || !cp.contains(evLn)){ evLn = document.createElement('div'); evLn.className = 'cp-tm-dropln'; evLn.hidden = true; cp.appendChild(evLn); }
     if(!evOn){ evOn = true; document.body.classList.add('cp-tm-evdrag'); }
-    dgMark(dragAt(x, y, {kind: 'text', bid: '', el: null}), evLn); };
-  document.addEventListener('pointermove', e => { if(e.buttons || e.pointerType === 'touch') evHover(e.clientX, e.clientY); }, {capture: true, passive: true});
-  document.addEventListener('touchmove', e => { const t = e.touches[0]; if(t) evHover(t.clientX, t.clientY); }, {capture: true, passive: true});
+    const d = dragAt(x, y, {kind: 'text', bid: '', el: null}); dgMark(d, evLn); return d; };
+  window.fwTmEvHover = (x, y) => { try{ return !!evHover(x, y, true); }catch(e){ return false; } }; // the full screen's All day / Scheduled rows (12/22)
+  let evFc = false; // lit by a calendar (FullCalendar) drag; the All day box drives its own via fwTmEvHover
+  const evFcMove = (x, y) => { if(document.querySelector('.fc-event-mirror')){ evFc = true; evHover(x, y, true); } else if(evFc){ evFc = false; evClear(); } };
+  document.addEventListener('pointermove', e => { if(e.buttons || e.pointerType === 'touch') evFcMove(e.clientX, e.clientY); }, {capture: true, passive: true});
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if(t) evFcMove(t.clientX, t.clientY); }, {capture: true, passive: true});
   window.fwTmEvDrop = (x, y, title) => { try{ evClear();
     const d = dragAt(x, y, {kind: 'text', bid: '', el: null}), ps = blkParts(title); if(!d || !ps.length) return false;
     const ok = dragDrop({kind: 'text', parts: ps}, d); if(ok){ try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} document.querySelectorAll(DGV).forEach(v => v.dataset.k = ''); paint(); }

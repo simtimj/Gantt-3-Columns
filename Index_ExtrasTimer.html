@@ -140,7 +140,7 @@
      `swname`, and `swdone` = 1 once ✓. Items that never started are only these fix events (pending). */
   function blocks(list){
     const F = lastF, byId = {}, B = {}; list.forEach(x => byId[x.id] = x);
-    Object.keys(F).forEach(id => { const f = F[id]; if(f.swbname) B[id] = {id, name: f.swbname.name || '', at: f.swbname.at, top: f.swbtop ? Number(f.swbtop.value) || 0 : 0, task: !!(f.swbtask && Number(f.swbtask.value) === 1), items: []}; });
+    Object.keys(F).forEach(id => { const f = F[id]; if(f.swbname) B[id] = {id, name: f.swbname.name || '', at: f.swbname.at, top: f.swbtop ? Number(f.swbtop.value) || 0 : 0, task: !!(f.swbtask && Number(f.swbtask.value) === 1), src: f.swbsrc ? String(f.swbsrc.name || '') : '', items: []}; });
     Object.keys(F).forEach(id => {
       const f = F[id]; if(!f.swblk || (f.swdel && Number(f.swdel.value) === 1)) return;
       const b = B[f.swblk.name]; if(!b) return; const x = byId[id] || null;
@@ -1014,7 +1014,8 @@
   }
   // What a drop at (x, y) would do: {into: bid | '@run', before: iid} · {merge: bid} · {gap: n, list: [bid…]}; hi = lit box, ln = line [top, left, width].
   function dragAt(x, y, s){
-    const el = document.elementFromPoint(x, y); if(!el || !el.closest || !el.closest(DGV)) return null;
+    const el = document.elementsFromPoint(x, y).find(n => n.closest && !n.closest('.fc-event-mirror, .cp-tm-ghost')); if(!el || !el.closest(DGV)) return null;
+    const nbx = el.closest('.cp-tm-nb'); if(nbx) return {next: true, hi: nbx}; // the ＋ Next block box = the drop spot for "the next block" (12/22)
     const R = n => n.getBoundingClientRect(), frac = n => { const r = R(n); return (y - r.top) / Math.max(1, r.height); };
     const LN = (n, bot) => { const r = R(n); return [bot ? r.bottom : r.top, r.left, r.width]; };
     const gapAt = (b, after) => { const qs = b.parentElement, l = [...qs.querySelectorAll(':scope > .cp-tm-blk[data-bid]')];
@@ -1038,12 +1039,13 @@
   function dragDrop(s, d){
     const T = window.fwTimer; if(!T || !T.swRec || !s || !d) return false;
     const by = {}; blocks(entries(Date.now())).forEach(b => by[b.id] = b);
-    const sb = by[s.bid]; if(!sb) return false;
-    const mv = s.kind === 'q' ? sb.items.slice() : sb.items.filter(i => i.id === s.iid); if(!mv.length) return false;
-    const later = s.kind === 'later', recs = [], fix = (id, item, o) => recs.push(Object.assign({act: 'fix', id, item}, o));
+    const text = s.kind === 'text', sb = text ? null : by[s.bid]; if(!text && !sb) return false; // text = a calendar event's title parts (12/22)
+    const mv = text ? s.parts.map(p => ({name: p.n, done: p.done})) : s.kind === 'q' ? sb.items.slice() : sb.items.filter(i => i.id === s.iid); if(!mv.length) return false;
+    const later = s.kind === 'later', copy = later || text, recs = [], fix = (id, item, o) => recs.push(Object.assign({act: 'fix', id, item}, o));
     const put = (bid, lo, hi) => mv.forEach((i, j) => { const value = lo + (hi - lo) * (j + 1) / (mv.length + 1);
-      if(!later) return fix(i.id, 'swblk', {name: bid, value});
-      const id = T.rid('sw-'); fix(id, 'swblk', {name: bid, value}); fix(id, 'swname', {name: String(i.name || '').slice(0, 120)}); });
+      if(!copy) return fix(i.id, 'swblk', {name: bid, value});
+      const id = T.rid('sw-'); fix(id, 'swblk', {name: bid, value}); fix(id, 'swname', {name: String(i.name || '').slice(0, 120)}); if(text && i.done) fix(id, 'swdone', {value: 1}); });
+    const names = mv.map(i => i.name).filter(Boolean).join(', ');
     if(later) fix(s.iid, 'swskx', {value: 1}); // carried: off the Later list (like ＋)
     if(d.into === '@run'){ const run = swRunning(); if(!run || run.blk) return false; const bid = T.rid('sw-k');
       fix(bid, 'swbname', {name: String(run.name || '').slice(0, NAME_MAX)}); fix(run.id, 'swblk', {name: bid, value: 1}); put(bid, 1, mv.length + 2); }
@@ -1059,9 +1061,16 @@
       put(b.id, mx, mx + mv.length + 1); }
     else if(d.gap != null){ const l = d.list.slice(); let g = d.gap, nb = s.bid;
       if(s.kind === 'q'){ const k = l.indexOf(s.bid); if(k >= 0){ l.splice(k, 1); if(k < g) g--; } }
-      else { nb = T.rid('sw-k'); const nm = String(mv[0].name || '').slice(0, NAME_MAX); fix(nb, 'swbname', {name: nm}); fix(nb, 'swbtask', {value: 1}); put(nb, 0, 2); }
+      else { nb = T.rid('sw-k'); fix(nb, 'swbname', {name: names.slice(0, NAME_MAX)}); if(mv.length === 1) fix(nb, 'swbtask', {value: 1}); put(nb, 0, mv.length + 1); }
       l.splice(Math.max(0, Math.min(g, l.length)), 0, nb);
       const base = Date.now(); l.forEach((bid, n) => fix(bid, 'swbtop', {value: base - n})); }
+    /* The next block (12/22, Julius: "drag an event… drop it into the next block, and it'll be like that task. But if I… drag
+       another thing into that same next block, it appends it as a list, like how the scissors does it… when I'm ready… press
+       play"): the ＋ Next block box. First drop = a new Up next block on top (swbsrc 'drop'); while that block is still in Up
+       next, each drop adds its parts at the end and to its title (like ✂). ▶ starts it; after that the next drop starts a new one. */
+    else if(d.next){ const q = Object.values(by).filter(b => blkQueued(b) && b.src === 'drop').sort(qOrder)[0];
+      if(q){ const mx = Math.max(0, ...q.items.map(i => i.pos)); fix(q.id, 'swbname', {name: joinC(q.name, names).slice(0, NAME_MAX)}); put(q.id, mx, mx + mv.length + 1); }
+      else { const nb = T.rid('sw-k'); fix(nb, 'swbname', {name: names.slice(0, NAME_MAX)}); fix(nb, 'swbsrc', {name: 'drop'}); fix(nb, 'swbtop', {value: Date.now()}); put(nb, 0, mv.length + 1); } }
     else return false;
     T.swRec(recs); return true;
   }
@@ -1086,11 +1095,12 @@
     if(!n || n === document.body) return; const r = n.getBoundingClientRect(), E = 30;
     const sp = g.y < r.top + E ? -Math.ceil(10 * (r.top + E - g.y) / E) : g.y > r.bottom - E ? Math.ceil(10 * (g.y - r.bottom + E) / E) : 0;
     if(!sp) return; const t0 = n.scrollTop; n.scrollTop = t0 + sp; if(n.scrollTop !== t0){ dgFollow(g.x, g.y, true); g.raf = requestAnimationFrame(dgEdge); } }
-  function dgFollow(x, y, fromEdge){ const g = tmDrag; g.x = x; g.y = y; g.gh.style.top = (y - g.dy) + 'px';
-    const d = g.d = dragAt(x, y, g.s);
+  function dgMark(d, ln){
     document.querySelectorAll('.cp-tm-dropin').forEach(n => { if(!d || n !== d.hi) n.classList.remove('cp-tm-dropin'); });
     if(d && d.hi && !d.ln) d.hi.classList.add('cp-tm-dropin');
-    if(d && d.ln){ g.ln.hidden = false; g.ln.style.top = (d.ln[0] - 1) + 'px'; g.ln.style.left = d.ln[1] + 'px'; g.ln.style.width = d.ln[2] + 'px'; } else g.ln.hidden = true;
+    if(!ln) return; if(d && d.ln){ ln.hidden = false; ln.style.top = (d.ln[0] - 1) + 'px'; ln.style.left = d.ln[1] + 'px'; ln.style.width = d.ln[2] + 'px'; } else ln.hidden = true; }
+  function dgFollow(x, y, fromEdge){ const g = tmDrag; g.x = x; g.y = y; g.gh.style.top = (y - g.dy) + 'px';
+    const d = g.d = dragAt(x, y, g.s); dgMark(d, g.ln);
     if(!fromEdge && !g.raf) g.raf = requestAnimationFrame(dgEdge); }
   function dgDown(x, y, t, touch){ dgOff(); if(tmDrag) dgEnd(false); const s = dragSrc(t); if(!s) return;
     const p = dgP = {x0: x, y0: y, touch, s, armed: false, ta: !!t.closest('textarea')};
@@ -1111,6 +1121,22 @@
   document.addEventListener('selectstart', e => { if(tmDrag || (dgP && (dgP.touch || dgP.armed))) e.preventDefault(); }, true);
   document.addEventListener('contextmenu', e => { if(dgP && dgP.touch && !(e.target.closest && e.target.closest('.cp-tm-ck'))) e.preventDefault(); }, true); // a held row: no phone callout (the ○ keeps its menu)
   document.addEventListener('click', e => { if(dgEat && Date.now() - dgEat < 400 && e.target.closest && e.target.closest(DGV)){ dgEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  /* A calendar event dragged onto the timer (12/22): while the calendar's drag mirror shows, the spot under the finger lights up
+     like a timer drag; the calendar's drag stop (dragStopped, Index_CalPlan) asks fwTmEvDrop first: over a timer spot = the
+     title's parts (commas / [] boxes, like ✂) go there and the event stays where it was. */
+  let evLn = null, evOn = false;
+  const evClear = () => { if(!evOn) return; evOn = false; dgMark(null, evLn); document.body.classList.remove('cp-tm-evdrag'); };
+  const evHover = (x, y) => { if(tmDrag || !document.querySelector('.fc-event-mirror')){ evClear(); return; }
+    const cp = document.getElementById('calPanel'); if(!cp) return;
+    if(!evLn || !cp.contains(evLn)){ evLn = document.createElement('div'); evLn.className = 'cp-tm-dropln'; evLn.hidden = true; cp.appendChild(evLn); }
+    if(!evOn){ evOn = true; document.body.classList.add('cp-tm-evdrag'); }
+    dgMark(dragAt(x, y, {kind: 'text', bid: '', el: null}), evLn); };
+  document.addEventListener('pointermove', e => { if(e.buttons || e.pointerType === 'touch') evHover(e.clientX, e.clientY); }, {capture: true, passive: true});
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if(t) evHover(t.clientX, t.clientY); }, {capture: true, passive: true});
+  window.fwTmEvDrop = (x, y, title) => { try{ evClear();
+    const d = dragAt(x, y, {kind: 'text', bid: '', el: null}), ps = blkParts(title); if(!d || !ps.length) return false;
+    const ok = dragDrop({kind: 'text', parts: ps}, d); if(ok){ try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} document.querySelectorAll(DGV).forEach(v => v.dataset.k = ''); paint(); }
+    return ok; }catch(e){ console.error(e); return false; } };
   window.fwTmDrag = {src: dragSrc, at: dragAt, drop: dragDrop, on: () => !!tmDrag}; // smoke hook
   /* Timer under the calendar (2026-12-18, Julius: "when I have a running timer… put the running timer information, the input
      box, the current block, like the subtasks underneath it… underneath the calendar on the right side with a sliding window
@@ -1329,7 +1355,9 @@
       /* 12/17 03:30 Julius ("I still want a field for loading up next blocks in that upper portion… I'm taking a break, but when
          I get back, I want to do some squats and then focus on the resume… load that up for when my break is over"): the
          ＋ Next block box shows when no timer runs too (was: only while running, 12/14). */
-      if(mode !== 'rest') h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block or task" placeholder="＋ Next block / task">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (blkSplit(nbDraft).length > 1 ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-nbb" data-tm="nblk" aria-label="Add as the next block (Up next)" title="Block: a new Up next block with an add-task line (Enter)">Block</button><button type="button" class="cp-tm-nbb" data-tm="ntask" aria-label="Add as one task (Up next)" title="Task: one task in Up next">Task</button></div>'; // 12/14 ＋ Next block; 12/17 05:14 Block / Task
+      /* 12/22 Julius ("I want the next blocks to also show in the original timer tab… so I can load up in a bigger area"): the box
+         is in the Timer tab too while the dock holds the running timer. */
+      h += '<div class="cp-tm-nb"><textarea class="cp-tm-nbin" rows="1" enterkeyhint="go" autocomplete="off" aria-label="Next block or task" placeholder="＋ Next block / task">' + esc(nbDraft) + '</textarea><button type="button" class="cp-tm-btn split' + (blkSplit(nbDraft).length > 1 ? '' : ' cp-dim') + '" data-tm="nbsplit" aria-label="Split at commas into one Up next block" title="Split at commas: one Up next block, one part per comma">✂︎</button><button type="button" class="cp-tm-nbb" data-tm="nblk" aria-label="Add as the next block (Up next)" title="Block: a new Up next block with an add-task line (Enter)">Block</button><button type="button" class="cp-tm-nbb" data-tm="ntask" aria-label="Add as one task (Up next)" title="Task: one task in Up next">Task</button></div>'; // 12/14 ＋ Next block; 12/17 05:14 Block / Task
       if(mode !== 'dock'){ // the dock (timer under the calendar) holds only the running box + ＋ Next block
       const on = swShow();
       const todayD0 = laParts(now).date;

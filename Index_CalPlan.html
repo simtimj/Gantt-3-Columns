@@ -284,6 +284,8 @@
   }
   function dragStopped(info){
     const ev = info.event, p = ptOf(info.jsEvent);
+    // 12/22 Julius ("drag an event… drop it into the next block"): let go over a timer spot = its title goes to the timer, the event stays put.
+    if(p && !dropSeen && typeof window.fwTmEvDrop === 'function' && window.fwTmEvDrop(p.x, p.y, ev.title || '')){ dropSeen = true; flash('Added to the timer ✓'); return; }
     setTimeout(() => {
       if(!dropSeen && ev.allDay && !full && p && !(ev.extendedProps || {}).schCopy && !(ev.extendedProps || {}).done){ adDropHalf(ev, p); return; }
       if(dropSeen || ev.allDay) return;

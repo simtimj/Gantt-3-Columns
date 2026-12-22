@@ -236,7 +236,7 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-21 · Timer ＋ add (dock foot + ⏱ bar) = light bordered box, bigger ＋, "Add to timer…" · 🧪 · README
 - 2026-12-21 · Timer: later parts show ↷ instead of ✕ (parts, Later list, hold menu, watch); ✕ = clear / close only · 🧪 · README
 - 2026-12-21 · Timer: last ✓ keeps the block running on a blank "What's next?" part; adding names it; ■ = only way to end (PWA + watch) · 🧪 · notes "Block stays after the last task"
-- 2026-12-21 · Tracks: two tracks never join by Backspace / Delete; Enter at a title start keeps it a title; split title repaired at load (🌙 Mobility) · 🧪 · notes "Tracks never join"
+- 2026-12-21 · Tracks: two tracks never join by Backspace / Delete; Enter at a title start keeps it a title; split title repaired at load (🌙 Mobility) · ✅ · notes "Tracks never join"
 - 2026-12-22 · Timer: ＋ Next block box = drop spot (tasks, Later, calendar events; appends like ✂); box in the Timer tab while docked · 🧪 · notes "Timer drag 2"
 - 2026-12-22 · Timer: next-block spot makes a task first, then a block "a, b"; All day / Scheduled rows drag in · 🧪 · notes "Timer drag 2"
 - 2026-12-22 · All day box: ↓ right of ↑ = title to the timer's Later list; small gap before the arrows · 🧪 · notes "↓ Later on All day tasks"

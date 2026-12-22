@@ -244,3 +244,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-22 · All day box: ↓ lit orange while the task is in Later · 🧪 · notes "↓ Later on All day tasks"
 - 2026-12-22 · Timer Later list: drag rows onto each other = Later blocks (stay in Later); drag to reorder · 🧪 · notes "Later blocks + Later order"
 - 2026-12-22 · Timer: single running item drawn as a one-task block; running block's + = bordered "Add a task…" box · 🧪 · README
+- 2026-12-22 · Timer Later blocks: bordered box + line under the header · 🧪 · notes "Later blocks + Later order"

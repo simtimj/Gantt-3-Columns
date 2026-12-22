@@ -1641,4 +1641,10 @@
   /* 12/22: while dragging (a timer row or a calendar event), the ＋ Next block box reads as the drop spot. */
   body:is(.cp-tm-dragging,.cp-tm-evdrag) #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-nb{outline:2px dashed var(--g-blue);outline-offset:-2px;border-radius:var(--g-radius);}
   body:is(.cp-tm-dragging,.cp-tm-evdrag) #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-nb.cp-tm-dropin{outline-style:solid;}
+  /* Later blocks (12/22): a header ("a, b" · ＋ · ✕) over its rows, rows indented a step. */
+  #calPanel .cp-tm-skgh{display:flex;align-items:center;gap:var(--g-gap-2);padding:var(--g-gap-1) 2px;font-weight:600;}
+  #calPanel .cp-tm-skgh .cp-tm-ck{color:var(--g-red);}
+  #calPanel .cp-tm-skgn{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
+  #calPanel .cp-tm-skg > .cp-tm-ski{padding-left:var(--g-gap-5);}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-sk :is(.cp-tm-ski,.cp-tm-skgh){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
 </style>

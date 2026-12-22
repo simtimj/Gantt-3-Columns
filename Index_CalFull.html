@@ -672,6 +672,7 @@
   }, true);
   const fadMove = (x, y) => { const d = fadDrag; if(!d) return; d.x = x; d.y = y;
     if(!d.live && Math.hypot(x - d.x0, y - d.y0) > 10){ if(d.mouse || Date.now() - d.t0 >= window.fwHoldMs()) d.live = true; else { fadDrag = null; return; } }
+    if(d.live && (d.ad >= 0 || d.sch >= 0) && window.fwTmEvHover && window.fwTmEvHover(x, y)) return; // over a timer drop spot (12/22): lit there, nothing here
     if(d.live && d.ad >= 0 && fadSideways(d)) return;
     if(d.live && d.ad >= 0){ const t = fadAdTarget(d); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
       if(t && t.el){ t.el.classList.add('cp-fa-ins'); if(t.after) t.el.classList.add('cp-fa-ins-b'); } return; }
@@ -736,6 +737,10 @@
   }
   const fadEnd = () => { const d = fadDrag; fadDrag = null; if(fadHeld){ fadHeld = false; setTimeout(fadRender, 0); } fadEl.classList.remove('cp-fad-over'); fadEl.querySelectorAll('.cp-fa-ins').forEach(el => el.classList.remove('cp-fa-ins', 'cp-fa-ins-b'));
     fadEl.querySelectorAll('.cp-fa-par,.cp-fa-outd').forEach(el => el.classList.remove('cp-fa-par', 'cp-fa-outd')); fadLine(null);
+    // 12/22 Julius ("dragging one of the events from the upper left section into the next block section in the timer tab… creates a
+    // task"): an All day / Scheduled row let go over a timer drop spot = its title goes to the timer; the event stays put.
+    if(d && d.live && (d.ad >= 0 || d.sch >= 0) && window.fwTmEvDrop){ const ev = fadList[d.ad >= 0 ? d.ad : d.sch];
+      if(ev && window.fwTmEvDrop(d.x, d.y, ev.title || '')){ fadLine(null); return; } }
     if(d && d.live && d.ad >= 0 && d.sub){ fadSubApply(d); return; }
     // Held still, then let go (not on the checkbox, whose hold = menu) → ↳ pick mode.
     if(d && !d.live && d.ad >= 0 && Date.now() - d.t0 >= window.fwHoldMs() && Math.hypot(d.x - d.x0, d.y - d.y0) <= 10 && !(d.tgt && d.tgt.closest && d.tgt.closest('.cp-chk'))){

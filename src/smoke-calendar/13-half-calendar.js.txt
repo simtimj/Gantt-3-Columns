@@ -495,14 +495,17 @@
                               if (sig() !== 'Smk dg C|Smk dg A|Smk dg B|Smk dg T1') out.push('Timer drag: part into another block: ' + sig()); } }
                           { // 12/22: the ＋ Next block box = drop spot: first drop makes an Up next block, the next drop adds to it (like ✂); an event title via fwTmEvDrop
                             const nbx = v.querySelector('.cp-tm-nb'); nbx.scrollIntoView({block: 'center'}); const r = nbx.getBoundingClientRect();
-                            if (!window.fwTmEvDrop || !window.fwTmEvDrop(r.left + 20, r.top + r.height / 2, 'Smk ev A, Smk ev B')) out.push('Next block spot: event drop not taken');
-                            await w(); D.drop({kind: 'text', parts: [{n: 'Smk ev C', done: false}]}, {next: true}); await w();
+                            if (!window.fwTmEvDrop || !window.fwTmEvDrop(r.left + 20, r.top + r.height / 2, 'Smk ev A')) out.push('Next block spot: event drop not taken');
+                            await w(); { const t0 = qOf(/Smk ev A/); if (!t0 || !t0.classList.contains('cp-tm-qt')) out.push('Next block spot: one dropped event is not a task line (12/22: "it creates a task")'); }
+                            D.drop({kind: 'text', parts: [{n: 'Smk ev B', done: false}, {n: 'Smk ev C', done: false}]}, {next: true}); await w(); // task + drop = block "A, B, C"
                             const e = qOf(/Smk ev A/), en = e ? [...e.querySelectorAll('.cp-tm-iin')].map(t => t.value).join('|') : '';
                             if (en !== 'Smk ev A|Smk ev B|Smk ev C' || !/Smk ev A, Smk ev B, Smk ev C/.test((e.querySelector('.cp-tm-bn') || {}).textContent || '')) out.push('Next block spot: got ' + en);
                             if (e) { const ei = [...e.querySelectorAll('.cp-tm-it')].map(n => n.dataset.iid); e.querySelector('[data-tm="qgo"]').click(); await w(); window.fwTimer.swStop(); await w(); ei.forEach(id => window.fwTimer.swRec([{act: 'fix', id, item: 'swdel', value: 1}])); await w(); }
                             D.drop({kind: 'text', parts: [{n: 'Smk ev D', done: false}]}, {next: true}); await w();
                             const e2 = qOf(/Smk ev D/); if (!e2 || /Smk ev A/.test(e2.textContent)) out.push('Next block spot: after ▶ the next drop did not start a new block');
-                            if (e2) window.fwSwDropBlock(e2.dataset.bid); }
+                            const e3 = e2;
+                            if (typeof window.fwTmEvHover !== 'function') out.push('Next block spot: no fwTmEvHover (All day box drags)');
+                            if (e3) window.fwSwDropBlock(e3.dataset.bid); }
                           [/Smk dg A/, /Smk dg T2/].forEach(re => { const n = qOf(re); if (n) window.fwSwDropBlock(n.dataset.bid); }); await w(); } }
                       window.fwTimer.swStart('Smoke nb run'); await window.__settle(1200);
                       const nb = v.querySelector('.cp-tm-nbin');

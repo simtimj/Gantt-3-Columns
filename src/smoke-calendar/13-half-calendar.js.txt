@@ -265,9 +265,9 @@
                       const mr = mount.getBoundingClientRect(), dr = dk.getBoundingClientRect();
                       if (dr.top < mr.bottom - 1 || Math.abs(dr.left - mr.left) > 4) out.push('timer dock: not under the calendar (' + [mr.left, mr.bottom, dr.left, dr.top].map(Math.round) + ')');
                       if (dv.scrollHeight > dv.clientHeight + 2) out.push('timer dock: not all in view by default (' + dv.scrollHeight + ' > ' + dv.clientHeight + ')');
-                      const h0 = dk.offsetHeight; dv.querySelector('.cp-tm-topb [data-tm="badd"]').click(); await window.__settle(300);
-                      const ni = document.activeElement; if (!ni || !ni.matches('.cp-tmdv .cp-tm-iin')) out.push('timer dock: + did not focus a new part');
-                      else { ni.value = 'Smk d3'; ni.dispatchEvent(new Event('input', { bubbles: true })); ni.blur(); await window.__settle(900);
+                      const h0 = dk.offsetHeight, ni = dv.querySelector('.cp-tm-topb .cp-tm-gst'); // 12/22: an empty task line, not a + button
+                      if (!ni) out.push('timer dock: no empty task line in the running block');
+                      else { ni.focus(); ni.value = 'Smk d3'; ni.dispatchEvent(new Event('input', { bubbles: true })); ni.blur(); await window.__settle(900);
                         if (!(dk.offsetHeight > h0)) out.push('timer dock: did not grow when a part was added (' + h0 + ' → ' + dk.offsetHeight + ')');
                         if (dv.scrollHeight > dv.clientHeight + 2) out.push('timer dock: added part not in view'); }
                       const g = dk.querySelector('.cp-tmdgrip'), gr = g.getBoundingClientRect(), y = gr.top + gr.height / 2, x = gr.left + gr.width / 2;
@@ -282,7 +282,7 @@
                           ad.click(); await window.__settle(100); const ai = ft.querySelector('.cp-sw-ain');
                           if (!ai) out.push('timer dock: ＋ did not open a box');
                           else { ai.value = 'Smk d4'; ai.dispatchEvent(new Event('input', { bubbles: true })); ai.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await window.__settle(1100);
-                            if (![...dv.querySelectorAll('.cp-tm-topb .cp-tm-iin')].some(i => i.value === 'Smk d4')) out.push('timer dock: ＋ did not add to the running block'); } } }
+                            if (![...dv.querySelectorAll('.cp-tm-topb .cp-tm-iin:not(.cp-tm-gst)')].some(i => i.value === 'Smk d4')) out.push('timer dock: ＋ did not add to the running block'); } } }
                       dv.querySelector('[data-tm="stop"]').click(); await window.__settle(1200);
                       if (!dk.hidden) out.push('timer dock: still shown after ■');
                       if (!v.querySelector('.cp-tm-in') || !v.querySelector('.cp-tm-nbin')) out.push('timer dock: idle box not back in the Timer tab'); }
@@ -409,7 +409,7 @@
                         else { const md = new MouseEvent('mousedown', { bubbles: true, cancelable: true }); sb.dispatchEvent(md); if (!md.defaultPrevented) out.push('✂ running: press takes the focus');
                           sb.click(); await w(); const q = qn();
                           if (T.replay().cur !== cur) out.push('✂ running: the running entry changed');
-                          const tb = v.querySelector('.cp-tm-topb'), its = tb ? [...tb.querySelectorAll('.cp-tm-iin')].map(i => i.value) : [];
+                          const tb = v.querySelector('.cp-tm-topb'), its = tb ? [...tb.querySelectorAll('.cp-tm-iin:not(.cp-tm-gst)')].map(i => i.value) : [];
                           if (!tb || tb.querySelector('.cp-tm-bnm').value !== 'Smk run 1, ' + long) out.push('✂ running: title lost the list');
                           if (its.length !== 31 || its[0] !== 'Smk run 1' || its[30] !== 'Smk long item 29') out.push('✂ running: items under the timer: ' + its.length + ' ' + its[0]);
                           if (tb && !tb.querySelector('.cp-tm-it.run[data-iid="' + cur + '"]')) out.push('✂ running: the running entry is not the first item');
@@ -428,15 +428,15 @@
                       window.fwSwAddText('Smk b3'); await w(); // 12/18: plain entry with commas + an add = one block of all the parts
                       const bt = v.querySelector('.cp-tm-topb .cp-tm-bnm'); if (!bt) out.push('✂ running block: block not on top');
                       else { if (bt.value !== 'Smk b1, Smk b2, Smk b3') out.push('＋ Add to current: box not updated: ' + bt.value);
-                        { const l0 = [...v.querySelectorAll('.cp-tm-topb .cp-tm-iin')].map(i => i.value).join('|'); if (l0 !== 'Smk b1|Smk b2|Smk b3') out.push('＋ Add to current: parts not under the block: ' + l0); }
+                        { const l0 = [...v.querySelectorAll('.cp-tm-topb .cp-tm-iin:not(.cp-tm-gst)')].map(i => i.value).join('|'); if (l0 !== 'Smk b1|Smk b2|Smk b3') out.push('＋ Add to current: parts not under the block: ' + l0); }
                         bt.value = 'Smk b1, Smk b2, Smk b3, Smk b4'; bt.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('.cp-tm-topb [data-tm="split"]').click(); await w();
-                        const li = [...v.querySelectorAll('.cp-tm-topb .cp-tm-iin')].map(i => i.value).join('|'); if (li !== 'Smk b1|Smk b2|Smk b3|Smk b4') out.push('✂ running block: items are ' + li);
+                        const li = [...v.querySelectorAll('.cp-tm-topb .cp-tm-iin:not(.cp-tm-gst)')].map(i => i.value).join('|'); if (li !== 'Smk b1|Smk b2|Smk b3|Smk b4') out.push('✂ running block: items are ' + li);
                         if (v.querySelector('.cp-tm-topb .cp-tm-bnm').value !== 'Smk b1, Smk b2, Smk b3, Smk b4') out.push('✂ running block: title is ' + v.querySelector('.cp-tm-topb .cp-tm-bnm').value);
                         if (qn().some(b => /Smk b\d/.test(nm(b)))) out.push('✂ running block: something went to Up next');
                         if (!v.querySelector('.cp-tm-topb [data-tm="split"]').classList.contains('cp-dim')) out.push('✂ running block: still lit');
                         window.fwSwAppend('Smk b5'); await w();
                         v.querySelector('.cp-tm-topb [data-tm="bnext"]').click(); await w(); // b1 done → last
-                        const st = [...v.querySelectorAll('.cp-tm-topb .cp-tm-it')].map(i => i.classList.contains('done') ? 'd' : 'o').join(''); if (st !== 'ooood') out.push('done part not below the open ones: ' + st);
+                        const st = [...v.querySelectorAll('.cp-tm-topb .cp-tm-it:not(.cp-tm-new)')].map(i => i.classList.contains('done') ? 'd' : 'o').join(''); if (st !== 'ooood') out.push('done part not below the open ones: ' + st);
                         bids.push(v.querySelector('.cp-tm-topb').dataset.bid); }
                       T.swStop(); await w(); // the started block (b2 left) is one of today's: Up next sits above it
                       { const q = v.querySelector('.cp-tm-q'), b = v.querySelector('.cp-tm-blk[data-bid="' + bids[bids.length - 1] + '"]'); if (!q || !b || q.getBoundingClientRect().top >= b.getBoundingClientRect().top) out.push('Up next not above today\'s blocks'); }
@@ -445,7 +445,7 @@
                     const T = window.fwTimer, w = () => window.__settle(1100); T.swStart('Smk rn0'); await w(); const id0 = T.replay().cur;
                     const rn = v.querySelector('.cp-tm-rn'); if (!rn) out.push('＋ typed title: no running box');
                     else { rn.value = 'Smk rn1, Smk rn2'; rn.dispatchEvent(new Event('input', { bubbles: true })); window.fwSwAddText('Smk rn3'); await w();
-                      const tb = v.querySelector('.cp-tm-topb'), nmv = tb && tb.querySelector('.cp-tm-bnm').value, li = tb ? [...tb.querySelectorAll('.cp-tm-iin')].map(i => i.value).join('|') : '';
+                      const tb = v.querySelector('.cp-tm-topb'), nmv = tb && tb.querySelector('.cp-tm-bnm').value, li = tb ? [...tb.querySelectorAll('.cp-tm-iin:not(.cp-tm-gst)')].map(i => i.value).join('|') : '';
                       if (nmv !== 'Smk rn1, Smk rn2, Smk rn3' || li !== 'Smk rn1|Smk rn2|Smk rn3') out.push('＋ typed title: not combined: ' + nmv + ' / ' + li);
                       if (tb) window.fwSwDropBlock(tb.dataset.bid); }
                     T.swStop(); await w(); T.swDel(id0); await w(); }
@@ -648,7 +648,7 @@
                     else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await window.__settle(300); }
                       const n = window.fwSwBlock('Smoke blk A, Smoke blk B, Smoke blk C'); await window.__settle(1100);
                       const bk = () => [...v.querySelectorAll('.cp-tm-blk')].find(b => /Smoke blk A, Smoke blk B/.test(b.textContent));
-                      const its = () => { const l = bk() ? [...bk().querySelectorAll('.cp-tm-it')] : [], d = i => i.classList.contains('done'); return l.filter(d).concat(l.filter(i => !d(i))); }; // run order: done parts are drawn last since 12/15
+                      const its = () => { const l = bk() ? [...bk().querySelectorAll('.cp-tm-it:not(.cp-tm-new)')] : [], d = i => i.classList.contains('done'); return l.filter(d).concat(l.filter(i => !d(i))); }; // run order: done parts are drawn last since 12/15
                       const top = () => (v.querySelector('.cp-tm-topb .cp-tm-it.run .cp-tm-iin') || v.querySelector('.cp-tm-rn') || {}).value;
                       if (n !== 3 || !bk()) out.push('timer block: not made (' + n + ')');
                       else { let I = its();
@@ -659,7 +659,7 @@
                         if (!/\d+:\d\d/.test((bk().querySelector('[data-tmb]') || {}).textContent || '')) out.push('timer block: closed line has no total');
                         if (I.length !== 3 || !I[0].classList.contains('run') || !I[1].classList.contains('wait')) out.push('timer block: first item not running / others waiting');
                         // 12/13: parts sit in one CSS-columns box (column-major flow when there's room)
-                        { const ci = bk().querySelector('.cp-tm-its'); if (!ci || ci.querySelectorAll(':scope > .cp-tm-it').length !== 3 || getComputedStyle(ci).columnWidth === 'auto') out.push('timer block: parts not in the columns box'); }
+                        { const ci = bk().querySelector('.cp-tm-its'); if (!ci || ci.querySelectorAll(':scope > .cp-tm-it:not(.cp-tm-new)').length !== 3 || getComputedStyle(ci).columnWidth === 'auto') out.push('timer block: parts not in the columns box'); }
                         if (top() !== 'Smoke blk A') out.push('timer block: running name is ' + top());
                         bk().querySelector('.cp-tm-it.run [data-tm="bnext"]').click(); await window.__settle(1100); I = its();
                         if (!I[0].classList.contains('done') || !I[1].classList.contains('run')) out.push('timer block: ✓ did not mark done + start the next');
@@ -667,9 +667,14 @@
                         if (I.length !== 4 || !I[2].classList.contains('wait') || document.activeElement !== I[2].querySelector('.cp-tm-iin')) out.push('timer block: Enter did not add a focused item right after');
                         else { const ni = I[2].querySelector('.cp-tm-iin'); ni.value = 'Smoke blk B2'; ni.blur(); await window.__settle(1100);
                           if (!its().some(i => i.querySelector('.cp-tm-iin').value === 'Smoke blk B2')) out.push('timer block: new item name not saved'); }
-                        bk().querySelector('[data-tm="badd"]').click(); await window.__settle(250); I = its();
-                        if (I.length !== 5 || document.activeElement !== I[4].querySelector('.cp-tm-iin')) out.push('timer block: + did not add a focused item at the end');
-                        else { document.activeElement.blur(); await window.__settle(1100); if (its().length !== 4) out.push('timer block: empty new item not dropped on blur'); }
+                        { // 12/22 17:38 Julius: the running block ends its open tasks with an empty task line; Enter = saved + the next empty line focused; left empty = nothing saved
+                          const g = bk().querySelector('.cp-tm-gst'); if (!g) out.push('timer block: no empty task line');
+                          else { g.focus(); g.blur(); await window.__settle(900); if (its().length !== 4) out.push('timer block: empty line saved a task');
+                            const g2 = bk().querySelector('.cp-tm-gst'); g2.focus(); g2.value = 'Smoke blk G'; g2.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await window.__settle(1100); I = its();
+                            if (I.length !== 5 || !I.some(i => i.querySelector('.cp-tm-iin').value === 'Smoke blk G')) out.push('timer block: typed empty line not saved as a task (' + I.length + ')');
+                            else if (!document.activeElement || !document.activeElement.matches('.cp-tm-gst')) out.push('timer block: Enter did not focus the next empty line');
+                            if (document.activeElement) document.activeElement.blur();
+                            const gi = I.find(i => i.querySelector('.cp-tm-iin').value === 'Smoke blk G'); if (gi) { window.fwTimer.swRec([{act: 'fix', id: gi.dataset.iid, item: 'swdel', value: 1}]); await window.__settle(1100); } } }
                         // 12/12: event checkbox menu → ➕ Add to timer appends to the running block (not started)
                         if (!window.fwSwRunning || !window.fwSwRunning()) out.push('add to timer: fwSwRunning sees no running entry');
                         else { const na = window.fwSwAppend('Smoke add X'); await window.__settle(1100); I = its();

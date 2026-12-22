@@ -155,3 +155,30 @@
         }
         await pg.evaluate(() => window.fwCalendar.api().today());
       }
+      // Real tap on a timer box (2026-12-22, Julius: "doesn't open"): on touch the tap's own click landed on the new card's
+      // backdrop and closed it. Synthetic events (04) can't show that, so this one is a real touch / click.
+      for (const [what, title] of [['entry', 'Tap timer'], ['block', 'Tap one, Tap two']]) {
+        const box = await pg.evaluate(async ([what, title]) => {
+          const T = window.fwTimer, seen = new Set(T.events().map(e => e.blk));
+          if (what === 'block') window.fwSwBlock(title); else T.swStart(title);
+          const id = (T.events().find(e => e.act === 'start' && !seen.has(e.blk)) || {}).blk; if (!id) return null;
+          T.swEdit(id, { a: Date.now() - 30 * 6e4 });
+          const bar = () => [...document.querySelectorAll('#calPanel .cp-swl-bar.on')].find(b => b.textContent.includes(title));
+          for (let i = 0; i < 60 && !bar(); i++) await new Promise(r => setTimeout(r, 50));
+          if (!bar()) return { id }; bar().scrollIntoView({ block: 'center' }); await window.__settle(300);
+          const r = bar().getBoundingClientRect(); return { id, bid: bar().dataset.bid || '', x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }, [what, title]);
+        if (!box || box.x == null) errs.push('timer tap: no box for the ' + what);
+        else {
+          if (view.hasTouch) await pg.touchscreen.tap(box.x, box.y); else await pg.mouse.click(box.x, box.y);
+          await settle(400);
+          if (!await pg.evaluate(w => !!document.querySelector(w === 'block' ? '.tm-cardwrap .tm-bcard' : '.tm-cardwrap .tm-card'), what)) errs.push('timer tap: ' + what + ' card did not stay open');
+          else { // the next tap on the backdrop still closes it
+            const vp = pg.viewportSize(), q = { x: vp.width / 2, y: vp.height - 6 };
+            if (view.hasTouch) await pg.touchscreen.tap(q.x, q.y); else await pg.mouse.click(q.x, q.y);
+            await settle(300);
+            if (await pg.evaluate(() => !!document.querySelector('.tm-cardwrap'))) errs.push('timer tap: backdrop tap did not close the ' + what + ' card');
+          }
+        }
+        await pg.evaluate(async ([id, bid]) => { document.querySelectorAll('.tm-cardwrap [data-tc="cancel"]').forEach(b => b.click()); if (id) { const T = window.fwTimer; T.swStop(); if (bid) window.fwSwDropBlock(bid); T.swDel(id); } await window.__settle(1100); }, [box && box.id, box && box.bid]);
+      }

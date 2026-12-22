@@ -242,3 +242,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-22 · All day box: ↓ right of ↑ = title to the timer's Later list; small gap before the arrows · 🧪 · notes "↓ Later on All day tasks"
 - 2026-12-22 · Timer boxes on the calendar open on a phone tap again (tap's own click closed the card) · 🧪 · notes "Timer box tap on the phone"
 - 2026-12-22 · All day box: ↓ lit orange while the task is in Later · 🧪 · notes "↓ Later on All day tasks"
+- 2026-12-22 · Timer: single running item drawn as a one-task block; running block's + = bordered "Add a task…" box · 🧪 · README

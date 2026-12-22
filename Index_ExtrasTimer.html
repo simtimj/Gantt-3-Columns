@@ -221,24 +221,28 @@
   /* ✓ / ✕ per item (12/17, Julius: "it's either a task is incompleted or completed… if I click it, it's just going to check it as
      complete. But if I [hold] it, it'll give me options… complete, but also an X for not doing. In the case of the X, you can
      load it into the next block also as an individual item"). swdone 1 = done, 2 = skipped (✕); both count as finished, so a
-     block whose items are all ✓ / ✕ is done. Hold (or right-click) the ○ → ✓ Done · ✕ Skip · ✕ → Next block · ○ Open. */
+     block whose items are all ✓ / ✕ is done. Hold (or right-click) the ○ → ✓ Done · ↷ Later · ○ Not done · 🗑 Delete. */
   function itemSet(bid, id, val){ const T = window.fwTimer, b = blkOf(bid), it = b && b.items.find(i => i.id === id); if(!T || !it) return;
     if(it.x && it.x.run){ if(val) blkNext(bid, val); if(val === 2 && it.skx) T.swRec([{act: 'fix', id, item: 'swskx', value: 0}]); return; } // running: finish it, the next open item starts (like ✓)
     T.swRec([{act: 'fix', id, item: 'swdone', value: val || 0}].concat(val === 2 && it.skx ? [{act: 'fix', id, item: 'swskx', value: 0}] : [])); } // a fresh ✕ is listed under Skipped again
-  // The next block = the first Up next block (not this one); none → a new one-item Up next block. Returns its id ('' = new).
-  function nextBlk(bid){ const q = blocks(entries(Date.now())).filter(b => blkQueued(b) && b.id !== bid).sort(qOrder); return q.length ? q[0].id : ''; }
-  function itemSkipNext(bid, id){ const b = blkOf(bid), it = b && b.items.find(i => i.id === id); if(!it) return '';
-    const nm = it.name || '', to = nextBlk(bid); const T = window.fwTimer; if(!T) return ''; // carried, so not listed under Skipped (swskx 1 in the same write)
-    if(it.x && it.x.run){ blkNext(bid, 2); T.swRec([{act: 'fix', id, item: 'swskx', value: 1}]); } else T.swRec([{act: 'fix', id, item: 'swdone', value: 2}, {act: 'fix', id, item: 'swskx', value: 1}]);
-    if(to) itemAdd(to, '', nm); else blkQueue(nm);
-    return to; }
+  /* 🗑 Delete in that menu (12/22, Julius: "Remove the Next Block section and add a delete so I can just get rid of that task.
+     Sometimes, I just decide not to do something and I don't need it to be pushed to later"; replaced ✕ → Next block): the part
+     leaves the block and its comma piece leaves the block's title. Running part: the next open one starts (like ✓). 10 s Undo. */
+  function titleLess(title, nm){ if(boxed(title)) return title; const ps = String(title || '').split(','), k = ps.findIndex(p => p.trim() === nm);
+    if(!nm || k < 0 || ps.length < 2) return title; ps.splice(k, 1); return ps.map(p => p.trim()).filter(Boolean).join(', '); }
+  function itemDel(bid, id){ const T = window.fwTimer, b = blkOf(bid), it = b && b.items.find(i => i.id === id); if(!T || !it) return;
+    const nm = String(it.name || '').trim(), t2 = titleLess(b.name, nm), ren = n => t2 === b.name ? [] : [{act: 'fix', id: bid, item: 'swbname', name: n}];
+    if(it.x && it.x.run) blkNext(bid, 1);
+    T.swRec([{act: 'fix', id, item: 'swdel', value: 1}].concat(ren(t2)));
+    if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrdel', label: '🗑 Deleted' + (nm ? ' · ' + nm : ''), commit: () => {},
+      revert: () => { T.swRec([{act: 'fix', id, item: 'swdel', value: 0}, {act: 'fix', id, item: 'swdone', value: it.skip ? 2 : it.done ? 1 : 0}].concat(ren(b.name))); if(window.fwSwPaint) fwSwPaint(); }}); }
   function ckMenu(n){ const it = n.closest('[data-iid]'), bk = n.closest('[data-bid]'); if(!it || !bk) return;
     const bid = bk.dataset.bid, iid = it.dataset.iid, b = blkOf(bid), i = b && b.items.find(q => q.id === iid); if(!i) return;
     const done = () => { if(window.fwSwPaint) fwSwPaint(); }, o = [];
     if(!i.done || i.skip) o.push(['✓ Done', '', () => { itemSet(bid, iid, 1); done(); }, 'done']);
     if(!i.skip) o.push(['↷ Later', '', () => { itemSet(bid, iid, 2); done(); }, 'skip']); // 12/20 Julius: "instead of putting it skipped, just put it under later"
-    o.push(['↷ → Next block', '', () => { itemSkipNext(bid, iid); done(); }, 'next']);
     if(i.done) o.push(['○ Not done', '', () => { itemSet(bid, iid, 0); done(); }, 'open']);
+    o.push(['🗑 Delete', 'urg-del', () => { itemDel(bid, iid); done(); }, 'rm']);
     holdMenu(iid, n, o); }
   window.fwSwBlock = title => { try{ return blkStart(title); }catch(e){ console.error(e); return 0; } };
   /* Up next (12/13 12:40, Julius: "lined up tasks that I've already set up… calendar events… a collection of tasks separated by
@@ -1384,7 +1388,7 @@
       });
       if(mode !== 'dock') tmSplitWire(v);
       holdWire(v, '.cp-tm-row', n => { if(n.dataset.id) holdMenu(n.dataset.id, n); }, {not: '.cp-tm-ck'});
-      holdWire(v, '.cp-tm-it .cp-tm-ck', ckMenu, {btn: true}); // 12/17: hold the ○ = ✓ Done · ✕ Skip · ✕ → Next block
+      holdWire(v, '.cp-tm-it .cp-tm-ck', ckMenu, {btn: true}); // 12/17: hold the ○ = ✓ Done · ↷ Later · 🗑 Delete
       v.addEventListener('contextmenu', e => { const ck = e.target.closest && e.target.closest('.cp-tm-it .cp-tm-ck'); if(ck){ e.preventDefault(); ckMenu(ck); } });
       v.addEventListener('keydown', e => {
         if(e.target.matches('.cp-tm-rn')){ if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); renameNow(); e.target.blur(); } }
@@ -1430,8 +1434,8 @@
             o += '<div class="cp-tm-it ' + st + (i.skip ? ' skip' : '') + (x ? ' cp-tm-row' : '') + (x && x.id === hi ? ' hi' : '') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="' + esc(i.id) + '"' : '') + '>' +
               /* 12/14 Julius ("click on the left of it like a checkbox… mark it as done without putting a time on it"): the ○ / ✓
                  is a button: tap = done with no time (swdone only, nothing recorded), tap ✓ again = open. Running = the dot. */
-              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ⏳ Later"></span>'
-                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Later. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Later · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / Later options">' + (i.skip ? '↷' : st === 'done' ? '✓' : '○') + '</button>') +
+              (st === 'run' ? '<span class="cp-tm-ck" aria-hidden="true" title="Hold: ✓ Done · ↷ Later · 🗑 Delete"></span>'
+                : '<button type="button" class="cp-tm-ck" data-tm="ick" aria-pressed="' + (st === 'done') + '" aria-label="' + (i.skip ? 'Later. Tap = open again' : st === 'done' ? 'Mark not done' : 'Mark done (no time)') + '" title="' + (i.skip ? 'Later · tap = open again' : st === 'done' ? 'Mark not done' : 'Done, no time') + ' · hold = ✓ / Later / Delete">' + (i.skip ? '↷' : st === 'done' ? '✓' : '○') + '</button>') +
               '<div class="cp-tm-main"><textarea class="cp-tm-iin" rows="1" enterkeyhint="next" autocomplete="off" aria-label="Item" placeholder="' + (st === 'run' ? 'What\'s next?' : 'Item') + '" data-iid="' + esc(i.id) + '"' + (x ? ' data-id="1"' : '') + ' data-n="' + esc(i.name) + '">' + esc(i.name) + '</textarea>' +
               (x ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(x.segs[0][0]) + '</span>–' + (x.run ? '<span>now</span>' : '<span class="cp-tm-t">' + hm(x.segs[x.segs.length - 1][1]) + '</span>') + '</span>' : '') + '</div>' +
               (x ? '<span class="cp-tm-d" data-tmt="' + esc(i.id) + '"></span>' : '') +

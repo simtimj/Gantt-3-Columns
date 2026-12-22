@@ -2141,28 +2141,25 @@ let fails = 0;
                             const ck2 = it && it.querySelector('[data-tm="ick"]'); if (ck2) { ck2.click(); await window.__settle(1100); }
                             const it2 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');
                             if (!it2 || it2.classList.contains('done')) out.push('Up next: ✓ tap did not reopen the item');
-                            // 12/17: hold / right-click the ○ = ✓ Done · ✕ Skip · ✕ → Next block; ✕ → Next block = skipped here + an item in the next Up next block
-                            window.fwSwQueue('Smoke q next'); await window.__settle(1100);
+                            // 12/17: hold / right-click the ○ = ✓ Done · ↷ Later · 🗑 Delete (12/22, was ✕ → Next block)
                             const ck3 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] .cp-tm-ck');
                             if (ck3) ck3.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
                             const mb = [...document.querySelectorAll('.cp-tm-ckm [data-tm-ck]')].map(x => x.dataset.tmCk);
-                            if (mb.join() !== 'done,skip,next') out.push('Block item menu: expected done,skip,next, got ' + (mb.join() || 'no menu'));
+                            if (mb.join() !== 'done,skip,rm') out.push('Block item menu: expected done,skip,rm, got ' + (mb.join() || 'no menu'));
                             // 12/20: the skip button reads "Later"; the ○ has a bigger invisible hold target and the row selects no text
                             const lt = document.querySelector('.cp-tm-ckm [data-tm-ck="skip"]');
                             if (!lt || !/Later/.test(lt.textContent)) out.push('Block item menu: Skip not renamed Later');
                             if (ck3) { const pb = getComputedStyle(ck3, '::before'), r3 = ck3.closest('.cp-tm-it');
                               if (pb.content === 'none' || !(parseFloat(pb.left) < 0)) out.push('Timer ○: hold target not widened (::before left ' + pb.left + ')');
                               if (r3 && getComputedStyle(r3).userSelect !== 'none' && getComputedStyle(r3).webkitUserSelect !== 'none') out.push('Timer item row: text still selectable outside the box'); }
-                            const nx = document.querySelector('.cp-tm-ckm [data-tm-ck="next"]');
-                            if (nx) { nx.click(); await window.__settle(1100);
-                              const it3 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"]');
-                              if (!it3 || !it3.classList.contains('skip') || (it3.querySelector('.cp-tm-ck') || {}).textContent !== '↷') out.push('Block item ✕: not shown as skipped');
-                              const tgt = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smoke q next/.test(b.textContent));
-                              if (!tgt || ![...tgt.querySelectorAll('.cp-tm-iin')].some(t => t.value === 'Smoke q A')) out.push('Block item ✕ → Next block: item not added to the next Up next block');
-                              if (v.querySelector('.cp-tm-ski[data-iid="' + iid + '"]')) out.push('Skipped list: a part carried to the next block is listed too');
-                              if (tgt) { window.fwSwDropBlock(tgt.dataset.bid); await window.__settle(1100); }
-                              const ck4 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] [data-tm="ick"]'); if (ck4) { ck4.click(); await window.__settle(1100); } // ✕ tap = open again
-                              if ((v.querySelector('.cp-tm-it[data-iid="' + iid + '"]') || {className: 'done'}).className.includes('done')) out.push('Block item ✕: tap did not reopen');
+                            const rm = document.querySelector('.cp-tm-ckm [data-tm-ck="rm"]');
+                            if (rm) { const ttl = () => { const f = window.fwTimer.events().filter(e => e.blk === q.dataset.bid && e.item === 'swbname'); return f.length ? f[f.length - 1].name : ''; }, t0 = ttl();
+                              rm.click(); await window.__settle(1100);
+                              if (v.querySelector('[data-iid="' + iid + '"]')) out.push('Block item 🗑 Delete: still listed');
+                              if (v.querySelectorAll('.cp-tm-qb[data-bid="' + q.dataset.bid + '"] .cp-tm-it').length !== 1) out.push('Block item 🗑 Delete: the other part did not stay');
+                              if (/Smoke q A/.test(ttl())) out.push('Block item 🗑 Delete: name still in the block title: ' + ttl());
+                              const un = [...document.querySelectorAll('button')].find(x => /^\W*Undo/.test(x.textContent.trim()) && x.offsetParent); if (un) un.click(); await window.__settle(1100);
+                              if (!un || !v.querySelector('.cp-tm-it[data-iid="' + iid + '"]') || ttl() !== t0) out.push('Block item 🗑 Delete: Undo did not bring it back (' + (un ? ttl() : 'no Undo button') + ')');
                               // 12/17 03:00: ✕ Skip → listed under Skipped (bottom of the top area); ＋ there (idle) = into the box, gone from the list
                               const ck5 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] .cp-tm-ck'); if (ck5) ck5.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
                               const sk = document.querySelector('.cp-tm-ckm [data-tm-ck="skip"]'); if (sk) { sk.click(); await window.__settle(1100); }
@@ -2176,6 +2173,10 @@ let fails = 0;
                               const ck6 = v.querySelector('.cp-tm-it[data-iid="' + iid + '"] [data-tm="ick"]'); if (ck6) { ck6.click(); await window.__settle(1100); } } } }
                         if (q) { const bid = q.dataset.bid; (qb() || q).querySelector('[data-tm="qgo"]').click(); await window.__settle(1200);
                           if (qb() || !v.querySelector('.cp-tm-topb') || !/Smoke q A/.test((v.querySelector('.cp-tm-topb') || {}).textContent || '')) out.push('Up next: ▶ did not start the block at the top');
+                          const rck = v.querySelector('.cp-tm-topb .cp-tm-it.run .cp-tm-ck'), rid0 = rck && rck.closest('[data-iid]').dataset.iid; // 12/22: 🗑 Delete on the running part = gone, the next open part runs
+                          if (rck) rck.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
+                          const rrm = document.querySelector('.cp-tm-ckm [data-tm-ck="rm"]'); if (rrm) { rrm.click(); await window.__settle(1100); }
+                          const rnw = v.querySelector('.cp-tm-topb .cp-tm-it.run'); if (!rrm || !rnw || rnw.dataset.iid === rid0 || v.querySelector('[data-iid="' + rid0 + '"]')) out.push('Block item 🗑 Delete on the running part: next part not running');
                           window.fwTimer.swStop(); await window.__settle(1100); window.fwSwDropBlock(bid); await window.__settle(1100); }
                         window.fwSwQueue('Smoke q drop'); await window.__settle(1100);
                         const q2 = [...v.querySelectorAll('.cp-tm-qb')].find(b => /Smoke q drop/.test(b.textContent));

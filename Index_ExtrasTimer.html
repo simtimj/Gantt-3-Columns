@@ -431,6 +431,17 @@
     ps.slice(1).forEach((p, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 2}, {act: 'fix', id, item: 'swname', name: p.n.slice(0, 120)}, ...doneRec(id, p)); });
     T.swRec(recs); return names.length;
   }
+  /* 12/22 Julius ("if I put … a single item, then it should show in the list with one item, like a block basically. So I can
+     have the input area there to add more tasks"): a plain running entry draws as a one-task block; its + turns it into a
+     real block (title = its name, the entry = task 1) with a new blank task 2 to type into. Returns the new task's id. */
+  function oneToBlk(){
+    const T = window.fwTimer, run = swRunning(); if(!T || !T.swRec || !run || (lastF[run.id] || {}).swblk) return '';
+    const nm = (rnId === run.id ? String(rnVal) : String(run.name || '')).replace(/\s+/g, ' ').trim(); clearTimeout(rnT); rnId = '';
+    const bid = T.rid('sw-k'), id = T.rid('sw-');
+    T.swRec([{act: 'fix', id: bid, item: 'swbname', name: nm.slice(0, NAME_MAX)}, {act: 'fix', id: run.id, item: 'swblk', name: bid, value: 1}, {act: 'fix', id: run.id, item: 'swname', name: nm.slice(0, 120)},
+      {act: 'fix', id, item: 'swblk', name: bid, value: 2}, {act: 'fix', id, item: 'swname', name: ''}]);
+    return id;
+  }
   window.fwSwRunning = () => { try{ return swRunning(); }catch(e){ return null; } };
   window.fwSwAppend = title => { try{ return swAppend(title); }catch(e){ console.error(e); return 0; } };
   /* ＋ Timer (2026-12-13 20:53, Julius: "another button… not right next to [▶]… appends the event name to the timer input
@@ -880,6 +891,8 @@
     say(''); fwTimer.swRec(recs); paint();
   }
   let nbDraft = ''; // ＋ Next block box text (kept across redraws)
+  // The block's + = a light bordered "Add a task…" box with a bigger ＋ (12/22, Julius); CSS shows the words in the running block only
+  const BADDI = '<span class="cp-tm-bap" aria-hidden="true">+</span><span class="cp-tm-bat">Add a task…</span>';
   let focusIid = ''; // block item to focus after the next redraw (Enter / + made it)
   function iinSave(inp){ // a block item's name box: changed → saved; an empty pending item → dropped
     const id = inp.dataset.iid, v = inp.value.replace(/\s+/g, ' ').trim();
@@ -1355,6 +1368,7 @@
           if(a === 'skcopy'){ try{ navigator.clipboard.writeText(ii.name || ''); b.classList.add('cp-tm-cp'); setTimeout(() => b.classList.remove('cp-tm-cp'), 900); }catch(x){} return; }
           if(a === 'skadd') swAddText(ii.name || '');
           fwTimer.swRec([{act: 'fix', id: ii.id, item: 'swskx', value: 1}]); v.dataset.k = ''; }
+        else if(a === 'b1add'){ focusIid = oneToBlk(); v.dataset.k = ''; }
         else if(a === 'badd' && bid){ const ae = document.activeElement; if(ae && ae.matches && ae.matches('.cp-tm-iin')) ae.blur();
           focusIid = itemAdd(bid, '', ''); v.dataset.k = ''; }
         paint();
@@ -1408,7 +1422,7 @@
           // 12/14–15 Julius: a new task lands above the finished ones, never below them → open parts first, done ones last.
           /* 12/17 Julius ("I want the plus to be at the bottom of the incomplete, because that's where it'll jump anyways"): the +
              sits right under the open items, above the done ones. */
-          const ADD = '<button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">+</button>';
+          const ADD = '<button type="button" class="cp-tm-badd" data-tm="badd" aria-label="Add an item" title="Add an item">' + BADDI + '</button>';
           let addAt = false;
           b.items.filter(i => !i.done).concat(b.items.filter(i => i.done)).forEach(i => {
             if(i.done && !addAt){ o += ADD; addAt = true; }
@@ -1430,7 +1444,10 @@
       let h = mode === 'rest' ? '' : curBlk
         ? '<div class="cp-tm-blk cp-tm-topb run open" data-bid="' + esc(curBlk.id) + '"><div class="cp-tm-top run" data-bid="' + esc(curBlk.id) + '"><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn cp-tm-bnm" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename the block">' + esc(curBlk.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmb="' + esc(curBlk.id) + '"></span></div>' + itemsH(curBlk) + '</div>'
         : cur
-        ? '<div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename" placeholder="Add a title">' + esc(cur.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>'
+        ? '<div class="cp-tm-blk cp-tm-topb run open cp-tm-one"><div class="cp-tm-top run"' + (cur.blk ? ' data-bid="' + esc(cur.blk) + '"' : '') + '><button type="button" class="cp-tm-btn stop" data-tm="stop" aria-label="Stop" title="Stop">■</button><textarea class="cp-tm-in cp-tm-rn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Rename" placeholder="Add a title">' + esc(cur.name) + '</textarea>' + SPLB + '<span class="cp-tm-d" data-tmt="' + esc(cur.id) + '"></span></div>' +
+          // 12/22: a single running item = a one-task block (oneToBlk); + makes it a real block with a task 2 to type
+          '<div class="cp-tm-its"><div class="cp-tm-it run cp-tm-row' + (cur.id === hi ? ' hi' : '') + '" data-id="' + esc(cur.id) + '"><span class="cp-tm-ck" aria-hidden="true"></span><div class="cp-tm-main"><span class="cp-tm-i1">' + esc(cur.name || 'Untitled') + '</span><span class="cp-tm-when"><span class="cp-tm-t">' + hm(cur.segs[0][0]) + '</span>–<span>now</span></span></div></div>' +
+          '<button type="button" class="cp-tm-badd" data-tm="b1add" aria-label="Add a task" title="Add a task">' + BADDI + '</button></div></div>'
         : '<div class="cp-tm-top"><textarea class="cp-tm-in" rows="1" enterkeyhint="go" autocomplete="off" placeholder="What are you doing?"></textarea><button type="button" class="cp-tm-btn split cp-dim" data-tm="split" aria-label="Split at commas into Up next" title="Split at commas into Up next: the whole text as the title, one part per comma (▶ there starts it)">✂︎</button><button type="button" class="cp-tm-btn go" data-tm="go" aria-label="Start" title="Start">▶</button></div><div class="cp-tm-pv" hidden></div>';
       /* 12/17 03:30 Julius ("I still want a field for loading up next blocks in that upper portion… I'm taking a break, but when
          I get back, I want to do some squats and then focus on the resume… load that up for when my break is over"): the

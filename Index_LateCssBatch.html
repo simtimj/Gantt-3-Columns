@@ -1647,4 +1647,13 @@
   #calPanel .cp-tm-skgn{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
   #calPanel .cp-tm-skg > .cp-tm-ski{padding-left:var(--g-gap-5);}
   #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-sk :is(.cp-tm-ski,.cp-tm-skgh){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  /* Running block's + (under the open tasks, above the done ones) = a light bordered "Add a task…" box with a bigger ＋ (12/22, Julius: "the one that's right under … the active task list and above the completed task list"). Other blocks keep the small +. */
+  #calPanel .cp-tm-badd > .cp-tm-bat{display:none;}
+  #calPanel .cp-tm-topb .cp-tm-badd{box-sizing:border-box;justify-content:flex-start;gap:var(--g-gap-3);width:auto;max-width:280px;height:30px;margin:var(--g-gap-2) 0 var(--g-gap-2) var(--g-gap-5);padding:0 var(--g-gap-5) 0 var(--g-gap-4);border:1px solid var(--g-tm-add-line);border-radius:var(--g-radius-lg);background:color-mix(in srgb,var(--g-grey-900) 55%,transparent);color:var(--g-grey-500);font-size:var(--g-fs-md);cursor:text;}
+  #calPanel .cp-tm-topb .cp-tm-badd > .cp-tm-bat{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #calPanel .cp-tm-topb .cp-tm-badd > .cp-tm-bap{font-size:var(--g-tm-add-plus);font-weight:700;line-height:1;color:var(--g-grey-100);}
+  #calPanel .cp-tm-topb .cp-tm-badd:hover{border-color:rgba(255,138,61,.55);background:rgba(255,138,61,.08);}
+  html[data-theme=light] #calPanel .cp-tm-topb .cp-tm-badd{background:rgba(255,255,255,.85);border-color:var(--g-tm-add-line-lt);color:var(--g-grey-700);}
+  html[data-theme=light] #calPanel .cp-tm-topb .cp-tm-badd > .cp-tm-bap{color:var(--g-grey-800);}
+  #calPanel .cp-tm-one .cp-tm-i1{display:block;font-size:var(--g-fs);line-height:18px;overflow-wrap:anywhere;}
 </style>

@@ -876,6 +876,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1024 Timer drag (2026-12-21 17:56, Julius: "in the up next section… and in general for the timer, drag to rearrange
 - 1029 Block stays after the last task (2026-12-21 18:36, Julius: "when I add or end the final task of a list, it sho
 - 1035 Tracks never join (2026-12-21 22:27 UTC, Julius: "I backspaced a line above it, and now it's become part of th
+- 1040 Timer drag 2: the next block spot + calendar events (2026-12-22 01:01, Julius: "drag in tasks to a block to cr
 
 ## Functions (one per line: name file:line)
 

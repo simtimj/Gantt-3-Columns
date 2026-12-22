@@ -300,7 +300,9 @@
         h += '<div class="cp-ev cp-fai' + (x.done ? ' cp-done' : '') + (d ? ' cp-sub' : '') + '" data-fa="' + i + '" data-fa-d="' + d + '"' + (num ? ' data-fao' : '') + (!x.done && x.editable && !x.recurring ? ' data-fa-drag' : '') + cpEvAttrs(e) + ' style="background:' + esc(e.backgroundColor || 'var(--cp-soft)') + ';color:' + esc(e.textColor || 'inherit') + (d ? ';--sub:' + d : '') + '">' +
           cpChk(e) + (num ? '<span class="cp-ordn">' + num + '</span>' : '') + '<span class="cp-ev-t">' + (pt ? '<span class="cp-subof">' + esc(pt) + ' ›</span> ' : '') + esc(e.title || '(no title)') + '</span>' +
           // ↑ promote (12/7, Julius): Unordered → bottom of Ordered, same adPlace / ord tag as dragging it there.
-          (up && x.editable && !x.recurring ? '<button type="button" class="cp-prevgo cp-faup" data-fa-up="' + day + '" title="Move to the end of Ordered" aria-label="Move to Ordered">↑</button>' : '') + '</div>'; };
+          // ↓ (12/22, Julius: "a down arrow… adds it as something for later in the timer… right on the right of the up arrow"): title → the timer's Later list, the task stays put.
+          (up ? '<span class="cp-fago">' + (x.editable && !x.recurring ? '<button type="button" class="cp-prevgo cp-faup" data-fa-up="' + day + '" title="Move to the end of Ordered" aria-label="Move to Ordered">↑</button>' : '') +
+            (window.fwSwLater ? '<button type="button" class="cp-prevgo cp-fadn" data-fa-later title="Add to the timer’s Later list" aria-label="Add to Later in the timer">↓</button>' : '') + '</span>' : '') + '</div>'; };
       const lf = list.filter(e => isLife(e.extendedProps)), tk = list.filter(e => !isLife(e.extendedProps));
       const isArc = e => String(e.title || '').indexOf('✅ Completed Tasks — ') === 0, arc = tk.filter(isArc);
       const dn = tk.filter(e => (e.extendedProps || {}).done && !isArc(e)), od = tk.filter(e => isOrd(e.extendedProps)), un = tk.filter(e => !(e.extendedProps || {}).done && !isOrd(e.extendedProps));
@@ -349,6 +351,7 @@
     const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;
     e.stopPropagation();
     { const up = e.target.closest('[data-fa-up]'); if(up){ if(!pending) adPlace(ev, null, false, up.dataset.faUp, true); return; } }
+    if(e.target.closest('[data-fa-later]')){ const n = window.fwSwLater ? window.fwSwLater(ev.title || '') : 0; flash(n > 0 ? '↷ Added to Later ✓' : n < 0 ? '↷ Already in Later' : 'Nothing to add'); return; }
     if(e.target.closest('.cp-chk')){ const dn = fadDown; fadDown = null; if(!document.querySelector('.urg-picker') && !(dn && dn.held)) { toggleDone(ev); fadSoon(); } return; }
     if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
     if(!pending) showDetail(ev, it);

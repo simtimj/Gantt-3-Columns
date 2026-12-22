@@ -1635,4 +1635,7 @@
   #calPanel .cp-tmdfoot > button.cp-sw-at.on{font-size:var(--g-tm-add-plus);}
   html[data-theme=light] #calPanel :is(.cp-sw > .cp-sw-add,.cp-tmdfoot) > button.cp-sw-abox{background:rgba(255,255,255,.85);border-color:var(--g-tm-add-line-lt);color:var(--g-grey-700);}
   html[data-theme=light] #calPanel :is(.cp-sw > .cp-sw-add,.cp-tmdfoot) .cp-sw-aplus{color:var(--g-grey-800);}
+  /* 12/22: while dragging (a timer row or a calendar event), the ＋ Next block box reads as the drop spot. */
+  body:is(.cp-tm-dragging,.cp-tm-evdrag) #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-nb{outline:2px dashed var(--g-blue);outline-offset:-2px;border-radius:var(--g-radius);}
+  body:is(.cp-tm-dragging,.cp-tm-evdrag) #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-nb.cp-tm-dropin{outline-style:solid;}
 </style>

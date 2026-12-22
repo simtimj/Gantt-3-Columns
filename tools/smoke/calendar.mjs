@@ -2027,7 +2027,8 @@ let fails = 0;
                     const dk = p.querySelector('.cp-tmdock'), dv = dk && dk.querySelector('.cp-tmdv'), mount = p.querySelector('#calMount'), dRun = window.fwTimer.replay().cur, dBid = dv && dv.querySelector('.cp-tm-topb') && dv.querySelector('.cp-tm-topb').dataset.bid;
                     if (!dk || dk.hidden || !dv || !dv.querySelector('.cp-tm-topb .cp-tm-bnm')) out.push('timer dock: running block not under the calendar');
                     else {
-                      if (v.querySelector('.cp-tm-rn,.cp-tm-nbin')) out.push('timer dock: running box still drawn in the Timer tab too');
+                      if (v.querySelector('.cp-tm-rn')) out.push('timer dock: running box still drawn in the Timer tab too');
+                      if (!v.querySelector('.cp-tm-nbin')) out.push('timer dock: no ＋ Next block box in the Timer tab (12/22: load blocks in the bigger area)');
                       if (!dv.querySelector('.cp-tm-nbin')) out.push('timer dock: no ＋ Next block box');
                       const mr = mount.getBoundingClientRect(), dr = dk.getBoundingClientRect();
                       if (dr.top < mr.bottom - 1 || Math.abs(dr.left - mr.left) > 4) out.push('timer dock: not under the calendar (' + [mr.left, mr.bottom, dr.left, dr.top].map(Math.round) + ')');
@@ -2233,6 +2234,44 @@ let fails = 0;
                           if (!qt || qt.querySelectorAll('.cp-tm-it').length !== 1 || (qt.querySelector('.cp-tm-iin') || {}).value !== 'Smk task, one') out.push('Next task: not one Up next item with the whole text');
                           if (qt && (qt.querySelector('.cp-tm-bh') || !qt.classList.contains('cp-tm-qt') || !qt.querySelector('.cp-tm-it [data-tm="qx"]'))) out.push('Next task: drawn as a block (title bar) instead of one task line with ✕');
                           if (qt) { window.fwSwDropBlock(qt.dataset.bid); await window.__settle(1100); } } }
+                      { // 12/21: hold-drag in the timer (mouse = press + move): reorder parts, task onto task = one block, Up next order
+                        const D = window.fwTmDrag, w = () => window.__settle(1100), qbs = () => [...v.querySelectorAll('.cp-tm-qb')];
+                        const qOf = re => qbs().find(b => [...b.querySelectorAll('.cp-tm-iin')].some(t => re.test(t.value)) || re.test((b.querySelector('.cp-tm-bn') || {}).textContent || ''));
+                        const mk = async t => { const nb = v.querySelector('.cp-tm-nbin'); nb.value = t; nb.dispatchEvent(new Event('input', { bubbles: true })); v.querySelector('[data-tm="ntask"]').click(); await w(); };
+                        if (!D) out.push('Timer drag: no fwTmDrag');
+                        else { window.fwSwQueue('Smk dg A, Smk dg B, Smk dg C'); await w();
+                          let b = qOf(/Smk dg A/), sig = () => [...(qOf(/Smk dg A/) || v).querySelectorAll('.cp-tm-it:not(.done) .cp-tm-iin')].map(t => t.value).join('|');
+                          if (!b) out.push('Timer drag: queued block not listed');
+                          else { b.scrollIntoView({block: 'center'}); const rC = [...b.querySelectorAll('.cp-tm-it')].find(r => r.querySelector('.cp-tm-iin').value === 'Smk dg C'), rA = b.querySelector('.cp-tm-it');
+                            const ck = rC.querySelector('.cp-tm-ck'), a = ck.getBoundingClientRect(), t = rA.getBoundingClientRect(), M = (k, el, x, y) => el.dispatchEvent(new MouseEvent(k, {bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0}));
+                            M('mousedown', ck, a.left + 3, a.top + 3); M('mousemove', document, a.left + 3, a.top - 6); M('mousemove', document, t.left + 40, t.top + 3);
+                            if (!D.on() || !document.querySelector('#calPanel .cp-tm-ghost')) out.push('Timer drag: press + move did not start a drag (no ghost)');
+                            M('mouseup', document, t.left + 40, t.top + 3); await w();
+                            if (sig() !== 'Smk dg C|Smk dg A|Smk dg B') out.push('Timer drag: C dropped above A, order now ' + sig());
+                            if (document.querySelector('#calPanel .cp-tm-ghost, #calPanel .cp-tm-lift')) out.push('Timer drag: ghost / lifted row left behind'); }
+                          await mk('Smk dg T1'); await mk('Smk dg T2');
+                          const t1 = qOf(/Smk dg T1/), t2 = qOf(/Smk dg T2/);
+                          if (!t1 || !t2) out.push('Timer drag: tasks not listed');
+                          else { const l = qbs().map(n => n.dataset.bid); // Up next order: T2 to the very top
+                            D.drop({kind: 'q', bid: t2.dataset.bid, iid: ''}, {gap: 0, list: l}); await w();
+                            if (!/Smk dg T2/.test((qbs()[0] || {}).textContent + [...qbs()[0].querySelectorAll('.cp-tm-iin')].map(t => t.value).join())) out.push('Timer drag: task not moved to the top of Up next');
+                            const s1 = D.src(qOf(/Smk dg T1/).querySelector('.cp-tm-it')); // task onto task = one Up next block of both
+                            D.drop(s1, {merge: qOf(/Smk dg T2/).dataset.bid}); await w();
+                            const m = qOf(/Smk dg T2/), nm = m ? [...m.querySelectorAll('.cp-tm-iin')].map(t => t.value).join('|') : '';
+                            if (!m || m.classList.contains('cp-tm-qt') || nm !== 'Smk dg T2|Smk dg T1' || qbs().filter(n => /Smk dg T1/.test([...n.querySelectorAll('.cp-tm-iin')].map(t => t.value).join())).length !== 1) out.push('Timer drag: task onto task did not make one block (' + nm + ')');
+                            if (m) { D.drop({kind: 'item', bid: m.dataset.bid, iid: [...m.querySelectorAll('.cp-tm-it')][1].dataset.iid}, {into: (qOf(/Smk dg A/) || {dataset: {}}).dataset.bid, before: ''}); await w(); // a part into the next block, at its end
+                              if (sig() !== 'Smk dg C|Smk dg A|Smk dg B|Smk dg T1') out.push('Timer drag: part into another block: ' + sig()); } }
+                          { // 12/22: the ＋ Next block box = drop spot: first drop makes an Up next block, the next drop adds to it (like ✂); an event title via fwTmEvDrop
+                            const nbx = v.querySelector('.cp-tm-nb'); nbx.scrollIntoView({block: 'center'}); const r = nbx.getBoundingClientRect();
+                            if (!window.fwTmEvDrop || !window.fwTmEvDrop(r.left + 20, r.top + r.height / 2, 'Smk ev A, Smk ev B')) out.push('Next block spot: event drop not taken');
+                            await w(); D.drop({kind: 'text', parts: [{n: 'Smk ev C', done: false}]}, {next: true}); await w();
+                            const e = qOf(/Smk ev A/), en = e ? [...e.querySelectorAll('.cp-tm-iin')].map(t => t.value).join('|') : '';
+                            if (en !== 'Smk ev A|Smk ev B|Smk ev C' || !/Smk ev A, Smk ev B, Smk ev C/.test((e.querySelector('.cp-tm-bn') || {}).textContent || '')) out.push('Next block spot: got ' + en);
+                            if (e) { const ei = [...e.querySelectorAll('.cp-tm-it')].map(n => n.dataset.iid); e.querySelector('[data-tm="qgo"]').click(); await w(); window.fwTimer.swStop(); await w(); ei.forEach(id => window.fwTimer.swRec([{act: 'fix', id, item: 'swdel', value: 1}])); await w(); }
+                            D.drop({kind: 'text', parts: [{n: 'Smk ev D', done: false}]}, {next: true}); await w();
+                            const e2 = qOf(/Smk ev D/); if (!e2 || /Smk ev A/.test(e2.textContent)) out.push('Next block spot: after ▶ the next drop did not start a new block');
+                            if (e2) window.fwSwDropBlock(e2.dataset.bid); }
+                          [/Smk dg A/, /Smk dg T2/].forEach(re => { const n = qOf(re); if (n) window.fwSwDropBlock(n.dataset.bid); }); await w(); } }
                       window.fwTimer.swStart('Smoke nb run'); await window.__settle(1200);
                       const nb = v.querySelector('.cp-tm-nbin');
                       if (!nb) out.push('Next block: no box under the running entry');

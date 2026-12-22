@@ -2423,6 +2423,21 @@ let fails = 0;
                                 const r3 = rowOf(/Smoke timer edited/);
                                 if (!r3) out.push('Timer tab: Undo did not bring the entry back');
                                 else { window.fwTimer.swDel(r3.dataset.id); window.fwUndo.flush && window.fwUndo.flush(); } } } } } }
+                  { // 12/22: Later blocks + order: a Later row onto another = a Later block (stays in Later); drag = reorder
+                    const D = window.fwTmDrag, w = () => window.__settle(1100), id = re => { const n = [...v.querySelectorAll('.cp-tm-ski')].find(r => re.test(r.textContent)); return n ? n.dataset.iid : ''; };
+                    const sig = () => [...v.querySelectorAll('.cp-tm-sk .cp-tm-ski, .cp-tm-sk .cp-tm-skgh')].filter(n => /Smk L\d/.test(n.textContent)).map(n => n.matches('.cp-tm-skgh') ? '[' + n.querySelector('.cp-tm-skgn').textContent + ']' : n.querySelector('.cp-tm-skn').textContent).join('|');
+                    if (!D || !window.fwSwLater) out.push('Later blocks: no fwTmDrag / fwSwLater');
+                    else { window.fwSwLater('Smk L1'); window.fwSwLater('Smk L2'); window.fwSwLater('Smk L3'); await w();
+                      D.drop({kind: 'later', iid: id(/Smk L1/), el: null}, {lgap: true, before: id(/Smk L3/), grp: ''}); await w();
+                      if (sig() !== 'Smk L1|Smk L3|Smk L2') out.push('Later order: L1 moved to the top, got ' + sig());
+                      D.drop({kind: 'later', iid: id(/Smk L2/), el: null}, {lmerge: id(/Smk L1/)}); await w();
+                      if (sig() !== '[Smk L1, Smk L2]|Smk L1|Smk L2|Smk L3') out.push('Later block: L2 onto L1, got ' + sig());
+                      const r3 = [...v.querySelectorAll('.cp-tm-ski')].find(r => /Smk L3/.test(r.textContent)), r1 = [...v.querySelectorAll('.cp-tm-skg .cp-tm-ski')].find(r => /Smk L1/.test(r.textContent));
+                      if (r3 && r1) { r1.closest('.cp-tm-skg').scrollIntoView({block: 'center'}); r1.closest('.cp-tm-sk').scrollTop = 0; await window.__settle(50); const a = r3.querySelector('.cp-tm-ck').getBoundingClientRect(), t = r1.getBoundingClientRect(), M = (k, el, x, y) => el.dispatchEvent(new MouseEvent(k, {bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0}));
+                        M('mousedown', r3.querySelector('.cp-tm-ck'), a.left + 2, a.top + 2); M('mousemove', document, a.left + 2, a.top - 8); M('mousemove', document, t.left + 60, t.top + t.height / 2); M('mouseup', document, t.left + 60, t.top + t.height / 2); await w();
+                        if (sig() !== '[Smk L1, Smk L2, Smk L3]|Smk L1|Smk L2|Smk L3') { const hit = document.elementFromPoint(t.left + 60, t.top + t.height / 2); out.push('Later block: L3 dragged onto L1 did not join, got ' + sig() + ' (at the drop point: ' + (hit ? hit.className : 'nothing') + ', rows ' + Math.round(a.top) + ' → ' + Math.round(t.top) + ', screen ' + innerHeight + ')'); } }
+                      const g = [...v.querySelectorAll('.cp-tm-skg')].find(n => /Smk L1/.test(n.textContent)); if (g) g.querySelector('[data-tm="skgx"]').click(); await w();
+                      if (/Smk L\d/.test((v.querySelector('.cp-tm-sk') || {}).textContent || '')) out.push('Later block: ✕ did not clear the block'); } }
                   { // 12/7 timer blocks from comma lists: ▶ on "A, B, C" → a block, first runs; ✓ → next; Enter on an item adds one after; + at the end; lane = one column.
                     if (!window.fwSwBlock) out.push('timer block: no fwSwBlock');
                     else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await window.__settle(300); }

@@ -150,7 +150,7 @@
     Object.keys(F).forEach(id => {
       const f = F[id]; if(!f.swblk || (f.swdel && Number(f.swdel.value) === 1)) return;
       const b = B[f.swblk.name]; if(!b) return; const x = byId[id] || null;
-      b.items.push({id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) >= 1), skip: !!(f.swdone && Number(f.swdone.value) === 2), skx: !!(f.swskx && Number(f.swskx.value) === 1), x});
+      b.items.push({id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) >= 1), skip: !!(f.swdone && Number(f.swdone.value) === 2), skx: !!(f.swskx && Number(f.swskx.value) === 1), lo: f.swlord ? Number(f.swlord.value) || 0 : null, lg: f.swlgrp ? String(f.swlgrp.name || '') : '', x});
     });
     return Object.values(B).filter(b => b.items.length).map(b => {
       b.items.sort((p, q) => p.pos - q.pos || (p.id < q.id ? -1 : 1));
@@ -1028,13 +1028,42 @@
      14 days, newest first. Tap the name = copy · ＋ = add to the running block (idle: into the "What are you doing?" box) ·
      ✕ = clear it from this list. ＋ and ✕ write `swskx` 1 on the part (it stays ✕ in its block). */
   function skList(bl, now){ const out = []; bl.forEach(b => { if(b.a && now - b.a > 14 * 864e5) return; b.items.forEach(i => { if(i.skip && !i.skx) out.push({b, i}); }); });
-    return out.sort((p, q) => (q.b.a || 0) - (p.b.a || 0)).slice(0, 40); }
+    const k = ({b, i}) => i.lo != null ? i.lo : (b.a || 0); // dragged order (swlord, 12/22) or newest first
+    return out.sort((p, q) => k(q) - k(p)).slice(0, 40); }
+  /* Later blocks (12/22 02:42, Julius: "when I drag tasks into each other from the later area… create later blocks. And I can drag
+     the position of things as well… reorder them also. And I want them to stay in that later section"): a part's swlgrp = its
+     Later block id ('' = none), swlord = its place (higher = higher up; unset = its block's start, newest first). A Later block
+     with 2+ parts = a header ("a, b" · ＋ all · ✕ all) and its rows under it, at its first part's place. */
+  function skGroups(l){ const n = {}; l.forEach(({i}) => { if(i.lg) n[i.lg] = (n[i.lg] || 0) + 1; });
+    const out = [], seen = {}; l.forEach(x => { const g = x.i.lg && n[x.i.lg] > 1 ? x.i.lg : '';
+      if(!g) return out.push({rows: [x]}); if(seen[g]) return; seen[g] = 1; out.push({g, rows: l.filter(y => y.i.lg === g)}); });
+    return out; }
   function skH(bl, now){ const l = skList(bl, now); if(!l.length) return '';
-    return '<div class="cp-tm-sk"><div class="cp-tm-qh">Later · ' + l.length + '</div>' + l.map(({b, i}) =>
+    const row = ({b, i}) =>
       '<div class="cp-tm-ski" data-bid="' + esc(b.id) + '" data-iid="' + esc(i.id) + '"><span class="cp-tm-ck" aria-hidden="true">↷</span>' +
       '<button type="button" class="cp-tm-skn" data-tm="skcopy" title="Copy">' + esc(i.name || 'Item') + '</button>' +
       '<button type="button" class="cp-tm-btn go" data-tm="skadd" aria-label="Add to the running block" title="Add to the running block (idle: to the box)">＋</button>' +
-      '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Later" title="Clear from Later">✕</button></div>').join('') + '</div>'; }
+      '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Later" title="Clear from Later">✕</button></div>';
+    return '<div class="cp-tm-sk"><div class="cp-tm-qh">Later · ' + l.length + '</div>' + skGroups(l).map(u => !u.g ? row(u.rows[0]) :
+      '<div class="cp-tm-skg" data-lg="' + esc(u.g) + '"><div class="cp-tm-skgh"><span class="cp-tm-ck" aria-hidden="true">↷</span><span class="cp-tm-skgn">' + esc(u.rows.map(x => x.i.name).join(', ')) + '</span>' +
+      '<button type="button" class="cp-tm-btn go" data-tm="skgadd" aria-label="Add the whole Later block to the running block" title="Add all to the running block (idle: to the box)">＋</button>' +
+      '<button type="button" class="cp-tm-btn again" data-tm="skgx" aria-label="Clear the Later block" title="Clear all from Later">✕</button></div>' + u.rows.map(row).join('') + '</div>').join('') + '</div>'; }
+  const skGroupItems = (bl, now, g) => skList(bl, now).filter(x => x.i.lg === g).map(x => x.i);
+  // A Later drop inside the Later list (12/22): d.lgap = a place ({before: iid | '', grp}) · d.lmerge = onto that part (a Later block).
+  function laterApply(s, d, by, T){
+    const now = Date.now(), L = skList(Object.values(by), now).map(x => x.i), recs = [], fix = (id, item, o) => recs.push(Object.assign({act: 'fix', id, item}, o));
+    const mv = s.kind === 'lgrp' ? L.filter(i => i.lg === s.lg) : L.filter(i => i.id === s.iid); if(!mv.length) return false;
+    const ids = new Set(mv.map(i => i.id)), rest = L.filter(i => !ids.has(i.id));
+    let at, g;
+    if(d.lmerge){ const t = rest.find(i => i.id === d.lmerge); if(!t) return false;
+      g = t.lg && rest.some(i => i !== t && i.lg === t.lg) ? t.lg : t.lg || T.rid('lg-'); if(t.lg !== g) fix(t.id, 'swlgrp', {name: g});
+      let last = -1; rest.forEach((i, n) => { if(i === t || i.lg === g) last = n; }); at = last + 1; }
+    else { g = s.kind === 'lgrp' ? (d.grp ? d.grp : s.lg) : d.grp || '';
+      const k = d.before ? L.findIndex(i => i.id === d.before) : L.length; at = (k < 0 ? L.length : k) - L.slice(0, k < 0 ? L.length : k).filter(i => ids.has(i.id)).length; }
+    mv.forEach(i => { if(i.lg !== g) fix(i.id, 'swlgrp', {name: g}); });
+    rest.splice(at, 0, ...mv);
+    const base = Date.now(); rest.forEach((i, n) => { if(i.lo !== base - n) fix(i.id, 'swlord', {value: base - n}); });
+    T.swRec(recs); return true; }
   /* Drag to reorder (2026-12-21, Julius: "in the up next section… and in general for the timer, drag to rearrange things
      order-wise… put an up next task or a later task into the next block… click, hold, drag"; then "drag individual later
      tasks into a block… drag a task inside of another task… create a block automatically for next"; NOTES "Timer drag").
@@ -1048,6 +1077,7 @@
   function dragSrc(t){
     if(!t || !t.closest || !t.closest(DGV) || t.closest('textarea:focus, input, .cp-tm-badd, ' + BTN)) return null;
     const sk = t.closest('.cp-tm-ski[data-iid]'); if(sk) return {kind: 'later', bid: sk.dataset.bid, iid: sk.dataset.iid, el: sk};
+    const sg = t.closest('.cp-tm-skgh'), sgg = sg && sg.closest('.cp-tm-skg[data-lg]'); if(sgg) return {kind: 'lgrp', lg: sgg.dataset.lg, bid: '', el: sgg};
     const qb = t.closest('.cp-tm-qb[data-bid]'), qt = qb && qb.classList.contains('cp-tm-qt');
     if(qb && (qt || t.closest('.cp-tm-bh'))){ const it = qt && qb.querySelector('.cp-tm-it[data-iid]'); return {kind: 'q', bid: qb.dataset.bid, iid: it ? it.dataset.iid : '', el: qb}; }
     const it = t.closest('.cp-tm-it.wait[data-iid]'), bk = it && it.closest('.cp-tm-blk[data-bid]');
@@ -1056,9 +1086,21 @@
   // What a drop at (x, y) would do: {into: bid | '@run', before: iid} · {merge: bid} · {gap: n, list: [bid…]}; hi = lit box, ln = line [top, left, width].
   function dragAt(x, y, s){
     const el = document.elementsFromPoint(x, y).find(n => n.closest && !n.closest('.fc-event-mirror, .cp-tm-ghost')); if(!el || !el.closest(DGV)) return null;
-    const nbx = el.closest('.cp-tm-nb'); if(nbx) return {next: true, hi: nbx}; // the ＋ Next block box = the drop spot for "the next block" (12/22)
+    const nbx = el.closest('.cp-tm-nb'); if(nbx) return {next: true, hi: nbx};
     const R = n => n.getBoundingClientRect(), frac = n => { const r = R(n); return (y - r.top) / Math.max(1, r.height); };
     const LN = (n, bot) => { const r = R(n); return [bot ? r.bottom : r.top, r.left, r.width]; };
+    const skl = el.closest('.cp-tm-sk'); if(skl){ // the Later list (12/22): only Later rows / blocks land here
+      if(s.kind !== 'later' && s.kind !== 'lgrp') return null;
+      const rows = [...skl.querySelectorAll('.cp-tm-ski[data-iid]')], nextOf = r => { const k = rows.indexOf(r); return rows[k + 1] ? rows[k + 1].dataset.iid : ''; };
+      const row = el.closest('.cp-tm-ski[data-iid]'), g = el.closest('.cp-tm-skg[data-lg]'), gh = el.closest('.cp-tm-skgh');
+      if(s.kind === 'lgrp' && g && g.dataset.lg === s.lg) return null;
+      if(row){ if(row === s.el) return null; const f = frac(row), grp = g ? g.dataset.lg : '';
+        if(f > .25 && f < .75 || (s.kind === 'lgrp' && grp)) return {lmerge: row.dataset.iid, hi: g && s.kind === 'lgrp' ? g : row};
+        return {lgap: true, before: f >= .75 ? nextOf(row) : row.dataset.iid, grp, ln: LN(row, f >= .75)}; }
+      if(gh && g){ const r0 = g.querySelector('.cp-tm-ski[data-iid]'); if(!r0) return null;
+        return frac(gh) < .5 ? {lgap: true, before: r0.dataset.iid, grp: '', ln: LN(g)} : {lmerge: r0.dataset.iid, hi: g}; }
+      if(!rows.length) return null;
+      return el.closest('.cp-tm-qh') ? {lgap: true, before: rows[0].dataset.iid, grp: '', ln: LN(rows[0])} : {lgap: true, before: '', grp: '', ln: LN(rows[rows.length - 1], true)}; } // the ＋ Next block box = the drop spot for "the next block" (12/22)
     const gapAt = (b, after) => { const qs = b.parentElement, l = [...qs.querySelectorAll(':scope > .cp-tm-blk[data-bid]')];
       return {gap: l.indexOf(b) + (after ? 1 : 0), list: l.map(n => n.dataset.bid), ln: LN(b, after)}; };
     const blk = el.closest('.cp-tm-topb[data-bid], .cp-tm-qb[data-bid]'), q = el.closest('.cp-tm-q');
@@ -1080,14 +1122,17 @@
   function dragDrop(s, d){
     const T = window.fwTimer; if(!T || !T.swRec || !s || !d) return false;
     const by = {}; blocks(entries(Date.now())).forEach(b => by[b.id] = b);
-    const text = s.kind === 'text', sb = text ? null : by[s.bid]; if(!text && !sb) return false; // text = a calendar event's title parts (12/22)
-    const mv = text ? s.parts.map(p => ({name: p.n, done: p.done})) : s.kind === 'q' ? sb.items.slice() : sb.items.filter(i => i.id === s.iid); if(!mv.length) return false;
-    const later = s.kind === 'later', copy = later || text, recs = [], fix = (id, item, o) => recs.push(Object.assign({act: 'fix', id, item}, o));
+    const later = s.kind === 'later' || s.kind === 'lgrp';
+    if(later && (d.lgap || d.lmerge)) return laterApply(s, d, by, T);
+    const text = s.kind === 'text', sb = text || later ? null : by[s.bid]; if(!text && !later && !sb) return false; // text = a calendar event's title parts (12/22)
+    const LL = later ? skList(Object.values(by), Date.now()).map(x => x.i) : null;
+    const mv = text ? s.parts.map(p => ({name: p.n, done: p.done})) : later ? LL.filter(i => s.kind === 'lgrp' ? i.lg === s.lg : i.id === s.iid) : s.kind === 'q' ? sb.items.slice() : sb.items.filter(i => i.id === s.iid); if(!mv.length) return false;
+    const copy = later || text, recs = [], fix = (id, item, o) => recs.push(Object.assign({act: 'fix', id, item}, o));
     const put = (bid, lo, hi) => mv.forEach((i, j) => { const value = lo + (hi - lo) * (j + 1) / (mv.length + 1);
       if(!copy) return fix(i.id, 'swblk', {name: bid, value});
       const id = T.rid('sw-'); fix(id, 'swblk', {name: bid, value}); fix(id, 'swname', {name: String(i.name || '').slice(0, 120)}); if(text && i.done) fix(id, 'swdone', {value: 1}); });
     const names = mv.map(i => i.name).filter(Boolean).join(', ');
-    if(later) fix(s.iid, 'swskx', {value: 1}); // carried: off the Later list (like ＋)
+    if(later) mv.forEach(i => fix(i.id, 'swskx', {value: 1})); // carried: off the Later list (like ＋)
     if(d.into === '@run'){ const run = swRunning(); if(!run || run.blk) return false; const bid = T.rid('sw-k');
       fix(bid, 'swbname', {name: String(run.name || '').slice(0, NAME_MAX)}); fix(run.id, 'swblk', {name: bid, value: 1}); put(bid, 1, mv.length + 2); }
     else if(d.into){ const b = by[d.into]; if(!b || b.id === s.bid && s.kind === 'q') return false;
@@ -1315,6 +1360,10 @@
         else if(a === 'igo' && bid && it) itemGo(bid, it.dataset.iid);
         else if(a === 'ick' && bid && it){ const bb = blkOf(bid), ii = bb && bb.items.find(i => i.id === it.dataset.iid); // done, no time (12/14)
           if(ii && !(ii.x && ii.x.run)) fwTimer.swRec([{act: 'fix', id: ii.id, item: 'swdone', value: ii.done ? 0 : 1}]); v.dataset.k = ''; }
+        else if(a === 'skgadd' || a === 'skgx'){ const gg = b.closest('.cp-tm-skg[data-lg]'); if(!gg) return;
+          const its = skGroupItems(blocks(entries(Date.now())), Date.now(), gg.dataset.lg); if(!its.length) return;
+          if(a === 'skgadd') swAddText(its.map(i => i.name).filter(Boolean).join(', '));
+          fwTimer.swRec(its.map(i => ({act: 'fix', id: i.id, item: 'swskx', value: 1}))); v.dataset.k = ''; }
         else if((a === 'skadd' || a === 'skx' || a === 'skcopy') && it){ const bb = bid && blkOf(bid), ii = bb && bb.items.find(q => q.id === it.dataset.iid); if(!ii) return;
           if(a === 'skcopy'){ try{ navigator.clipboard.writeText(ii.name || ''); b.classList.add('cp-tm-cp'); setTimeout(() => b.classList.remove('cp-tm-cp'), 900); }catch(x){} return; }
           if(a === 'skadd') swAddText(ii.name || '');
@@ -1358,7 +1407,7 @@
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
     const key = mode + '|' + (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
-      '|' + qd.map(b => b.id).join(',') /* Up next order (12/21 drag) */ + '|' + bl.map(b => b.id + '=' + b.name + (b.task ? '¶' : '') + '{' + b.items.map(i => i.id + '@' + i.pos + (i.skip ? (i.skx ? '✕x' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
+      '|' + qd.map(b => b.id).join(',') /* Up next order (12/21 drag) */ + '|' + bl.map(b => b.id + '=' + b.name + (b.task ? '¶' : '') + '{' + b.items.map(i => i.id + '@' + i.pos + (i.lg ? '~' + i.lg : '') + (i.lo != null ? '^' + i.lo : '') + (i.skip ? (i.skx ? '✕x' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
       const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin');

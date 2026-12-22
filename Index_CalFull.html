@@ -302,7 +302,7 @@
           // ↑ promote (12/7, Julius): Unordered → bottom of Ordered, same adPlace / ord tag as dragging it there.
           // ↓ (12/22, Julius: "a down arrow… adds it as something for later in the timer… right on the right of the up arrow"): title → the timer's Later list, the task stays put.
           (up ? '<span class="cp-fago">' + (x.editable && !x.recurring ? '<button type="button" class="cp-prevgo cp-faup" data-fa-up="' + day + '" title="Move to the end of Ordered" aria-label="Move to Ordered">↑</button>' : '') +
-            (window.fwSwLater ? '<button type="button" class="cp-prevgo cp-fadn" data-fa-later title="Add to the timer’s Later list" aria-label="Add to Later in the timer">↓</button>' : '') + '</span>' : '') + '</div>'; };
+            (window.fwSwLater ? '<button type="button" class="cp-prevgo cp-fadn" data-fa-later="' + esc(e.title || '') + '" aria-label="Add to Later in the timer">↓</button>' : '') + '</span>' : '') + '</div>'; };
       const lf = list.filter(e => isLife(e.extendedProps)), tk = list.filter(e => !isLife(e.extendedProps));
       const isArc = e => String(e.title || '').indexOf('✅ Completed Tasks — ') === 0, arc = tk.filter(isArc);
       const dn = tk.filter(e => (e.extendedProps || {}).done && !isArc(e)), od = tk.filter(e => isOrd(e.extendedProps)), un = tk.filter(e => !(e.extendedProps || {}).done && !isOrd(e.extendedProps));
@@ -334,7 +334,7 @@
     });
     if(!total && days.length === 1) h = '<div class="cp-fadmsg">No all-day tasks.</div>';
     if(days.length === 1) h += tmrFoot(days[0], today);
-    body.innerHTML = h; n.textContent = total ? total : '';
+    body.innerHTML = h; if(window.fwSwLaterMark) window.fwSwLaterMark(); n.textContent = total ? total : '';
   }
   fadEl.addEventListener('click', e => {
     // Today (12/8, Julius): right of ↻ in the All day header.

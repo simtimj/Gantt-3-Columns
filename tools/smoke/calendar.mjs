@@ -3202,11 +3202,12 @@ let fails = 0;
                   const u = row().querySelector('[data-fa-up]'), d = row().querySelector('[data-fa-later]'); if (!u || !d) return 'no ↑ / ↓ pair';
                   const a = u.getBoundingClientRect(), c = d.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(row().querySelector('.cp-ev-t')); const q = [...rg.getClientRects()].pop();
                   if (c.left < a.right || Math.abs(a.top - c.top) > 1) return '↓ not right of ↑'; if (q.bottom > a.top + 2 && a.left - q.right < 4) return '↑ too close to the text: ' + (a.left - q.right);
-                  d.click(); await window.__settle(200); row().querySelector('[data-fa-later]').click(); await window.__settle(200);
+                  const lit = () => row().querySelector('[data-fa-later]').classList.contains('on'); if (lit()) return '↓ lit before the tap';
+                  d.click(); await window.__settle(200); if (!lit()) return '↓ not lit while in Later'; row().querySelector('[data-fa-later]').click(); await window.__settle(200);
                   const tab = document.querySelector('#calPanel [data-bl-tab="tmr"]'), was = document.querySelector('#calPanel [data-bl-tab].on'); if (tab) tab.click(); await window.__settle(1300);
                   const v = document.querySelector('#calPanel .cp-tmrv'), ski = v ? [...v.querySelectorAll('.cp-tm-ski')].filter(n => /Order two/.test(n.textContent)) : [];
                   const o = !row() ? 'the task left the All day box' : ski.length !== 1 ? 'Later rows: ' + ski.length : [...v.querySelectorAll('.cp-tm-blk')].some(n => /Order two/.test(n.textContent)) ? 'also drawn as a block' : '';
-                  if (ski[0]) ski[0].querySelector('[data-tm="skx"]').click(); if (was && was !== tab) was.click(); await window.__settle(200); return o; });
+                  if (ski[0]) ski[0].querySelector('[data-tm="skx"]').click(); if (was && was !== tab) was.click(); await window.__settle(200); return o || (lit() ? '↓ still lit after ✕ in Later' : ''); });
                 if (r) errs.push('order: ↓ Later: ' + r); }
               // 12/7 ↑ promote: empty Ordered → first; then back out by drag (the rest of this test starts from Unordered)
               if (!await upTap('Order two')) errs.push('order: no ↑ on an Unordered row'); await settle(400);

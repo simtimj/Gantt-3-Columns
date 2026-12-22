@@ -296,10 +296,20 @@
   /* ↓ on an All day task (12/22, Julius: "a down arrow, which basically just adds it as something for later in the timer"):
      its title parts land in the Later list. Later rows are ↷ parts of a block, so they get a carrier block (swbsrc 'later',
      every part ↷, never started) that no list draws. Returns how many were added, -1 = all of them are there already. */
+  const laterParts = title => blkParts(title).filter(p => !p.done).map(p => p.n.slice(0, 120));
+  const laterHave = (bl, now) => new Set(skList(bl, now).map(({i}) => i.name));
+  /* 12/22 Julius ("color or some kind of indication on the down arrow… if it is already in the later section"): ↓ is lit while
+     every part of its title is in Later. Run by each timer paint (so ＋ / ✕ / a drag out of Later unlights it) and by fadRender. */
+  window.fwSwLaterMark = bl => { try{
+    const bs = document.querySelectorAll('#calPanel [data-fa-later]'); if(!bs.length || !window.fwTimer) return;
+    const now = Date.now(), have = laterHave(bl || blocks(entries(now)), now);
+    bs.forEach(b => { const ps = laterParts(b.dataset.faLater), on = ps.length > 0 && ps.every(n => have.has(n)); if(b.classList.contains('on') === on && b.title) return;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = on ? 'Already in the timer’s Later list' : 'Add to the timer’s Later list'; });
+  }catch(e){ console.error(e); } };
   window.fwSwLater = title => { try{
     const T = window.fwTimer; if(!T || !T.swRec) return 0;
-    const ps = blkParts(title).filter(p => !p.done).map(p => p.n.slice(0, 120)); if(!ps.length) return 0;
-    const now = Date.now(), have = new Set(skList(blocks(entries(now)), now).map(({i}) => i.name)), add = ps.filter(n => !have.has(n)); if(!add.length) return -1;
+    const ps = laterParts(title); if(!ps.length) return 0;
+    const now = Date.now(), have = laterHave(blocks(entries(now)), now), add = ps.filter(n => !have.has(n)); if(!add.length) return -1;
     const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: add.join(', ').slice(0, NAME_MAX)}, {act: 'fix', id: bid, item: 'swbsrc', name: 'later'}];
     add.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n}, {act: 'fix', id, item: 'swdone', value: 2}); });
     T.swRec(recs); if(window.fwSwPaint) fwSwPaint(); try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
@@ -664,6 +674,7 @@
     });
     pushApply();
     listPaint(now, list);
+    window.fwSwLaterMark(Object.values(bMap));
     cardTick(list);
     bcardTick(bMap);
   }

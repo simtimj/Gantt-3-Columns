@@ -287,6 +287,17 @@
     names.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n.slice(0, 120)}, ...doneRec(id, ps[i])); });
     T.swRec(recs); return names.length;
   }
+  /* ↓ on an All day task (12/22, Julius: "a down arrow, which basically just adds it as something for later in the timer"):
+     its title parts land in the Later list. Later rows are ↷ parts of a block, so they get a carrier block (swbsrc 'later',
+     every part ↷, never started) that no list draws. Returns how many were added, -1 = all of them are there already. */
+  window.fwSwLater = title => { try{
+    const T = window.fwTimer; if(!T || !T.swRec) return 0;
+    const ps = blkParts(title).filter(p => !p.done).map(p => p.n.slice(0, 120)); if(!ps.length) return 0;
+    const now = Date.now(), have = new Set(skList(blocks(entries(now)), now).map(({i}) => i.name)), add = ps.filter(n => !have.has(n)); if(!add.length) return -1;
+    const bid = T.rid('sw-k'), recs = [{act: 'fix', id: bid, item: 'swbname', name: add.join(', ').slice(0, NAME_MAX)}, {act: 'fix', id: bid, item: 'swbsrc', name: 'later'}];
+    add.forEach((n, i) => { const id = T.rid('sw-'); recs.push({act: 'fix', id, item: 'swblk', name: bid, value: i + 1}, {act: 'fix', id, item: 'swname', name: n}, {act: 'fix', id, item: 'swdone', value: 2}); });
+    T.swRec(recs); if(window.fwSwPaint) fwSwPaint(); try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+    return add.length; }catch(e){ console.error(e); return 0; } };
   /* ＋ Next block (12/14 09:08, Julius: "a spot to add another task to the bottom of the current block… I want another block
      right below it… to add a next block easily and quickly… a little template"): under the running block, a name box →
      a new block in Up next with an empty first item focused (the add-task line). Commas = one item each, like ✂.
@@ -1312,7 +1323,7 @@
     const bl = blocks(list), inBlk = new Set(); bl.forEach(b => b.items.forEach(i => inBlk.add(i.id)));
     const rows = list.filter(x => !inBlk.has(x.id)).map(x => ({x, a: x.segs[0][0], b: x.segs[x.segs.length - 1][1]}));
     const qd = bl.filter(blkQueued).sort(qOrder); // Up next (12/13): not in the day lists
-    const units = rows.map(r => ({a: r.a, r})).concat(bl.filter(b => !blkQueued(b)).map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
+    const units = rows.map(r => ({a: r.a, r})).concat(bl.filter(b => !blkQueued(b) && b.src !== 'later').map(b => ({a: b.a, b}))).sort((p, q) => q.a - p.a).slice(0, 60);
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
     const key = mode + '|' + (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +

@@ -12,6 +12,7 @@
     const it = e.target.closest('[data-fa]'); if(!it) return; const ev = schOrig(fadList[Number(it.dataset.fa)]); if(!ev) return;
     e.stopPropagation();
     { const up = e.target.closest('[data-fa-up]'); if(up){ if(!pending) adPlace(ev, null, false, up.dataset.faUp, true); return; } }
+    if(e.target.closest('[data-fa-later]')){ const n = window.fwSwLater ? window.fwSwLater(ev.title || '') : 0; flash(n > 0 ? '↷ Added to Later ✓' : n < 0 ? '↷ Already in Later' : 'Nothing to add'); return; }
     if(e.target.closest('.cp-chk')){ const dn = fadDown; fadDown = null; if(!document.querySelector('.urg-picker') && !(dn && dn.held)) { toggleDone(ev); fadSoon(); } return; }
     if(it.classList.contains('cp-faarc') && !pending && fadArcMenu(ev, it, e.clientX, e.clientY)) return;
     if(!pending) showDetail(ev, it);

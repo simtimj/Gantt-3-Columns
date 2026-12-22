@@ -1,5 +1,7 @@
   /* ↑ promote in the full calendar's All day box (12/7): Unordered row → end of Ordered; same look as Prev / Focus ↑ */
-  #calPanel .cp-fai .cp-faup{align-self:center;margin-left:auto;}
+  #calPanel .cp-fai .cp-fago{flex:none;align-self:center;display:inline-flex;gap:var(--g-gap-2);margin-left:var(--g-gap-3);vertical-align:middle;} /* ↑ ↓ side by side, clear of the title (12/22) */
+  #calPanel .cp-fago > .cp-prevgo{margin-left:0;}
+  #calPanel .cp-fago > .cp-prevgo::after{inset:-6px -1px;} /* touch areas meet, never overlap */
   /* Tracks friction batch (12/7, Julius; notes/2026-12 "Tracks friction batch — main view"). Dark first, phone + desktop. */
   /* 5. Chips (cells) sit at the bottom of the box: the list area grows, the chip grid goes under it. */
   #journalPane[data-ctab="focus"] #kimScroll{display:flex;flex-direction:column;}

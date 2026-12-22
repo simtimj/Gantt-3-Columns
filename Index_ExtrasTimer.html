@@ -61,10 +61,10 @@
     if(window.fwSwPaint) fwSwPaint();
   }
   function holdWire(root, sel, onHold, opts){
-    let t = 0, sx = 0, sy = 0, on = false, held = 0, own = false;
+    let t = 0, sx = 0, sy = 0, on = false, held = 0, own = false, ghost = false;
     const stop = opts && opts.stop;
     root.addEventListener('pointerdown', e => {
-      own = false;
+      own = false; ghost = false;
       const n = e.target.closest && e.target.closest(sel); if(!n || (e.button && e.button !== 0)) return;
       if(!stop && !(opts && opts.btn) && e.target.closest('button,input')) return;
       if(opts && opts.not && e.target.closest(opts.not)) return;
@@ -78,7 +78,13 @@
     ['pointerup', 'pointercancel'].forEach(k => root.addEventListener(k, e => {
       const tap = k === 'pointerup' && on && opts && opts.onTap; // a short press that didn't move = tap (12/6, C)
       const tn = tap && e.target.closest && e.target.closest(sel);
-      on = false; clearTimeout(t); if(tn) opts.onTap(tn, e); if(stop && own){ if(k === 'pointercancel') own = false; e.stopPropagation(); } }, true));
+      on = false; clearTimeout(t); if(tn){ ghost = true; opts.onTap(tn, e); } if(stop && own){ if(k === 'pointercancel') own = false; e.stopPropagation(); } }, true));
+    /* Touch (12/22, Julius: "click on the timer calendar events… doesn't open"): onTap opens the card on pointerup, then the
+       browser sends that same tap's mousedown / click to whatever is under the finger NOW = the card's backdrop, which
+       closed it at once. Everything up to the next pointerdown belongs to the old tap: eaten (detail 0 = keyboard / code). */
+    if(opts && opts.onTap) ['mousedown', 'mouseup', 'click'].forEach(k => root.addEventListener(k, e => {
+      if(!ghost || !e.detail || (e.target.closest && e.target.closest(sel))) return;
+      if(k === 'click') ghost = false; e.stopImmediatePropagation(); e.preventDefault(); }, true));
     root.addEventListener('click', e => { const onIt = !!(e.target.closest && e.target.closest(sel)), mine = stop && own && onIt; own = false;
       // only the held element's own click is eaten (12/6 22:00: a quick tap on the pop-up 🗑 Delete was swallowed too)
       if(mine || (held && Date.now() - held < 800 && onIt)){ held = 0; e.stopPropagation(); e.preventDefault(); } }, true);

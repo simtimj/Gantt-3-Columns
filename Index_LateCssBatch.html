@@ -1656,4 +1656,8 @@
   html[data-theme=light] #calPanel .cp-tm-topb .cp-tm-badd{background:rgba(255,255,255,.85);border-color:var(--g-tm-add-line-lt);color:var(--g-grey-700);}
   html[data-theme=light] #calPanel .cp-tm-topb .cp-tm-badd > .cp-tm-bap{color:var(--g-grey-800);}
   #calPanel .cp-tm-one .cp-tm-i1{display:block;font-size:var(--g-fs);line-height:18px;overflow-wrap:anywhere;}
+  /* Later blocks boxed (12/22 03:07, Julius: "a bordered cell for the group with an underline… the typical timer styling… easier to differentiate them"): the classic timer block box + a line under the header. */
+  #calPanel .cp-tm-skg{margin:var(--g-gap-1) 0 var(--g-gap-2);padding:1px 2px 2px;border:1px solid var(--cp-line,var(--border));border-radius:var(--g-radius-xl);background:rgba(255,255,255,.025);}
+  html[data-theme=light] #calPanel .cp-tm-skg{background:rgba(0,0,0,.015);}
+  #calPanel .cp-tm-skg > .cp-tm-skgh{border-bottom:1px solid var(--cp-line,var(--border));margin-bottom:var(--g-gap-1);}
 </style>

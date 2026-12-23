@@ -638,6 +638,15 @@
                       if (r3 && r1) { r1.closest('.cp-tm-skg').scrollIntoView({block: 'center'}); r1.closest('.cp-tm-sk').scrollTop = 0; await window.__settle(50); const a = r3.querySelector('.cp-tm-ck').getBoundingClientRect(), t = r1.getBoundingClientRect(), M = (k, el, x, y) => el.dispatchEvent(new MouseEvent(k, {bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0}));
                         M('mousedown', r3.querySelector('.cp-tm-ck'), a.left + 2, a.top + 2); M('mousemove', document, a.left + 2, a.top - 8); M('mousemove', document, t.left + 60, t.top + t.height / 2); M('mouseup', document, t.left + 60, t.top + t.height / 2); await w();
                         if (sig() !== '[Smk L1, Smk L2, Smk L3]|Smk L1|Smk L2|Smk L3') { const hit = document.elementFromPoint(t.left + 60, t.top + t.height / 2); out.push('Later block: L3 dragged onto L1 did not join, got ' + sig() + ' (at the drop point: ' + (hit ? hit.className : 'nothing') + ', rows ' + Math.round(a.top) + ' → ' + Math.round(t.top) + ', screen ' + innerHeight + ')'); } }
+                      { // 12/22 18:16: a Later task's name is editable, in a Later block and on its own; the list reaches its end
+                        const edit = async (re, to) => { const n = [...v.querySelectorAll('.cp-tm-skn')].find(x => re.test(x.value)); if (!n) return out.push('Later edit: no row ' + re);
+                          n.focus(); n.value = to; n.dispatchEvent(new Event('input', {bubbles: true})); n.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await w(); };
+                        window.fwSwLater('Smk L4'); await w(); await edit(/^Smk L2$/, 'Smk L2 new'); await edit(/^Smk L4$/, 'Smk L4 new'); await edit(/^Smk L3$/, '');
+                        const s2 = sig(); if (!s2.includes('[Smk L1, Smk L2 new, Smk L3]|Smk L1|Smk L2 new|Smk L3') || !/(^|\|)Smk L4 new(\||$)/.test(s2)) out.push('Later edit: got ' + s2);
+                        const nw = v.querySelector('.cp-tm-now'), sk = v.querySelector('.cp-tm-sk'), lr = [...v.querySelectorAll('.cp-tm-ski')].pop();
+                        if (sk.scrollHeight > sk.clientHeight + 1) out.push('Later list: has its own scroll box again');
+                        nw.scrollTop = 1e5; if (lr.getBoundingClientRect().bottom > nw.getBoundingClientRect().bottom + 2) out.push('Later list: last row out of reach'); nw.scrollTop = 0;
+                        const x4 = [...v.querySelectorAll('.cp-tm-ski')].find(r => /Smk L4/.test(r.textContent)); if (x4) x4.querySelector('[data-tm="skx"]').click(); await w(); }
                       const g = [...v.querySelectorAll('.cp-tm-skg')].find(n => /Smk L1/.test(n.textContent)); if (g) g.querySelector('[data-tm="skgx"]').click(); await w();
                       if (/Smk L\d/.test((v.querySelector('.cp-tm-sk') || {}).textContent || '')) out.push('Later block: ✕ did not clear the block'); } }
                   { // 12/23: a running block that ends (■, or another timer starts) leaves its unfinished tasks in Later; ▶ takes them back

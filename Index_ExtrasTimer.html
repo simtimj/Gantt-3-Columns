@@ -1065,13 +1065,18 @@
   function skH(bl, now){ const l = skList(bl, now); if(!l.length) return '';
     const row = ({b, i}) =>
       '<div class="cp-tm-ski" data-bid="' + esc(b.id) + '" data-iid="' + esc(i.id) + '"><span class="cp-tm-ck" aria-hidden="true">↷</span>' +
-      '<button type="button" class="cp-tm-skn" data-tm="skcopy" title="Copy">' + esc(i.name || 'Item') + '</button>' +
+      /* 12/22 18:16 Julius ("I should still be able to edit a timer entry in the later section, whether it's individual or in a
+         group"): the name is an edit box (tap, type, Enter / leave = saved; emptied = the old name stays). ⧉ copy shows while editing. */
+      '<textarea class="cp-tm-skn" rows="1" enterkeyhint="done" autocomplete="off" aria-label="Later task" data-n="' + esc(i.name || '') + '">' + esc(i.name || 'Item') + '</textarea>' +
+      '<button type="button" class="cp-tm-btn again cp-tm-skc" data-tm="skcopy" aria-label="Copy" title="Copy">⧉</button>' +
       '<button type="button" class="cp-tm-btn go" data-tm="skadd" aria-label="Add to the running block" title="Add to the running block (idle: to the box)">＋</button>' +
       '<button type="button" class="cp-tm-btn again" data-tm="skx" aria-label="Clear from Later" title="Clear from Later">✕</button></div>';
     return '<div class="cp-tm-sk"><div class="cp-tm-qh">Later · ' + l.length + '</div>' + skGroups(l).map(u => !u.g ? row(u.rows[0]) :
       '<div class="cp-tm-skg" data-lg="' + esc(u.g) + '"><div class="cp-tm-skgh"><span class="cp-tm-ck" aria-hidden="true">↷</span><span class="cp-tm-skgn">' + esc(u.rows.map(x => x.i.name).join(', ')) + '</span>' +
       '<button type="button" class="cp-tm-btn go" data-tm="skgadd" aria-label="Add the whole Later block to the running block" title="Add all to the running block (idle: to the box)">＋</button>' +
       '<button type="button" class="cp-tm-btn again" data-tm="skgx" aria-label="Clear the Later block" title="Clear all from Later">✕</button></div>' + u.rows.map(row).join('') + '</div>').join('') + '</div>'; }
+  function skSave(inp){ const row = inp.closest('.cp-tm-ski[data-iid]'), v = inp.value.replace(/\s+/g, ' ').trim(), n0 = inp.dataset.n || '';
+    if(!row || !v || v === (n0 || 'Item')){ inp.value = n0 || 'Item'; tmGrow(inp); return; } inp.dataset.n = v; itemName(row.dataset.iid, v); }
   const skGroupItems = (bl, now, g) => skList(bl, now).filter(x => x.i.lg === g).map(x => x.i);
   // A Later drop inside the Later list (12/22): d.lgap = a place ({before: iid | '', grp}) · d.lmerge = onto that part (a Later block).
   function laterApply(s, d, by, T){
@@ -1388,7 +1393,7 @@
           if(a === 'skgadd') swAddText(its.map(i => i.name).filter(Boolean).join(', '));
           fwTimer.swRec(its.map(i => ({act: 'fix', id: i.id, item: 'swskx', value: 1}))); v.dataset.k = ''; }
         else if((a === 'skadd' || a === 'skx' || a === 'skcopy') && it){ const bb = bid && blkOf(bid), ii = bb && bb.items.find(q => q.id === it.dataset.iid); if(!ii) return;
-          if(a === 'skcopy'){ try{ navigator.clipboard.writeText(ii.name || ''); b.classList.add('cp-tm-cp'); setTimeout(() => b.classList.remove('cp-tm-cp'), 900); }catch(x){} return; }
+          if(a === 'skcopy'){ try{ const ta = it.querySelector('.cp-tm-skn'); navigator.clipboard.writeText((ta && ta.value.trim()) || ii.name || ''); b.classList.add('cp-tm-cp'); setTimeout(() => b.classList.remove('cp-tm-cp'), 900); }catch(x){} return; }
           if(a === 'skadd') swAddText(ii.name || '');
           fwTimer.swRec([{act: 'fix', id: ii.id, item: 'swskx', value: 1}]); v.dataset.k = ''; }
         else if(a === 'badd' && bid){ const ae = document.activeElement; if(ae && ae.matches && ae.matches('.cp-tm-iin')) ae.blur();
@@ -1396,13 +1401,14 @@
         paint();
       });
       // ✂ never takes the focus first: that would save + redraw the box between press and click (12/15).
-      v.addEventListener('mousedown', e => { if(e.target.closest('[data-tm="split"],[data-tm="nbsplit"]')) e.preventDefault(); });
+      v.addEventListener('mousedown', e => { if(e.target.closest('[data-tm="split"],[data-tm="nbsplit"],[data-tm="skcopy"]')) e.preventDefault(); });
       v.addEventListener('input', e => { if(e.target.matches('.cp-tm-rn')) splitDim(v, e.target.value); if(e.target.matches('textarea') && /\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); tmGrow(e.target);
         if(e.target.matches('.cp-tm-nbin')){ nbDraft = e.target.value; const nsb = v.querySelector('[data-tm="nbsplit"]'); if(nsb) nsb.classList.toggle('cp-dim', blkSplit(nbDraft).length < 2); }
         else if(e.target.matches('.cp-tm-bnm')){ const tb = e.target.closest('[data-bid]'); if(tb) bnameSoon(tb.dataset.bid, e.target.value); } else if(e.target.matches('.cp-tm-rn')) renameSoon(v.dataset.cur, e.target.value); else if(e.target.matches('.cp-tm-in')){ lDraft = e.target.value; if(!e.target.matches('.cp-tm-gin')) pvPaint(v); const sb = v.querySelector('[data-tm="split"]'); if(sb && !e.target.matches('.cp-tm-gin')) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); } });
       v.addEventListener('focusout', e => {
         if(e.target.matches('.cp-tm-rn') && rnId) renameNow();
         else if(e.target.matches('.cp-tm-gst')){ if(ghostSave(e.target)){ v.dataset.k = ''; setTimeout(paint, 0); } }
+        else if(e.target.matches('.cp-tm-skn')){ skSave(e.target); setTimeout(paint, 150); } // 150: a tap on ＋ / ✕ that ends the edit lands before the redraw
         else if(e.target.matches('.cp-tm-iin') && !e.target._skip){ iinSave(e.target); setTimeout(paint, 0); }
       });
       if(mode !== 'dock') tmSplitWire(v);
@@ -1417,6 +1423,7 @@
         else if(e.target.matches('.cp-tm-gst') && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); const inp = e.target;
           if(e.key === 'Escape'){ inp.value = ''; inp.blur(); return; }
           const did = ghostSave(inp); inp.blur(); if(did){ focusGhost = true; v.dataset.k = ''; paint(); } }
+        else if(e.target.matches('.cp-tm-skn') && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); if(e.key === 'Escape') e.target.value = e.target.dataset.n || 'Item'; e.target.blur(); }
         else if(e.target.matches('.cp-tm-iin') && (e.key === 'Enter' || e.key === 'Escape')){
           e.preventDefault(); const inp = e.target, bk = inp.closest('[data-bid]');
           if(e.key === 'Escape' || !inp.value.trim()){ inp.blur(); return; }
@@ -1436,8 +1443,9 @@
       '|' + qd.map(b => b.id).join(',') /* Up next order (12/21 drag) */ + '|' + bl.map(b => b.id + '=' + b.name + (b.task ? '¶' : '') + '{' + b.items.map(i => i.id + '@' + i.pos + (i.lg ? '~' + i.lg : '') + (i.lo != null ? '^' + i.lo : '') + (i.skip ? (i.skx ? '✕x' : i.left ? '✕s' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
-      const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin');
+      const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin,.cp-tm-skn');
       if(typing && v.dataset.cur === (cur ? cur.id : '-')) return; // don't redraw under the cursor (same mode)
+      const sameCur = v.dataset.cur === (cur ? cur.id : '-');
       v.dataset.k = key; v.dataset.cur = cur ? cur.id : '-';
       // 12/13 Julius ("there doesn't need to be a checkbox… space efficient"): no ✓ in the top row; the running item's own ✓ does it.
       /* 12/13 Julius ("when it's split, I still want all the text to show in that big box… the input box is going to take
@@ -1584,9 +1592,11 @@
         '<button type="button" class="cp-tm-roll cp-tm-cog" data-tm="set" aria-expanded="' + tmSet + '" aria-label="Timer settings" title="Timer settings">⚙</button></div>';
       }
       const qs0 = v.querySelector('.cp-tm-qs'), qTop = qs0 ? qs0.scrollTop : 0; // keep the Up next scroll across redraws
+      const keepS = sameCur ? ['.cp-tm-now', '.cp-tm-hist'].map(s => { const n = v.querySelector(s); return [s, n ? n.scrollTop : 0]; }) : []; // 12/22: same timer = the lists stay where you scrolled them
       v.innerHTML = h;
       if(qTop){ const qs1 = v.querySelector('.cp-tm-qs'); if(qs1) qs1.scrollTop = qTop; }
       if(!tmFS) v.querySelectorAll('textarea').forEach(tmGrow);
+      keepS.forEach(([s, t]) => { const n = t && v.querySelector(s); if(n) n.scrollTop = t; });
       const i = v.querySelector('.cp-tm-in:not(.cp-tm-rn)'); if(i){ i.value = lDraft; if(!tmFS) tmGrow(i); } pvPaint(v); { const sb = v.querySelector('[data-tm="split"]'); if(sb) sb.classList.toggle('cp-dim', !/[^,\s][^,]*,\s*[^,\s]/.test(lDraft)); }
       { const rn = v.querySelector('.cp-tm-rn'); if(rn) splitDim(v, rn.value); }
       if(focusGhost){ const f = v.querySelector('.cp-tm-gst'); if(f){ focusGhost = false; try{ f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest'}); }catch(e){} } }

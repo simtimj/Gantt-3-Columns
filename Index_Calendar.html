@@ -446,6 +446,7 @@
     if(x && x.id) evById.set(x.id, x);
     clearTimeout(saveTimer); saveTimer = setTimeout(cacheSave, 400);
     lkSoon();
+    if(typeof prevSoon === 'function') prevSoon();
   }
   function fetchRange(info, ok, fail){
     const s = info.startStr.slice(0, 10), e = info.endStr.slice(0, 10);

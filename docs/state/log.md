@@ -251,3 +251,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-23 · Timer: a block that ends (■ / another timer starts) sends its unfinished tasks to Later; ▶ takes them back; watch too · 🧪 · notes "Unfinished timer tasks → Later"
 - 2026-12-23 · Timer Later list: tap a name = edit (single + in a Later block), scrolls to the end · 🧪 · notes "Later list: edit + scroll"
 - 2026-12-23 · Timer: Up next + Later = one list, drag anything anywhere in it; Add a task… line matches the rows above · 🧪 · notes "Up next + Later = one list"
+- 2026-12-23 · Prev: Today section = the All day box for today (order, repeating, scheduled, running), live; drag into tomorrow · 🧪 · notes "Prev Today = the All day box"

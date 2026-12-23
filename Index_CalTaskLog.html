@@ -538,23 +538,42 @@
     const d0 = prevFrom(), dEnd = prevTo(), seen = new Set();
     return cacheGet(d0, dEnd).filter(x => { const s0 = String((x && x.start) || '').slice(0, 10);
       if(!x || !x.allDay || x.schCopy || x.recurring || isLife(x) || s0 >= dEnd || s0 < d0 || seen.has(x.id) || prevHide.has(x.id)) return false;
+      if(s0 < todayLA() && evSpan(x)[1] > todayLA()) return false; // still running today = listed under Today (12/23)
       if(x.done && /^✅ Completed Tasks — /.test(String(x.title || ''))) return false; // the day's archive list, not a task
       seen.add(x.id); return true; })
       .sort((a, b) => String(b.start || '').slice(0, 10).localeCompare(String(a.start || '').slice(0, 10)) || (urgRank(a) - urgRank(b)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
+  /* Today = the All day box (12/23, Julius: "the today section should have whatever the current state is in today… plan for
+     tomorrow, I'll go to the day, and then go to prev and move today's tasks into tomorrow"): the same rows, groups and
+     order as the box shows for today (fadRender), read from the calendar copy, so it's right while another day is on
+     screen. Unlike the other days: repeating tasks, tasks that began earlier, red Events and Scheduled ones too. */
+  function prevToday(){
+    const t0 = todayLA(), out = {life: [], ord: [], un: [], sch: [], done: []};
+    const xs = cacheGet(t0, addDays(t0, 1)).filter(x => !x.schCopy && !prevHide.has(x.id) && !/^✅ Completed Tasks — /.test(String(x.title || '')));
+    xs.forEach(x => { x.ordKey = ordKeyOf(x.ord); });
+    xs.filter(x => x.allDay).map(x => ({title: x.title, extendedProps: x})).sort(adCmp).forEach(e => { const x = e.extendedProps;
+      out[isLife(x) ? 'life' : x.done ? 'done' : isOrd(x) ? 'ord' : 'un'].push(x); });
+    out.sch = xs.filter(x => !x.allDay && String(x.start || '').slice(0, 10) === t0 && (x.sched || fadCalOn(x.calId))).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+    return out;
+  }
+  // Same rule as the box: repeating, read-only and outside timed events stay where they are.
+  const prevCanMove = x => !x.done && !!x.editable && !x.recurring && (!!x.allDay || !!x.sched);
   const prevTitle = x => String(x.title || '(no title)').replace(/^↪\s*/, '').replace(/^\[x\]\s*/i, '');
-  let prevBusy = false, prevSoonT = 0, prevJump = true; // prevJump: next drawn list scrolls to Today (tab opened)
+  let prevHtml = '', prevBusy = false, prevSoonT = 0, prevJump = true; // prevJump: next drawn list scrolls to Today (tab opened)
   const prevHide = new Set(); // rows waiting on a 10 s Undo (sent to the day / ticked), 2026-12-01
   function prevLoad(){
     const d = prevFrom(), d1 = prevTo();
     prevRender();
-    if(prevBusy || (covered(d, d1) && fresh(d, d1)) || !canRun()) return;
+    if(prevBusy || !canRun()) return;
+    // Today is re-read quietly on opening the tab when its copy is over a minute old (changes from another device).
+    if(covered(d, d1) && fresh(d, d1)){ const t0 = todayLA(); if(Date.now() - (dayAt.get(t0) || 0) > 60000) bgRefresh(t0, addDays(t0, 1)); return; }
     prevBusy = true; const [ws0, we0] = windowFor(d, d1), at = Date.now();
     google.script.run.withSuccessHandler(r => { prevBusy = false; cacheApply(r, ws0, we0, at); prevRender(); })
       .withFailureHandler(() => { prevBusy = false; prevRender(); }).getCalendarRange(ws0, we0);
   }
   function prevSoon(){ clearTimeout(prevSoonT); prevSoonT = setTimeout(prevRender, 150); }
   function prevRender(){
+    if(peCur && Date.now() - peCur.at < 15000){ prevSoon(); return; } // a row is held / dragged: redraw after it lets go
     const all = prevItems(), t0 = todayLA(), open = all.filter(x => !x.done && String(x.start || '').slice(0, 10) < t0), n = blEl && blEl.querySelector('[data-prev-n]'), d0 = prevFrom(), d1 = prevTo();
     if(n) n.textContent = open.length || '';
     if(fullTab() !== 'prev') return;
@@ -569,23 +588,29 @@
     // already mapped for the days of the week"): task text + day header take --dowc via data-dow (0 Sun … 6 Sat).
     const dowOf = d => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? '' : String(new Date(t).getUTCDay()); };
     // Subtasks (2026-12-14): n = {it, d} from subNest; a child sits indented under its parent; one shown without its parent gets "Parent ›".
-    const row = n => { const x = n.it, d = n.d || 0, pt = !d && x.par ? subParTitle(x.par) : '', nk = x.done ? 0 : subKids(x).length;
-      return '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + (d ? ' cp-sub' : '') + '" data-prev-id="' + esc(x.id) + '"' + (d ? ' style="--sub:' + d + '"' : '') + (x.done ? '' : ' data-prev-drag') + '><input type="checkbox"' + (x.done ? ' checked' : '') + '><span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
-      + (x.done ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag' + (nk ? ' (subtasks come along)' : '') + '"') + '>' + (pt ? '<span class="cp-subof">' + esc(pt) + ' ›</span> ' : '') + esc(prevTitle(x)) + '</span>'
+    const row = n => { const x = n.it, d = n.d || 0, pt = !d && x.par ? subParTitle(x.par) : '', nk = x.done ? 0 : subKids(x).length, mv = prevCanMove(x);
+      return '<div class="cp-prevr' + (x.done ? ' cp-prevdone' : '') + (d ? ' cp-sub' : '') + '" data-prev-id="' + esc(x.id) + '"' + (d ? ' style="--sub:' + d + '"' : '') + (mv ? ' data-prev-drag' : '') + '>' + (isLife(x) ? '' : '<input type="checkbox"' + (x.done ? ' checked' : '') + '>') + (n.num ? '<span class="cp-ordn">' + n.num + '</span>' : '') + '<span class="cp-prevt" data-dow="' + dowOf(x.start) + '"'
+      + (!mv ? '' : ' data-prev-send title="Tap = pick · tap again = send to the day on screen · hold = drag' + (nk ? ' (subtasks come along)' : '') + '"') + '>' + (pt ? '<span class="cp-subof">' + esc(pt) + ' ›</span> ' : '') + esc(prevTitle(x)) + (x.allDay ? '' : '<span class="cp-scht"> · ' + esc(L().fromISO(String(x.start || '')).setZone(TZ).toFormat('h:mm a').replace(':00', '')) + '</span>') + '</span>'
       // ↑ at the line's end (12/4, Julius: "a small button… an arrow pointing up… sends it to the current day"): one tap = prevSend.
-      + (x.done ? '' : '<button type="button" class="cp-prevgo" data-prev-go title="Send to the day on screen' + (nk ? ' with its ' + nk + ' subtask' + (nk > 1 ? 's' : '') : '') + '" aria-label="Send to the day on screen">↑</button>') + '</div>'; };
+      + (!mv ? '' : '<button type="button" class="cp-prevgo" data-prev-go title="Send to the day on screen' + (nk ? ' with its ' + nk + ' subtask' + (nk > 1 ? 's' : '') : '') + '" aria-label="Send to the day on screen">↑</button>') + '</div>'; };
     // Fold / unfold (2026-12-01 23:34): tap a day header or a Not done / ✓ Done label (fw.prevFold).
     const pf = foldGet('fw.prevFold');
     const dayHtml = day => {
-      const xs = all.filter(x => String(x.start || '').slice(0, 10) === day), o = xs.filter(x => !x.done), dn = xs.filter(x => x.done);
+      const td = day === t0 ? prevToday() : null, xs = td ? [].concat(td.life, td.ord, td.un, td.sch, td.done) : all.filter(x => String(x.start || '').slice(0, 10) === day);
+      const o = xs.filter(x => !x.done && !isLife(x)), dn = xs.filter(x => x.done && !isLife(x));
       const dl = esc(fmtDay(day)) + (day === t0 ? ' <b class="cp-prevtoday">Today</b>' : '');
       if(!xs.length) return '<div class="cp-prevday cp-prevnone" data-prev-day="' + day + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '">' + dl + '<span class="cp-prevc"><i>no tasks</i></span></div></div>';
       // Split count (12/2 23:09, Julius: "mark what is done and not done… minimal"): ○ open · ✓ done, zeros left out.
       const cnt = '<span class="cp-prevc">' + (o.length ? '<i class="cp-pco"><span class="cp-pcs">○</span>' + o.length + '</i>' : '') + (dn.length ? '<i class="cp-pcd">✓' + dn.length + '</i>' : '') + '</span>';
-      const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list) => { if(!list.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
-        return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + list.length + '</div>' + subNest(list).map(row).join('') + '</div>'; };
+      const kd = 'd:' + day, fd = pf.has(kd), grp = (kind, label, list, nodes) => { const ns = nodes || subNest(list); if(!ns.length) return ''; const k = 'g:' + day + ':' + kind, f = pf.has(k);
+        return '<div class="cp-prevgrp' + (f ? ' cp-fold' : '') + '"><div class="cp-prevg" data-prev-g="' + kind + '" data-prev-fold="' + k + '">' + (f ? '▸ ' : '▾ ') + label + ' · ' + ns.length + '</div>' + ns.map(row).join('') + '</div>'; };
+      // Today: the box's groups. Subtasks follow their parent's group; Ordered numbers count top-level tasks only.
+      const tdHtml = () => { const od = new Set(td.ord), nest = subNest(td.ord.concat(td.un)); let k = 0;
+        nest.forEach(n => { if(od.has(n.root) && !n.d) n.num = ++k; });
+        return grp('life', 'Events', td.life) + grp('ord', 'Ordered', td.ord, nest.filter(n => od.has(n.root))) + grp('un', td.ord.length ? 'Unordered' : 'Not done', td.un, nest.filter(n => !od.has(n.root)))
+          + grp('done', '✓ Done', td.done) + grp('sch', 'Scheduled', td.sch); };
       return '<div class="cp-prevday' + (fd ? ' cp-fold' : '') + '" data-prev-day="' + day + '"><div class="cp-prevh" data-dow="' + dowOf(day) + '" data-prev-fold="' + kd + '">' + (fd ? '▸ ' : '▾ ') + dl + cnt + '</div>'
-        + grp('open', 'Not done', o) + grp('done', '✓ Done', dn) + '</div>';
+        + (td ? tdHtml() : grp('open', 'Not done', o) + grp('done', '✓ Done', dn)) + '</div>';
     };
     // Sections (12/8): fold like days (s:up / s:past in fw.prevFold); data-prev-day on each day = drop target (drag between days).
     const sec = (k, label, list, head) => { const f = pf.has('s:' + k);
@@ -595,7 +620,10 @@
       + (ahead.length + 1 > PREV_AHEAD0 ? '<button type="button" data-prev-more="-1">Fewer</button>' : '') + '</div>';
     // Today stays put on the screen across redraws (more days added above it, rows moved); a fresh tab open jumps to it.
     const vt = prevView.getBoundingClientRect().top, tsec = () => prevView.querySelector('[data-prev-sec="today"]'), ts0 = tsec(), keep = ts0 && !prevJump ? ts0.getBoundingClientRect().top - vt : null;
-    prevView.innerHTML = sec('up', 'Later', ahead, more) + sec('today', 'Today', [t0]) + sec('past', 'Earlier', days);
+    // Same list = nothing redrawn; a redraw keeps the picked cell (12/23: it redraws after every change in the calendar).
+    const on = prevView.querySelector('.cp-cellon'), html = sec('up', 'Later', ahead, more) + sec('today', 'Today', [t0]) + sec('past', 'Earlier', days);
+    if(html !== prevHtml || !prevView.querySelector('[data-prev-sec]')){ prevHtml = html; prevView.innerHTML = html;
+      const c = on && prevView.querySelector('[data-prev-id="' + CSS.escape(on.dataset.prevId || '') + '"]'); if(c) c.classList.add('cp-cellon'); }
     const ts1 = tsec(); if(ts1 && (prevJump || keep !== null)){ prevView.scrollTop += ts1.getBoundingClientRect().top - vt - (prevJump ? 0 : keep); prevJump = false; }
   }
   let prevDownAt = 0;
@@ -610,7 +638,7 @@
     // Cell (2026-12-01 23:34): 1st tap picks it (border), 2nd tap on it sends it to the day on screen; a hold is a drag.
     const pr = !e.target.closest('input[type=checkbox]') && e.target.closest('[data-prev-id]');
     if(pr){ const held = prevDownAt && Date.now() - prevDownAt > 550 && Date.now() - prevDownAt < 10000; prevDownAt = 0; if(held) return; const x = evById.get(pr.dataset.prevId);
-      if(cellPick(pr) && x && !x.done) prevSend(x); return; }
+      if(cellPick(pr) && x && prevCanMove(x)) prevSend(x); return; }
     const box = e.target.closest('input[type=checkbox]'); if(!box) return;
     const row = box.closest('[data-prev-id]'), x = row && evById.get(row.dataset.prevId);
     if(!x || !x.eventId){ flash('This one can’t be ticked here'); box.checked = false; return; }
@@ -618,7 +646,8 @@
     // Tick / untick with a 10 s Undo (2026-12-01); the row moves between Not done and ✓ Done instead of leaving.
     if(undoJob) undoCommit(undoJob);
     const on = box.checked, was = !!x.done, fe = cal && cal.getEventById(x.id);
-    const set = v => { x.done = v; if(fe){ fe.setExtendedProp('done', v); fe.setProp('classNames', v ? ['cp-done'] : []); } prevSoon(); };
+    const set = v => { x.done = v; if(fe){ fe.setExtendedProp('done', v); fe.setProp('classNames', v ? ['cp-done'] : []); }
+      const cp = cal && cal.getEventById('sch|' + x.id); if(cp){ cp.setExtendedProp('done', v); cp.setProp('classNames', v ? ['cp-done', 'cp-schc'] : ['cp-schc']); } prevSoon(); };
     set(on);
     undoStart({kind: 'prev', label: on ? '✓ Done' : '↺ Not done', revert: () => set(was), commit: () => {
       google.script.run.withSuccessHandler(() => { prevRender(); refetchFresh(); })
@@ -648,7 +677,8 @@
   function prevDayAt(x, y){ const el = document.elementFromPoint(x, y), d = el && el.closest && el.closest('.cp-prevv [data-prev-day]');
     return d && prevView.contains(d) ? d.dataset.prevDay : ''; }
   function prevDropDay(r, day){
-    const x = r && evById.get(r.dataset.prevId); if(!x || !day || String(x.start || '').slice(0, 10) === day) return;
+    const x = r && evById.get(r.dataset.prevId); const from = r && r.closest('[data-prev-day]'); // the day it's listed under (a task that began earlier sits under Today)
+    if(!x || !day || (from ? from.dataset.prevDay : String(x.start || '').slice(0, 10)) === day) return;
     prevMove(x, slotReq(true, day, '', 0), 'Moved to ' + dayLbl(day) + ' ✓');
   }
   /* Edge scroll while dragging (12/8, Julius: D): a held Prev row near the list's top / bottom edge (40 px band) scrolls

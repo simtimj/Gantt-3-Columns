@@ -147,7 +147,8 @@
     const k = b.getAttribute('data-fnav');
     if(k === 'today') cal.today(); else setZoom(k === 'in' ? zoomPx * 1.35 : zoomPx / 1.35);
   });
-  function fadSoon(){ if(full && !fadT) fadT = requestAnimationFrame(() => { fadT = 0; fadRender(); }); else if(docked && !full) requestAnimationFrame(sunPaint); }
+  function fadSoon(){ if(full && typeof prevSoon === 'function') prevSoon(); // Prev's Today = this box (12/23)
+    if(full && !fadT) fadT = requestAnimationFrame(() => { fadT = 0; fadRender(); }); else if(docked && !full) requestAnimationFrame(sunPaint); }
   /* Sun colors (2026-11-14 night, Julius): full screen only — the time grid + hour numbers follow the day's light
      around Vallejo / Benicia: night purple → yellow at sunrise → yellow (morning) → yellow-orange (afternoon) → orange at
      sunset → fades to purple. Sunrise / sunset worked out per day (NOAA formula, no network). Event cards keep their colors. */

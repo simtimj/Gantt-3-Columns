@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Prev: Today = today's All day box** (2026-12-23): go to tomorrow, open Prev, and Today lists exactly what today's All day box shows right now (Ordered with numbers, Unordered, Done, Scheduled with times, repeating and running tasks). Hold-drag a row into tomorrow's All day box, or tap ↑. Repeating tasks show but can't be moved.
 - 🧪 **Quiet sync messages** (2026-12-19): opening / refreshing no longer shows "Ready · screen…", "Checking for update… / ✓ Up to date", "Loading calendar…"; routine "Saving… / Saved / Synced / Merged" notes and the calendar's "Saved ✓ / Added ✓ / Deleted ✓" stay hidden too. Only problems show (not saved, errors, conflicts, "check for doubled lines"), plus the "Update" button when a new version is ready.
 - 🧪 **Mac catches up after waking + Timer ↻** (2026-12-18): when the laptop wakes with the app open (no tab switch), the app notices the sleep, reopens the live database link and refreshes (timer, Today, calendar…) by itself; coming back to the window after a minute+ elsewhere does too. Timer tab has a small **↻** beside ⚙ (bottom) to grab the latest timer by hand.
 - 🧪 **Timer syncs live between devices** (2026-12-17): start / stop / edit a timer on the phone and the Mac shows it within a second or two, while the app is open, no refresh needed (it rides the same live database link that already syncs Today / Notes). Coming back to the app after sleep catches up by itself.

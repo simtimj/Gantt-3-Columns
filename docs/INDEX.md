@@ -22,7 +22,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `kimItemMenu` | — (not found) |
 | Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:460 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:166 |
-| Prev tab | `prevRender` | Index_CalBacklog.html:15 ×2 · Index_CalTaskLog.html:550 ×9 |
+| Prev tab | `prevRender` | Index_CalBacklog.html:15 ×2 · Index_CalTaskLog.html:566 ×9 |
 |  | `prevAnchor` | — (not found) |
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
@@ -148,6 +148,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 - **all-day-box** (cp-fad, fadRender, fadEl, adPlace)
   - Index_CalBacklog.html ×1: blSendReqs
   - Index_CalPlan.html ×3: adDropHalf
+  - Index_CalTaskLog.html ×1: prevItems
   - Index_Calendar.html ×3: urgRank toFc adPlace
   - Index_ExtrasTimer.html ×1: laterHave
   - Index_LateCssCal.html ×47
@@ -283,8 +284,8 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalCard.html | 48 | 556 |
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 36 | 437 |
-| Index_CalTaskLog.html | 63 | 723 |
-| Index_Calendar.html | 41 | 501 |
+| Index_CalTaskLog.html | 67 | 753 |
+| Index_Calendar.html | 41 | 502 |
 | Index_CardsDrag.html | 27 | 452 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 22 | 535 |
@@ -351,7 +352,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
 | src/css-late-batch/14-one-main-view.css.txt | 72 | 607 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
-| src/cal-full/02-left-column-calendar-line.js.txt | 8 | 105 |
+| src/cal-full/02-left-column-calendar-line.js.txt | 9 | 106 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 127 |
 | src/cal-full/04-today.js.txt | 14 | 154 |
 | src/cal-full/05-quick-add.js.txt | 13 | 147 |
@@ -493,7 +494,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
 | src/smoke-calendar/13-half-calendar.js.txt | 110 | 815 |
-| src/smoke-calendar/14-cells.js.txt | 19 | 151 |
+| src/smoke-calendar/14-cells.js.txt | 23 | 181 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
@@ -886,6 +887,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1066 Unfinished timer tasks → Later (2026-12-23 02:06 UTC, Julius: "any incomplete tasks, when I have an active tim
 - 1071 Later list: edit + scroll (2026-12-23 02:16 UTC, Julius: "I should still be able to edit a timer entry in the 
 - 1075 Up next + Later = one list (2026-12-23 02:52 UTC, Julius: "Incorporate the up next section with the later sect
+- 1081 Prev Today = the All day box (2026-12-23, Julius: "the today section should have whatever the current state is
 
 ## Functions (one per line: name file:line)
 
@@ -1180,31 +1182,34 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - prevFrom Index_CalTaskLog.html:532
 - prevTo Index_CalTaskLog.html:533
 - prevItems Index_CalTaskLog.html:537
-- prevTitle Index_CalTaskLog.html:545
-- prevLoad Index_CalTaskLog.html:548
-- prevSoon Index_CalTaskLog.html:556
-- prevRender Index_CalTaskLog.html:557
-- dowOf Index_CalTaskLog.html:570
-- row Index_CalTaskLog.html:572
-- dayHtml Index_CalTaskLog.html:579
-- sec Index_CalTaskLog.html:591
-- set Index_CalTaskLog.html:621
-- prevSend Index_CalTaskLog.html:629
-- unhide Index_CalTaskLog.html:636
-- prevMoveAll Index_CalTaskLog.html:641
-- go Index_CalTaskLog.html:642
-- prevDayAt Index_CalTaskLog.html:648
-- prevDropDay Index_CalTaskLog.html:650
-- peSpeed Index_CalTaskLog.html:659
-- peTick Index_CalTaskLog.html:663
-- peStart Index_CalTaskLog.html:665
-- peMove Index_CalTaskLog.html:666
-- peMark Index_CalTaskLog.html:671
-- peEnd Index_CalTaskLog.html:673
-- fwPrevDrop Index_CalTaskLog.html:681
-- blWidth Index_CalTaskLog.html:683
-- blMode Index_CalTaskLog.html:684
-- blPlace Index_CalTaskLog.html:696
+- prevToday Index_CalTaskLog.html:550
+- prevCanMove Index_CalTaskLog.html:560
+- prevTitle Index_CalTaskLog.html:561
+- prevLoad Index_CalTaskLog.html:564
+- prevSoon Index_CalTaskLog.html:574
+- prevRender Index_CalTaskLog.html:575
+- dowOf Index_CalTaskLog.html:589
+- row Index_CalTaskLog.html:591
+- dayHtml Index_CalTaskLog.html:598
+- tdHtml Index_CalTaskLog.html:608
+- sec Index_CalTaskLog.html:616
+- set Index_CalTaskLog.html:649
+- prevSend Index_CalTaskLog.html:658
+- unhide Index_CalTaskLog.html:665
+- prevMoveAll Index_CalTaskLog.html:670
+- go Index_CalTaskLog.html:671
+- prevDayAt Index_CalTaskLog.html:677
+- prevDropDay Index_CalTaskLog.html:679
+- peSpeed Index_CalTaskLog.html:689
+- peTick Index_CalTaskLog.html:693
+- peStart Index_CalTaskLog.html:695
+- peMove Index_CalTaskLog.html:696
+- peMark Index_CalTaskLog.html:701
+- peEnd Index_CalTaskLog.html:703
+- fwPrevDrop Index_CalTaskLog.html:711
+- blWidth Index_CalTaskLog.html:713
+- blMode Index_CalTaskLog.html:714
+- blPlace Index_CalTaskLog.html:726
 
 ### Index_Calendar.html
 
@@ -1284,9 +1289,9 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - redrawWhenSafe Index_Calendar.html:424
 - refetchFresh Index_Calendar.html:435
 - cacheReplace Index_Calendar.html:443
-- fetchRange Index_Calendar.html:450
-- warmUp Index_Calendar.html:483
-- fmtWhen Index_Calendar.html:490
+- fetchRange Index_Calendar.html:451
+- warmUp Index_Calendar.html:484
+- fmtWhen Index_Calendar.html:491
 
 ### Index_CardsDrag.html
 
@@ -2598,16 +2603,16 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - up src/cal-full/02-left-column-calendar-line.js.txt:15
 - fadApply src/cal-full/02-left-column-calendar-line.js.txt:32
 - fadSoon src/cal-full/02-left-column-calendar-line.js.txt:41
-- sunTimes src/cal-full/02-left-column-calendar-line.js.txt:47
-- sunStops src/cal-full/02-left-column-calendar-line.js.txt:56
-- sunAt src/cal-full/02-left-column-calendar-line.js.txt:62
-- sunHsl src/cal-full/02-left-column-calendar-line.js.txt:68
-- sunWarm src/cal-full/02-left-column-calendar-line.js.txt:77
-- skyStops src/cal-full/02-left-column-calendar-line.js.txt:83
-- sunHm src/cal-full/02-left-column-calendar-line.js.txt:87
-- sunPaint src/cal-full/02-left-column-calendar-line.js.txt:88
-- mOf src/cal-full/02-left-column-calendar-line.js.txt:99
-- rgba src/cal-full/02-left-column-calendar-line.js.txt:100
+- sunTimes src/cal-full/02-left-column-calendar-line.js.txt:48
+- sunStops src/cal-full/02-left-column-calendar-line.js.txt:57
+- sunAt src/cal-full/02-left-column-calendar-line.js.txt:63
+- sunHsl src/cal-full/02-left-column-calendar-line.js.txt:69
+- sunWarm src/cal-full/02-left-column-calendar-line.js.txt:78
+- skyStops src/cal-full/02-left-column-calendar-line.js.txt:84
+- sunHm src/cal-full/02-left-column-calendar-line.js.txt:88
+- sunPaint src/cal-full/02-left-column-calendar-line.js.txt:89
+- mOf src/cal-full/02-left-column-calendar-line.js.txt:100
+- rgba src/cal-full/02-left-column-calendar-line.js.txt:101
 
 ### src/cal-full/03-scheduled-which-calendars.js.txt
 

@@ -2656,6 +2656,36 @@ let fails = 0;
                   const n1 = window.__calls.filter(c => c[0] === 'calPanelSetOrder').length; window.fwSub.set('sc-' + yd + '|' + ms, ''); await w(60);
                   const so = window.__calls.filter(c => c[0] === 'calPanelSetOrder').slice(n1)[0];
                   if (!so || !so[1] || !so[1][0] || so[1][0][0].par !== '') out.push('subtasks: ↰ Out not saved with par ""'); }
+                { // Today in Prev = the All day box for today, while tomorrow is on screen (12/23, Julius)
+                  const L = luxon.DateTime, Z = 'America/Los_Angeles', d0 = L.now().setZone(Z).toISODate(), dn = n => L.fromISO(d0).plus({days: n}).toISODate(), S = window.__cal, ids = [];
+                  const mk = (k, title, o) => { const s = o.start || d0, ms = L.fromISO(s, {zone: Z}).toMillis(), e = Object.assign({eventId: k, title, allDay: true, start: s, end: dn(1), startMs: ms, color: '#3f51b5', colorId: '9', done: false, cal: 'Main', calId: 'main', editable: true, ord: 1}, o); e.id = k + '|' + ms; S.ev[k] = e; ids.push(k); };
+                  mk('pt-o2', 'PT second', {ord: -1e13 + 2000}); mk('pt-o1', 'PT first', {ord: -1e13 + 1000}); mk('pt-un', 'PT loose', {}); mk('pt-rec', 'PT repeat', {recurring: true});
+                  mk('pt-long', 'PT began earlier', {start: dn(-1), end: dn(2)}); mk('pt-dn', 'PT finished', {done: true});
+                  mk('pt-sc', 'PT timed', {allDay: false, sched: true, start: d0 + 'T09:00:00', end: d0 + 'T09:30:00'});
+                  const was = api.getDate(); api.gotoDate(d0); window.fwCalendar.refresh(); await window.__settle(600);
+                  const pts = els => [...els].map(x => x.textContent.trim()).filter(x => /^PT /.test(x));
+                  const box = pts(p.querySelectorAll('.cp-fad .cp-fai .cp-ev-t'));
+                  api.gotoDate(dn(1)); await window.__settle(400); pt.click(); await window.__settle(300);
+                  const sec = () => p.querySelector('[data-prev-sec="today"]'), rowOf = k => [...sec().querySelectorAll('[data-prev-id]')].find(r => r.dataset.prevId.indexOf(k + '|') === 0);
+                  const lst = pts(sec().querySelectorAll('.cp-prevr .cp-prevt'));
+                  if (box.length !== 7 || lst.join('|') !== box.join('|')) out.push('Prev Today is not the All day box: ' + lst.join('|') + ' vs ' + box.join('|'));
+                  else {
+                    if ((rowOf('pt-o1').querySelector('.cp-ordn') || {}).textContent !== '1') out.push('Prev Today: Ordered not numbered');
+                    if (rowOf('pt-rec').matches('[data-prev-drag]') || !rowOf('pt-sc').matches('[data-prev-drag]')) out.push('Prev Today: wrong rows draggable');
+                    if (p.querySelectorAll('.cp-prevv [data-prev-id^="pt-long|"]').length !== 1) out.push('Prev Today: a running task is listed twice');
+                    rowOf('pt-un').querySelector('input').click(); await window.__settle(300);
+                    if (!rowOf('pt-un').closest('.cp-prevgrp').querySelector('[data-prev-g="done"]')) out.push('Prev Today: tick not under Done');
+                    window.fwUndo.undo(); await window.__settle(300);
+                    // Real mouse drag: today's row → the All day box with tomorrow on screen; then a timed one → tomorrow in the list.
+                    const fb = p.querySelector('.cp-fad [data-fad-body]').getBoundingClientRect(), r = rowOf('pt-o1'); r.scrollIntoView({block: 'nearest'});
+                    const b = r.querySelector('.cp-prevt').getBoundingClientRect(), x = fb.left + fb.width / 2, y = fb.top + fb.height / 2;
+                    const fire = (ty, X, Y, el) => (el || document).dispatchEvent(new MouseEvent(ty, {clientX: X, clientY: Y, button: 0, bubbles: true, cancelable: true}));
+                    window.__sendCap = []; fire('mousedown', b.left + 6, b.top + 5, r.querySelector('.cp-prevt')); fire('mousemove', b.left + 20, b.top + 20); fire('mousemove', x, y); fire('mouseup', x, y); await window.__settle(300);
+                    { const m = window.__sendCap; if (m.length !== 1 || m[0].eventId !== 'pt-o1' || !m[0].allDay || m[0].start !== dn(1)) out.push('Prev Today → tomorrow box: ' + JSON.stringify(m)); }
+                    await window.__settle(1200); window.__sendCap = []; window.fwPrevDrop.drop(rowOf('pt-sc').dataset.prevId, dn(1)); await window.__settle(300);
+                    { const m = window.__sendCap; if (m.length !== 1 || m[0].eventId !== 'pt-sc' || !m[0].allDay || m[0].start !== dn(1)) out.push('Prev Today timed → tomorrow: ' + JSON.stringify(m)); }
+                    await window.__settle(1200); }
+                  ids.forEach(k => { delete S.ev[k]; }); window.__sendCap = []; api.gotoDate(was); window.fwCalendar.refresh(); await window.__settle(600); }
                 // Folds (12/1 23:34): a day header and a Not done label fold their rows; tapping again unfolds.
                 { const fh = p.querySelector('.cp-prevh[data-prev-fold]');
                   if (!fh) out.push('Prev fold: no day header');

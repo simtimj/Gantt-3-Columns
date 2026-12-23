@@ -44,12 +44,16 @@ import java.util.concurrent.Executors;
 
 /* Gaunt watch timer remote (2026-12-19, Julius: "I wake up, I look at my watch, I can go to the timer. I can select tasks
    or blocks… quickly start… small edits… append to an existing task… mostly through mic"; NOTES "Watch timer remote").
-   One scrolling screen (turn the bezel): the running part + its block (✓ Next · ■ Stop, parts: tap = done, hold = Later /
-   → Next block / Start / Delete), the input box, then Up next (tap ▶ = start, hold = remove), today's routines (repeating
+   One scrolling screen (turn the bezel): the running part + its block (parts: tap = switch to it, double tap = done, hold = Later / → Next block /
+   Start / Delete), the input box, ■ Stop, then Later (tap ▶ = start, hold = remove), today's routines (repeating
    comma events not loaded yet), ↻.
    Input box (12/20, Julius: "start something… make it an input… a transparent mic… left of the send button… like in my app…
    see the next blocks underneath… press start or append"; "add to calendar… unnecessary", he uses the watch assistant):
    type or 🎤 (the words land in the box), then ➤ = Start (idle) / Append to the running block, or ＋ Up next.
+   12/23 (Julius: "no send button if there's already a timer running… just a plus… to append… a small single line button
+   for later… I can go without the next button… the stop button… near the bottom of the active timer task list"):
+   running = ＋ in the box (append), one thin "Add to Later" line under it; ✓ Next dropped (tap the ● part = next);
+   ■ Stop under the parts + box. "Up next" reads "Later" (the phone merged the two lists 12/23).
    Reads / writes the same timer as the phone through the function (watchTimer / watchTimerDo, functions/timer-core.mjs). */
 public class MainActivity extends Activity {
     private static final int SAY = 11, PAIR = 14;
@@ -62,10 +66,11 @@ public class MainActivity extends Activity {
     private TextView status, clock;
     private LinearLayout box, boxActs;
     private EditText boxIn;
-    private Button actMain, actNext;
+    private Button boxGo, actLater;
     private JSONObject view = new JSONObject();
     private long viewAt = 0;
     private boolean busy = false;
+    private String tapId = ""; private long tapAt = 0; private Runnable oneTap = () -> { };
     private final Runnable tick = new Runnable() { @Override public void run() { paintClock(); ui.postDelayed(this, 1000); } };
     private final Runnable poll = new Runnable() { @Override public void run() { if (!busy && (boxIn == null || !boxIn.hasFocus())) load(false); ui.postDelayed(this, 30000); } }; // no redraw while typing (it would drop the keyboard)
 
@@ -217,7 +222,7 @@ public class MainActivity extends Activity {
         mic.setText("🎤"); mic.setTextSize(16); mic.setBackground(null); mic.setPadding(0, 0, 0, 0);
         mic.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
         mic.setOnClickListener(v -> listen());
-        Button go = new Button(this);
+        Button go = boxGo = new Button(this);
         go.setText("➤"); go.setTextSize(15); go.setTextColor(Color.WHITE); go.setPadding(0, 0, 0, 0);
         GradientDrawable gb = new GradientDrawable(); gb.setColor(BLUE); gb.setCornerRadius(dp(18)); go.setBackground(gb);
         go.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
@@ -225,9 +230,11 @@ public class MainActivity extends Activity {
         row.addView(boxIn); row.addView(mic); row.addView(go);
         boxActs = new LinearLayout(this);
         boxActs.setOrientation(LinearLayout.HORIZONTAL);
-        actMain = button("▶ Start", Color.parseColor("#137333"), v -> send(false), 1f);
-        actNext = button("＋ Up next", DARK, v -> send(true), 1f);
-        boxActs.addView(actMain); boxActs.addView(actNext);
+        actLater = button("⏳ Add to Later", DARK, v -> send(true), null); // one thin line
+        actLater.setTextSize(13); actLater.setSingleLine(true);
+        actLater.getLayoutParams().height = dp(32);
+        ((LinearLayout.LayoutParams) actLater.getLayoutParams()).topMargin = dp(4);
+        boxActs.addView(actLater);
         boxActs.setVisibility(View.GONE);
         box.addView(row); box.addView(boxActs);
     }
@@ -248,7 +255,8 @@ public class MainActivity extends Activity {
     private View boxView(boolean running) {
         if (box == null) buildBox();
         if (box.getParent() != null) ((ViewGroup) box.getParent()).removeView(box);
-        actMain.setText(running ? "＋ Append" : "▶ Start");
+        boxGo.setText(running ? "＋" : "➤");
+        boxGo.setTextSize(running ? 20 : 15);
         boxIn.setHint(running ? "Add to this block…" : "Start something…");
         return box;
     }
@@ -282,14 +290,10 @@ public class MainActivity extends Activity {
         clock = label("", 26, GREEN, true);
         col.addView(clock);
         paintClock();
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(button("✓ Next", Color.parseColor("#137333"), v -> act(op("next")), 1f));
-        row.addView(button("■ Stop", RED, v -> act(op("stop")), 1f));
-        col.addView(row);
-        col.addView(boxView(true));
         JSONArray items = run.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) col.addView(partRow(items.optJSONObject(i)));
+        col.addView(boxView(true)); // under the parts: what's added lands at the end of the list
+        col.addView(button("■ Stop", RED, v -> act(op("stop")), null)); // where the list ends (12/23)
     }
 
     private void paintClock() {
@@ -305,7 +309,17 @@ public class MainActivity extends Activity {
         t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         t.setMinHeight(dp(40));
         if (s == 1 || s == 2) t.setPaintFlags(t.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-        t.setOnClickListener(v -> act(s == 3 ? op("next") : s == 0 ? op("item", "id", id, "v", 1) : op("item", "id", id, "v", 0)));
+        /* 12/23 Julius: "when I click a task, it should just start that timer… whatever I'm on, it switches to that. It shouldn't
+           close it by default. For close, I can double click it." One tap = switch the timer to this part (the running one
+           stays); two quick taps = done (a done / later part opens again). */
+        t.setOnClickListener(v -> {
+            ui.removeCallbacks(oneTap);
+            long now = SystemClock.uptimeMillis();
+            if (id.equals(tapId) && now - tapAt < 350) { tapId = ""; act(s == 0 || s == 3 ? op("item", "id", id, "v", 1) : op("item", "id", id, "v", 0)); return; }
+            tapId = id; tapAt = now;
+            oneTap = () -> { tapId = ""; if (s != 3) act(op("start", "id", id)); };
+            ui.postDelayed(oneTap, 350);
+        });
         t.setOnLongClickListener(v -> { partMenu(it); return true; });
         return t;
     }
@@ -324,7 +338,7 @@ public class MainActivity extends Activity {
 
     private void paintNext() {
         JSONArray next = view.optJSONArray("next");
-        col.addView(header("Up next"));
+        col.addView(header("Later"));
         if (next != null) for (int i = 0; i < next.length(); i++) {
             final JSONObject b = next.optJSONObject(i); final String bid = b.optString("bid");
             JSONArray items = b.optJSONArray("items");
@@ -345,7 +359,7 @@ public class MainActivity extends Activity {
             btn.setOnLongClickListener(v -> {
                 List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
                 n.add("▶ Start"); o.add(op("go", "bid", bid));
-                n.add("🗑 Remove from Up next"); o.add(op("drop", "bid", bid));
+                n.add("🗑 Remove from Later"); o.add(op("drop", "bid", bid));
                 menu(b.optString("n"), n, o); return true; });
             col.addView(btn);
         }
@@ -372,7 +386,7 @@ public class MainActivity extends Activity {
             btn.setOnLongClickListener(v -> {
                 List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
                 n.add("▶ Start now"); o.add(op("routine", "tag", tag));
-                n.add("＋ Put in Up next"); o.add(op("routine", "tag", tag, "start", false));
+                n.add("＋ Put in Later"); o.add(op("routine", "tag", tag, "start", false));
                 menu(r.optString("n"), n, o); return true; });
             col.addView(btn);
         }

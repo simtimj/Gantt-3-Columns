@@ -145,7 +145,15 @@
     events.push(e); persist();
     return e;
   }
-  function act(kind, pad, title, line){
+  /* 12/23: whatever stops or replaces a running timer block (■, another start, a Blocks timer) sends its unfinished tasks to
+     Later. fn = the action; the rule itself is fwSwLeft (Index_ExtrasTimer). */
+  function leaving(fn){
+    const cur = () => window.fwSwRunBlk ? fwSwRunBlk() : '', was = cur(), r = fn();
+    if(was && cur() !== was){ const n = fwSwLeft(was); if(n) status('↷ ' + n + ' unfinished task' + (n > 1 ? 's' : '') + ' → Later'); }
+    return r;
+  }
+  function act(...a){ return leaving(() => act0(...a)); }
+  function act0(kind, pad, title, line){
     const el = line || title; // same line + same button within 600 ms = one tap (names can change on start)
     if(lastTap.k === kind && lastTap.el === el && Date.now() - lastTap.t < 600) return;
     lastTap = {k:kind, el, t:Date.now()};
@@ -539,7 +547,7 @@
       const e = record(r.act, r.id, r.item || '', String(r.name == null ? '' : r.name).slice(0, 1000), today(), r.value); e.at = t0 + n++; });
     if(n){ persist(); swDone(); } return n;
   }
-  window.fwTimer = {swStart, swStop, swEdit, swDel, swRec, rid, replay: () => replay(Date.now()), events: () => events.slice(), merge: (l, srv) => { const n = merge(l, !!srv); paintAll(); if(n && window.fwSwPaint) fwSwPaint(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
+  window.fwTimer = {swStart: n => leaving(() => swStart(n)), swStop: () => leaving(swStop), swEdit, swDel: (id, on) => leaving(() => swDel(id, on)), swRec: l => leaving(() => swRec(l)), rid, replay: () => replay(Date.now()), events: () => events.slice(), merge: (l, srv) => { const n = merge(l, !!srv); paintAll(); if(n && window.fwSwPaint) fwSwPaint(); return n; }, flush, pull, paintAll, parseDur, checkForgot};
 
   setInterval(() => { if(document.visibilityState !== 'hidden') paintAll(); }, 1000);
   window.addEventListener('resize', () => paintAll());

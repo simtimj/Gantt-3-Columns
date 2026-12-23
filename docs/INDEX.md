@@ -188,7 +188,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×41
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
-  - src/css-late-batch/14-one-main-view.css.txt ×152
+  - src/css-late-batch/14-one-main-view.css.txt ×153
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×5: prevMove unhide dropBacklog blSendReqs blSendMany
   - Index_CalTaskLog.html ×15: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend +1
@@ -350,7 +350,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 74 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 72 | 607 |
+| src/css-late-batch/14-one-main-view.css.txt | 73 | 609 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 9 | 106 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 127 |
@@ -493,7 +493,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 110 | 815 |
+| src/smoke-calendar/13-half-calendar.js.txt | 110 | 818 |
 | src/smoke-calendar/14-cells.js.txt | 23 | 181 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
@@ -888,6 +888,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1071 Later list: edit + scroll (2026-12-23 02:16 UTC, Julius: "I should still be able to edit a timer entry in the 
 - 1075 Up next + Later = one list (2026-12-23 02:52 UTC, Julius: "Incorporate the up next section with the later sect
 - 1081 Prev Today = the All day box (2026-12-23, Julius: "the today section should have whatever the current state is
+- 1087 Everything is "Later"; blocks boxed (2026-12-23 16:12 UTC, Julius: "for the up next and later section, just ca
 
 ## Functions (one per line: name file:line)
 

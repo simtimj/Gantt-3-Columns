@@ -44,7 +44,7 @@ import java.util.concurrent.Executors;
 
 /* Gaunt watch timer remote (2026-12-19, Julius: "I wake up, I look at my watch, I can go to the timer. I can select tasks
    or blocks… quickly start… small edits… append to an existing task… mostly through mic"; NOTES "Watch timer remote").
-   One scrolling screen (turn the bezel): the running part + its block (parts: tap = done, hold = Later / → Next block /
+   One scrolling screen (turn the bezel): the running part + its block (parts: tap = switch to it, double tap = done, hold = Later / → Next block /
    Start / Delete), the input box, ■ Stop, then Later (tap ▶ = start, hold = remove), today's routines (repeating
    comma events not loaded yet), ↻.
    Input box (12/20, Julius: "start something… make it an input… a transparent mic… left of the send button… like in my app…
@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private JSONObject view = new JSONObject();
     private long viewAt = 0;
     private boolean busy = false;
+    private String tapId = ""; private long tapAt = 0; private Runnable oneTap = () -> { };
     private final Runnable tick = new Runnable() { @Override public void run() { paintClock(); ui.postDelayed(this, 1000); } };
     private final Runnable poll = new Runnable() { @Override public void run() { if (!busy && (boxIn == null || !boxIn.hasFocus())) load(false); ui.postDelayed(this, 30000); } }; // no redraw while typing (it would drop the keyboard)
 
@@ -308,7 +309,17 @@ public class MainActivity extends Activity {
         t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         t.setMinHeight(dp(40));
         if (s == 1 || s == 2) t.setPaintFlags(t.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-        t.setOnClickListener(v -> act(s == 3 ? op("next") : s == 0 ? op("item", "id", id, "v", 1) : op("item", "id", id, "v", 0)));
+        /* 12/23 Julius: "when I click a task, it should just start that timer… whatever I'm on, it switches to that. It shouldn't
+           close it by default. For close, I can double click it." One tap = switch the timer to this part (the running one
+           stays); two quick taps = done (a done / later part opens again). */
+        t.setOnClickListener(v -> {
+            ui.removeCallbacks(oneTap);
+            long now = SystemClock.uptimeMillis();
+            if (id.equals(tapId) && now - tapAt < 350) { tapId = ""; act(s == 0 || s == 3 ? op("item", "id", id, "v", 1) : op("item", "id", id, "v", 0)); return; }
+            tapId = id; tapAt = now;
+            oneTap = () -> { tapId = ""; if (s != 3) act(op("start", "id", id)); };
+            ui.postDelayed(oneTap, 350);
+        });
         t.setOnLongClickListener(v -> { partMenu(it); return true; });
         return t;
     }

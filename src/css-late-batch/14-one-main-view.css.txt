@@ -275,6 +275,12 @@
      a size down, tighter padding, so the New task… box gets the width. */
   #calPanel .cp-fadmic,#calPanel .cp-fadgo,#calPanel .cp-fadx{font-size:var(--g-fs);padding:1px 3px;}
   #calPanel .cp-fadmic.cp-micon{box-shadow:0 0 0 2px rgba(234,67,53,.35);}
+  /* New task box: 🎤 ➤ ✕ bigger inside the same box (2026-12-23, Julius: "make them bigger. Don't make the surrounding input
+     box larger… a little more space and a little bigger within it"): full-height targets; the negative margin eats the
+     box's own padding, so its height stays. The hold-to-add row in a day cell (.cp-adqa) is narrow and keeps the small ones. */
+  #calPanel [data-fad-new] :is(.cp-fadmic,.cp-fadgo,.cp-fadx){flex:none;width:26px;height:28px;margin:-3px 0 -3px -3px;padding:0;font-size:var(--g-fs-xl);line-height:1;}
+  #calPanel [data-fad-new] .cp-fadgo{font-size:18px;}
+  #calPanel [data-fad-new] .cp-fadx{margin-right:-2px;}
   /* Tracks fold arrow on the left (2026-12-13 17:10, Julius: "put it on the left side of the text, like typically"): titles get
      a left pad for the drawn ▾ / ▸ (.kg-arr, 03-paint-groups), the count pill keeps just n/m; a subtask's ▾ sits in its indent,
      left of the checkbox. ↻ = a small ring at the end of the text (.kg-rc: "a little border… circle border"). */

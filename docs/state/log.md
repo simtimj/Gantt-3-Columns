@@ -250,3 +250,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-23 · Timer panel: Add to timer… box removed from the bottom row; empty task line = bordered box with big ＋ · 🧪 · README
 - 2026-12-23 · Timer: a block that ends (■ / another timer starts) sends its unfinished tasks to Later; ▶ takes them back; watch too · 🧪 · notes "Unfinished timer tasks → Later"
 - 2026-12-23 · Timer Later list: tap a name = edit (single + in a Later block), scrolls to the end · 🧪 · notes "Later list: edit + scroll"
+- 2026-12-23 · Timer: Up next + Later = one list, drag anything anywhere in it; Add a task… line matches the rows above · 🧪 · notes "Up next + Later = one list"

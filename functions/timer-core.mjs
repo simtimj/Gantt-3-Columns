@@ -63,6 +63,11 @@ export function blocks(list, F) {
     return b;
   });
 }
+/* 12/23 (PWA fwSwLeft): a block that ended leaves its unfinished named parts in Later, marked name 'stop'. A lone task = a plain timer. */
+export function leftRecs(b) {
+  const its = b ? b.items.filter(i => clean(i.name)) : []; if (its.length < 2) return [];
+  return its.filter(i => !i.done).flatMap(i => [{ act: 'fix', id: i.id, item: 'swdone', name: 'stop', value: 2 }].concat(i.skx ? [{ act: 'fix', id: i.id, item: 'swskx', value: 0 }] : []));
+}
 export const blkQueued = b => !b.items.some(i => i.x) && b.items.some(i => !i.done);
 const qOrder = (p, q) => (q.top || 0) - (p.top || 0) || (p.at || 0) - (q.at || 0);
 
@@ -232,9 +237,14 @@ export function makeWatchTimer(db, env = {}) {
     async watchTimerDo(q) {
       q = q || {}; const op = OPS[q.do]; if (!op) throw new Error('Unknown timer action');
       const [evs, cal] = await Promise.all([events(), calToday()]);
-      const recs = op(view(evs, cal, now()), q);
-      await save(recs);
-      return summary(await events(), now(), cal);
+      const S = view(evs, cal, now()), was = (S.run() || {}).blk;
+      await save(op(S, q));
+      let after = await events();
+      if (was) { // the running block ended (■ or another start): its unfinished parts go to Later
+        const S2 = view(after, cal, now());
+        if ((S2.run() || {}).blk !== was && await save(leftRecs(S2.blk(was)))) after = await events();
+      }
+      return summary(after, now(), cal);
     }
   };
 }

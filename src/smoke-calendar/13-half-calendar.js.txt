@@ -640,6 +640,22 @@
                         if (sig() !== '[Smk L1, Smk L2, Smk L3]|Smk L1|Smk L2|Smk L3') { const hit = document.elementFromPoint(t.left + 60, t.top + t.height / 2); out.push('Later block: L3 dragged onto L1 did not join, got ' + sig() + ' (at the drop point: ' + (hit ? hit.className : 'nothing') + ', rows ' + Math.round(a.top) + ' → ' + Math.round(t.top) + ', screen ' + innerHeight + ')'); } }
                       const g = [...v.querySelectorAll('.cp-tm-skg')].find(n => /Smk L1/.test(n.textContent)); if (g) g.querySelector('[data-tm="skgx"]').click(); await w();
                       if (/Smk L\d/.test((v.querySelector('.cp-tm-sk') || {}).textContent || '')) out.push('Later block: ✕ did not clear the block'); } }
+                  { // 12/23: a running block that ends (■, or another timer starts) leaves its unfinished tasks in Later; ▶ takes them back
+                    const T = window.fwTimer, w = () => window.__settle(1100), lat = re => [...v.querySelectorAll('.cp-tm-ski .cp-tm-skn')].map(n => n.textContent).filter(t => re.test(t)).join('|');
+                    if (T.replay().cur) { T.swStop(); await w(); }
+                    window.fwSwBlock('Smk U1, Smk U2, Smk U3, Smk U4'); await w(); const tb = v.querySelector('.cp-tm-topb'), bid = tb && tb.dataset.bid;
+                    if (!bid) out.push('unfinished → Later: no running block');
+                    else { v.querySelector('.cp-tm-topb .cp-tm-it.run [data-tm="bnext"]').click(); await w(); // U1 done, U2 runs
+                      const u4 = [...v.querySelectorAll('.cp-tm-topb .cp-tm-it')].find(n => /^Smk U4$/.test((n.querySelector('.cp-tm-iin') || {}).value || '')); T.swRec([{act: 'fix', id: u4.dataset.iid, item: 'swdel', value: 1}]); await w(); // U4 deleted
+                      if (lat(/Smk U/)) out.push('unfinished → Later: moved while still running: ' + lat(/Smk U/));
+                      v.querySelector('.cp-tm-topb [data-tm="stop"]').click(); await w();
+                      if (lat(/Smk U/) !== 'Smk U2|Smk U3') out.push('unfinished → Later: after ■ got ' + lat(/Smk U/));
+                      const go = v.querySelector('.cp-tm-blk[data-bid="' + bid + '"] [data-tm="bgo"]'); if (!go) out.push('unfinished → Later: stopped block has no ▶');
+                      else { go.click(); await w(); const r = window.fwSwRunning(); if (!r || r.name !== 'Smk U2' || lat(/Smk U/)) out.push('unfinished → Later: ▶ did not take them back: ' + (r && r.name) + ' / ' + lat(/Smk U/)); }
+                      T.swStart('Smk Uplain'); await w(); const pid = T.replay().cur;
+                      if (lat(/Smk U/) !== 'Smk U2|Smk U3') out.push('unfinished → Later: after another start got ' + lat(/Smk U/));
+                      T.swStop(); await w(); if (/Uplain/.test(lat(/Smk U/))) out.push('unfinished → Later: a plain timer went to Later');
+                      window.fwSwDropBlock(bid); T.swDel(pid); await w(); } }
                   { // 12/7 timer blocks from comma lists: ▶ on "A, B, C" → a block, first runs; ✓ → next; Enter on an item adds one after; + at the end; lane = one column.
                     if (!window.fwSwBlock) out.push('timer block: no fwSwBlock');
                     else { if (window.fwTimer.replay().cur) { window.fwTimer.swStop(); await window.__settle(300); }

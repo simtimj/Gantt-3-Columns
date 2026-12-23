@@ -144,13 +144,14 @@
      ✓ / Next marks it done and starts the next). Stored as fix events, so server / shim / Timer Log need no change:
      block id `sw-k…` gets `swbname` (title); each item id `sw-…` gets `swblk` (name = block id, value = order) +
      `swname`, and `swdone` = 1 once ✓. Items that never started are only these fix events (pending). */
+  const LEFT = 'stop'; // name on a swdone 2 written because the block ended (fwSwLeft), not by hand
   function blocks(list){
     const F = lastF, byId = {}, B = {}; list.forEach(x => byId[x.id] = x);
     Object.keys(F).forEach(id => { const f = F[id]; if(f.swbname) B[id] = {id, name: f.swbname.name || '', at: f.swbname.at, top: f.swbtop ? Number(f.swbtop.value) || 0 : 0, task: !!(f.swbtask && Number(f.swbtask.value) === 1), src: f.swbsrc ? String(f.swbsrc.name || '') : '', items: []}; });
     Object.keys(F).forEach(id => {
       const f = F[id]; if(!f.swblk || (f.swdel && Number(f.swdel.value) === 1)) return;
       const b = B[f.swblk.name]; if(!b) return; const x = byId[id] || null;
-      b.items.push({id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) >= 1), skip: !!(f.swdone && Number(f.swdone.value) === 2), skx: !!(f.swskx && Number(f.swskx.value) === 1), lo: f.swlord ? Number(f.swlord.value) || 0 : null, lg: f.swlgrp ? String(f.swlgrp.name || '') : '', x});
+      b.items.push({id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0, done: !!(f.swdone && Number(f.swdone.value) >= 1), skip: !!(f.swdone && Number(f.swdone.value) === 2), skx: !!(f.swskx && Number(f.swskx.value) === 1), left: !!(f.swdone && Number(f.swdone.value) === 2 && f.swdone.name === LEFT), lo: f.swlord ? Number(f.swlord.value) || 0 : null, lg: f.swlgrp ? String(f.swlgrp.name || '') : '', x});
     });
     return Object.values(B).filter(b => b.items.length).map(b => {
       b.items.sort((p, q) => p.pos - q.pos || (p.id < q.id ? -1 : 1));
@@ -206,8 +207,21 @@
   const tailBlank = it => !!it && !String(it.name || '').trim();
   /* ■ Stop while the block sits on its blank part: that part is dropped, so the block ends at the last real ✓. */
   window.fwSwBlankTail = id => { try{ const x = entries(Date.now()).find(e => e.id === id); return !!(x && x.blk && x.run && !String(x.name || '').trim()); }catch(e){ return false; } };
+  /* Unfinished → Later (12/23, Julius: "when I have an active timer, the subtasks in there that are not completed get pushed to
+     later. To make sure I don't lose anything. It's easy to clean up"): when a running block ends (■, or another timer takes
+     over) every open named part becomes ↷ (Later), the one that was running too. A lone task is a plain timer: ■ = done with it.
+     ▶ on the stopped block takes back the parts still in Later (canGo / itemGo). Called by `leaving` in Index_ExtrasBlocks;
+     server copy for the watch: functions/timer-core.mjs leftRecs. */
+  window.fwSwRunBlk = () => { try{ const r = swRunning(); return r ? r.blk : ''; }catch(e){ return ''; } };
+  window.fwSwLeft = bid => { try{
+    const b = blkOf(bid), its = b ? b.items.filter(i => !tailBlank(i)) : []; if(its.length < 2) return 0;
+    const open = its.filter(i => !i.done), recs = [];
+    open.forEach(i => { recs.push({act: 'fix', id: i.id, item: 'swdone', name: LEFT, value: 2}); if(i.skx) recs.push({act: 'fix', id: i.id, item: 'swskx', value: 0}); });
+    if(recs.length) fwTimer.swRec(recs); return open.length; }catch(e){ console.error(e); return 0; } };
+  const canGo = i => !i.done || (i.left && !i.skx); // what ▶ on a stopped block can start
   function itemGo(bid, id){ const b = blkOf(bid), it = b && b.items.find(i => i.id === id); if(!it || !window.fwTimer) return;
-    const recs = []; if(it.done) recs.push({act: 'fix', id, item: 'swdone', value: 0}); recs.push({act: 'start', id, name: it.name || ''}); fwTimer.swRec(recs); }
+    const recs = b.run ? [] : b.items.filter(i => i !== it && i.done && canGo(i)).map(i => ({act: 'fix', id: i.id, item: 'swdone', value: 0}));
+    if(it.done) recs.push({act: 'fix', id, item: 'swdone', value: 0}); recs.push({act: 'start', id, name: it.name || ''}); fwTimer.swRec(recs); }
   // Enter on an item / + at the end: a new pending item right after `afterId` (or last). Returns its id.
   function itemAdd(bid, afterId, name){
     const T = window.fwTimer, b = blkOf(bid); if(!T || !b) return '';
@@ -833,7 +847,7 @@
       '<div class="tm-c-parts' + (b.items.length > 5 ? ' cols' : '') + '">' + b.items.map(i => { const x = i.x, k = i.done ? 'done' : x && x.run ? 'run' : x ? 'part' : 'wait';
         return '<button type="button" class="tm-c-part ' + k + (i.skip ? ' skip' : '') + '"' + (x ? ' data-pid="' + esc(i.id) + '"' : ' disabled') + '><span class="tm-c-pk">' + (i.skip ? '↷' : k === 'done' ? '✓' : k === 'run' ? '●' : '○') + '</span>' +
           '<span class="tm-c-pn">' + esc(i.name || 'Item') + '</span>' + (x ? '<span class="tm-c-pw">' + hm(x.segs[0][0]) + '–' + (x.run ? 'now' : hm(x.segs[x.segs.length - 1][1])) + '</span><span class="tm-c-pd" data-bcp="' + esc(i.id) + '"></span>' : '') + '</button>'; }).join('') + '</div>' +
-      '<div class="tm-c-ac"><span></span>' + (b.run ? '<button type="button" class="tm-c-btn save" data-tc="bnext">✓ Next</button>' : b.items.some(i => !i.done) ? '<button type="button" class="tm-c-btn cont" data-tc="bgo">▶ Start</button>' : '') + '</div>';
+      '<div class="tm-c-ac"><span></span>' + (b.run ? '<button type="button" class="tm-c-btn save" data-tc="bnext">✓ Next</button>' : b.items.some(canGo) ? '<button type="button" class="tm-c-btn cont" data-tc="bgo">▶ Start</button>' : '') + '</div>';
   }
   function bcardKey(b){ return b.run + '|' + b.name + '|' + b.items.map(i => i.id + (i.skip ? 's' : i.done ? 'd' : '') + (i.x ? (i.x.run ? 'r' : 'x') + i.x.segs.length + ':' + i.x.segs[0][0] + ':' + i.x.segs[i.x.segs.length - 1][1] : '') + i.name).join(','); }
   function openBlkCard(bid){
@@ -850,7 +864,7 @@
       const t = (e.target.closest('[data-tc]') || {dataset: {}}).dataset.tc, id = bcard.bid;
       if(t === 'cancel') closeBlk();
       else if(t === 'bnext'){ blkNext(id); paint(); }
-      else if(t === 'bgo'){ const bb = blkOf(id), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(id, nx.id); paint(); }
+      else if(t === 'bgo'){ const bb = blkOf(id), nx = bb && bb.items.find(canGo); if(nx) itemGo(id, nx.id); paint(); }
     });
     el.addEventListener('change', e => { if(e.target.matches && e.target.matches('[data-bt]')) blkTime(e.target); });
     el.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches && e.target.matches('[data-bt]')){ e.preventDefault(); e.target.blur(); } });
@@ -1039,7 +1053,7 @@
      ✕ = clear it from this list. ＋ and ✕ write `swskx` 1 on the part (it stays ✕ in its block). */
   function skList(bl, now){ const out = []; bl.forEach(b => { if(b.a && now - b.a > 14 * 864e5) return; b.items.forEach(i => { if(i.skip && !i.skx) out.push({b, i}); }); });
     const k = ({b, i}) => i.lo != null ? i.lo : (b.a || 0); // dragged order (swlord, 12/22) or newest first
-    return out.sort((p, q) => k(q) - k(p)).slice(0, 40); }
+    return out.sort((p, q) => k(q) - k(p)).slice(0, 200); }
   /* Later blocks (12/22 02:42, Julius: "when I drag tasks into each other from the later area… create later blocks. And I can drag
      the position of things as well… reorder them also. And I want them to stay in that later section"): a part's swlgrp = its
      Later block id ('' = none), swlord = its place (higher = higher up; unset = its block's start, newest first). A Later block
@@ -1365,7 +1379,7 @@
         else if(a === 'grp'){ const gr = b.closest('[data-tmgk]'), k = gr && gr.dataset.tmgk; if(k){ if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); } }
         else if(a === 'bfold' && bid){ const k = 'b:' + bid; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); }
         else if(a === 'bnext' && bid) blkNext(bid);
-        else if(a === 'bgo' && bid){ const bb = blkOf(bid), nx = bb && bb.items.find(i => !i.done); if(nx) itemGo(bid, nx.id); }
+        else if(a === 'bgo' && bid){ const bb = blkOf(bid), nx = bb && bb.items.find(canGo); if(nx) itemGo(bid, nx.id); }
         else if(a === 'igo' && bid && it) itemGo(bid, it.dataset.iid);
         else if(a === 'ick' && bid && it){ const bb = blkOf(bid), ii = bb && bb.items.find(i => i.id === it.dataset.iid); // done, no time (12/14)
           if(ii && !(ii.x && ii.x.run)) fwTimer.swRec([{act: 'fix', id: ii.id, item: 'swdone', value: ii.done ? 0 : 1}]); v.dataset.k = ''; }
@@ -1419,7 +1433,7 @@
     const cur = list.find(x => x.run);
     const hi = hiUntil > now ? hiId : '';
     const key = mode + '|' + (cur ? cur.id : '-') + '|' + hi + '|' + swShow() + tmQHide() + '|' + tmRoll + '|' + tmSet + tmGaps() + gapX().length + '|' + [...tmOpen].join(';') + '|' + gapOpen + '|' + Math.floor(now / 300000) + '|' + rows.map(r => r.x.id + ':' + r.x.segs.length + (r.x.run ? '*' : '') + r.a + ':' + (r.x.run ? '' : r.b) + ':' + r.x.name).join(',') +
-      '|' + qd.map(b => b.id).join(',') /* Up next order (12/21 drag) */ + '|' + bl.map(b => b.id + '=' + b.name + (b.task ? '¶' : '') + '{' + b.items.map(i => i.id + '@' + i.pos + (i.lg ? '~' + i.lg : '') + (i.lo != null ? '^' + i.lo : '') + (i.skip ? (i.skx ? '✕x' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
+      '|' + qd.map(b => b.id).join(',') /* Up next order (12/21 drag) */ + '|' + bl.map(b => b.id + '=' + b.name + (b.task ? '¶' : '') + '{' + b.items.map(i => i.id + '@' + i.pos + (i.lg ? '~' + i.lg : '') + (i.lo != null ? '^' + i.lo : '') + (i.skip ? (i.skx ? '✕x' : i.left ? '✕s' : '✕') : i.done ? '✓' : '') + (i.x ? (i.x.run ? '*' : '') + i.x.segs[0][0] + ':' + (i.x.run ? '' : i.x.segs[i.x.segs.length - 1][1]) : '') + ':' + i.name).join(',') + '}').join('');
     if(v.dataset.k !== key){
       const ae = document.activeElement, inV = ae && v.contains(ae);
       const typing = inV && ae.matches && ae.matches('.cp-tm-in,.cp-tm-iin,.cp-tm-gin,.cp-tm-nbin');
@@ -1520,7 +1534,7 @@
           const bWhen = brun ? '<span class="cp-tm-when">● ' + esc(brun.name || 'Item') + '</span>' : bst.length ? '<span class="cp-tm-when"><span class="cp-tm-t">' + hm(b.a) + '</span>–<span class="cp-tm-t">' + hm(bEnd) + '</span></span>' : '';
           h += '<div class="cp-tm-blk' + (b.run ? ' run' : '') + (bo ? ' open' : '') + '" data-bid="' + esc(b.id) + '"><div class="cp-tm-bh" data-tmbo="1" aria-expanded="' + bo + '" title="Show / hide the ' + b.items.length + ' parts"><div class="cp-tm-main"><span class="cp-tm-bn">' + esc(b.name) + '</span>' + bWhen + '</div><span class="cp-tm-d" data-tmb="' + esc(b.id) + '"></span>' +
             (b.run ? '<button type="button" class="cp-tm-btn next" data-tm="bnext" aria-label="Done, next item" title="Done · next item">✓</button>'
-              : b.items.some(i => !i.done) ? '<button type="button" class="cp-tm-btn go" data-tm="bgo" aria-label="Start the block" title="Start the next item">▶</button>' : '<span class="cp-tm-bdone" title="All done">✓</span>') + FOLDI(bo) + '</div>';
+              : b.items.some(canGo) ? '<button type="button" class="cp-tm-btn go" data-tm="bgo" aria-label="Start the block" title="Start the next item">▶</button>' : '<span class="cp-tm-bdone" title="All done">✓</span>') + FOLDI(bo) + '</div>';
           if(!bo){ h += '</div>'; return; }
           /* 12/13 Julius: parts flow in columns when there's room (top to bottom, then the next column): .cp-tm-its = CSS columns. */
           h += itemsH(b) + '</div>';

@@ -672,6 +672,15 @@ console.log('✓ functions watch: pair code → key once (hashes only), wrong / 
   await w.watchTimerDo({ do: 'stop' }); s = await w.watchTimerDo({ do: 'say', text: 'read', start: true });
   assert.equal(s.run.n, 'read'); assert.ok(s.run.ms >= 0 && s.run.since >= t && s.run.since < t + 10);
   await assert.rejects(w.watchTimerDo({ do: 'nope' }), /Unknown/);
+  { // 12/23: a block that ends leaves its unfinished parts in Later (swdone 2, name 'stop'); a lone task doesn't
+    const D = {}, w2 = tc.makeWatchTimer(fakeDb(D), { now: () => t }); let q = await w2.watchTimerDo({ do: 'say', text: 'one, two, three', start: true }); step(1000);
+    const left = async () => { const evs = Object.values(D['ganttDays/2026-12-19'].tmr).map(x => JSON.parse(x)); return [...new Set(evs.filter(e => e.item === 'swdone' && e.value === 2 && e.name === 'stop').map(e => evs.find(x => x.blk === e.blk && x.item === 'swname').name))].sort().join(); };
+    q = await w2.watchTimerDo({ do: 'next' }); step(1000); assert.equal(await left(), '', 'nothing moves while it runs');
+    q = await w2.watchTimerDo({ do: 'stop' }); step(1000); assert.equal(q.run, null); assert.equal(await left(), 'three,two');
+    q = await w2.watchTimerDo({ do: 'say', text: 'solo', start: true }); step(1000); await w2.watchTimerDo({ do: 'stop' }); step(1000); assert.equal(await left(), 'three,two', 'a lone task is a plain timer');
+    q = await w2.watchTimerDo({ do: 'say', text: 'four, five', start: true }); step(1000); q = await w2.watchTimerDo({ do: 'say', text: 'six', to: 'next' }); step(1000);
+    await w2.watchTimerDo({ do: 'go', bid: q.next[0].bid }); assert.equal(await left(), 'five,four,three,two', 'another block taking over');
+  }
 }
 console.log('✓ functions watch timer: summary, say (Up next / append / plain → block), go, next, skip, later, drop, del, routine tag + end, stop');
 

@@ -487,12 +487,13 @@
     #calPanel .cp-tm-top.run > .cp-tm-btn{width:24px;height:24px;}
   }
   /* 12/17 03:00 Skipped list at the bottom of the Timer tab's top area: ✕ name (tap = copy) · ＋ add to the running block · ✕ clear */
-  #calPanel .cp-tm-sk{border-top:1px solid var(--cp-line);margin-top:var(--g-gap-3);padding-top:var(--g-gap-2);max-height:min(30vh,240px);overflow-y:auto;overscroll-behavior:contain;}
+  #calPanel .cp-tm-sk{border-top:1px solid var(--cp-line);margin-top:var(--g-gap-3);padding-top:var(--g-gap-2);} /* 12/22: no scroll box of its own (its end sat below the area's edge, out of reach); the whole top area scrolls */
   #calPanel .cp-tm-ski{display:flex;align-items:center;gap:var(--g-gap-2);padding:var(--g-gap-1) 2px;}
   #calPanel .cp-tm-ski .cp-tm-ck{color:var(--g-red);}
-  #calPanel .cp-tm-skn{all:unset;flex:1 1 auto;min-width:0;cursor:pointer;font-size:var(--g-fs-md);overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;}
-  #calPanel .cp-tm-skn.cp-tm-cp{color:var(--g-blue-dk);}
-  #calPanel .cp-tm-skn.cp-tm-cp::after{content:" · copied";font-size:var(--g-fs-xs);color:var(--cp-muted,var(--muted));}
+  #calPanel .cp-tm-skn{flex:1 1 0;width:0;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--g-fs-md);line-height:1.25;resize:none;overflow:hidden;field-sizing:content;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;-webkit-tap-highlight-color:transparent;}
+  #calPanel .cp-tm-skn:focus{border-bottom:1px solid #ff8a3d;}
+  #calPanel .cp-tm-ski:not(:focus-within) > .cp-tm-skc{display:none;}
+  #calPanel .cp-tm-skc.cp-tm-cp{color:var(--g-blue-dk);}
   /* 12/17 05:14 ＋ Next block / task: small Block · Task text buttons after ✂ (one box, two ways to add) */
   #calPanel .cp-tm-nbb{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;padding:1px var(--g-gap-2);border:1px solid var(--cp-line);border-radius:var(--g-radius-sm);font-size:var(--g-fs-sm);font-weight:600;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
   #calPanel .cp-tm-nbb:is(:hover,:focus-visible){color:var(--cp-text);border-color:var(--g-grey-500);}

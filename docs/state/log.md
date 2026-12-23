@@ -247,3 +247,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-22 · Timer Later blocks: bordered box + line under the header · 🧪 · notes "Later blocks + Later order"
 - 2026-12-22 · Timer task menu: 🗑 Delete replaces → Next block (+ Undo) · 🧪 · notes "Delete a timer part"
 - 2026-12-22 · Timer: running block's add button → always an empty task line (empty = not saved) · 🧪 · README
+- 2026-12-23 · Timer panel: Add to timer… box removed from the bottom row; empty task line = bordered box with big ＋ · 🧪 · README

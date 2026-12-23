@@ -899,7 +899,7 @@
      an open, empty item at the end of the list… if there's nothing in there, then don't save it"): the running block ends its
      open tasks with an empty task line (no button). Typing + Enter / leaving it = a new task (Enter: the next empty line is
      focused); left empty = nothing saved. after = the task it goes after. */
-  const GHOST = after => '<div class="cp-tm-it wait cp-tm-new"><button type="button" class="cp-tm-ck" tabindex="-1" disabled aria-hidden="true">○</button><div class="cp-tm-main"><textarea class="cp-tm-iin cp-tm-gst" rows="1" enterkeyhint="next" autocomplete="off" aria-label="New task" data-after="' + esc(after || '') + '"></textarea></div></div>';
+  const GHOST = after => '<div class="cp-tm-it wait cp-tm-new"><button type="button" class="cp-tm-ck" tabindex="-1" disabled aria-hidden="true">＋</button><div class="cp-tm-main"><textarea class="cp-tm-iin cp-tm-gst" rows="1" enterkeyhint="next" autocomplete="off" aria-label="New task" placeholder="Add a task…" data-after="' + esc(after || '') + '"></textarea></div></div>';
   let focusGhost = false;
   function ghostSave(inp){ const t = inp.value.replace(/\s+/g, ' ').trim(); inp.value = ''; if(!t) return false;
     const bk = inp.closest('[data-bid]'); if(bk) itemAdd(bk.dataset.bid, inp.dataset.after || '', t); else oneToBlk(t); return true; }
@@ -1281,8 +1281,7 @@
     if(dfOpen){
       r.innerHTML = '<button type="button" class="cp-sw-at on" data-df="x" title="Close" aria-label="Close">＋</button><input class="cp-sw-ain" type="text" enterkeyhint="done" autocomplete="off" placeholder="Add to this timer…" aria-label="Task to add to the running timer"><button type="button" class="cp-sw-aok" data-df="ok" title="Add" aria-label="Add">✓</button>';
       const i = r.querySelector('input'); i.value = dfDraft; setTimeout(() => { try{ i.focus({preventScroll: true}); }catch(e){} }, 0);
-    } else r.innerHTML = '<button type="button" class="cp-sw-at cp-sw-abox" data-df="add" title="Add a task to this timer (type)" aria-label="Add a task to the running timer">' + ABOX + '</button>' +
-      (mic ? '<button type="button" class="cp-sw-am" data-df="mic" title="Add a task to this timer (say it; tap again to save)" aria-label="Say a task to add to the running timer">' + MICI + '</button>' : '');
+    } else r.innerHTML = /* 12/23 Julius ("remove that add to timer stuff… put that on the bottom of the active list"): no ＋ box here; the running block's empty task line has its look */ (mic ? '<button type="button" class="cp-sw-am" data-df="mic" title="Add a task to this timer (say it; tap again to save)" aria-label="Say a task to add to the running timer">' + MICI + '</button>' : '');
   }
   function tmDockFootWire(d){
     const r = d.querySelector('.cp-tmdfoot');

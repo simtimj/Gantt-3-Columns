@@ -252,16 +252,16 @@
       }));
       // 12/13: Up next = queue it in the Timer tab to start later.
       // 12/16 (Julius: "my block of morning stuff… load it in for the future, so when it's time to go"): every event, not only comma lists.
-      if(window.fwSwQueue) row.appendChild(mk('Up next','urg-act urg-act-q',() => {
+      if(window.fwSwQueue) row.appendChild(mk('Later','urg-act urg-act-q',() => {
         const nm = title(); if(!nm) return;
         const n = fwSwQueue(nm);
-        setStatus(n ? 'In Up next (Timer): ' + nm.slice(0,40) : 'Could not queue');
+        setStatus(n ? 'In Later (Timer): ' + nm.slice(0,40) : 'Could not queue');
       }));
       // 12/13 Auto Up next: on a repeating comma event, Auto = this series loads into Up next by itself (⚙ in Timer = whole calendars).
       if(window.fwSwAutoOn && line.dataset.ceRec === '1' && /,\s*\S/.test(title())){
         const cid = line.dataset.ceCal || '', eid = line.dataset.ceId || '';
-        const ab = mk(fwSwAutoOn(cid, eid) ? 'Auto ✓' : 'Auto','urg-act urg-act-auto',() => { const on = !fwSwAutoOn(cid, eid); fwSwAutoSet(cid, eid, on); ab.setAttribute('aria-pressed', on); setStatus(on ? 'Auto: loads into Up next each time' : 'Auto off for this event'); });
-        ab.setAttribute('aria-pressed', fwSwAutoOn(cid, eid)); ab.title = 'Load this repeating event into Up next by itself'; row.appendChild(ab);
+        const ab = mk(fwSwAutoOn(cid, eid) ? 'Auto ✓' : 'Auto','urg-act urg-act-auto',() => { const on = !fwSwAutoOn(cid, eid); fwSwAutoSet(cid, eid, on); ab.setAttribute('aria-pressed', on); setStatus(on ? 'Auto: loads into Later each time' : 'Auto off for this event'); });
+        ab.setAttribute('aria-pressed', fwSwAutoOn(cid, eid)); ab.title = 'Load this repeating event into Later by itself'; row.appendChild(ab);
       }
       // 12/13 20:53: works with or without a running timer (fwSwAddText: not running = into the timer text, comma-joined).
       // 12/16 (Julius: "add or append to current timer"): while a timer runs the button says so.

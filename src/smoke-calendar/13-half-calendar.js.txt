@@ -278,7 +278,8 @@
                         const sw = p.querySelector('.fc-view-harness > .cp-sw'); if (sw && sw.offsetParent) out.push('timer dock: floating ⏱ bar still shown');
                         const ft = dk.querySelector('.cp-tmdfoot'); // 12/23 Julius: the Add to timer box left the bottom row (the empty task line took its look)
                         if (ft && ft.querySelector('[data-df="add"]')) out.push('timer dock: Add to timer still in the bottom row');
-                        const gl = dv.querySelector('.cp-tm-topb .cp-tm-new'); if (!gl || getComputedStyle(gl).borderTopStyle !== 'solid') out.push('timer dock: empty task line has no box'); }
+                        const gl = dv.querySelector('.cp-tm-topb .cp-tm-new'); if (!gl || getComputedStyle(gl).borderTopStyle !== 'solid') out.push('timer dock: empty task line has no box');
+                        const oc = dv.querySelector('.cp-tm-topb .cp-tm-it.wait:not(.cp-tm-new) .cp-tm-ck'), gc = gl && gl.querySelector('.cp-tm-ck'); if (oc && gc && (getComputedStyle(oc).fontSize !== getComputedStyle(gc).fontSize || oc.textContent !== gc.textContent || Math.abs(oc.getBoundingClientRect().left - oc.closest('.cp-tm-it').getBoundingClientRect().left - gc.getBoundingClientRect().left + gl.getBoundingClientRect().left) > 1)) out.push('timer dock: ○ of the empty line does not match the circles above it'); }
                       dv.querySelector('[data-tm="stop"]').click(); await window.__settle(1200);
                       if (!dk.hidden) out.push('timer dock: still shown after ■');
                       if (!v.querySelector('.cp-tm-in') || !v.querySelector('.cp-tm-nbin')) out.push('timer dock: idle box not back in the Timer tab'); }
@@ -630,7 +631,7 @@
                     const sig = () => [...v.querySelectorAll('.cp-tm-sk .cp-tm-ski, .cp-tm-sk .cp-tm-skgh')].filter(n => /Smk L\d/.test(n.textContent)).map(n => n.matches('.cp-tm-skgh') ? '[' + n.querySelector('.cp-tm-skgn').textContent + ']' : n.querySelector('.cp-tm-skn').textContent).join('|');
                     if (!D || !window.fwSwLater) out.push('Later blocks: no fwTmDrag / fwSwLater');
                     else { window.fwSwLater('Smk L1'); window.fwSwLater('Smk L2'); window.fwSwLater('Smk L3'); await w();
-                      D.drop({kind: 'later', iid: id(/Smk L1/), el: null}, {lgap: true, before: id(/Smk L3/), grp: ''}); await w();
+                      D.drop({kind: 'later', iid: id(/Smk L1/), el: null}, {gap: 0, list: [id(/Smk L3/)]}); await w();
                       if (sig() !== 'Smk L1|Smk L3|Smk L2') out.push('Later order: L1 moved to the top, got ' + sig());
                       D.drop({kind: 'later', iid: id(/Smk L2/), el: null}, {lmerge: id(/Smk L1/)}); await w();
                       if (sig() !== '[Smk L1, Smk L2]|Smk L1|Smk L2|Smk L3') out.push('Later block: L2 onto L1, got ' + sig());
@@ -649,6 +650,22 @@
                         const x4 = [...v.querySelectorAll('.cp-tm-ski')].find(r => /Smk L4/.test(r.textContent)); if (x4) x4.querySelector('[data-tm="skx"]').click(); await w(); }
                       const g = [...v.querySelectorAll('.cp-tm-skg')].find(n => /Smk L1/.test(n.textContent)); if (g) g.querySelector('[data-tm="skgx"]').click(); await w();
                       if (/Smk L\d/.test((v.querySelector('.cp-tm-sk') || {}).textContent || '')) out.push('Later block: ✕ did not clear the block'); } }
+                  { // 12/22 18:52: Up next + Later = one list: anything goes between anything; Up next onto a Later row = one Up next block of both
+                    const D = window.fwTmDrag, T = window.fwTimer, w = () => window.__settle(1100), qs = () => v.querySelector('.cp-tm-q > .cp-tm-qs');
+                    const U = () => qs() ? [...qs().children].map(n => ({n, id: n.dataset.iid || n.dataset.bid || n.querySelector('.cp-tm-ski').dataset.iid, t: n.matches('.cp-tm-skg') ? '[' + n.querySelector('.cp-tm-skgn').textContent + ']' : n.querySelector('.cp-tm-bn') ? '{' + n.querySelector('.cp-tm-bn').textContent + '}' : n.querySelector('textarea').value})) : [];
+                    const my = () => U().filter(u => /Smk M/.test(u.t)), sg = () => my().map(u => u.t).join('|'), of = t => my().find(u => u.t === t), ids = () => U().map(u => u.id);
+                    const src = u => D.src(u.n.querySelector('.cp-tm-ck')), is = (want, what) => { if (sg() !== want) out.push('one list: ' + what + ': ' + sg() + ' (want ' + want + ')'); };
+                    if (T.replay().cur) { T.swStop(); await w(); }
+                    window.fwSwLater('Smk M1'); window.fwSwLater('Smk M2'); window.fwSwQueue('Smk M3'); window.fwSwQueue('Smk M4, Smk M5'); await w();
+                    if (v.querySelectorAll('.cp-tm-qh').length !== 1) out.push('one list: ' + v.querySelectorAll('.cp-tm-qh').length + ' headings');
+                    is('{Smk M3}|{Smk M4, Smk M5}|Smk M2|Smk M1', 'Up next first, Later under it');
+                    D.drop({kind: 'q', bid: of('{Smk M3}').id, iid: ''}, {gap: ids().indexOf(of('Smk M1').id), list: ids()}); await w(); is('{Smk M4, Smk M5}|Smk M2|{Smk M3}|Smk M1', 'Up next entry between Later rows');
+                    D.drop(src(of('Smk M1')), {gap: ids().indexOf(of('{Smk M4, Smk M5}').id), list: ids()}); await w(); is('Smk M1|{Smk M4, Smk M5}|Smk M2|{Smk M3}', 'Later row above an Up next block');
+                    { const n0 = T.events().length; D.drop(src(of('Smk M1')), {gap: ids().indexOf(of('{Smk M3}').id), list: ids()}); await w(); is('{Smk M4, Smk M5}|Smk M2|Smk M1|{Smk M3}', 'second move'); if (T.events().length - n0 > 2) out.push('one list: a move rewrote the whole list (' + (T.events().length - n0) + ' records)'); }
+                    { const a = of('{Smk M3}').n, t = of('Smk M2').n; t.scrollIntoView({block: 'center'}); await window.__settle(50); const r = t.getBoundingClientRect(), d = D.at(r.left + 60, r.top + r.height / 2, {kind: 'q', bid: a.dataset.bid, iid: '', el: a});
+                      if (!d || !d.lmerge) out.push('one list: Up next over a Later row gives ' + JSON.stringify(d && Object.keys(d))); else { D.drop({kind: 'q', bid: a.dataset.bid, iid: ''}, d); await w(); is('{Smk M4, Smk M5}|{Smk M2, Smk M3}|Smk M1', 'Up next onto a Later row'); } }
+                    { const b = of('{Smk M2, Smk M3}'), l = b ? [...b.n.querySelectorAll('.cp-tm-iin')].map(x => x.value).join('|') : ''; if (l !== 'Smk M2|Smk M3') out.push('one list: merged parts ' + l); }
+                    my().forEach(u => u.n.dataset.iid ? T.swRec([{act: 'fix', id: u.id, item: 'swskx', value: 1}]) : window.fwSwDropBlock(u.id)); await w(); if (my().length) out.push('one list: left over ' + sg()); }
                   { // 12/23: a running block that ends (■, or another timer starts) leaves its unfinished tasks in Later; ▶ takes them back
                     const T = window.fwTimer, w = () => window.__settle(1100), lat = re => [...v.querySelectorAll('.cp-tm-ski .cp-tm-skn')].map(n => n.textContent).filter(t => re.test(t)).join('|');
                     if (T.replay().cur) { T.swStop(); await w(); }

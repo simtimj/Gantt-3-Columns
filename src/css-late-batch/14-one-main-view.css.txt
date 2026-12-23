@@ -437,7 +437,6 @@
   /* Up next panel (2026-12-16, Julius: "a dividing line between what's up next and what's currently running… its own
      individual thing that can scroll… hide it with a button also on the bottom"). */
   #calPanel .cp-tm-q{border-top:1px solid var(--cp-line);border-bottom:1px solid var(--cp-line);padding:var(--g-gap-2) 0 0!important;margin:var(--g-gap-3) 0!important;}
-  #calPanel .cp-tm-qs{max-height:min(40vh,320px);overflow-y:auto;overscroll-behavior:contain;}
   #calPanel :is(.cp-tm-qhide,.cp-tm-qbar){all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:var(--g-gap-2) 2px;font-size:var(--g-fs-sm);font-weight:600;color:var(--cp-muted,var(--muted));-webkit-tap-highlight-color:transparent;}
   #calPanel .cp-tm-qhide{text-align:center;border-top:1px dashed var(--cp-line);}
   #calPanel .cp-tm-qbar{border-top:1px solid var(--cp-line);border-bottom:1px solid var(--cp-line);margin:var(--g-gap-3) 0;}
@@ -487,7 +486,7 @@
     #calPanel .cp-tm-top.run > .cp-tm-btn{width:24px;height:24px;}
   }
   /* 12/17 03:00 Skipped list at the bottom of the Timer tab's top area: ✕ name (tap = copy) · ＋ add to the running block · ✕ clear */
-  #calPanel .cp-tm-sk{border-top:1px solid var(--cp-line);margin-top:var(--g-gap-3);padding-top:var(--g-gap-2);} /* 12/22: no scroll box of its own (its end sat below the area's edge, out of reach); the whole top area scrolls */
+  /* 12/22: Up next + Later = one list (.cp-tm-q.cp-tm-sk), no scroll box of its own; the whole top area scrolls */
   #calPanel .cp-tm-ski{display:flex;align-items:center;gap:var(--g-gap-2);padding:var(--g-gap-1) 2px;}
   #calPanel .cp-tm-ski .cp-tm-ck{color:var(--g-red);}
   #calPanel .cp-tm-skn{flex:1 1 0;width:0;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--g-fs-md);line-height:1.25;resize:none;overflow:hidden;field-sizing:content;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;-webkit-tap-highlight-color:transparent;}
@@ -593,13 +592,12 @@
   #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-sk :is(.cp-tm-ski,.cp-tm-skgh){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
   /* Running block: its open tasks end with an empty task line (.cp-tm-new, 12/22 17:38, Julius: "as if I already have a subtask in there and I erase it all"); the ○ is a dim mark, not a button */
   /* 12/23 Julius ("the way the styling is where there is an add to timer box, put that on the bottom of the active list… it's kind of dark and hard to notice"): the empty task line = the light bordered box with a bigger ＋ (still a real empty task, not a button) */
-  #calPanel .cp-tm-its > .cp-tm-it.cp-tm-new{box-sizing:border-box;align-items:center;max-width:280px;min-height:32px;margin:var(--g-gap-2) 0;padding:var(--g-gap-1) var(--g-gap-4);border:1px solid var(--g-tm-add-line);border-radius:var(--g-radius-lg);background:color-mix(in srgb,var(--g-grey-900) 55%,transparent);}
+  #calPanel .cp-tm-its > .cp-tm-it.cp-tm-new{box-sizing:border-box;margin:var(--g-gap-1) 0;padding:1px 2px 1px 1px;border:1px solid var(--g-tm-add-line);border-radius:var(--g-radius-lg);background:color-mix(in srgb,var(--g-grey-900) 55%,transparent);}
   #calPanel .cp-tm-it.cp-tm-new:focus-within{border-color:rgba(255,138,61,.55);}
-  #calPanel .cp-tm-it.cp-tm-new > .cp-tm-ck{opacity:1;border:0;background:none;font-size:var(--g-tm-add-plus);font-weight:700;line-height:1;color:var(--g-grey-100);}
-  #calPanel .cp-tm-it.cp-tm-new .cp-tm-gst{font-size:var(--g-fs-lg);}
+  #calPanel .cp-tm-it.cp-tm-new > .cp-tm-ck{opacity:1;border:0;background:none;} /* 12/22 18:54 Julius: same size as the circles above it */
+  #calPanel .cp-tm-it.cp-tm-new .cp-tm-gst:focus{border-bottom:0;} /* the box is the mark, no underline */
   #calPanel .cp-tm-it.cp-tm-new .cp-tm-gst::placeholder{color:var(--g-grey-500);}
   html[data-theme=light] #calPanel .cp-tm-its > .cp-tm-it.cp-tm-new{background:rgba(255,255,255,.85);border-color:var(--g-tm-add-line-lt);}
-  html[data-theme=light] #calPanel .cp-tm-it.cp-tm-new > .cp-tm-ck{color:var(--g-grey-800);}
   #calPanel .cp-tm-one .cp-tm-i1{display:block;font-size:var(--g-fs);line-height:18px;overflow-wrap:anywhere;}
   /* Later blocks boxed (12/22 03:07, Julius: "a bordered cell for the group with an underline… the typical timer styling… easier to differentiate them"): the classic timer block box + a line under the header. */
   #calPanel .cp-tm-skg{margin:var(--g-gap-1) 0 var(--g-gap-2);padding:1px 2px 2px;border:1px solid var(--cp-line,var(--border));border-radius:var(--g-radius-xl);background:rgba(255,255,255,.025);}

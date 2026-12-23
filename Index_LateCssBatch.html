@@ -1663,7 +1663,9 @@
   html[data-theme=light] #calPanel .cp-tm-its > .cp-tm-it.cp-tm-new{background:rgba(255,255,255,.85);border-color:var(--g-tm-add-line-lt);}
   #calPanel .cp-tm-one .cp-tm-i1{display:block;font-size:var(--g-fs);line-height:18px;overflow-wrap:anywhere;}
   /* Later blocks boxed (12/22 03:07, Julius: "a bordered cell for the group with an underline… the typical timer styling… easier to differentiate them"): the classic timer block box + a line under the header. */
-  #calPanel .cp-tm-skg{margin:var(--g-gap-1) 0 var(--g-gap-2);padding:1px 2px 2px;border:1px solid var(--cp-line,var(--border));border-radius:var(--g-radius-xl);background:rgba(255,255,255,.025);}
-  html[data-theme=light] #calPanel .cp-tm-skg{background:rgba(0,0,0,.015);}
-  #calPanel .cp-tm-skg > .cp-tm-skgh{border-bottom:1px solid var(--cp-line,var(--border));margin-bottom:var(--g-gap-1);}
+  /* 12/23 08:12 (Julius: "2 blocks right now, right next to each other… way too close… not obvious what is separated. Put them in a surrounding block"): every block in Later, with or without ▶, = the same box with a clear border, a line under its title and space around it; single tasks stay plain rows. */
+  #calPanel .cp-tm-qs > :is(.cp-tm-skg,.cp-tm-qb:not(.cp-tm-qt)){margin:var(--g-gap-4) 0;padding:var(--g-gap-1) var(--g-gap-2) var(--g-gap-2);border:1px solid var(--g-tm-add-line);border-radius:var(--g-radius-xl);background:rgba(255,255,255,.04);}
+  #calPanel .cp-tm-qs > :is(.cp-tm-skg,.cp-tm-qb:not(.cp-tm-qt)):first-child{margin-top:var(--g-gap-1);}
+  html[data-theme=light] #calPanel .cp-tm-qs > :is(.cp-tm-skg,.cp-tm-qb:not(.cp-tm-qt)){background:rgba(0,0,0,.02);border-color:var(--g-tm-add-line-lt);}
+  #calPanel .cp-tm-skg > .cp-tm-skgh,#calPanel .cp-tm-qs > .cp-tm-qb.open:not(.cp-tm-qt) > .cp-tm-bh{border-bottom:1px solid var(--cp-line,var(--border))!important;margin-bottom:var(--g-gap-1);font-weight:600;}
 </style>

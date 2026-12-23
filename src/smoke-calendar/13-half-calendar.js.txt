@@ -420,7 +420,10 @@
                             else { if (hr.right - r.right > 3) out.push('block arrow not at the right end');
                               f.click(); await window.__settle(100); if (qn()[0].querySelector('.cp-tm-it')) out.push('block arrow did not collapse');
                               qn()[0].querySelector('[data-tm="bfold"]').click(); await window.__settle(100); if (!qn()[0].querySelector('.cp-tm-it')) out.push('block arrow did not expand'); }
-                            if (getComputedStyle(qn()[0]).borderLeftWidth !== '0px') out.push('block still drawn as a box'); } } }
+                            { // 12/23: each block in Later = its own box, clear of the next one
+                              const bx = qn().filter(b => !b.classList.contains('cp-tm-qt')); if (bx.some(b => getComputedStyle(b).borderLeftWidth !== '1px')) out.push('Later: a block has no box');
+                              bx.slice(1).forEach(b => { const p0 = b.previousElementSibling; if (b.getBoundingClientRect().top - p0.getBoundingClientRect().bottom < 6) out.push('Later: block too close to the one above'); });
+                              const qh = v.querySelector('.cp-tm-qh').textContent; if (!/^Later · \d+$/.test(qh)) out.push('Later: heading is ' + qh); } } } }
                       // a running block (12/16): nothing leaves it; new typed parts and items holding commas become items in it.
                       T.swStop(); await w(); T.swStart('Smk b1, Smk b2'); await w(); { const c = T.replay().cur; ids.push(c); }
                       window.fwSwAddText('Smk b3'); await w(); // 12/18: plain entry with commas + an add = one block of all the parts

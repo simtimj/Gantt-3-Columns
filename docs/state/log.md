@@ -253,3 +253,5 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-23 · Timer: Up next + Later = one list, drag anything anywhere in it; Add a task… line matches the rows above · 🧪 · notes "Up next + Later = one list"
 - 2026-12-23 · Prev: Today section = the All day box for today (order, repeating, scheduled, running), live; drag into tomorrow · 🧪 · notes "Prev Today = the All day box"
 - 2026-12-23 · New task box: 🎤 ➤ ✕ bigger, box same size · 🧪 · notes "New task box: bigger 🎤 ➤ ✕"
+- 2026-12-23 · Timer: Up next & Later is just "Later"; each block in it boxed with space around · 🧪 · notes "Everything is Later"
+- 2026-12-23 · Watch: ＋ append + thin Add to Later, ✓ Next removed, ■ Stop under the parts, Up next → Later · 🧪 · notes "Watch: ＋ append"

@@ -55,11 +55,13 @@ export function blocks(list, F) {
     const f = F[id]; if (!f.swblk || (f.swdel && Number(f.swdel.value) === 1)) return;
     const b = B[f.swblk.name]; if (!b) return; const x = byId[id] || null;
     b.items.push({ id, name: (f.swname && f.swname.name) || (x ? x.name : '') || '', pos: Number(f.swblk.value) || 0,
-      done: !!(f.swdone && Number(f.swdone.value) >= 1), skip: !!(f.swdone && Number(f.swdone.value) === 2), skx: !!(f.swskx && Number(f.swskx.value) === 1), x });
+      done: !!(f.swdone && Number(f.swdone.value) >= 1), skip: !!(f.swdone && Number(f.swdone.value) === 2), skx: !!(f.swskx && Number(f.swskx.value) === 1),
+      lo: f.swlord ? Number(f.swlord.value) || 0 : null, lm: !!(f.swlord && f.swlord.name === 'm'), lg: f.swlgrp ? String(f.swlgrp.name || '') : '', x });
   });
   return Object.values(B).filter(b => b.items.length).map(b => {
     b.items.sort((p, q) => p.pos - q.pos || (p.id < q.id ? -1 : 1));
     b.run = b.items.some(i => i.x && i.x.run);
+    const st = b.items.filter(i => i.x); b.a = st.length ? Math.min(...st.map(i => i.x.segs[0][0])) : b.at;
     return b;
   });
 }
@@ -83,6 +85,22 @@ export function routines(cal, tags, now) {
     .filter(r => !tags.has(r.tag) && !seen.has(r.tag) && seen.add(r.tag));
 }
 
+/* 12/24 (PWA skList / skGroups / qUnits; Julius: "I only see the blocks. I don't see the tasks in the watch, but I see it in the
+   phone app"): the phone's Later list = Up next blocks + Later rows (↷ parts of the last 14 days not cleared, swskx) in one
+   order. A Later row (or a Later block of 2+ parts, swlgrp) is {id: its first part, rows: [parts]}; k = dragged place or null. */
+export function laterUnits(bl, now) {
+  const l = []; bl.forEach(b => { if (b.a && now - b.a > 14 * DAY) return; b.items.forEach(i => { if (i.skip && !i.skx) l.push({ b, i }); }); });
+  const lk = ({ b, i }) => i.lo != null ? i.lo : (b.a || 0);
+  l.sort((p, q) => lk(q) - lk(p)).splice(200);
+  const n = {}; l.forEach(({ i }) => { if (i.lg) n[i.lg] = (n[i.lg] || 0) + 1; });
+  const g = [], seen = {}; l.forEach(x => { const k = x.i.lg && n[x.i.lg] > 1 ? x.i.lg : '';
+    if (!k) return g.push([x.i]); if (seen[k]) return; seen[k] = 1; g.push(l.filter(y => y.i.lg === k).map(y => y.i)); });
+  const q = bl.filter(blkQueued).sort(qOrder).map(b => ({ id: b.id, b, k: b.top > 0 ? b.top : null }));
+  const all = q.concat(g.map(rows => ({ id: rows[0].id, rows, k: rows[0].lm ? rows[0].lo : null })));
+  const X = all.filter(u => u.k != null).sort((a, z) => z.k - a.k);
+  let at = 0; X.forEach((u, j) => { if (u.b) at = j + 1; }); X.splice(at, 0, ...all.filter(u => u.k == null)); return X;
+}
+
 // The watch's whole view: the running entry (+ its block) and Up next. s per part: 0 open · 1 done · 2 skipped · 3 running.
 export function summary(events, now, cal) {
   const { list, F } = entries(events, now), bl = blocks(list, F), run = list.find(x => x.run) || null;
@@ -96,7 +114,8 @@ export function summary(events, now, cal) {
     const src = b && b.src, ev = src && (cal || []).find(x => x.eventId + '@' + Number(x.startMs) === src);
     if (ev) r.end = Date.parse(ev.end) || 0; // block loaded from a calendar event: buzz at the event's end
   }
-  const next = bl.filter(blkQueued).sort(qOrder).slice(0, 30).map(b => ({ bid: b.id, n: b.name, task: b.task, items: parts(b) }));
+  const next = laterUnits(bl, now).slice(0, 40).map(u => u.b ? { bid: u.b.id, n: u.b.name, task: u.b.task, items: parts(u.b) }
+    : { bid: '', lid: u.id, later: true, n: u.rows.map(i => i.name).join(', '), task: u.rows.length < 2, items: u.rows.map(i => ({ id: i.id, n: i.name, s: 0 })) });
   return { now, run: r, next, routines: routines(cal, tags, now).slice(0, 10) };
 }
 
@@ -183,6 +202,19 @@ export function makeOps(rid) {
       if (q.start && first) recs.push({ act: 'start', id: first.id, name: first.n.slice(0, 120) });
       return recs;
     },
+    /* A Later row / Later block (q.id = its first part). ▶ = start it now as a new timer (its names = the parts); running +
+       q.to 'add' = added to the running block (the phone's ＋). Either way the parts leave the Later list (swskx 1, like ＋). */
+    lgo(S, q) {
+      const u = S.later(q.id); if (!u) throw new Error('Not in Later anymore — pull to refresh');
+      const text = u.rows.map(i => clean(i.name)).filter(Boolean).join(', '); if (!text) throw new Error('Nothing to start');
+      const off = u.rows.map(i => ({ act: 'fix', id: i.id, item: 'swskx', value: 1 }));
+      if (q.to === 'add' && S.run()) return this.say(S, { text }).concat(off);
+      const [recs, ids] = queue(text, '', 0), first = ids.find(i => !i.done);
+      if (first) recs.push({ act: 'start', id: first.id, name: first.n.slice(0, 120) });
+      return recs.concat(off);
+    },
+    // ✕ a Later row / Later block off the list (the phone's ✕; the parts stay ↷ in their old blocks).
+    lx(S, q) { const u = S.later(q.id); return u ? u.rows.map(i => ({ act: 'fix', id: i.id, item: 'swskx', value: 1 })) : []; },
     // ▶ on a routine (today's repeating event): loaded as a block tagged like Auto Up next, first open part starts.
     routine(S, q) {
       const r = S.routines.find(x => x.tag === q.tag); if (!r) throw new Error('Already loaded — pull to refresh');
@@ -228,6 +260,7 @@ export function makeWatchTimer(db, env = {}) {
     S.blk = id => bl.find(b => b.id === id) || null;
     S.item = id => { for (const b of bl) { const i = b.items.find(x => x.id === id); if (i) return Object.assign({ bid: b.id }, i); } return null; };
     S.queued = () => bl.filter(blkQueued).sort(qOrder);
+    S.later = id => laterUnits(bl, t).find(u => !u.b && u.id === id) || null;
     S.routines = routines(cal, new Set(Object.keys(F).filter(id => F[id].swbsrc).map(id => String(F[id].swbsrc.name || ''))), t);
     return S;
   }
@@ -238,7 +271,7 @@ export function makeWatchTimer(db, env = {}) {
       q = q || {}; const op = OPS[q.do]; if (!op) throw new Error('Unknown timer action');
       const [evs, cal] = await Promise.all([events(), calToday()]);
       const S = view(evs, cal, now()), was = (S.run() || {}).blk;
-      await save(op(S, q));
+      await save(op.call(OPS, S, q));
       let after = await events();
       if (was) { // the running block ended (■ or another start): its unfinished parts go to Later
         const S2 = view(after, cal, now());

@@ -66,6 +66,7 @@ public class TimerTile extends TileService {
         JSONObject o = new JSONObject().put("do", p[0]);
         if (p[0].equals("go")) o.put("bid", p[1]);
         if (p[0].equals("routine")) o.put("tag", p[1]);
+        if (p[0].equals("lgo")) o.put("id", p[1]); // 12/24: a Later row (↷ task) on top
         return o;
     }
 
@@ -91,7 +92,7 @@ public class TimerTile extends TileService {
             JSONArray next = v.optJSONArray("next"), rs = v.optJSONArray("routines");
             JSONObject b = next != null && next.length() > 0 ? next.optJSONObject(0) : null;
             JSONObject r = b == null && rs != null && rs.length() > 0 ? rs.optJSONObject(0) : null;
-            if (b != null) row.addContent(chip("▶ " + b.optString("n"), load("go|" + b.optString("bid") + "|" + nonce)));
+            if (b != null) row.addContent(chip("▶ " + b.optString("n"), load((b.optBoolean("later") ? "lgo|" + b.optString("lid") : "go|" + b.optString("bid")) + "|" + nonce)));
             else if (r != null) row.addContent(chip("▶ " + r.optString("n").replaceAll("\\[\\s*\\]\\s*", ""), load("routine|" + r.optString("tag") + "|" + nonce)));
             row.addContent(space(6));
             row.addContent(round("🎤", 0xFF1A73E8, open(true)));

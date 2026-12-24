@@ -342,6 +342,7 @@ public class MainActivity extends Activity {
         col.addView(top);
         paintClock();
         col.addView(boxView(true)); // 12/24 Julius: right above the first task, easy to reach (was under the parts)
+        col.addView(gap(8)); // 12/24 Julius: the tasks under the input bar were touching it
         JSONArray items = run.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) col.addView(partRow(items.optJSONObject(i)));
     }

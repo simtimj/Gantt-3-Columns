@@ -11,6 +11,11 @@ on:
   pull_request:
     paths: ['watch/**', '.github/workflows/watch.yaml']
   workflow_dispatch:
+    inputs:
+      shots:
+        description: 'Also take watch screenshots (emulator, adds ~6 min)'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -50,8 +55,10 @@ jobs:
   # update with the whole process of moving it and updating it"): the APK on a round Wear OS emulator, in demo mode (made-up
   # data, no pairing, never calls Gaunt): idle · a Later block opened · a running block. Pushed to the `watch-shots` branch
   # (<apk name>/*.png, the branch holds only the newest build) + uploaded as the run's "…-screens" artifact.
+  # Only when asked (12/24 Julius: the wait is the problem, not usage): Actions → Build watch app → Run workflow → tick "shots".
   screens:
     needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.shots }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

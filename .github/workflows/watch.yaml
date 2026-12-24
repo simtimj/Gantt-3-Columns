@@ -72,9 +72,15 @@ jobs:
           profile: wearos_large_round
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
+          # Wear OS boots into "Starting…" + setup first (the 1st run's shots were only that): skip setup (TEST_MODE), wait for
+          # the launcher, and before each shot wait until our screen is the one in front.
           script: |
+            adb shell settings put global device_provisioned 1; adb shell settings put secure user_setup_complete 1; adb shell am broadcast -a com.google.android.clockwork.action.TEST_MODE || true
+            sleep 60
             adb install -r apk/*.apk
             mkdir -p shots
+            for i in $(seq 1 30); do adb shell am start -W -n io.github.simtimj.gauntwatch/.MainActivity --es demo idle > /dev/null; sleep 3; adb shell dumpsys activity activities | grep -q "mResumedActivity.*gauntwatch" && break; adb shell input keyevent KEYCODE_BACK; done
+            adb shell am force-stop io.github.simtimj.gauntwatch
             adb shell am start -W -n io.github.simtimj.gauntwatch/.MainActivity --es demo idle && sleep 4 && adb exec-out screencap -p > shots/1-idle.png
             adb shell am force-stop io.github.simtimj.gauntwatch
             adb shell am start -W -n io.github.simtimj.gauntwatch/.MainActivity --es demo open && sleep 4 && adb shell input swipe 225 380 225 120 300 && sleep 2 && adb exec-out screencap -p > shots/2-later-open.png

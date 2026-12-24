@@ -3432,6 +3432,16 @@ let fails = 0;
                 if (rows() !== want) bad.push('tomorrow after the save: ' + rows());
                 if (ids.some(k => !S[k] || S[k].start !== t1) || S['tm-k'].par !== 'tm-o1') bad.push('not saved: ' + JSON.stringify(ids.map(k => S[k] && S[k].start)));
                 api.today(); await window.__settle(900); if (/ord|un |kid/.test(rows())) bad.push('back on today: ' + rows());
+                { // 12/24: a past day sends to the day after it (Wed → Thu), not to tomorrow
+                  const tm1 = L.fromISO(t0).minus({ days: 1 }).toISODate(), ms = L.fromISO(tm1, { zone: Z }).toMillis();
+                  S['tm-y'] = { eventId: 'tm-y', id: 'tm-y|' + ms, startMs: ms, title: 'TM yesterday', allDay: true, start: tm1, end: t0, color: '#f6bf26', colorId: '5', urg: '2', cal: 'Main', calId: 'main', editable: true, ord: 1000 };
+                  window.fwCalendar.refresh(); await window.__settle(1200); api.gotoDate(tm1); await window.__settle(900);
+                  const w = L.fromISO(t0, { zone: Z }).toFormat('ccc M/d');
+                  if (!tmb() || tmb().textContent.indexOf(w) !== 0) bad.push('past day chip should say ' + w + ': ' + (tmb() ? tmb().textContent : 'gone'));
+                  else if (!snd() || !/Send \d/.test(snd().textContent)) bad.push('past day Send: ' + (snd() ? snd().textContent : 'gone'));
+                  else { snd().click(); await window.__settle(300); window.fwUndo.flush(); await window.__settle(2500); if (S['tm-y'].start !== t0) bad.push('past day send saved to ' + S['tm-y'].start); }
+                  api.today(); await window.__settle(600);
+                }
                 Object.keys(S).forEach(k => delete S[k]); Object.assign(S, keep); window.fwCalendar.refresh(); await window.__settle(1200); return bad.join(' · '); });
               if (tr) errs.push('tomorrow row: ' + tr);
             }

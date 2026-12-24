@@ -3411,13 +3411,13 @@ let fails = 0;
                 if (!/Send 5/.test(snd().textContent)) bad.push('count: ' + snd().textContent);
                 const fr = box().getBoundingClientRect(), br = tmb().getBoundingClientRect(), sr = snd().getBoundingClientRect(); if (br.right > fr.right + 1 || br.bottom > fr.bottom + 1 || sr.left < fr.left - 1 || sr.right > br.left + 1) bad.push('buttons outside the box / overlapping'); if (br.left - sr.right > 16 || sr.left - fr.left > 24) bad.push('day chip not beside Send on the left: ' + [fr.left, sr.left, sr.right, br.left].map(Math.round)); if (!/^Tomorrow/.test(tmb().textContent)) bad.push('chip default: ' + tmb().textContent);
                 snd().click(); await window.__settle(300);
-                if (/ord one|un one|kid/.test(rows())) bad.push('still on today: ' + rows()); if (snd()) bad.push('Send still shown: ' + snd().textContent); if (!/done/.test(rows()) || !/repeat/.test(rows())) bad.push('done / repeating left today: ' + rows());
+                if (/ord one|un one|kid/.test(rows())) bad.push('still on today: ' + rows()); if (!snd() || !tmb() || /\d/.test(snd().textContent) || !snd().hasAttribute('aria-disabled')) bad.push('after the send the pair should stay, Send dimmed: ' + (snd() ? snd().outerHTML.slice(0, 120) : 'gone')); if (!/done/.test(rows()) || !/repeat/.test(rows())) bad.push('done / repeating left today: ' + rows());
                 window.fwUndo.undo(); await window.__settle(400); if (rows() !== r0) bad.push('Undo: ' + rows()); if (S['tm-o1'].start !== t0) bad.push('Undo: saved anyway');
                 pick(t2); await window.__settle(200); { const w = L.fromISO(t2, { zone: Z }).toFormat('ccc M/d'); if (tmb().textContent.indexOf(w) !== 0 || snd().title.indexOf(w) < 0) bad.push('picked day: ' + tmb().textContent + ' / ' + snd().title); }
                 pick(t1); await window.__settle(200); if (!/^Tomorrow/.test(tmb().textContent)) bad.push('back to tomorrow: ' + tmb().textContent);
                 snd().click(); await window.__settle(200); api.gotoDate(t1); await window.__settle(900);
                 const want = 'O0 already there, O0 ord one, O1 kid, O0 ord two, U0 un one, U0 un two', ids = ['tm-o1', 'tm-o2', 'tm-u1', 'tm-u2', 'tm-k'];
-                if (L.fromJSDate(api.getDate()).setZone(Z).toISODate() !== t1 && api.getDate().toISOString().slice(0, 10) !== t1) bad.push('Tomorrow opened ' + api.getDate().toISOString()); if (tmb()) bad.push('day chip shown on tomorrow');
+                if (L.fromJSDate(api.getDate()).setZone(Z).toISODate() !== t1 && api.getDate().toISOString().slice(0, 10) !== t1) bad.push('Tomorrow opened ' + api.getDate().toISOString()); if (!tmb() || !/^Mon|^Tue|^Wed|^Thu|^Fri|^Sat|^Sun/.test(tmb().textContent) || tmb().textContent.indexOf(L.fromISO(t2, { zone: Z }).toFormat('ccc M/d')) !== 0) bad.push('chip on tomorrow should default to the day after: ' + (tmb() ? tmb().textContent : 'gone'));
                 if (rows() !== want) bad.push('tomorrow before the save: ' + rows());
                 window.fwUndo.flush(); await window.__settle(2500);
                 if (rows() !== want) bad.push('tomorrow after the save: ' + rows());

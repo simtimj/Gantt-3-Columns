@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
    Function (watchAdd: Gaunt AI, yellow unless you say an urgency) → "Added ✓" + buzz, Undo for 5 s, Again.
    First run: type the 6-digit code from Gaunt (Voice add → ⌚ Pair a watch). Offline: the words wait and go next time. */
 public class AddActivity extends Activity {
-    private static final int SPEAK = 1;
+    private static final int SPEAK = 1, SAY_CODE = 2;
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
@@ -103,11 +103,37 @@ public class AddActivity extends Activity {
 
     // ---- pairing
     private void showPair(String msg) {
-        show(msg.isEmpty() ? "Pair with Gaunt" : msg, "In Gaunt: Voice add → ⌚ Pair a watch, then type the code here", Color.WHITE);
+        show(msg.isEmpty() ? "Pair with Gaunt" : msg, "In Gaunt: hold ＋ → ⌚ Pair a watch, then say or type the code", Color.WHITE);
         codeBox.setVisibility(View.VISIBLE); codeBox.setText("");
         main.setText("Pair"); main.setVisibility(View.VISIBLE);
         main.setOnClickListener(v -> pair(codeBox.getText().toString()));
-        undo.setVisibility(View.GONE); second.setVisibility(View.GONE);
+        undo.setVisibility(View.GONE);
+        // 12/24 Julius: "I can press the mic and say it… that keyboard interface on the watch is tough."
+        second.setText("🎤 Say the code"); second.setVisibility(View.VISIBLE);
+        second.setOnClickListener(v -> sayCode());
+    }
+
+    private void sayCode() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Say the 6 numbers");
+        try { startActivityForResult(i, SAY_CODE); }
+        catch (ActivityNotFoundException e) { showPair("No speech on this watch — type the code"); }
+    }
+
+    // "one two three, four five six" / "123 456" / "oh" / "double 5" → digits only.
+    static String digits(String said) {
+        String[] w = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine" };
+        String t = " " + said.toLowerCase(java.util.Locale.US).replaceAll("[^a-z0-9]+", " ") + " ";
+        t = t.replace(" oh ", " 0 ").replace(" o ", " 0 ").replace(" to ", " 2 ").replace(" too ", " 2 ").replace(" for ", " 4 ").replace(" won ", " 1 ").replace(" ate ", " 8 ");
+        for (int k = 0; k < w.length; k++) t = t.replace(" " + w[k] + " ", " " + k + " ").replace(" " + w[k] + " ", " " + k + " ");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(" (double|triple) (\\d)").matcher(t);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) m.appendReplacement(sb, " " + (m.group(1).equals("double") ? m.group(2) + m.group(2) : m.group(2) + m.group(2) + m.group(2)));
+        m.appendTail(sb);
+        return sb.toString().replaceAll("\\D", "");
     }
 
     private void pair(String code) {
@@ -146,6 +172,15 @@ public class AddActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == SAY_CODE) {
+            ArrayList<String> heard = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (res != RESULT_OK || heard == null || heard.isEmpty()) { showPair("Didn’t catch that — try again"); return; }
+            String code = "";
+            for (String h : heard) { String d = digits(h); if (d.length() == 6) { code = d; break; } if (code.isEmpty()) code = d; }
+            if (code.length() == 6) { codeBox.setText(code); pair(code); }
+            else { showPair("Heard “" + heard.get(0) + "” — say the 6 numbers again"); codeBox.setText(code); }
+            return;
+        }
         if (req != SPEAK) return;
         ArrayList<String> got = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         if (res != RESULT_OK || got == null || got.isEmpty() || got.get(0).trim().isEmpty()) { show("Didn’t catch that", "Tap 🎤 Speak", Color.parseColor("#FDD663")); return; }

@@ -631,6 +631,22 @@
   setTimeout(() => { const cp = document.getElementById('calPanel'); if(cp && window.MutationObserver) new MutationObserver(ms => {
     if(ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('fc-timegrid-event-harness') || (n.querySelector && n.querySelector('.fc-timegrid-event-harness')))))) pushSoon();
   }).observe(cp, {childList: true, subtree: true}); }, 0);
+  /* A day's timer total: an entry counts on the day it started, so the Timer tab's day headers and the calendar header agree. */
+  const dayTot = (list, d) => list.reduce((n, x) => laParts(x.segs[0][0]).date === d ? n + x.ms : n, 0);
+  /* "Timer: 2:15:33" at the top left of the full calendar's header (12/24, Julius: "show the total for the day… at the top
+     left of the calendar section in the header"). One-day view = the day on screen; several days = today, while it's in
+     range. Hidden when there's no such day, and on another day with no timers. Lives beside FullCalendar's own nodes in #calMount. */
+  function headTot(now, list){
+    const mount = document.getElementById('calMount'), bar = mount && mount.querySelector('.fc-header-toolbar'); if(!bar) return;
+    let el = mount.querySelector(':scope > .cp-tmtot');
+    const api = window.fwCalendar && fwCalendar.api && fwCalendar.api(), today = laParts(now).date; let d = '';
+    if(api){ const a = laParts(+api.view.currentStart).date, z = laParts(+api.view.currentEnd - 1).date; d = a === z ? a : a <= today && today <= z ? today : ''; }
+    const ms = d ? dayTot(list, d) : 0;
+    if(!d || (!ms && d !== today)){ if(el) el.remove(); return; }
+    if(!el){ el = document.createElement('div'); el.className = 'cp-tmtot'; el.innerHTML = '<span>Timer:</span> <b></b>'; mount.appendChild(el); }
+    const t = fmt(ms), b = el.lastChild; if(b.textContent !== t) b.textContent = t;
+    el.classList.toggle('on', d === today && list.some(x => x.run));
+  }
   function paint(){
     if(tmDrag) return; // a drag is on (12/21): the list stays as it is under the finger
     const now = Date.now(), list = entries(now), cur = list.find(x => x.run) || null, bMap = {};
@@ -703,6 +719,7 @@
     });
     pushApply();
     listPaint(now, list);
+    headTot(now, list);
     window.fwSwLaterMark(Object.values(bMap));
     cardTick(list);
     bcardTick(bMap);
@@ -1554,7 +1571,7 @@
         const d = laParts(u.a).date;
         if(d !== day && heads){
           day = d;
-          const tot = list.filter(x => laParts(x.segs[0][0]).date === d).reduce((n, x) => n + x.ms, 0);
+          const tot = dayTot(list, d);
           const lab = d === todayD ? 'Today' : d === yD ? 'Yesterday' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
           h += '<div class="cp-tm-day"><span>' + lab + '</span><span' + (d === todayD ? ' data-tmday' : '') + '>' + fmt(tot) + '</span></div>';
         }
@@ -1633,7 +1650,7 @@
     const bById = {}; bl.forEach(b => bById[b.id] = b);
     v.querySelectorAll('[data-tmb]').forEach(el => { const b = bById[el.dataset.tmb]; if(b) el.textContent = fmt(b.ms); });
     const td = v.querySelector('[data-tmday]');
-    if(td){ const d0 = laParts(now).date; td.textContent = fmt(list.filter(x => laParts(x.segs[0][0]).date === d0).reduce((n, x) => n + x.ms, 0)); }
+    if(td) td.textContent = fmt(dayTot(list, laParts(now).date));
   }
   window.fwSwPaint = () => { try{ paint(); }catch(e){ console.error(e); } };
   setInterval(() => { if(document.visibilityState !== 'hidden') window.fwSwPaint(); }, 1000);

@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -72,6 +72,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - 🧪 **Box split** (2026-12-17): a comma title that **starts with a box** (`[]` or `[x]`) splits only at the boxes, so commas stay inside each part: `[] coffee, meds, [] yoga, exercise` = 2 parts. No box at the start = one part per comma, as before. Same for ▶, Up next, Auto Up next and both ✂ buttons.
 - 🧪 **[x] parts start done; + under the open parts** (2026-12-17): in a comma title, a part that starts with **[x]** (or [X]) comes in already ✓ done when it becomes a timer block (▶, Up next, Auto Up next, ✂). **[]** / **[ ]** parts stay open, the mark is dropped as before. The block's **+** (add a part) now sits right under the open parts, above the done ones, where the new part lands.
 - 🧪 **All of it is "Later"; blocks boxed** (2026-12-23): the timer's one list is called **Later · n** (the event menu's Up next button and the ⚙ auto setting say Later too). Each block in it, with or without ▶, sits in its own bordered box with a line under its title and space around it; single tasks stay plain rows. The watch app still says Up next.
+- 🧪 **Timer total in the calendar header** (2026-12-24): top left of the calendar, `Timer: 2:15:33` = everything timed on the day you're looking at, counting live (orange) while a timer runs. Same number as the Timer tab's day header. In a multi-day view it's today's total.
 - 🧪 **Up next + Later = one list** (2026-12-23): the Timer tab has one section, **Up next & Later · n**. Tasks stay separate; hold-drag any of them anywhere in it: between two entries = that place, onto another task = grouped. An Up next task (or a calendar event) dropped onto a Later task makes one Up next block of both; Later onto Later stays a Later block. New Up next tasks land under the last Up next entry, new Later ones under those. **▴ Hide** folds the whole list. The running block's **Add a task…** line is now the same size as the rows above it (a ○ in place of the big ＋), keeps its border and has no underline.
 - 🧪 **Edit tasks in Later** (2026-12-23): tap a task's name in the timer's Later list (on its own or inside a Later block) and type; Enter or leaving it saves, emptied = the old name stays, ✕ clears the row. **⧉** copies the name while you edit (was: tap the name = copy). The Later list no longer scrolls in its own small box, so the last rows can be reached, and the lists stay where you scrolled them after a change.
 - 🧪 **Unfinished tasks → Later** (2026-12-23): when a running timer block ends (■, or another timer starts, on the app or the watch), every task in it that isn't ✓ goes to the timer's **Later** list, the one that was running too. Deleted tasks and the empty line don't; a single-task timer doesn't either. **▶** on the stopped block (Today) takes them back out of Later and carries on. Later now shows up to 200 rows (was 40).

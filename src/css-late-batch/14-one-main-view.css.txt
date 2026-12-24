@@ -612,4 +612,11 @@
   #calPanel .cp-tm-qs > :is(.cp-tm-skg,.cp-tm-qb:not(.cp-tm-qt)):first-child{margin-top:var(--g-gap-1);}
   html[data-theme=light] #calPanel .cp-tm-qs > :is(.cp-tm-skg,.cp-tm-qb:not(.cp-tm-qt)){background:rgba(0,0,0,.02);border-color:var(--g-tm-add-line-lt);}
   #calPanel .cp-tm-skg > .cp-tm-skgh,#calPanel .cp-tm-qs > .cp-tm-qb.open:not(.cp-tm-qt) > .cp-tm-bh{border-bottom:1px solid var(--cp-line,var(--border))!important;margin-bottom:var(--g-gap-1);font-weight:600;}
+  /* Timer total in the calendar header (12/24, .cp-tmtot, headTot in Index_ExtrasTimer): top left, one line; a phone's day view has ~50 px there, so label over time. */
+  #calPanel:not(.cp-full) .cp-tmtot{display:none;}
+  #calPanel.cp-full #calMount{position:relative;}
+  #calPanel .cp-tmtot{position:absolute;top:1px;left:5px;z-index:2;height:22px;display:flex;align-items:center;gap:var(--g-gap-1);pointer-events:none;white-space:nowrap;font-size:var(--g-fs);line-height:1;color:var(--g-grey-500);font-variant-numeric:tabular-nums;}
+  #calPanel .cp-tmtot b{color:var(--cp-text);font-weight:700;}
+  #calPanel .cp-tmtot.on b{color:#ff8a3d;}
+  @media (max-width:699px){ #calPanel:not(.cp-fullwk) .cp-tmtot{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;font-size:var(--g-fs-xs);line-height:11px;} }
 </style>

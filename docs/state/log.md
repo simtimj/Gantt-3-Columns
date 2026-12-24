@@ -255,4 +255,5 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-23 · New task box: 🎤 ➤ ✕ bigger, box same size · 🧪 · notes "New task box: bigger 🎤 ➤ ✕"
 - 2026-12-23 · Timer: Up next & Later is just "Later"; each block in it boxed with space around · 🧪 · notes "Everything is Later"
 - 2026-12-23 · Watch: ＋ append + thin Add to Later, ✓ Next removed, ■ Stop under the parts, Up next → Later · 🧪 · notes "Watch: ＋ append"
+- 2026-12-24 · Timer: day total at the top left of the calendar header ("Timer: 2:15:33"), live · 🧪 · notes "Timer total in the calendar header"
 - 2026-12-24 · All day footer [Send n →][Tomorrow ▾] back: shown under every day (was hidden when nothing was left to send / not today); Send dimmed when empty · 🧪 · README "Send to a day"

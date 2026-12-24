@@ -102,6 +102,9 @@
     ['2','Sage','#59af80'],['10','Basil','#0b8043'],['7','Peacock','#5398cf'],['9','Blueberry','#7577c4','Can be later'],['1','Lavender','#7986cb'],['3','Grape','#8e24aa']];
   let keepOpen = null, cardAnchor = null, cardMore = false, cardDescOpen = false;
   const linkify = t => esc(t).replace(/\bhttps?:\/\/[^\s<>"']+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + (u.length > 42 ? u.slice(0, 40) + '…' : u) + '</a>');
+  const swRunNow = () => !!(window.fwSwAddText && window.fwSwRunning && fwSwRunning());
+  const swGoBtn = () => { const run = swRunNow(), tip = run ? 'Add to the running timer' : 'Start timer now';
+    return '<button type="button" data-cal-act="swgo" class="cp-eqsw' + (run ? ' add' : '') + '" title="' + tip + ' (commas = one item each)" aria-label="' + tip + '">' + (run ? '＋▶' : '▶') + '</button>'; };
   function showDetail(ev, el){
     const x = ev.extendedProps || {}, same = sheetEv && sheetEv.extendedProps && sheetEv.extendedProps.eventId === x.eventId;
     if(!same){ cardMore = false; cardDescOpen = false; }
@@ -120,13 +123,12 @@
       const f = formFromRange(!!x.allDay, x.start, x.end);
       h += '<form class="cp-qform' + (f.allDay ? ' allday' : '') + (f.sd === f.ed ? ' cp-dt1' : '') + '" data-cal-qform data-op="' + newOp() + '" novalidate>' +
         '<div class="cp-etitle">' + dotH + '<textarea name="title" class="cp-etin" rows="1" maxlength="300" autocomplete="off" enterkeyhint="done" aria-label="Title">' + esc(ev.title) + '</textarea>' + (x.recurring ? '<span class="cp-erep" title="Repeats" aria-label="Repeats">↻</span>' : '') + '</div>' +
-        '<div class="cp-ewhen cp-dtbox">' + dtHtml(f, 1, window.fwSwAddText ? '<button type="button" data-cal-act="swadd" class="cp-eqswadd" title="Add this title to the timer (comma-joined; running = added to its block)" aria-label="Add to timer">＋⏱</button>' : '') + '</div>' +
+        '<div class="cp-ewhen cp-dtbox">' + dtHtml(f, 1) + '</div>' +
         '<div class="cp-qsave">' + (x.recurring ? scopeHtml() : '') + '<div class="cp-ferr" data-cal-qerr></div>' +
         '<div class="cp-da"><button type="submit" class="cp-primary" data-cal-qsave>Save</button><button type="button" data-cal-qcancel>Cancel</button></div></div></form>';
     } else {
       h += '<div class="cp-etitle">' + dotH + '<span' + (x.done ? ' class="cp-edone"' : '') + '>' + esc(ev.title) + '</span></div>';
-      // ＋⏱ (12/13 20:53, Julius: another button, not next to ▶): right end of the time line; adds the title to the timer text / running block, comma-joined.
-      h += '<div class="cp-ewhen">' + (ed && window.fwSwAddText ? '<button type="button" data-cal-act="swadd" class="cp-eqswadd" title="Add this title to the timer (comma-joined; running = added to its block)" aria-label="Add to timer">＋⏱</button>' : '') + esc(fmtWhen(ev)) + (x.recurring ? '<br><span class="cp-emuted">Repeats</span>' : '') + '</div>';
+      h += '<div class="cp-ewhen">' + esc(fmtWhen(ev)) + (x.recurring ? '<br><span class="cp-emuted">Repeats</span>' : '') + '</div>';
     }
     if(evListed(ev)) h += '<div class="cp-elist">' + evItems(ev.title).map(i => '<div class="cp-eli">' + esc(i) + '</div>').join('') + '</div>'; // list look (12/8)
     if(x.location) h += row('place', linkify(x.location));
@@ -136,7 +138,8 @@
       const evDay = cardEvDay(x), tmrw = L().now().setZone(TZ).plus({days: 1}).toISODate();
       h += '<div class="cp-equick">' +
         // ▶ Start now (2026-12-06, Julius: "start that event from my current spot… a timer with that title"): starts the stopwatch named after the event.
-        (window.fwTimer && fwTimer.swStart ? '<button type="button" data-cal-act="swgo" class="cp-eqsw" title="Start a stopwatch now with this title (commas = a block, one item each)" aria-label="Start timer now">▶</button>' : '') +
+        // While a timer runs it reads ＋▶ and adds the event to that timer instead (12/24, Julius: "just add it to the current timer by default").
+        (window.fwTimer && fwTimer.swStart ? swGoBtn() : '') +
         // One row (2026-12-03 00:23, Julius: "consolidate the buttons… remove All day, there's the All day slider on top"):
         // Move to today / tomorrow + Mark done, short labels; the one-tap All day button is gone (the switch in the card does it).
         (x.done || evDay === todayLA() ? '' : '<button type="button" data-cal-act="mvtoday" title="Move to today">' + ico('today') + 'Today</button>') +
@@ -271,11 +274,11 @@
     else if(a === 'mvtoday') cardMoveDay(sheetEv, todayLA(), 'Moved to today ✓');
     else if(a === 'mvtomorrow') cardMoveDay(sheetEv, L().now().setZone(TZ).plus({days: 1}).toISODate(), 'Moved to tomorrow ✓');
     else if(a === 'done') cardDone(sheetEv);
+    else if(a === 'swgo' && swRunNow()){ const nm = sheetEv.title || '', r = fwSwAddText(nm); sheetClose();
+      flash(r && r.n ? 'Added to running timer: ' + nm.slice(0, 40) : 'Could not add to timer'); }
     else if(a === 'swgo'){ const nm = sheetEv.title || ''; if(window.fwTimer && fwTimer.swStart){ // commas = a timer block, one item each (12/7)
       const n = window.fwSwBlock ? fwSwBlock(nm) : (fwTimer.swStart(nm), 1); sheetClose();
       flash(n > 1 ? 'Timer block: ' + n + ' items · first started' : 'Timer started: ' + nm.slice(0, 40)); } }
-    else if(a === 'swadd'){ const nm = sheetEv.title || '', r = window.fwSwAddText ? fwSwAddText(nm) : null; sheetClose();
-      flash(!r ? 'Could not add to timer' : r.run ? 'Added to running timer: ' + nm.slice(0, 40) : 'In timer box (' + r.n + (r.n === 1 ? ' item' : ' items') + '): ' + nm.slice(0, 30)); }
     else if(a === 'colorfold'){ const g = t.closest('.cp-ecfold'); if(g){ const o = g.classList.toggle('open'); t.setAttribute('aria-expanded', o ? 'true' : 'false'); } }
     else if(a === 'color'){ cardColor(sheetEv, t.dataset.c || ''); const g = t.closest('.cp-ecfold'); if(g){ g.classList.remove('open'); const tg = g.querySelector('.cp-ectog'); if(tg){ tg.setAttribute('aria-expanded', 'false'); if(t.style.getPropertyValue('--sw')) tg.style.setProperty('--sw', t.style.getPropertyValue('--sw')); } } }
     else if(a === 'dup'){ const x = sheetEv.extendedProps; cardMore = false; cardRun('calPanelDuplicateEvent', {calId: x.calId, eventId: x.eventId, startMs: x.startMs}, 'Duplicated ✓', r => r && r.eventId ? {eventId: r.eventId, startMs: r.startMs} : null); }
@@ -334,12 +337,12 @@
   /* Compact event card (12/16, Julius: "more compact… a lot of empty space"): the card's own date / time is one line,
      "Wed, Dec 16  9:00 AM – 10:00 AM", end date only when it's another day, All day = a small switch at the end of the line,
      no year for this year. Same inputs (names, pickers, readForm); the full Edit form keeps the Google-style rows. */
-  function dtHtml(f, q, tail){
+  function dtHtml(f, q){
     if(q){
       const dd = (dn, lab, c) => '<label class="cp-dtd' + (c ? ' ' + c : '') + '"><span data-dl="' + dn + '" data-dq="1">' + esc(dtDay(f[dn], 1)) + '</span><input type="date" name="' + dn + '" value="' + f[dn] + '" aria-label="' + lab + ' date"></label>';
       const tt = (tn, lab) => '<button type="button" class="cp-dtt" data-tp="' + tn + '" aria-label="' + lab + ' time" aria-haspopup="listbox">' + esc(dtTime(f[tn])) + '</button><input type="hidden" name="' + tn + '" value="' + f[tn] + '">';
       return '<div class="cp-dtq">' + dd('sd', 'Start') + tt('st', 'Start') + '<span class="cp-dtsep">–</span>' + dd('ed', 'End', 'cp-dted') + tt('et', 'End') +
-        '<span class="cp-dttail"><label class="cp-dtall cp-dtallq" title="All day"><span class="cp-sw"><input type="checkbox" name="allDay" role="switch" aria-label="All day"' + (f.allDay ? ' checked' : '') + '><i></i></span><span>All day</span></label>' + (tail || '') + '</span></div>';
+        '<span class="cp-dttail"><label class="cp-dtall cp-dtallq" title="All day"><span class="cp-sw"><input type="checkbox" name="allDay" role="switch" aria-label="All day"' + (f.allDay ? ' checked' : '') + '><i></i></span><span>All day</span></label></span></div>';
     }
     const row = (dn, tn, lab) => '<div class="cp-dtr"><label class="cp-dtd"><span data-dl="' + dn + '">' + esc(dtDay(f[dn])) + '</span>' +
       '<input type="date" name="' + dn + '" value="' + f[dn] + '" aria-label="' + lab + ' date"></label>' +

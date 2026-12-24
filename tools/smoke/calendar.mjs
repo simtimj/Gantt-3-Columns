@@ -2103,6 +2103,21 @@ let fails = 0;
                       if (!go) out.push('event menu: no Start timer'); else { go.click(); await window.__settle(400); const r = window.fwSwRunning && window.fwSwRunning();
                         if (!r || (r.name || '').trim() !== String(want).trim()) out.push('event menu Start timer did not start "' + want + '": ' + (r && r.name)); }
                       document.querySelectorAll('.urg-picker').forEach(m => m.remove()); if (window.fwTimer.replay().cur) { window.fwTimer.swStop && window.fwTimer.swStop(); await window.__settle(1100); } } }
+                  { // 12/24: the event card's ▶ reads ＋▶ while a timer runs and adds the event to it (same block); no ＋⏱ beside All day.
+                    const T = window.fwTimer, w = () => window.__settle(1100), det = document.querySelector('#calPanel .cp-detail');
+                    const open = async () => { const c = [...document.querySelectorAll('#calPanel .fc-event .cp-ev .cp-chk')].find(c => c.closest('.fc-event').dataset.lkEv), fe = c && c.closest('.fc-event'); if (!fe) return '';
+                      const t = window.fwCalendar.api().getEventById(fe.dataset.lkEv).title; fe.click(); await window.__settle(400); return t; };
+                    const go = () => det.querySelector('[data-cal-act="swgo"]'), shut = () => { const x = det.querySelector('[data-cal-detail-close]'); if (x) x.click(); };
+                    await open(); if (!go() || go().textContent !== '▶') out.push('event card: idle button not ▶: ' + (go() && go().textContent));
+                    if (det.querySelector('.cp-eqswadd')) out.push('event card: ＋⏱ still beside All day'); shut(); await window.__settle(400);
+                    T.swStart('Smk card0'); await w(); const id0 = T.replay().cur, t1 = await open();
+                    if (!go() || go().textContent !== '＋▶') out.push('event card: running button not ＋▶: ' + (go() && go().textContent));
+                    else { const k = [...det.querySelector('.cp-equick').children].map(b => b.getBoundingClientRect()); if (k.some(r => r.top >= k[0].bottom - 1)) out.push('event card: ＋▶ wraps the quick row');
+                      go().click(); await w(); const tb = [...document.querySelectorAll('#calPanel .cp-tm-topb')].find(b => /^Smk card0/.test((b.querySelector('.cp-tm-bnm') || {}).value || '')), nm = tb && tb.querySelector('.cp-tm-bnm').value;
+                      if (T.replay().cur !== id0) out.push('event card ＋▶: running timer was replaced');
+                      if (nm !== 'Smk card0, ' + t1) out.push('event card ＋▶: not added to the running timer: ' + nm);
+                      if (tb) window.fwSwDropBlock(tb.dataset.bid); }
+                    shut(); if (T.replay().cur) T.swStop(); await w(); T.swDel(id0); await w(); }
                   // 12/13 ＋⏱: not running → added to the name box, comma-joined, block preview under it
                   if (window.fwSwAddText) { const i0 = v.querySelector('.cp-tm-in'); if (i0) { i0.value = 'Smoke pv A,'; i0.dispatchEvent(new Event('input', { bubbles: true })); }
                     const r1 = window.fwSwAddText('Smoke pv B'), r2 = window.fwSwAddText('Smoke pv C'); await window.__settle(150);

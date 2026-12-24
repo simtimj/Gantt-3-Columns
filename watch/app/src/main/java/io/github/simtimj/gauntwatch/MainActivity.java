@@ -91,6 +91,8 @@ public class MainActivity extends Activity {
         setContentView(sv);
         view = Api.kept(this); viewAt = Api.prefs(this).getLong("timerAt", 0);
         if (Api.prefs(this).getLong("timerWall", 0) < System.currentTimeMillis() - 10 * 60000) view = new JSONObject(); // too old to show
+        demo = getIntent().getStringExtra("demo");
+        if (demo != null) { showDemo(demo); return; }
         paint("");
         if (Api.key(this).isEmpty()) pair();
         else fromTile(getIntent());
@@ -109,7 +111,36 @@ public class MainActivity extends Activity {
         super.onResume();
         sv.requestFocus();
         ui.post(tick);
-        if (!Api.key(this).isEmpty()) { load(false); ui.postDelayed(poll, 30000); }
+        if (demo == null && !Api.key(this).isEmpty()) { load(false); ui.postDelayed(poll, 30000); }
+    }
+
+    /* Demo screens for the build's screenshots (12/24, Julius: "give me a screenshot of what it would look like on my watch…
+       so I don't need to debug every update"): `adb shell am start … --es demo idle|run|open` draws made-up sample data,
+       never calls Gaunt and never pairs. watch.yaml "screens" job runs them on a Wear OS emulator. */
+    private String demo = null;
+
+    private void showDemo(String kind) {
+        try {
+            long now = System.currentTimeMillis();
+            JSONArray next = new JSONArray()
+                .put(new JSONObject().put("bid", "d1").put("n", "email Bo, call mom, laundry").put("items", new JSONArray()
+                    .put(new JSONObject().put("id", "a").put("n", "email Bo").put("s", 0))
+                    .put(new JSONObject().put("id", "b").put("n", "call mom").put("s", 0))
+                    .put(new JSONObject().put("id", "c").put("n", "laundry").put("s", 0))))
+                .put(new JSONObject().put("bid", "d2").put("n", "groceries").put("task", true).put("items", new JSONArray()
+                    .put(new JSONObject().put("id", "g").put("n", "groceries").put("s", 0))));
+            JSONArray rs = new JSONArray().put(new JSONObject().put("tag", "t").put("n", "[] coffee, [] meds, [] yoga").put("at", now + 3 * 3600e3).put("end", 0));
+            JSONObject v = new JSONObject().put("now", now).put("next", next).put("routines", rs);
+            if (kind.equals("run")) v.put("run", new JSONObject().put("id", "y").put("n", "yoga").put("ms", 754000).put("since", now - 754000)
+                .put("bid", "k").put("bn", "coffee, meds, yoga, stretch").put("end", 0).put("items", new JSONArray()
+                    .put(new JSONObject().put("id", "w").put("n", "coffee").put("s", 1))
+                    .put(new JSONObject().put("id", "x").put("n", "meds").put("s", 2))
+                    .put(new JSONObject().put("id", "y").put("n", "yoga").put("s", 3))
+                    .put(new JSONObject().put("id", "z").put("n", "stretch").put("s", 0))));
+            if (kind.equals("open")) open.add("d1");
+            view = v; viewAt = SystemClock.elapsedRealtime();
+            paint("");
+        } catch (Exception ignored) { }
     }
 
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(tick); ui.removeCallbacks(poll); }
@@ -135,6 +166,7 @@ public class MainActivity extends Activity {
     private void act(JSONObject op) { run(op, "…"); }
 
     private void run(JSONObject op, String note) {
+        if (demo != null) { setStatus("Demo — not connected", GREY); return; }
         if (!note.isEmpty()) setStatus(note, GREY);
         busy = true;
         net.execute(() -> {

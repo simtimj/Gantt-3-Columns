@@ -15,6 +15,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.nm.outputs.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -43,3 +45,54 @@ jobs:
           name: ${{ steps.nm.outputs.name }}
           path: watch/${{ steps.nm.outputs.name }}.apk
           retention-days: 30
+
+  # Screenshots (12/24, Julius: "give me a screenshot of what it would look like on my watch… so I don't need to debug every
+  # update with the whole process of moving it and updating it"): the APK on a round Wear OS emulator, in demo mode (made-up
+  # data, no pairing, never calls Gaunt): idle · a Later block opened · a running block. Pushed to the `watch-shots` branch
+  # (<apk name>/*.png, the branch holds only the newest build) + uploaded as the run's "…-screens" artifact.
+  screens:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: android-wear
+          arch: x86
+          profile: wearos_large_round
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r apk/*.apk
+            mkdir -p shots
+            adb shell am start -W -n io.github.simtimj.gauntwatch/.MainActivity --es demo idle && sleep 4 && adb exec-out screencap -p > shots/1-idle.png
+            adb shell am force-stop io.github.simtimj.gauntwatch
+            adb shell am start -W -n io.github.simtimj.gauntwatch/.MainActivity --es demo open && sleep 4 && adb shell input swipe 225 380 225 120 300 && sleep 2 && adb exec-out screencap -p > shots/2-later-open.png
+            adb shell am force-stop io.github.simtimj.gauntwatch
+            adb shell am start -W -n io.github.simtimj.gauntwatch/.MainActivity --es demo run && sleep 4 && adb exec-out screencap -p > shots/3-running.png
+            adb shell input swipe 225 380 225 80 300 && sleep 2 && adb exec-out screencap -p > shots/4-running-scrolled.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}-screens
+          path: shots
+      - name: Publish to the watch-shots branch
+        env:
+          NAME: ${{ needs.build.outputs.name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir pub && cd pub && git init -q -b watch-shots
+          mkdir "$NAME" && cp ../shots/*.png "$NAME"/
+          echo "$NAME" > latest.txt
+          git -c user.name="watch-shots bot" -c user.email="actions@github.com" add -A
+          git -c user.name="watch-shots bot" -c user.email="actions@github.com" commit -q -m "Watch screenshots: $NAME"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" watch-shots

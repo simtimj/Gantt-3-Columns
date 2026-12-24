@@ -128,7 +128,9 @@ public class MainActivity extends Activity {
                     .put(new JSONObject().put("id", "b").put("n", "call mom").put("s", 0))
                     .put(new JSONObject().put("id", "c").put("n", "laundry").put("s", 0))))
                 .put(new JSONObject().put("bid", "d2").put("n", "groceries").put("task", true).put("items", new JSONArray()
-                    .put(new JSONObject().put("id", "g").put("n", "groceries").put("s", 0))));
+                    .put(new JSONObject().put("id", "g").put("n", "groceries").put("s", 0))))
+                .put(new JSONObject().put("bid", "").put("lid", "v").put("later", true).put("task", true).put("n", "vacuum").put("items", new JSONArray()
+                    .put(new JSONObject().put("id", "v").put("n", "vacuum").put("s", 0))));
             JSONArray rs = new JSONArray().put(new JSONObject().put("tag", "t").put("n", "[] coffee, [] meds, [] yoga").put("at", now + 3 * 3600e3).put("end", 0));
             JSONObject v = new JSONObject().put("now", now).put("next", next).put("routines", rs);
             if (kind.equals("run")) v.put("run", new JSONObject().put("id", "y").put("n", "yoga").put("ms", 754000).put("since", now - 754000)
@@ -182,7 +184,6 @@ public class MainActivity extends Activity {
                     Api.waitDrop(this);
                 }
                 v = Api.timer(this, op);
-                if (op != null) Api.buzz(this, new long[] { 40 });
             } catch (Api.Unpaired e) { unpaired = true; }
             catch (IOException e) {
                 if (op != null) { Api.waitPut(this, op); err = "No connection — it goes when you’re back online"; }
@@ -258,11 +259,11 @@ public class MainActivity extends Activity {
         go.setText("➤"); go.setTextSize(15); go.setTextColor(Color.WHITE); go.setPadding(0, 0, 0, 0);
         GradientDrawable gb = new GradientDrawable(); gb.setColor(BLUE); gb.setCornerRadius(dp(18)); go.setBackground(gb);
         go.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
-        go.setOnClickListener(v -> send(false));
+        go.setOnClickListener(tap(v -> send(false)));
         row.addView(boxIn); row.addView(mic); row.addView(go);
         boxActs = new LinearLayout(this);
         boxActs.setOrientation(LinearLayout.HORIZONTAL);
-        actLater = button("⏳ Add to Later", DARK, v -> send(true), null); // one thin line
+        actLater = button("⏳ Add to Later", DARK, tap(v -> send(true)), null); // one thin line
         actLater.setTextSize(13); actLater.setSingleLine(true);
         actLater.getLayoutParams().height = dp(32);
         ((LinearLayout.LayoutParams) actLater.getLayoutParams()).topMargin = dp(4);
@@ -336,7 +337,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(40), dp(40)); sl.leftMargin = dp(12);
         stop.setLayoutParams(sl);
         stop.setContentDescription("Stop");
-        stop.setOnClickListener(v -> act(op("stop")));
+        stop.setOnClickListener(tap(v -> act(op("stop"))));
         top.addView(clock); top.addView(stop);
         col.addView(top);
         paintClock();
@@ -361,7 +362,12 @@ public class MainActivity extends Activity {
         /* 12/23 Julius: "when I click a task, it should just start that timer… whatever I'm on, it switches to that. It shouldn't
            close it by default. For close, I can double click it." One tap = switch the timer to this part (the running one
            stays); two quick taps = done (a done / later part opens again). */
+        if (s == 3) { // 12/24 (B): the running task's row = a green tint, so it's clear what's on
+            GradientDrawable rb = new GradientDrawable(); rb.setColor(Color.parseColor("#1F3A2A")); rb.setCornerRadius(dp(12)); rb.setStroke(dp(1), Color.parseColor("#3C6E4F"));
+            t.setBackground(rb); t.setPadding(dp(10), dp(3), dp(6), dp(3));
+        }
         t.setOnClickListener(v -> {
+            flash(v);
             ui.removeCallbacks(oneTap);
             long now = SystemClock.uptimeMillis();
             if (id.equals(tapId) && now - tapAt < 350) { tapId = ""; act(s == 0 || s == 3 ? op("item", "id", id, "v", 1) : op("item", "id", id, "v", 0)); return; }
@@ -400,6 +406,19 @@ public class MainActivity extends Activity {
             List<String> parts = new ArrayList<>();
             if (items != null) for (int k = 0; k < items.length(); k++) { JSONObject p = items.optJSONObject(k); if (p.optInt("s") == 0) parts.add(p.optString("n")); }
             String title = items != null && items.length() > 1 ? firstPart(b.optString("n"), items) : b.optString("n");
+            if (b.optBoolean("later")) {
+                /* 12/24 Julius: "I only see the blocks. I don't see the tasks in the watch, but I see it in the phone app": the
+                   phone's Later rows (↷ tasks put off, Later blocks) now come too. ▶ = start it now; hold = ＋ add to this block / ✕ clear. */
+                final String lid = b.optString("lid"); final boolean running = view.optJSONObject("run") != null;
+                if (items != null && items.length() > 1) title = items.optJSONObject(0).optString("n") + " +" + (items.length() - 1);
+                col.addView(blockRow("l:" + lid, "↷ " + title, parts.size() > 1 ? parts : new ArrayList<>(), v -> act(op("lgo", "id", lid)), v -> {
+                    List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
+                    n.add("▶ Start now"); o.add(op("lgo", "id", lid));
+                    if (running) { n.add("＋ Add to this block"); o.add(op("lgo", "id", lid, "to", "add")); }
+                    n.add("✕ Clear from Later"); o.add(op("lx", "id", lid));
+                    menu(b.optString("n"), n, o); return true; }));
+                continue;
+            }
             col.addView(blockRow(bid, title, parts.size() > 1 ? parts : new ArrayList<>(), v -> act(op("go", "bid", bid)), v -> {
                 List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
                 n.add("▶ Start"); o.add(op("go", "bid", bid));
@@ -462,7 +481,7 @@ public class MainActivity extends Activity {
         GradientDrawable gb = new GradientDrawable(); gb.setColor(ORANGE); gb.setCornerRadius(dp(20)); go.setBackground(gb);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(40), dp(40)); gl.leftMargin = dp(6);
         go.setLayoutParams(gl);
-        go.setOnClickListener(start);
+        go.setOnClickListener(tap(start));
         go.setOnLongClickListener(hold);
         head.addView(name); head.addView(go);
         boxed.addView(head);
@@ -478,10 +497,22 @@ public class MainActivity extends Activity {
     private void menu(String title, List<String> names, List<JSONObject> ops) {
         new AlertDialog.Builder(this)
             .setTitle(title)
-            .setItems(names.toArray(new String[0]), (d, w) -> act(ops.get(w)))
+            .setItems(names.toArray(new String[0]), (d, w) -> { Api.buzz(this, new long[] { 25 }); act(ops.get(w)); })
             .setNegativeButton("Cancel", null)
             .show();
     }
+
+    /* 12/24 (D): a tap registers = a short buzz + a green flash on what was tapped, right away (the server answer comes after). */
+    private void flash(View v) {
+        Api.buzz(this, new long[] { 25 });
+        if (v.getWidth() <= 0) return;
+        GradientDrawable g = new GradientDrawable(); g.setColor(0x7781C995); g.setCornerRadius(dp(16));
+        g.setBounds(0, 0, v.getWidth(), v.getHeight());
+        v.getOverlay().add(g);
+        v.postDelayed(() -> v.getOverlay().remove(g), 200);
+    }
+
+    private View.OnClickListener tap(View.OnClickListener l) { return v -> { flash(v); l.onClick(v); }; }
 
     // {do: kind, k1: v1, …}
     private static JSONObject op(String kind, Object... kv) {

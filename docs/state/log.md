@@ -262,3 +262,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-24 · Watch pairing: 🎤 Say the code (v2.5) · 🧪 · notes "Watch timer remote"
 - 2026-12-24 · Watch UX: no Nothing running, Later on the left, blocks = boxed rows that open, orange ▶ = start (v2.6) · 🧪 · notes "Watch timer remote"
 - 2026-12-24 · Watch: lighter orange, Later open by default, Stop right of the clock, one white title; screenshots only on request · 🧪 · notes "Watch timer remote"
+- 2026-12-24 · Watch v3.0: Later tasks (↷ rows) show on the watch (lgo / lx ops), green running row, buzz + flash on tap · 🧪 · notes "Watch timer remote"

@@ -358,7 +358,6 @@
   #calPanel .cp-tm-pvi{display:flex;align-items:center;gap:var(--g-gap-2);min-height:22px;font-size:var(--g-fs);}
   #calPanel .cp-tm-pvi + .cp-tm-pvi{border-top:1px solid rgba(255,255,255,.06);}
   #calPanel .cp-tm-pvo{width:12px;color:var(--cp-muted);font-size:var(--g-fs-xs);}
-  #calPanel .cp-ewhen > .cp-eqswadd{float:right;margin:0 0 0 var(--g-gap-3);border:1px solid var(--cp-line);background:transparent;color:var(--cp-text);border-radius:var(--g-pill);padding:2px 8px;font-size:var(--g-fs);cursor:pointer;}
   /* Subtasks under tasks (2026-12-14): a child row sits indented under its parent (--sub = depth) with a thin guide line;
      "Parent ›" in front when the parent is elsewhere; ↳ Under pick mode outlines the rows you can tap. */
   #calPanel .cp-fai.cp-sub,#calPanel .cp-prevr.cp-sub{margin-left:min(calc(var(--sub,1) * (var(--g-gap-5) + var(--g-gap-3))),45%);position:relative;} /* any depth (12/14 16:36); deep levels stop indenting at 45% */
@@ -420,7 +419,7 @@
   #calPanel .cp-fadft [data-fad-send].cp-fadoff0{color:var(--cp-muted,var(--muted));opacity:.55;cursor:default;} /* nothing to send (12/24) */
   /* Compact event card (2026-12-16, Julius: "make it more compact… a lot of empty space"): icons share the title's row
      (float right), date + start – end time on one line (end date only for another day; All day = a small switch at the
-     line's end; ＋⏱ after it), smaller indents and row gaps. The full Edit form keeps its Google-style rows. */
+     line's end), smaller indents and row gaps. The full Edit form keeps its Google-style rows. */
   #calPanel .cp-evcard > .cp-etop{float:right;margin:-2px -2px 0 var(--g-gap-2)!important;gap:0!important;}
   #calPanel .cp-evcard > .cp-etop button{width:30px!important;height:30px!important;padding:0!important;}
   #calPanel .cp-evcard > .cp-etop svg{width:18px;height:18px;}
@@ -436,10 +435,10 @@
   #calPanel .cp-dttail{display:inline-flex;align-items:center;gap:var(--g-gap-3);margin-left:auto;padding-left:var(--g-gap-3);white-space:nowrap;}
   #calPanel .cp-dtallq{display:inline-flex;align-items:center;gap:var(--g-gap-2);font-size:var(--g-fs-sm);color:var(--cp-muted);cursor:pointer;min-height:0;}
   #calPanel .cp-dtallq .cp-sw{transform:scale(.75);transform-origin:right center;margin-left:-6px;}
-  #calPanel .cp-dttail > .cp-eqswadd{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--cp-line);border-radius:var(--g-pill);padding:1px 7px;font-size:var(--g-fs);color:var(--cp-text);}
   #calPanel .cp-evcard .cp-er{margin:var(--g-gap-2) var(--g-gap-2) 0 0;gap:var(--g-gap-4);font-size:var(--g-fs-md);}
   #calPanel .cp-evcard .cp-er svg{width:16px;height:16px;}
   #calPanel .cp-evcard .cp-equick{margin-top:var(--g-gap-3)!important;}
+  @media (max-width:700px){#calPanel .cp-evcard .cp-equick{margin-left:20px!important;}} /* 12/24: room for ＋▶ and the color dot's ▾ on one row */
   #calPanel .cp-evcard .cp-plan-ev{margin-top:var(--g-gap-2);}
   /* Up next panel (2026-12-16, Julius: "a dividing line between what's up next and what's currently running… its own
      individual thing that can scroll… hide it with a button also on the bottom"). */

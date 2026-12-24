@@ -1,5 +1,6 @@
   /* ▶ Start now in the event card quick row (2026-12-06). */
   #calPanel .cp-equick .cp-eqsw{color:#ff8a3d!important;font-size:var(--g-fs);padding:3px 8px!important;}
+  #calPanel .cp-equick .cp-eqsw.add{padding:3px 5px 3px 3px!important;letter-spacing:-2px;line-height:1.2;} /* ＋▶ (12/24): as narrow as ▶, so the phone card keeps one row */
   /* Task log tabs a bit smaller with side margin (2026-12-06, Julius: "make those tabs a little bit smaller… a little
      bit of left and right margin"): 24 → 21 px, icons 15 → 13, 3 px gap, 4 px header side padding. */
   #calPanel.cp-full .cp-blh{padding-left:4px!important;padding-right:4px!important;gap:3px!important;}

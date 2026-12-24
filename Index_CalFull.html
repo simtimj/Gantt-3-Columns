@@ -384,9 +384,11 @@
   /* 2026-12-24 (Julius: "bring back… the 2 buttons… default it as being sent to tomorrow… just date, no time"): the pair
      had vanished whenever the shown day had nothing left to send (or wasn't today). Now it shows under every single day:
      Send n → (dimmed with nothing to send) moves that day's unfinished all-day tasks; the chip defaults to tomorrow
-     (the day after, for a future day) and its pick holds only for the day it was made on. */
+     (the day after the shown day, see tmrBase) and its pick holds only for the day it was made on. */
   let tmrPick = '', tmrPickOn = '', tmrDay = ''; // chosen send day, the day shown when it was picked, the day the footer is for
-  const tmrBase = day => { const t1 = addDays(todayLA(), 1), d1 = addDays(day, 1); return d1 > t1 ? d1 : t1; };
+  // 12/24 later (Julius: "tomorrow is relative to the current day… I just want to send Wednesday's tasks into Thursday"):
+  // the default is always the day after the day shown; the chip says Tomorrow only when that really is tomorrow.
+  const tmrBase = day => addDays(day, 1);
   const tmrTo = day => tmrPick && tmrPickOn === day && tmrPick !== day ? tmrPick : tmrBase(day);
   const tmrLbl = d => d === addDays(todayLA(), 1) ? 'Tomorrow' : (() => { try { return L().fromISO(d, {zone: TZ}).toFormat('ccc M/d'); } catch (e) { return d; } })();
   function tmrFoot(day, today){

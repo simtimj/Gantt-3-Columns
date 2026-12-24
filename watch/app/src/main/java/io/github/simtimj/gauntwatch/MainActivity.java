@@ -58,7 +58,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final int SAY = 11, PAIR = 14;
     private static final int GREY = Color.parseColor("#9AA0A6"), GREEN = Color.parseColor("#81C995"), YELLOW = Color.parseColor("#FDD663"),
-        BLUE = Color.parseColor("#1A73E8"), DARK = Color.parseColor("#303134"), RED = Color.parseColor("#8C1D18");
+        BLUE = Color.parseColor("#1A73E8"), ORANGE = Color.parseColor("#F57C00"), DARK = Color.parseColor("#303134"), RED = Color.parseColor("#8C1D18");
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private ScrollView sv;
@@ -256,6 +256,7 @@ public class MainActivity extends Activity {
         if (box == null) buildBox();
         if (box.getParent() != null) ((ViewGroup) box.getParent()).removeView(box);
         boxGo.setText(running ? "＋" : "➤");
+        GradientDrawable gbg = new GradientDrawable(); gbg.setColor(running ? BLUE : ORANGE); gbg.setCornerRadius(dp(18)); boxGo.setBackground(gbg); // orange = starts a timer
         boxGo.setTextSize(running ? 20 : 15);
         boxIn.setHint(running ? "Add to this block…" : "Start something…");
         return box;
@@ -273,7 +274,7 @@ public class MainActivity extends Activity {
         if (run != null) paintRun(run);
         else {
             clock = null;
-            col.addView(label(view.has("now") ? "Nothing running" : "Loading…", 17, Color.WHITE, true));
+            if (!view.has("now")) col.addView(label("Loading…", 15, GREY, false)); // 12/24: no "Nothing running" header
             col.addView(boxView(false));
         }
         paintNext();
@@ -336,39 +337,36 @@ public class MainActivity extends Activity {
         menu(it.optString("n"), names, ops);
     }
 
+    /* Later + routines (12/24 Julius: "put the later text on the left… make them into tables that can be expanded… make it clear
+       what is a button to click to start… they should be orange… confusing whether it's the start button or the drop down
+       arrow"): each block = one boxed row. Left part (▸ / ▾ + name + count) opens / closes its tasks; the round orange ▶ on the
+       right is the only thing that starts it. Orange = starts a timer, nothing else is orange. Open rows are kept by key. */
+    private final java.util.Set<String> open = new java.util.HashSet<>();
+
     private void paintNext() {
         JSONArray next = view.optJSONArray("next");
         col.addView(header("Later"));
         if (next != null) for (int i = 0; i < next.length(); i++) {
             final JSONObject b = next.optJSONObject(i); final String bid = b.optString("bid");
             JSONArray items = b.optJSONArray("items");
-            StringBuilder sub = new StringBuilder();
-            if (items != null && items.length() > 1) for (int k = 0; k < items.length() && k < 6; k++) {
-                JSONObject p = items.optJSONObject(k);
-                if (p.optInt("s") != 0) continue;
-                if (sub.length() > 0) sub.append(" · ");
-                sub.append(p.optString("n"));
-            }
-            String title = b.optString("n");
-            if (items != null && items.length() > 1 && sub.length() > 0) title = firstPart(title, items) + "\n" + sub;
-            Button btn = button("▶ " + title, DARK, v -> act(op("go", "bid", bid)), null);
-            btn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            btn.setMinHeight(dp(52));
-            btn.getLayoutParams().height = LinearLayout.LayoutParams.WRAP_CONTENT;
-            btn.setMaxLines(4); btn.setEllipsize(TextUtils.TruncateAt.END);
-            btn.setOnLongClickListener(v -> {
+            List<String> parts = new ArrayList<>();
+            if (items != null) for (int k = 0; k < items.length(); k++) { JSONObject p = items.optJSONObject(k); if (p.optInt("s") == 0) parts.add(p.optString("n")); }
+            String title = items != null && items.length() > 1 ? firstPart(b.optString("n"), items) : b.optString("n");
+            col.addView(blockRow(bid, title, parts.size() > 1 ? parts : new ArrayList<>(), v -> act(op("go", "bid", bid)), v -> {
                 List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
                 n.add("▶ Start"); o.add(op("go", "bid", bid));
                 n.add("🗑 Remove from Later"); o.add(op("drop", "bid", bid));
-                menu(b.optString("n"), n, o); return true; });
-            col.addView(btn);
+                menu(b.optString("n"), n, o); return true; }));
         }
     }
 
-    // A block's own name is its whole comma list; on the watch the parts line shows those, so the title = a short name.
+    // A block's own name is its whole comma list; the open row lists the parts, so the title = a short name.
     private String firstPart(String title, JSONArray items) {
         String t = title.trim();
-        if (t.contains(",") || t.startsWith("[")) return items.length() + " parts";
+        if (t.contains(",") || t.startsWith("[")) {
+            String first = t.replaceAll("^\\[\\s*\\]\\s*", "").split("[,\\[]")[0].trim();
+            return first.isEmpty() ? items.length() + " tasks" : first + " +" + (items.length() - 1);
+        }
         return t;
     }
 
@@ -379,17 +377,54 @@ public class MainActivity extends Activity {
         SimpleDateFormat hm = new SimpleDateFormat("h:mm", Locale.US);
         for (int i = 0; i < rs.length(); i++) {
             final JSONObject r = rs.optJSONObject(i); final String tag = r.optString("tag");
-            Button btn = button("▶ " + hm.format(new Date(r.optLong("at"))) + "  " + r.optString("n").replaceAll("\\[\\s*\\]\\s*", ""), DARK, v -> act(op("routine", "tag", tag)), null);
-            btn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            btn.getLayoutParams().height = LinearLayout.LayoutParams.WRAP_CONTENT;
-            btn.setMinHeight(dp(52)); btn.setMaxLines(3); btn.setEllipsize(TextUtils.TruncateAt.END);
-            btn.setOnLongClickListener(v -> {
+            String clean = r.optString("n").replaceAll("\\[\\s*[xX✓✔]?\\s*\\]\\s*", "");
+            List<String> parts = new ArrayList<>();
+            for (String p : clean.split(",")) if (!p.trim().isEmpty()) parts.add(p.trim());
+            String title = hm.format(new Date(r.optLong("at"))) + "  " + (parts.isEmpty() ? clean : parts.get(0) + (parts.size() > 1 ? " +" + (parts.size() - 1) : ""));
+            col.addView(blockRow("r:" + tag, title, parts.size() > 1 ? parts : new ArrayList<>(), v -> act(op("routine", "tag", tag)), v -> {
                 List<String> n = new ArrayList<>(); List<JSONObject> o = new ArrayList<>();
                 n.add("▶ Start now"); o.add(op("routine", "tag", tag));
                 n.add("＋ Put in Later"); o.add(op("routine", "tag", tag, "start", false));
-                menu(r.optString("n"), n, o); return true; });
-            col.addView(btn);
+                menu(r.optString("n"), n, o); return true; }));
         }
+    }
+
+    private View blockRow(String key, String title, List<String> parts, View.OnClickListener start, View.OnLongClickListener hold) {
+        LinearLayout boxed = new LinearLayout(this);
+        boxed.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(DARK); bg.setCornerRadius(dp(16)); bg.setStroke(dp(1), Color.parseColor("#5F6368"));
+        boxed.setBackground(bg);
+        boxed.setPadding(dp(10), dp(4), dp(4), dp(4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(8);
+        boxed.setLayoutParams(lp);
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        final boolean isOpen = open.contains(key), canOpen = !parts.isEmpty();
+        TextView name = label((canOpen ? (isOpen ? "▾ " : "▸ ") : "") + title, 14, Color.WHITE, false);
+        name.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        name.setMaxLines(2); name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setMinHeight(dp(40));
+        name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (canOpen) name.setOnClickListener(v -> { if (!open.remove(key)) open.add(key); paint(""); });
+        name.setOnLongClickListener(hold);
+        Button go = new Button(this);
+        go.setText("▶"); go.setTextSize(15); go.setTextColor(Color.WHITE); go.setPadding(0, 0, 0, 0);
+        GradientDrawable gb = new GradientDrawable(); gb.setColor(ORANGE); gb.setCornerRadius(dp(20)); go.setBackground(gb);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(40), dp(40)); gl.leftMargin = dp(6);
+        go.setLayoutParams(gl);
+        go.setOnClickListener(start);
+        go.setOnLongClickListener(hold);
+        head.addView(name); head.addView(go);
+        boxed.addView(head);
+        if (isOpen) for (String p : parts) {
+            TextView t = label("○  " + p, 13, GREY, false);
+            t.setGravity(Gravity.START);
+            t.setPadding(dp(14), dp(2), dp(4), dp(4));
+            boxed.addView(t);
+        }
+        return boxed;
     }
 
     private void menu(String title, List<String> names, List<JSONObject> ops) {
@@ -409,6 +444,7 @@ public class MainActivity extends Activity {
 
     private TextView header(String s) {
         TextView t = label(s, 13, GREY, true);
+        t.setGravity(Gravity.START); // 12/24: section names on the left
         t.setPadding(0, dp(14), 0, dp(4));
         return t;
     }

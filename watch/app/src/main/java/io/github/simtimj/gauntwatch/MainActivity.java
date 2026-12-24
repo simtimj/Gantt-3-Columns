@@ -45,7 +45,7 @@ import java.util.concurrent.Executors;
 /* Gaunt watch timer remote (2026-12-19, Julius: "I wake up, I look at my watch, I can go to the timer. I can select tasks
    or blocks… quickly start… small edits… append to an existing task… mostly through mic"; NOTES "Watch timer remote").
    One scrolling screen (turn the bezel): the running part + its block (parts: tap = switch to it, double tap = done, hold = Later / → Next block /
-   Start / Delete), the input box, ■ Stop, then Later (tap ▶ = start, hold = remove), today's routines (repeating
+   Start / Delete), the input box, then Later (tap ▶ = start, hold = remove), today's routines (repeating
    comma events not loaded yet), ↻.
    Input box (12/20, Julius: "start something… make it an input… a transparent mic… left of the send button… like in my app…
    see the next blocks underneath… press start or append"; "add to calendar… unnecessary", he uses the watch assistant):
@@ -53,12 +53,12 @@ import java.util.concurrent.Executors;
    12/23 (Julius: "no send button if there's already a timer running… just a plus… to append… a small single line button
    for later… I can go without the next button… the stop button… near the bottom of the active timer task list"):
    running = ＋ in the box (append), one thin "Add to Later" line under it; ✓ Next dropped (tap the ● part = next);
-   ■ Stop under the parts + box. "Up next" reads "Later" (the phone merged the two lists 12/23).
+   ■ Stop under the parts + box (12/24: moved right of the clock). "Up next" reads "Later" (the phone merged the two lists 12/23).
    Reads / writes the same timer as the phone through the function (watchTimer / watchTimerDo, functions/timer-core.mjs). */
 public class MainActivity extends Activity {
     private static final int SAY = 11, PAIR = 14;
     private static final int GREY = Color.parseColor("#9AA0A6"), GREEN = Color.parseColor("#81C995"), YELLOW = Color.parseColor("#FDD663"),
-        BLUE = Color.parseColor("#1A73E8"), ORANGE = Color.parseColor("#F57C00"), DARK = Color.parseColor("#303134"), RED = Color.parseColor("#8C1D18");
+        BLUE = Color.parseColor("#1A73E8"), ORANGE = Color.parseColor("#FFA24D") /* 12/24: lighter ("it's too much") */, DARK = Color.parseColor("#303134"), RED = Color.parseColor("#8C1D18");
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private ScrollView sv;
@@ -91,6 +91,8 @@ public class MainActivity extends Activity {
         setContentView(sv);
         view = Api.kept(this); viewAt = Api.prefs(this).getLong("timerAt", 0);
         if (Api.prefs(this).getLong("timerWall", 0) < System.currentTimeMillis() - 10 * 60000) view = new JSONObject(); // too old to show
+        demo = getIntent().getStringExtra("demo");
+        if (demo != null) { showDemo(demo); return; }
         paint("");
         if (Api.key(this).isEmpty()) pair();
         else fromTile(getIntent());
@@ -109,7 +111,36 @@ public class MainActivity extends Activity {
         super.onResume();
         sv.requestFocus();
         ui.post(tick);
-        if (!Api.key(this).isEmpty()) { load(false); ui.postDelayed(poll, 30000); }
+        if (demo == null && !Api.key(this).isEmpty()) { load(false); ui.postDelayed(poll, 30000); }
+    }
+
+    /* Demo screens for the build's screenshots (12/24, Julius: "give me a screenshot of what it would look like on my watch…
+       so I don't need to debug every update"): `adb shell am start … --es demo idle|run|open` draws made-up sample data,
+       never calls Gaunt and never pairs. watch.yaml "screens" job runs them on a Wear OS emulator. */
+    private String demo = null;
+
+    private void showDemo(String kind) {
+        try {
+            long now = System.currentTimeMillis();
+            JSONArray next = new JSONArray()
+                .put(new JSONObject().put("bid", "d1").put("n", "email Bo, call mom, laundry").put("items", new JSONArray()
+                    .put(new JSONObject().put("id", "a").put("n", "email Bo").put("s", 0))
+                    .put(new JSONObject().put("id", "b").put("n", "call mom").put("s", 0))
+                    .put(new JSONObject().put("id", "c").put("n", "laundry").put("s", 0))))
+                .put(new JSONObject().put("bid", "d2").put("n", "groceries").put("task", true).put("items", new JSONArray()
+                    .put(new JSONObject().put("id", "g").put("n", "groceries").put("s", 0))));
+            JSONArray rs = new JSONArray().put(new JSONObject().put("tag", "t").put("n", "[] coffee, [] meds, [] yoga").put("at", now + 3 * 3600e3).put("end", 0));
+            JSONObject v = new JSONObject().put("now", now).put("next", next).put("routines", rs);
+            if (kind.equals("run")) v.put("run", new JSONObject().put("id", "y").put("n", "yoga").put("ms", 754000).put("since", now - 754000)
+                .put("bid", "k").put("bn", "coffee, meds, yoga, stretch").put("end", 0).put("items", new JSONArray()
+                    .put(new JSONObject().put("id", "w").put("n", "coffee").put("s", 1))
+                    .put(new JSONObject().put("id", "x").put("n", "meds").put("s", 2))
+                    .put(new JSONObject().put("id", "y").put("n", "yoga").put("s", 3))
+                    .put(new JSONObject().put("id", "z").put("n", "stretch").put("s", 0))));
+            
+            view = v; viewAt = SystemClock.elapsedRealtime();
+            paint("");
+        } catch (Exception ignored) { }
     }
 
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(tick); ui.removeCallbacks(poll); }
@@ -135,6 +166,7 @@ public class MainActivity extends Activity {
     private void act(JSONObject op) { run(op, "…"); }
 
     private void run(JSONObject op, String note) {
+        if (demo != null) { setStatus("Demo — not connected", GREY); return; }
         if (!note.isEmpty()) setStatus(note, GREY);
         busy = true;
         net.execute(() -> {
@@ -258,7 +290,10 @@ public class MainActivity extends Activity {
         boxGo.setText(running ? "＋" : "➤");
         GradientDrawable gbg = new GradientDrawable(); gbg.setColor(running ? BLUE : ORANGE); gbg.setCornerRadius(dp(18)); boxGo.setBackground(gbg); // orange = starts a timer
         boxGo.setTextSize(running ? 20 : 15);
-        boxIn.setHint(running ? "Add to this block…" : "Start something…");
+        // Placeholder in a smaller font than typed text (12/24: "Add to this block" was cut off).
+        android.text.SpannableString hint = new android.text.SpannableString(running ? "Add to this block…" : "Start something…");
+        hint.setSpan(new android.text.style.AbsoluteSizeSpan(12, true), 0, hint.length(), 0);
+        boxIn.setHint(hint);
         return box;
     }
 
@@ -285,16 +320,29 @@ public class MainActivity extends Activity {
     }
 
     private void paintRun(JSONObject run) {
-        String bn = run.optString("bn");
-        if (!bn.isEmpty()) { TextView b = label(bn, 12, GREY, false); b.setMaxLines(2); b.setEllipsize(TextUtils.TruncateAt.END); col.addView(b); }
-        col.addView(label(run.optString("n").isEmpty() ? "(no name)" : run.optString("n"), 19, Color.WHITE, true));
+        /* 12/24 Julius: "the 2 sections, there's a gray small version with everything and a white one right underneath it. Make it
+           just the white one. But if there's a lot of text, make it a smaller font… if it's like a short task… the original font";
+           "the stop button should be on the right of the timer". */
+        String n = run.optString("n").isEmpty() ? "(no name)" : run.optString("n");
+        col.addView(label(n, n.length() > 40 ? 14 : n.length() > 22 ? 16 : 19, Color.WHITE, true));
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER);
         clock = label("", 26, GREEN, true);
-        col.addView(clock);
+        clock.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        Button stop = new Button(this);
+        stop.setText("■"); stop.setTextSize(15); stop.setTextColor(Color.WHITE); stop.setPadding(0, 0, 0, 0);
+        GradientDrawable sb = new GradientDrawable(); sb.setColor(RED); sb.setCornerRadius(dp(20)); stop.setBackground(sb);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(40), dp(40)); sl.leftMargin = dp(12);
+        stop.setLayoutParams(sl);
+        stop.setContentDescription("Stop");
+        stop.setOnClickListener(v -> act(op("stop")));
+        top.addView(clock); top.addView(stop);
+        col.addView(top);
         paintClock();
+        col.addView(boxView(true)); // 12/24 Julius: right above the first task, easy to reach (was under the parts)
         JSONArray items = run.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) col.addView(partRow(items.optJSONObject(i)));
-        col.addView(boxView(true)); // under the parts: what's added lands at the end of the list
-        col.addView(button("■ Stop", RED, v -> act(op("stop")), null)); // where the list ends (12/23)
     }
 
     private void paintClock() {
@@ -341,7 +389,7 @@ public class MainActivity extends Activity {
        what is a button to click to start… they should be orange… confusing whether it's the start button or the drop down
        arrow"): each block = one boxed row. Left part (▸ / ▾ + name + count) opens / closes its tasks; the round orange ▶ on the
        right is the only thing that starts it. Orange = starts a timer, nothing else is orange. Open rows are kept by key. */
-    private final java.util.Set<String> open = new java.util.HashSet<>();
+    private final java.util.Set<String> shut = new java.util.HashSet<>(); // 12/24: rows start open; this = the ones closed by hand
 
     private void paintNext() {
         JSONArray next = view.optJSONArray("next");
@@ -401,13 +449,13 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        final boolean isOpen = open.contains(key), canOpen = !parts.isEmpty();
+        final boolean isOpen = !shut.contains(key), canOpen = !parts.isEmpty();
         TextView name = label((canOpen ? (isOpen ? "▾ " : "▸ ") : "") + title, 14, Color.WHITE, false);
         name.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         name.setMaxLines(2); name.setEllipsize(TextUtils.TruncateAt.END);
         name.setMinHeight(dp(40));
         name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        if (canOpen) name.setOnClickListener(v -> { if (!open.remove(key)) open.add(key); paint(""); });
+        if (canOpen) name.setOnClickListener(v -> { if (!shut.remove(key)) shut.add(key); paint(""); });
         name.setOnLongClickListener(hold);
         Button go = new Button(this);
         go.setText("▶"); go.setTextSize(15); go.setTextColor(Color.WHITE); go.setPadding(0, 0, 0, 0);

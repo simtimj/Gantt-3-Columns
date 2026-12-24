@@ -8,8 +8,8 @@ android {
         applicationId = "io.github.simtimj.gauntwatch"
         minSdk = 30
         targetSdk = 34
-        versionCode = 8
-        versionName = "2.6"
+        versionCode = 11
+        versionName = "2.9"
     }
     /* One fixed signing key (12/20: Julius got "failed to install" on an update — each CI runner made its own debug key,
        and Android refuses an update signed with a different key). A debug-only key for a sideloaded personal app. */

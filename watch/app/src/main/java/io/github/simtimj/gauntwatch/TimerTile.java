@@ -158,7 +158,7 @@ public class TimerTile extends TileService {
     private static LayoutElementBuilders.Box chip(String s, ModifiersBuilders.Clickable c) {
         return new LayoutElementBuilders.Box.Builder()
             .setWidth(DimensionBuilders.dp(120)).setHeight(DimensionBuilders.dp(48))
-            .setModifiers(look(0xFFF57C00, c)) // 12/24: orange = starts a timer
+            .setModifiers(look(0xFFFFA24D, c)) // 12/24: orange = starts a timer
             .addContent(text(s, 13, 0xFFFFFFFF, false, 2))
             .build();
     }

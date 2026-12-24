@@ -257,4 +257,5 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-23 · Watch: ＋ append + thin Add to Later, ✓ Next removed, ■ Stop under the parts, Up next → Later · 🧪 · notes "Watch: ＋ append"
 - 2026-12-24 · Timer: day total at the top left of the calendar header ("Timer: 2:15:33"), live · 🧪 · notes "Timer total in the calendar header"
 - 2026-12-24 · All day footer [Send n →][Tomorrow ▾] back: shown under every day (was hidden when nothing was left to send / not today); Send dimmed when empty · 🧪 · README "Send to a day"
+- 2026-12-24 · Watch build: artifact + APK named gaunt-watch-v<version>-<date-time> (was gaunt-watch-apk / app-debug.apk) · ✅ CI · notes "Watch timer remote"
 - 2026-12-24 · Send → chip default = day after the viewed day (was tomorrow, so Wed's tasks went to Fri); smoke covers a past-day send · 🧪 · README "Send to a day"

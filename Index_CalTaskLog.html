@@ -294,7 +294,8 @@
     if(base === todayLA()) focHead.insertAdjacentHTML('beforeend', ' <b class="cp-focnowtag">Today</b>');
     for(let i = 1; i <= FOC_DAYS; i++){
       const day = addDays(base, -i), src = focPadOf(day), k = 'd:' + day, f = ff.has(k);
-      const has = !!(src && ((src.textContent || '').trim() || src.querySelector('img,hr')));
+      const goals = src ? [...src.children].filter(focGoalLine).map(n => n.textContent).join('') : ''; // the old auto title alone = nothing written
+      const has = !!(src && ((src.textContent || '').replace(goals, '').trim() || src.querySelector('img,hr')));
       const wrap = document.createElement('div'); wrap.className = 'cp-focday' + (has ? '' : ' cp-focnone') + (f ? ' cp-fold' : '');
       const h = document.createElement('div'); h.className = 'cp-prevh'; h.dataset.dow = focDow(day);
       if(has){ h.dataset.focFold = k; h.textContent = (f ? '▸ ' : '▾ ') + focFmt(day); }
@@ -303,6 +304,7 @@
       if(has && !f){
         const c = document.createElement('div'); c.className = 'cp-focold'; c.dataset.date = day;
         c.innerHTML = src.innerHTML;
+        [...c.children].filter(focGoalLine).forEach(n => n.remove()); // hidden in the copy only; that day's saved text stays
         // A copy only: no ids (task mirrors / calendar links stay on the real lines), no editing, boxes can't tick.
         c.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
         c.querySelectorAll('[data-tid],[data-ceid],[id]').forEach(n => { n.removeAttribute('data-tid'); n.removeAttribute('data-ceid'); n.removeAttribute('id'); });
@@ -355,8 +357,6 @@
     let ch = false;
     [...p.children].forEach(n => {
       const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
-      // 12/9 (Julius: "if it says goals for today, make it a subtitle underneath with an underline"): marked, styled in LateCss.
-      if(/^goals for today$/i.test(t)){ if(n.dataset.focGoals !== '1'){ n.dataset.focGoals = '1'; ch = true; } return; }
       if(!/^what do i want to do today\s*\??$/i.test(t)) return;
       const want = 'What Do I Want to Do Today' + (/\?$/.test(t) ? '?' : '');
       if(n.dataset.tl !== '1'){ n.dataset.tl = '1'; ch = true; }
@@ -366,24 +366,18 @@
         if(xs.length){ xs[0].nodeValue = want; xs.slice(1).forEach(x => { x.nodeValue = ''; }); ch = true; }
       }
     });
-    if(focGoalsTop(p)) ch = true;
+    if(focGoalsOff(p)) ch = true;
     if(ch && typeof window.odThoughtSave === 'function') window.odThoughtSave(p.dataset.date);
   }
-  /* "Goals for Today" (12/2, Julius: "title line at the top by default, underlined, can add under it"): today's and later
-     pads get that title line on top once (fw.focGoals.<day>, so a deleted title stays deleted); an empty pad also gets an
-     empty task under it with the caret-ready line. Pads that already have a goal title (either wording) are left alone. */
-  function focGoalsTop(p){
-    const day = p.dataset.date || '', key = 'fw.focGoals.' + day;
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < todayLA()) return false;
-    try { if(localStorage.getItem(key)) return false; } catch (e) { return false; }
-    const has = [...p.children].some(n => /^(goals for today|what do i want to do today\s*\??)$/i.test((n.textContent || '').replace(/\s+/g, ' ').trim()));
-    try { localStorage.setItem(key, '1'); } catch (e) {}
-    if(has) return false;
-    const empty = !(p.textContent || '').trim() && !p.querySelector('input,img');
-    if(empty) p.replaceChildren();
-    const t = document.createElement('div'); t.dataset.tl = '1'; t.dataset.focGoals = '1'; t.textContent = 'Goals for Today';
-    p.prepend(t);
-    if(empty) t.insertAdjacentHTML('afterend', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text"><br></span></div>');
+  /* No "Goals for Today" (2026-12-24, Julius: "take out the goals for today's section, leave it an empty space"): the
+     title the app used to add (data-foc-goals="1") leaves today's and later pads when they open; everything written under
+     it stays. With only blank lines / empty boxes left, the pad becomes an empty space. A title he types is never touched. */
+  const focGoalLine = n => n.nodeType === 1 && n.dataset.focGoals === '1' && !n.classList.contains('check-line') && /^goals for today$/i.test((n.textContent || '').replace(/\s+/g, ' ').trim());
+  function focGoalsOff(p){
+    const day = p.dataset.date || '', old = [...p.children].filter(focGoalLine);
+    if(!old.length || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < todayLA()) return false;
+    old.forEach(n => n.remove());
+    if(!(p.textContent || '').trim() && !p.querySelector('input:checked,img,hr')) p.replaceChildren();
     return true;
   }
   function focRender(){

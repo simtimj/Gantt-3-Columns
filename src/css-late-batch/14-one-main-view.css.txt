@@ -620,4 +620,7 @@
   #calPanel .cp-tmtot b{color:var(--cp-text);font-weight:700;}
   #calPanel .cp-tmtot.on b{color:#ff8a3d;}
   @media (max-width:699px){ #calPanel:not(.cp-fullwk) .cp-tmtot{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;font-size:var(--g-fs-xs);line-height:11px;} }
+  /* Focus with nothing written = a blank space, tall enough to tap (2026-12-24, Julius: "leave it an empty space"). */
+  #calPanel#calPanel .cp-focv > .thought-pad{min-height:5.5em!important;}
+  #calPanel .cp-focv > .thought-pad:empty::before{content:none;}
 </style>

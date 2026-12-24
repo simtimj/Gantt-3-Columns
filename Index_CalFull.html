@@ -381,22 +381,28 @@
      calendar so I can send it to a specific day. By default, it'll be tomorrow"). Footer = [Send n →][Tomorrow ▾] on the
      left, only on today. The day chip holds a native date input (phone = system calendar; desktop click = showPicker);
      picking a day sets where Send goes. Back to tomorrow after each send and on a new day. "Open tomorrow" is gone. */
-  let tmrPick = ''; // chosen send day (yyyy-mm-dd), '' = tomorrow
-  const tmrTo = () => { const t1 = addDays(todayLA(), 1); return tmrPick && tmrPick > t1 ? tmrPick : t1; };
+  /* 2026-12-24 (Julius: "bring back… the 2 buttons… default it as being sent to tomorrow… just date, no time"): the pair
+     had vanished whenever the shown day had nothing left to send (or wasn't today). Now it shows under every single day:
+     Send n → (dimmed with nothing to send) moves that day's unfinished all-day tasks; the chip defaults to tomorrow
+     (the day after, for a future day) and its pick holds only for the day it was made on. */
+  let tmrPick = '', tmrPickOn = '', tmrDay = ''; // chosen send day, the day shown when it was picked, the day the footer is for
+  const tmrBase = day => { const t1 = addDays(todayLA(), 1), d1 = addDays(day, 1); return d1 > t1 ? d1 : t1; };
+  const tmrTo = day => tmrPick && tmrPickOn === day && tmrPick !== day ? tmrPick : tmrBase(day);
   const tmrLbl = d => d === addDays(todayLA(), 1) ? 'Tomorrow' : (() => { try { return L().fromISO(d, {zone: TZ}).toFormat('ccc M/d'); } catch (e) { return d; } })();
   function tmrFoot(day, today){
-    const n = day === today ? tmrList(day).length : 0; if(!n) return '';
-    const to = tmrTo(), lb = tmrLbl(to), t = 'Send ' + n + ' unfinished to ' + (lb === 'Tomorrow' ? 'tomorrow' : lb);
-    return '<div class="cp-fadft"><button type="button" data-fad-send title="' + t + '" aria-label="' + t + '">Send ' + n + ' →</button>' +
+    const n = tmrList(day).length; tmrDay = day;
+    const to = tmrTo(day), lb = tmrLbl(to), t = n ? 'Send ' + n + ' unfinished to ' + (lb === 'Tomorrow' ? 'tomorrow' : lb) : 'Nothing unfinished to send';
+    return '<div class="cp-fadft"><button type="button" data-fad-send' + (n ? '' : ' aria-disabled="true" class="cp-fadoff0"') + ' title="' + t + '" aria-label="' + t + '">Send' + (n ? ' ' + n : '') + ' →</button>' +
       '<label class="cp-fadto" data-fad-to title="Pick the day to send to" aria-label="Send to: ' + lb + ' (tap to pick a day)">' + esc(lb) + ' ▾' +
-      '<input type="date" tabindex="-1" min="' + addDays(today, 1) + '" value="' + to + '"></label></div>';
+      '<input type="date" tabindex="-1" value="' + to + '"></label></div>';
   }
   fadEl.addEventListener('change', e => {
     const inp = e.target.closest('[data-fad-to] input'); if(!inp) return; e.stopPropagation();
-    const v = String(inp.value || ''); tmrPick = /^\d{4}-\d{2}-\d{2}$/.test(v) && v > addDays(todayLA(), 1) ? v : ''; fadSoon();
+    const v = String(inp.value || ''), ok = /^\d{4}-\d{2}-\d{2}$/.test(v) && v !== tmrDay && v !== tmrBase(tmrDay);
+    tmrPick = ok ? v : ''; tmrPickOn = ok ? tmrDay : ''; fadSoon();
   });
   function tmrSend(){
-    const day = todayLA(), to = tmrTo(), list = tmrList(day); if(!list.length || !canRun()) return; tmrPick = '';
+    const day = tmrDay || todayLA(), to = tmrTo(day), list = tmrList(day); if(!list.length || !canRun()) return; tmrPick = ''; tmrPickOn = '';
     if(undoJob) undoCommit(undoJob);
     const base = -1e13 + Date.now(), job = {to, ids: new Set(list.map(e => e.id)), tmps: []}, inJob = new Set(list.map(e => String(e.extendedProps.eventId)));
     const items = list.map((e, k) => { const x = e.extendedProps, o = isOrd(x) ? base + k : Number(x.ord) || 0;
@@ -407,7 +413,7 @@
     const show = on => cal.getEvents().forEach(e => { if(job.ids.has(e.id)) try { e.setProp('display', on ? 'auto' : 'none'); } catch (err) {} });
     show(false); job.ids.forEach(id => prevHide.add(id)); items.forEach(i => { try { cal.addEvent(i.tmp); } catch (err) {} }); fadSoon(); prevSoon();
     const end = () => { tmrJobs.delete(job); job.tmps.forEach(id => { const t = cal.getEventById(id); if(t) t.remove(); }); job.ids.forEach(id => prevHide.delete(id)); show(true); fadSoon(); prevSoon(); };
-    undoStart({kind: 'send', label: '📌 Sent ' + items.length + ' to ' + (to === addDays(day, 1) ? 'tomorrow' : tmrLbl(to)), revert: end, commit: () => {
+    undoStart({kind: 'send', label: '📌 Sent ' + items.length + ' to ' + (tmrLbl(to) === 'Tomorrow' ? 'tomorrow' : tmrLbl(to)), revert: end, commit: () => {
       let next = 0, live = 0; const bad = [];
       const fin = () => { refetchFresh(); setTimeout(end, 900); if(bad.length) moveFail('Couldn’t move ' + bad.length + ' of ' + items.length + ' (still on today) — ' + errText(bad[0])); };
       // 3 side by side (each save edits the calendar copy in its own transaction); one failing never stops the rest.

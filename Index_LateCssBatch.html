@@ -1474,6 +1474,7 @@
   #calPanel .cp-fadft .cp-fadto{position:relative;overflow:hidden;}
   #calPanel .cp-fadto input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;}
   html[data-theme=light] #calPanel .cp-fadft [data-fad-send]{color:var(--g-blue);}
+  #calPanel .cp-fadft [data-fad-send].cp-fadoff0{color:var(--cp-muted,var(--muted));opacity:.55;cursor:default;} /* nothing to send (12/24) */
   /* Compact event card (2026-12-16, Julius: "make it more compact… a lot of empty space"): icons share the title's row
      (float right), date + start – end time on one line (end date only for another day; All day = a small switch at the
      line's end; ＋⏱ after it), smaller indents and row gaps. The full Edit form keeps its Google-style rows. */

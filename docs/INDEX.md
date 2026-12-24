@@ -28,14 +28,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
 | Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1373 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:190 ×2 |
-|  | `listPaint` | Index_ExtrasTimer.html:721 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:548 |
+|  | `listPaint` | Index_ExtrasTimer.html:721 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:549 |
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:512 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:253 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:113 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/css-late-batch/14-one-main-view.css.txt:280 · src/cal-full/05-quick-add.js.txt:139 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:235 ×4 |
-|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:530 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:70 |
-| Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:120 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:530 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:76 |
+| Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:126 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:809 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:253 · Index_CalPlan.html:383 · Index_Calendar.html:234 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
@@ -156,7 +156,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/08-tracks-lists-as-chips.css.txt ×2
   - src/css-late-batch/12-promote-in-the-full.css.txt ×4
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×2
-  - src/css-late-batch/14-one-main-view.css.txt ×18
+  - src/css-late-batch/14-one-main-view.css.txt ×19
   - src/cal-full/01-full-screen-calendar.js.txt ×6: openFull fswLeft closeOrHome
   - src/cal-full/02-left-column-calendar-line.js.txt ×1: fadSoon
   - src/cal-full/03-scheduled-which-calendars.js.txt ×16: fadCalsMenu fadRender row isArc
@@ -350,11 +350,11 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 74 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 74 | 622 |
+| src/css-late-batch/14-one-main-view.css.txt | 74 | 623 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 9 | 106 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 127 |
-| src/cal-full/04-today.js.txt | 14 | 154 |
+| src/cal-full/04-today.js.txt | 15 | 160 |
 | src/cal-full/05-quick-add.js.txt | 13 | 147 |
 | src/cal-full/06-all-day-tap-quick-add.js.txt | 16 | 157 |
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
@@ -498,7 +498,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
-| src/smoke-calendar/18-full-screen-all-day.js.txt | 26 | 205 |
+| src/smoke-calendar/18-full-screen-all-day.js.txt | 27 | 205 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
 | src/smoke-calendar/20-focus.js.txt | 14 | 139 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
@@ -2636,26 +2636,27 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - tmrHidden src/cal-full/04-today.js.txt:27
 - tmrList src/cal-full/04-today.js.txt:35
-- tmrTo src/cal-full/04-today.js.txt:45
-- tmrLbl src/cal-full/04-today.js.txt:46
-- tmrFoot src/cal-full/04-today.js.txt:47
-- tmrSend src/cal-full/04-today.js.txt:58
-- show src/cal-full/04-today.js.txt:67
-- end src/cal-full/04-today.js.txt:69
-- fin src/cal-full/04-today.js.txt:72
-- go src/cal-full/04-today.js.txt:74
-- done src/cal-full/04-today.js.txt:75
-- start src/cal-full/04-today.js.txt:77
-- fadArcList src/cal-full/04-today.js.txt:84
-- fadArcMenu src/cal-full/04-today.js.txt:87
-- item src/cal-full/04-today.js.txt:92
-- fadRestore src/cal-full/04-today.js.txt:98
-- fadFoldToggle src/cal-full/04-today.js.txt:105
-- fadDoneMenu src/cal-full/04-today.js.txt:106
-- item src/cal-full/04-today.js.txt:111
-- fadDeleteUndo src/cal-full/04-today.js.txt:124
-- hide src/cal-full/04-today.js.txt:127
-- fadClearDone src/cal-full/04-today.js.txt:135
+- tmrBase src/cal-full/04-today.js.txt:49
+- tmrTo src/cal-full/04-today.js.txt:50
+- tmrLbl src/cal-full/04-today.js.txt:51
+- tmrFoot src/cal-full/04-today.js.txt:52
+- tmrSend src/cal-full/04-today.js.txt:64
+- show src/cal-full/04-today.js.txt:73
+- end src/cal-full/04-today.js.txt:75
+- fin src/cal-full/04-today.js.txt:78
+- go src/cal-full/04-today.js.txt:80
+- done src/cal-full/04-today.js.txt:81
+- start src/cal-full/04-today.js.txt:83
+- fadArcList src/cal-full/04-today.js.txt:90
+- fadArcMenu src/cal-full/04-today.js.txt:93
+- item src/cal-full/04-today.js.txt:98
+- fadRestore src/cal-full/04-today.js.txt:104
+- fadFoldToggle src/cal-full/04-today.js.txt:111
+- fadDoneMenu src/cal-full/04-today.js.txt:112
+- item src/cal-full/04-today.js.txt:117
+- fadDeleteUndo src/cal-full/04-today.js.txt:130
+- hide src/cal-full/04-today.js.txt:133
+- fadClearDone src/cal-full/04-today.js.txt:141
 
 ### src/cal-full/05-quick-add.js.txt
 

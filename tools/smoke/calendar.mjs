@@ -2054,6 +2054,15 @@ let fails = 0;
                     const dk = p.querySelector('.cp-tmdock'), dv = dk && dk.querySelector('.cp-tmdv'), mount = p.querySelector('#calMount'), dRun = window.fwTimer.replay().cur, dBid = dv && dv.querySelector('.cp-tm-topb') && dv.querySelector('.cp-tm-topb').dataset.bid;
                     if (!dk || dk.hidden || !dv || !dv.querySelector('.cp-tm-topb .cp-tm-bnm')) out.push('timer dock: running block not under the calendar');
                     else {
+                    { // 12/24 Julius: the day's timer total at the top left of the calendar header
+                      const api = window.fwCalendar.api(), day0 = api.getDate(), q = () => p.querySelector('#calMount > .cp-tmtot'), h = q(), td = v.querySelector('[data-tmday]');
+                      const sec = t => String(t || '').split(':').reduce((n, x) => n * 60 + +x, 0);
+                      if (!h || !h.offsetParent || !/^Timer: \d+:\d\d(:\d\d)?$/.test(h.textContent) || !h.classList.contains('on')) out.push('timer total: not in the calendar header (' + (h && h.textContent) + ')');
+                      else { const r = h.getBoundingClientRect(), m = mount.getBoundingClientRect(), hit = [...mount.querySelectorAll('.fc-header-toolbar .fc-button')].filter(b => b.offsetParent && b.getBoundingClientRect().width).find(b => { const c = b.getBoundingClientRect(); return c.left < r.right - .5 && c.right > r.left && c.top < r.bottom && c.bottom > r.top; });
+                        if (r.left - m.left > 12 || r.top - m.top > 6) out.push('timer total: not at the top left'); if (hit) out.push('timer total: runs into ' + hit.className);
+                        if (td && Math.abs(sec(td.textContent) - sec(h.querySelector('b').textContent)) > 1) out.push('timer total: ' + h.textContent + ' but Today says ' + td.textContent);
+                        const nx = new Date(+day0 + 2 * 864e5); api.gotoDate(nx); window.fwSwPaint(); if (api.view.type === 'timeGridDay' && q()) out.push('timer total: shown on a day with no timers'); api.gotoDate(day0); window.fwSwPaint(); await window.__settle(300); if (!q()) out.push('timer total: gone after coming back to today'); }
+                    }
                       if (v.querySelector('.cp-tm-rn')) out.push('timer dock: running box still drawn in the Timer tab too');
                       if (!v.querySelector('.cp-tm-nbin')) out.push('timer dock: no ＋ Next block box in the Timer tab (12/22: load blocks in the bigger area)');
                       if (!dv.querySelector('.cp-tm-nbin')) out.push('timer dock: no ＋ Next block box');

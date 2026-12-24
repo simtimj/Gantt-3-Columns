@@ -290,7 +290,10 @@ public class MainActivity extends Activity {
         boxGo.setText(running ? "＋" : "➤");
         GradientDrawable gbg = new GradientDrawable(); gbg.setColor(running ? BLUE : ORANGE); gbg.setCornerRadius(dp(18)); boxGo.setBackground(gbg); // orange = starts a timer
         boxGo.setTextSize(running ? 20 : 15);
-        boxIn.setHint(running ? "Add to this block…" : "Start something…");
+        // Placeholder in a smaller font than typed text (12/24: "Add to this block" was cut off).
+        android.text.SpannableString hint = new android.text.SpannableString(running ? "Add to this block…" : "Start something…");
+        hint.setSpan(new android.text.style.AbsoluteSizeSpan(12, true), 0, hint.length(), 0);
+        boxIn.setHint(hint);
         return box;
     }
 
@@ -337,9 +340,9 @@ public class MainActivity extends Activity {
         top.addView(clock); top.addView(stop);
         col.addView(top);
         paintClock();
+        col.addView(boxView(true)); // 12/24 Julius: right above the first task, easy to reach (was under the parts)
         JSONArray items = run.optJSONArray("items");
         if (items != null) for (int i = 0; i < items.length(); i++) col.addView(partRow(items.optJSONObject(i)));
-        col.addView(boxView(true)); // under the parts: what's added lands at the end of the list
     }
 
     private void paintClock() {

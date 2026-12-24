@@ -264,3 +264,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-24 · Watch: lighter orange, Later open by default, Stop right of the clock, one white title; screenshots only on request · 🧪 · notes "Watch timer remote"
 - 2026-12-24 · Watch v3.0: Later tasks (↷ rows) show on the watch (lgo / lx ops), green running row, buzz + flash on tap · 🧪 · notes "Watch timer remote"
 - 2026-12-24 · Watch v3.1: gap between the add box and the first task · 🧪 · notes "Watch timer remote"
+- 2026-12-24 · Timer: 6 px space around the running block's "Add a task…" box (phone + desktop) · 🧪 · notes "Watch timer remote"

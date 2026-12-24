@@ -1656,7 +1656,8 @@
   #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-sk :is(.cp-tm-ski,.cp-tm-skgh){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
   /* Running block: its open tasks end with an empty task line (.cp-tm-new, 12/22 17:38, Julius: "as if I already have a subtask in there and I erase it all"); the ○ is a dim mark, not a button */
   /* 12/23 Julius ("the way the styling is where there is an add to timer box, put that on the bottom of the active list… it's kind of dark and hard to notice"): the empty task line = the light bordered box with a bigger ＋ (still a real empty task, not a button) */
-  #calPanel .cp-tm-its > .cp-tm-it.cp-tm-new{box-sizing:border-box;margin:var(--g-gap-1) 0;padding:1px 2px 1px 1px;border:1px solid var(--g-tm-add-line);border-radius:var(--g-radius-lg);background:color-mix(in srgb,var(--g-grey-900) 55%,transparent);}
+  /* 12/24 20:11 Julius: "the tasks listed underneath the input bar… it's touching. Make sure there's at least a little bit of space" → 6 px above and below (was 2) */
+  #calPanel .cp-tm-its > .cp-tm-it.cp-tm-new{box-sizing:border-box;margin:var(--g-gap-3) 0;padding:1px 2px 1px 1px;border:1px solid var(--g-tm-add-line);border-radius:var(--g-radius-lg);background:color-mix(in srgb,var(--g-grey-900) 55%,transparent);}
   #calPanel .cp-tm-it.cp-tm-new:focus-within{border-color:rgba(255,138,61,.55);}
   #calPanel .cp-tm-it.cp-tm-new > .cp-tm-ck{opacity:1;border:0;background:none;} /* 12/22 18:54 Julius: same size as the circles above it */
   #calPanel .cp-tm-it.cp-tm-new .cp-tm-gst:focus{border-bottom:0;} /* the box is the mark, no underline */

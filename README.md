@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-24
+Last updated: 2026-12-27
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -64,6 +64,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 ## 🧪 To be confirmed (2026-12-06)
 
 - 🧪 **Event card ▶ adds to the running timer** (2026-12-24): while a timer runs, the event card's orange ▶ reads **＋▶** and adds the event to that timer (same block, it keeps going). Nothing running = ▶ starts a timer as before. The ＋⏱ button beside All day is gone (hold / right-click an event still has it).
+- 🧪 **Focus: whiter text, full empty lines** (2026-12-27): in dark mode the Focus text is as light as open Tracks tasks (done ones stay gray); an empty line is as tall as a normal line.
 - 🧪 **Focus: no more Goals for Today** (2026-12-24): the title is gone from the Focus tab; an empty day is a blank space to type in (`[] ` + text = a task, checkbox menu as before). Text already written under the title stays.
 - 🧪 **Prev: Today = today's All day box** (2026-12-23): go to tomorrow, open Prev, and Today lists exactly what today's All day box shows right now (Ordered with numbers, Unordered, Done, Scheduled with times, repeating and running tasks). Hold-drag a row into tomorrow's All day box, or tap ↑. Repeating tasks show but can't be moved.
 - 🧪 **Quiet sync messages** (2026-12-19): opening / refreshing no longer shows "Ready · screen…", "Checking for update… / ✓ Up to date", "Loading calendar…"; routine "Saving… / Saved / Synced / Merged" notes and the calendar's "Saved ✓ / Added ✓ / Deleted ✓" stay hidden too. Only problems show (not saved, errors, conflicts, "check for doubled lines"), plus the "Update" button when a new version is ready.

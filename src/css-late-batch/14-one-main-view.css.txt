@@ -622,4 +622,9 @@
   /* Focus with nothing written = a blank space, tall enough to tap (2026-12-24, Julius: "leave it an empty space"). */
   #calPanel#calPanel .cp-focv > .thought-pad{min-height:5.5em!important;}
   #calPanel .cp-focv > .thought-pad:empty::before{content:none;}
+  /* Focus text (2026-12-27, Julius: "gray font a little bit whiter… empty lines are very small"): dark mode = the open Tracks
+     color, done tasks the Tracks done gray; an empty line = a full line (was 6 px). Earlier days the same. */
+  html:not([data-theme=light]) #calPanel#calPanel .cp-focv :is(.thought-pad,.cp-focold){color:var(--g-trk-open)!important;}
+  html:not([data-theme=light]) #calPanel#calPanel .cp-focv :is(.thought-pad,.cp-focold) .check-line.done > .check-text{color:var(--g-text-dim)!important;opacity:1!important;}
+  #calPanel .cp-focv :is(.thought-pad,.cp-focold) > div:not(.check-line):has(> br:only-child){min-height:19px;}
 </style>

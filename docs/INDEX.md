@@ -343,14 +343,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/04-app-name.css.txt | 8 | 70 |
 | src/css-late-batch/05-fun-on-break.css.txt | 8 | 82 |
 | src/css-late-batch/06-title-subtasks.css.txt | 9 | 79 |
-| src/css-late-batch/07-tracks-sizes.css.txt | 9 | 68 |
+| src/css-late-batch/07-tracks-sizes.css.txt | 9 | 67 |
 | src/css-late-batch/08-tracks-lists-as-chips.css.txt | 9 | 80 |
 | src/css-late-batch/09-stopwatch-on-the-main.css.txt | 7 | 57 |
 | src/css-late-batch/10-start-now-in-the.css.txt | 8 | 71 |
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 74 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 75 | 626 |
+| src/css-late-batch/14-one-main-view.css.txt | 75 | 631 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 9 | 106 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 127 |
@@ -493,7 +493,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/10-linked-tasks.js.txt | 21 | 190 |
 | src/smoke-calendar/11-full-screen-always-fills.js.txt | 15 | 145 |
 | src/smoke-calendar/12-compact-form-tap-outside.js.txt | 14 | 116 |
-| src/smoke-calendar/13-half-calendar.js.txt | 115 | 847 |
+| src/smoke-calendar/13-half-calendar.js.txt | 115 | 850 |
 | src/smoke-calendar/14-cells.js.txt | 23 | 181 |
 | src/smoke-calendar/15-kim-caret-on-task.js.txt | 15 | 126 |
 | src/smoke-calendar/16-restore.js.txt | 20 | 178 |
@@ -894,6 +894,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1099 Timer total in the calendar header (2026-12-24 16:07 UTC, Julius: "show the total for the day, the total amoun
 - 1111 Focus: "Goals for Today" removed (2026-12-24, Julius: "take out the goals for today's section, leave it an emp
 - 1116 Event card ▶ = add while a timer runs (2026-12-24 23:44 UTC, Julius: "when there's already a task running, jus
+- 1120 Focus text whiter + full empty lines (2026-12-27, Julius: "make that gray font a little bit whiter. It's a lit
 
 ## Functions (one per line: name file:line)
 

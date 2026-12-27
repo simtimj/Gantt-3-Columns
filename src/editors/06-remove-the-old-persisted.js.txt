@@ -183,6 +183,7 @@
       return;
     }
     restoreSelection();
+    if(action === 'link'){ window.fwLinks.edit(ed, savedRange); return; } // 09-links
     if(action === 'title'){
       if(flattenLooseLines(ed)){ const sel = window.getSelection(); if(sel && sel.rangeCount) savedRange = sel.getRangeAt(0).cloneRange(); }
       let n = savedRange.startContainer; if(n.nodeType !== 1 || n === ed) n = n === ed ? (ed.childNodes[savedRange.startOffset] || ed.lastChild) : n.parentElement;

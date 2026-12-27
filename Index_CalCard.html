@@ -101,7 +101,7 @@
   const CP_COLORS = [['11','Tomato','#de583d','Urgent'],['4','Flamingo','#e67c73'],['6','Tangerine','#db793a'],['5','Banana','#e6ba57','Next'],
     ['2','Sage','#59af80'],['10','Basil','#0b8043'],['7','Peacock','#5398cf'],['9','Blueberry','#7577c4','Can be later'],['1','Lavender','#7986cb'],['3','Grape','#8e24aa']];
   let keepOpen = null, cardAnchor = null, cardMore = false, cardDescOpen = false;
-  const linkify = t => esc(t).replace(/\bhttps?:\/\/[^\s<>"']+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + (u.length > 42 ? u.slice(0, 40) + '…' : u) + '</a>');
+  const linkify = t => window.fwLinkHtml(t); // src/editors/09-links
   const swRunNow = () => !!(window.fwSwAddText && window.fwSwRunning && fwSwRunning());
   const swGoBtn = () => { const run = swRunNow(), tip = run ? 'Add to the running timer' : 'Start timer now';
     return '<button type="button" data-cal-act="swgo" class="cp-eqsw' + (run ? ' add' : '') + '" title="' + tip + ' (commas = one item each)" aria-label="' + tip + '">' + (run ? '＋▶' : '▶') + '</button>'; };
@@ -131,6 +131,7 @@
       h += '<div class="cp-ewhen">' + esc(fmtWhen(ev)) + (x.recurring ? '<br><span class="cp-emuted">Repeats</span>' : '') + '</div>';
     }
     if(evListed(ev)) h += '<div class="cp-elist">' + evItems(ev.title).map(i => '<div class="cp-eli">' + esc(i) + '</div>').join('') + '</div>'; // list look (12/8)
+    { const tl = window.fwLinks.find(ev.title); if(tl.length) h += row('open', tl.map(l => window.fwLinkHtml(l.text)).join('<br>'), 'cp-tlink'); } // links in the title: always one tap away
     if(x.location) h += row('place', linkify(x.location));
     if(x.desc) h += row('notes', '<div class="cp-desc' + (cardDescOpen ? ' open' : '') + '" data-cal-act="desc">' + linkify(x.desc) + '</div>');
     h += row('cal', esc(x.cal || '') + (x.done ? ' · done' : ''));

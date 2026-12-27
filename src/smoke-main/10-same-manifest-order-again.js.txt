@@ -38,6 +38,79 @@
     return failures;
   });
   refSync.forEach(x => errs.push('Reference sync: ' + x));
+  // Links in text (2026-12-27, Julius: "insert hyperlinks into text, or make it clickable… everywhere"; docs/notes "Clickable links").
+  {
+    const L = (c, m) => { if (!c) errs.push('Links: ' + m); };
+    await pg.evaluate(() => { window.__opened = []; HTMLAnchorElement.prototype.click = function(){ window.__opened.push(this.href); };
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      const u = (t) => fwLinks.find(t).map(x => x.url).join(' '); window.__u = u;
+      if (document.body.classList.contains('rd-open')) fwRefDrawer.close();
+      document.querySelector('[data-ctab="focus"]').click(); });
+    await settle(500);
+    const pure = await pg.evaluate(() => [
+      ['see https://a.com/x?y=1, then', 'https://a.com/x?y=1'], ['(www.b.org/p_(q))', 'https://www.b.org/p_(q)'], ['go to site.com/page.', 'https://site.com/page'],
+      ['mail me@site.com', ''], ['ASP.NET and e.g. done.now', ''], ['Site.com', 'https://site.com/'], ['a.com b.org', 'https://a.com/ https://b.org/'], ['javascript:alert(1)//a', '']
+    ].filter(([t, w]) => __u(t) !== w).map(([t]) => t + ' → ' + __u(t)).concat(fwLinks.clean('javascript:alert(1)') ? ['javascript: allowed'] : []));
+    L(!pure.length, 'address rules: ' + pure.join(' | '));
+    await pg.evaluate(() => { const e = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(e);
+      e.insertAdjacentHTML('afterbegin', '<div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">lk1 see example.com/page now</span></div><div class="check-line" data-level="0"><input type="checkbox"><span class="check-text">lk2 read the <b>big</b> manual</span></div>');
+      if (window.refreshCards) refreshCards(e); e.closest('.scroll').scrollTop = 0; document.activeElement.blur(); });
+    await settle(400);
+    const at = (sel, words) => pg.evaluate(([sel, words]) => { const root = [...document.querySelectorAll(sel)].find(n => n.textContent.includes(words) && n.offsetParent); if (!root) return null;
+      const w = document.createTreeWalker(root, 4); for (let n; (n = w.nextNode());) { const i = n.data.indexOf(words); if (i < 0) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + words.length); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; } return null; }, [sel, words]);
+    const press = async p => { if (view.hasTouch) await pg.touchscreen.tap(p.x, p.y); else await pg.mouse.click(p.x, p.y); await settle(300); };
+    const opened = () => pg.evaluate(() => window.__opened.splice(0).join(' '));
+    const K = '#kimScroll .kim-editor';
+    let p = await at(K, 'example.com/page');
+    if (!p) L(false, 'typed address not on screen');
+    else {
+      const htmlOf = () => pg.evaluate(() => cardCleanHtml(document.querySelector('#kimScroll .kim-editor')));
+      const h0 = await htmlOf(); await press(p);
+      L(await opened() === 'https://example.com/page', 'tap on a typed address did not open it');
+      L(await htmlOf() === h0 && !/<a /.test(h0), 'the saved text changed');
+      L(await pg.evaluate(() => document.querySelector('#kimScroll .kim-editor').isContentEditable), 'cell stuck non-editable after a link tap');
+      if (view.hasTouch) L(await pg.evaluate(() => !document.activeElement.closest('.kim-editor')), 'link tap opened the keyboard');
+      p = await at(K, 'lk1 see'); await press(p); L(!(await opened()), 'tap beside the address opened it');
+    }
+    // 🔗 Link on picked words, edit, remove, undo.
+    const pick = words => pg.evaluate(words => { const e = document.querySelector('#kimScroll .kim-editor'); e.focus(); const l = [...e.querySelectorAll('.check-text')].find(n => n.textContent.includes('lk2')), f = l.textContent.indexOf(words), r = document.createRange();
+      const w = document.createTreeWalker(l, 4); let pos = 0, on = false; for (let n; (n = w.nextNode()); pos += n.data.length) { if (!on && f < pos + n.data.length) { r.setStart(n, f - pos); on = true; } if (f + words.length <= pos + n.data.length) { r.setEnd(n, f + words.length - pos); break; } }
+      getSelection().removeAllRanges(); getSelection().addRange(r); rememberSelection(e); showContextMenu(e, 60, 60, false); document.querySelector('#contextMenu [data-ctx="link"]').click(); }, words);
+    const lk2 = () => pg.evaluate(() => { const l = [...document.querySelectorAll('#kimScroll .kim-editor .check-text')].find(n => n.textContent.includes('lk2')); return l ? l.innerHTML : ''; });
+    await pick('big manual'); await settle(200);
+    L(await pg.evaluate(() => document.querySelector('.fw-lk-dlg [name=w]')?.value) === 'big manual', 'link box did not take the picked words');
+    await pg.keyboard.type('nope'); await pg.keyboard.press('Enter'); L(await pg.evaluate(() => { const e = document.querySelector('.fw-lk-err'); return !!e && !e.hidden; }), 'a bad address was accepted');
+    await pg.fill('.fw-lk-dlg [name=u]', 'docs.example.org/m'); await pg.keyboard.press('Enter'); await settle(300);
+    let h = await lk2(); L(/lk2 read the <a href="https:\/\/docs\.example\.org\/m"[^>]*><b>big<\/b> manual<\/a>/.test(h), 'link not put on the words: ' + h);
+    p = await at(K, 'manual'); if (p) await press(p); L(await opened() === 'https://docs.example.org/m', 'tap on linked words did not open the link');
+    L(await pg.evaluate(() => (window.__calls || []).length > 0 && /docs\.example\.org/.test(cardCleanHtml(document.querySelector('#kimScroll .kim-editor')))), 'link not in the saved text');
+    await pick('manual'); await settle(200); await pg.fill('.fw-lk-dlg [name=w]', 'manual v2'); await pg.keyboard.press('Enter'); await settle(300);
+    h = await lk2(); L(/<a href="https:\/\/docs\.example\.org\/m"[^>]*>manual v2<\/a>/.test(h), 'editing the words failed: ' + h);
+    await pick('manual'); await settle(200); await pg.click('.fw-lk-dlg [data-lk=off]'); await settle(300);
+    h = await lk2(); L(!/<a /.test(h) && /manual v2/.test(h), 'Remove link failed: ' + h);
+    // Paste an address over picked words.
+    await pick('manual'); await settle(200); await pg.click('.fw-lk-dlg [data-lk=no]');
+    await pg.evaluate(() => { const d = new DataTransfer(); d.setData('text/plain', 'https://p.example.com/z'); document.querySelector('#kimScroll .kim-editor').dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d })); });
+    await settle(300); h = await lk2(); L(/<a href="https:\/\/p\.example\.com\/z"[^>]*>manual<\/a>/.test(h), 'paste over words: ' + h);
+    // Enter after a link: the next task is plain.
+    await pg.evaluate(() => { const e = document.querySelector('#kimScroll .kim-editor'), l = [...e.querySelectorAll('.check-text')].find(n => n.textContent.includes('lk2')); e.focus(); const r = document.createRange(); r.selectNodeContents(l); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); });
+    await pg.keyboard.press('Enter'); await pg.keyboard.type('lk3'); await settle(300);
+    L(await pg.evaluate(() => { const l = [...document.querySelectorAll('#kimScroll .kim-editor .check-text')].find(n => n.textContent.trim() === 'lk3'); return l && !l.querySelector('a'); }), 'text after a link is still a link');
+    // Plain text box: ↗ button.
+    await pg.evaluate(() => { const t = document.createElement('textarea'); t.id = 'lkT'; t.style.cssText = 'position:fixed;left:20px;top:200px;z-index:99999'; t.value = 'watch www.vid.com/1'; document.body.appendChild(t); t.focus(); });
+    await settle(100); const pb = await pg.evaluate(() => { const b = document.querySelector('.fw-lk-pill button'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + 9, y: r.y + 9 }; });
+    if (pb) await press(pb); L(await opened() === 'https://www.vid.com/1', 'plain text box: ↗ button missing or dead');
+    if (process.env.LKSHOT) { await pg.evaluate(() => { document.getElementById('lkT').blur(); document.getElementById('lkT').remove(); }); await pg.screenshot({ path: process.env.LKSHOT + '-' + name + '.png' }); await pick('manual'); await settle(200); await pg.screenshot({ path: process.env.LKSHOT + '-dlg-' + name + '.png' }); await pg.click('.fw-lk-dlg [data-lk=no]'); }
+    // Next Steps row: the link goes on the task itself.
+    const rowBad = await pg.evaluate(async () => { document.activeElement.blur(); await window.__settle(200); renderUrgent();
+      const tx = [...document.querySelectorAll('#urgentPanel .urg-text')].find(x => { const s = dueSource(x); return s && s.text && s.text.textContent.trim(); }); if (!tx) return 'no row';
+      const src = dueSource(tx), was = src.text.innerHTML, find = () => [...document.querySelectorAll('#urgentPanel .urg-text')].find(x => x.querySelector('a[href="https://row.example.com/"]'));
+      fwLinks.edit(tx, null); const d = document.querySelector('.fw-lk-dlg'); if (!d) return 'no link box'; d.querySelector('[name=u]').value = 'row.example.com'; d.querySelector('form').requestSubmit(); await window.__settle(300);
+      const out = !src.text.querySelector('a[href="https://row.example.com/"]') ? 'task has no link: ' + src.text.innerHTML : !find() ? 'row does not show the link' : '';
+      src.text.innerHTML = was; finishEditorEdit(src.ed); renderUrgent(); return out; });
+    L(!rowBad, 'Next Steps: ' + rowBad);
+    await pg.evaluate(() => { document.getElementById('lkT')?.remove(); const e = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(e); [...e.children].filter(n => /lk[123]/.test(n.textContent)).forEach(n => n.remove()); finishEditorEdit(e); });
+  }
   if (errs.length) { fails += errs.length; console.error('✗ ' + name + ':\n  ' + errs.join('\n  ')); }
   else console.log('✓ ' + name + ': loads with no page errors');
 }

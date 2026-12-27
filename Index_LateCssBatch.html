@@ -531,7 +531,6 @@
      Prev and Backlog too"): Tracks line spacing, underlined titles, every ↑ 18 × 18 with its right edge 3 px from the box. */
   #calPanel .cp-focv > .thought-editor > .check-line{padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;min-height:18px!important;}
   #calPanel .cp-focv > .thought-editor .check-line > input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px;flex:0 0 15px;}
-  #calPanel .cp-focv > .thought-editor > div:not(.check-line):not([data-tl]):has(> br:only-child){height:6px;line-height:6px;font-size:6px;overflow:hidden;}
   #calPanel .cp-focv > .thought-editor > [data-tl="1"]:not(.check-line),#calPanel .cp-focv > .thought-editor > [data-tl="1"].check-line > .check-text{font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;border:0!important;background:none!important;box-shadow:none!important;}
   #calPanel .cp-focv > .thought-editor > [data-tl="1"]{margin:2px 0 1px!important;}
   #calPanel .cp-focv > .thought-pad{padding-right:22px!important;}
@@ -1680,4 +1679,9 @@
   /* Focus with nothing written = a blank space, tall enough to tap (2026-12-24, Julius: "leave it an empty space"). */
   #calPanel#calPanel .cp-focv > .thought-pad{min-height:5.5em!important;}
   #calPanel .cp-focv > .thought-pad:empty::before{content:none;}
+  /* Focus text (2026-12-27, Julius: "gray font a little bit whiter… empty lines are very small"): dark mode = the open Tracks
+     color, done tasks the Tracks done gray; an empty line = a full line (was 6 px). Earlier days the same. */
+  html:not([data-theme=light]) #calPanel#calPanel .cp-focv :is(.thought-pad,.cp-focold){color:var(--g-trk-open)!important;}
+  html:not([data-theme=light]) #calPanel#calPanel .cp-focv :is(.thought-pad,.cp-focold) .check-line.done > .check-text{color:var(--g-text-dim)!important;opacity:1!important;}
+  #calPanel .cp-focv :is(.thought-pad,.cp-focold) > div:not(.check-line):has(> br:only-child){min-height:19px;}
 </style>

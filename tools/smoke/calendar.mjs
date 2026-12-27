@@ -1957,7 +1957,10 @@ let fails = 0;
                       pad.innerHTML = keep; }
                     pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch one</span></div><div class="check-line" data-level="0" data-smoke-foc data-pitch><input type="checkbox"><span class="check-text">Pitch two</span></div>');
                     await w(40); const [l1, l2] = pad.querySelectorAll('[data-pitch]'), pt = Math.round(l2.getBoundingClientRect().top - l1.getBoundingClientRect().top);
-                    if (pt > 19) out.push('Focus line pitch ' + pt + ' px > 19'); }
+                    if (pt > 19) out.push('Focus line pitch ' + pt + ' px > 19');
+                    // An empty line = a full line, not a 6 px sliver (12/27)
+                    pad.insertAdjacentHTML('beforeend', '<div data-smoke-foc data-blank><br></div>'); const bh = pad.querySelector('[data-blank]').getBoundingClientRect().height;
+                    if (bh < 18 || bh > 22) out.push('Focus empty line is ' + bh + ' px, not a full line'); }
                   { // Backspace on an emptied Focus task deletes the line (12/5 16:40, Julius), keydown + Android beforeinput
                     for (const kind of ['keydown', 'beforeinput']) {
                       pad.insertAdjacentHTML('beforeend', '<div class="check-line" data-level="0" data-smoke-foc data-bs-keep><input type="checkbox"><span class="check-text">BS keep</span></div><div class="check-line" data-level="0" data-smoke-foc data-bs-empty><input type="checkbox"><span class="check-text"></span></div>');

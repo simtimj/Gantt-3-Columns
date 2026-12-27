@@ -830,6 +830,10 @@
       b.addEventListener('click',() => run(fn));
       sr.appendChild(b);
     });
+    { const b = document.createElement('button'); // 12/27: link on the task's words
+      b.type = 'button'; b.className = 'urg-struct'; b.textContent = '🔗 Link'; b.setAttribute('data-urg-link','');
+      b.addEventListener('click',() => { hideUrgencyPicker(); window.fwLinks.edit(tx,null); });
+      sr.appendChild(b); }
     p.appendChild(sr);
     // Same full menu as holding the checkbox, with these four on top (2026-10-31, Julius).
     const box = tx.parentElement ? tx.parentElement.querySelector(':scope > .urg-box') : null;

@@ -1684,4 +1684,22 @@
   html:not([data-theme=light]) #calPanel#calPanel .cp-focv :is(.thought-pad,.cp-focold){color:var(--g-trk-open)!important;}
   html:not([data-theme=light]) #calPanel#calPanel .cp-focv :is(.thought-pad,.cp-focold) .check-line.done > .check-text{color:var(--g-text-dim)!important;opacity:1!important;}
   #calPanel .cp-focv :is(.thought-pad,.cp-focold) > div:not(.check-line):has(> br:only-child){min-height:19px;}
+  /* Links in text (2026-12-27, src/editors/09-links): typed addresses are painted, linked words are <a>. */
+  ::highlight(fw-link-ev){text-decoration:underline;}
+  ::highlight(fw-link){color:var(--g-blue-dk);text-decoration:underline;}
+  html[data-theme=light] ::highlight(fw-link){color:var(--g-blue);}
+  :is(.editor,.ref-cell,.urg-text,.di-text,.cp-focold) a[href]{color:var(--g-blue-dk)!important;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere;}
+  html[data-theme=light] :is(.editor,.ref-cell,.urg-text,.di-text,.cp-focold) a[href]{color:var(--g-blue)!important;}
+  html.fw-lk-over,html.fw-lk-over *{cursor:pointer!important;}
+  .fw-lk-pill{position:fixed;z-index:2147483000;display:flex;flex-wrap:wrap;gap:var(--g-gap-2);max-width:calc(100vw - 8px);}
+  .fw-lk-pill .btn{min-height:32px;color:var(--g-blue-dk);}
+  html[data-theme=light] .fw-lk-pill .btn{color:var(--g-blue);}
+  .fw-lk-dlg{width:min(360px,calc(100vw - 24px));box-sizing:border-box;margin:12vh auto auto;padding:14px;border:1px solid var(--border);border-radius:var(--g-radius-xl);background:var(--panel,Canvas);color:var(--text,CanvasText);}
+  .fw-lk-dlg::backdrop{background:rgba(0,0,0,.45);}
+  .fw-lk-dlg label{display:block;margin-bottom:10px;font-size:var(--g-fs);}
+  .fw-lk-dlg input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;font-size:var(--g-fs-xl);border:1px solid var(--border);border-radius:var(--g-radius);background:transparent;color:inherit;}
+  .fw-lk-err{margin:0 0 10px;color:#e67c73;}
+  .fw-lk-btns{display:flex;flex-wrap:wrap;gap:var(--g-gap-3);}
+  .fw-lk-btns > span{flex:1;}
+  .fw-lk-btns .btn{min-height:36px;}
 </style>

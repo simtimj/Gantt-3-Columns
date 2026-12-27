@@ -14,7 +14,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | 3D view (full screen) | `cp-full3` | Index_LateCssCal.html:165 ×15 · src/css-late-batch/04-app-name.css.txt:56 · src/cal-full/01-full-screen-calendar.js.txt:16 · src/cal-full/02-left-column-calendar-line.js.txt:11 · src/cal-view/03-keep-the-device-copy.html.txt:77 · +3 |
 |  | `fullWkSync` | src/cal-full/01-full-screen-calendar.js.txt:8 ×2 · src/cal-view/06-title-fills-the-card.html.txt:166 |
 | event card / bottom sheet | `cp-bsheet` | Index_CalCard.html:22 ×6 · src/css-late-batch/05-fun-on-break.css.txt:12 ×2 · src/css-late-batch/06-title-subtasks.css.txt:22 ×9 · src/css-late-batch/07-tracks-sizes.css.txt:10 ×8 · src/css-late-gcal/04-urgency-groups-in-the.css.txt:57 ×5 |
-|  | `cp-equick` | Index_CalCard.html:139 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-title-subtasks.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +3 |
+|  | `cp-equick` | Index_CalCard.html:140 · src/css-late-batch/04-app-name.css.txt:29 · src/css-late-batch/05-fun-on-break.css.txt:9 ×3 · src/css-late-batch/06-title-subtasks.css.txt:54 · src/css-late-batch/07-tracks-sizes.css.txt:17 ×6 · +3 |
 | task log (full calendar bottom-left box) | `cp-fadgrip` | Index_LateCssCal.html:68 ×14 · src/css-late-batch/14-one-main-view.css.txt:30 · src/cal-full/01-full-screen-calendar.js.txt:52 ×2 |
 |  | `cp-trk` | Index_CalTaskLog.html:17 ×4 · src/css-late-batch/06-title-subtasks.css.txt:67 · src/css-late-batch/10-start-now-in-the.css.txt:8 · src/css-late-batch/14-one-main-view.css.txt:378 |
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
@@ -34,13 +34,13 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:253 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:113 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/css-late-batch/14-one-main-view.css.txt:280 · src/cal-full/05-quick-add.js.txt:139 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:235 ×4 |
-|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:533 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:78 |
+|  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:534 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:78 |
 | Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:128 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:809 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
-| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:256 · Index_CalPlan.html:383 · Index_Calendar.html:234 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
+| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:257 · Index_CalPlan.html:383 · Index_Calendar.html:234 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
-| urgency cell = Next Steps | `Index_NextSteps` | Index.html:386 · src/server/03-save-day-pads.gs.txt:111 |
-|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:381 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +19 |
+| urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-save-day-pads.gs.txt:111 |
+|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:381 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +20 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:470 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:72 ×3 · tools/pwa/ai.js.txt:302 |
@@ -61,7 +61,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `wantLevel` | Index_CardsDrag.html:200 ×3 |
 |  | `tc-ghost` | Index_CardsDrag.html:133 ×2 · Index_LateCss.html:170 ×2 |
 | hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:165 · src/editors/08-text-mode-right-click.js.txt:34 ×2 |
-|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:66 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:120 ×2 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:54 ×2 · +1 |
+|  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:66 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:120 ×2 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:58 ×2 · +1 |
 |  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
@@ -279,9 +279,9 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | File | KB | Lines |
 |---|---|---|
 | Drafts.html | 4 | 62 |
-| Index.html | 30 | 400 |
+| Index.html | 30 | 401 |
 | Index_CalBacklog.html | 21 | 256 |
-| Index_CalCard.html | 48 | 559 |
+| Index_CalCard.html | 48 | 560 |
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 36 | 437 |
 | Index_CalTaskLog.html | 66 | 747 |
@@ -350,7 +350,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 74 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 75 | 631 |
+| src/css-late-batch/14-one-main-view.css.txt | 77 | 649 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 9 | 106 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 127 |
@@ -382,9 +382,10 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/editors/03-parse-in-an-inert.js.txt | 12 | 273 |
 | src/editors/04-title-enter-indent.js.txt | 10 | 278 |
 | src/editors/05-checkbox-lines.js.txt | 10 | 324 |
-| src/editors/06-remove-the-old-persisted.js.txt | 11 | 216 |
+| src/editors/06-remove-the-old-persisted.js.txt | 11 | 217 |
 | src/editors/07-insert-line-above-below.js.txt | 9 | 195 |
 | src/editors/08-text-mode-right-click.js.txt | 5 | 86 |
+| src/editors/09-links.html.txt | 19 | 284 |
 | src/css-dark/01-dark-base.css.txt | 9 | 100 |
 | src/css-dark/02-time-sections-in-today.css.txt | 8 | 32 |
 | src/css-dark/03-tight-urgent.css.txt | 8 | 95 |
@@ -407,7 +408,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/ref-options/03-task-line-plus-the.js.txt | 9 | 139 |
 | src/ref-options/04-not-in-tracks.js.txt | 10 | 159 |
 | src/ref-options/05-list-look.js.txt | 9 | 149 |
-| src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 156 |
+| src/ref-options/06-clears-highlight-left-by.js.txt | 8 | 160 |
 | src/ref-options/07-long-press-must-not.js.txt | 8 | 138 |
 | src/ref-options/08-single-column-swipe.js.txt | 7 | 148 |
 | src/reference/01-script.html.txt | 10 | 177 |
@@ -500,7 +501,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-calendar/17-on-backlog-row-removes.js.txt | 14 | 142 |
 | src/smoke-calendar/18-full-screen-all-day.js.txt | 28 | 215 |
 | src/smoke-calendar/19-full-screen-line-trackpad.js.txt | 17 | 146 |
-| src/smoke-calendar/20-focus.js.txt | 14 | 139 |
+| src/smoke-calendar/20-focus.js.txt | 17 | 164 |
 | src/smoke-main/01-smoke-suite-main.js.txt | 17 | 166 |
 | src/smoke-main/02-each-chip-shows-done.js.txt | 25 | 188 |
 | src/smoke-main/03-subtask-fold-on-any.js.txt | 39 | 346 |
@@ -510,7 +511,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/07-fun-tab-shows-its.js.txt | 14 | 150 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
 | src/smoke-main/09-lock-proof-block-started.js.txt | 16 | 178 |
-| src/smoke-main/10-same-manifest-order-again.js.txt | 3 | 46 |
+| src/smoke-main/10-same-manifest-order-again.js.txt | 13 | 119 |
 
 ## Smoke suites
 
@@ -895,6 +896,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1111 Focus: "Goals for Today" removed (2026-12-24, Julius: "take out the goals for today's section, leave it an emp
 - 1116 Event card ▶ = add while a timer runs (2026-12-24 23:44 UTC, Julius: "when there's already a task running, jus
 - 1120 Focus text whiter + full empty lines (2026-12-27, Julius: "make that gray font a little bit whiter. It's a lit
+- 1124 Clickable links (2026-12-27, Julius: "insert hyperlinks into text, or make it clickable as well. Either of tho
 
 ## Functions (one per line: name file:line)
 
@@ -924,10 +926,10 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - apply Index.html:57
 - set Index.html:67
 - fwTheme Index.html:68
-- __FW_INITIAL__ Index.html:361
-- __FW_BUILD__ Index.html:362
-- __FW_RELEASE__ Index.html:363
-- got Index.html:372
+- __FW_INITIAL__ Index.html:362
+- __FW_BUILD__ Index.html:363
+- __FW_RELEASE__ Index.html:364
+- got Index.html:373
 
 ### Index_CalBacklog.html
 
@@ -994,56 +996,56 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - swGoBtn Index_CalCard.html:106
 - showDetail Index_CalCard.html:108
 - iconBtn Index_CalCard.html:113
-- calsMainId Index_CalCard.html:168
-- cardErr Index_CalCard.html:169
-- evElFor Index_CalCard.html:170
-- reopenKept Index_CalCard.html:175
-- cardRun Index_CalCard.html:183
-- cardAllDay Index_CalCard.html:196
-- cardEvDay Index_CalCard.html:217
-- cardMoveDay Index_CalCard.html:218
-- lineToDay Index_CalCard.html:225
-- tomorrowLA Index_CalCard.html:234
-- moveDayReq Index_CalCard.html:235
-- cardColor Index_CalCard.html:250
-- cardDone Index_CalCard.html:259
-- L Index_CalCard.html:296
-- newOp Index_CalCard.html:297
-- flash Index_CalCard.html:301
-- newFormOpen Index_CalCard.html:306
-- outsideCloses Index_CalCard.html:307
-- openForm Index_CalCard.html:308
-- dtDay Index_CalCard.html:332
-- dtMin Index_CalCard.html:333
-- dtTime Index_CalCard.html:334
-- dtHm Index_CalCard.html:335
-- dtLen Index_CalCard.html:336
-- dtHtml Index_CalCard.html:340
-- dd Index_CalCard.html:342
-- tt Index_CalCard.html:343
-- row Index_CalCard.html:347
-- dtPaint Index_CalCard.html:354
-- tpClose Index_CalCard.html:361
-- tpShow Index_CalCard.html:362
-- g Index_CalCard.html:366
-- tpPick Index_CalCard.html:380
-- formFromRange Index_CalCard.html:401
-- newEvent Index_CalCard.html:408
-- etinFit Index_CalCard.html:417
-- finePointer Index_CalCard.html:419
-- editEvent Index_CalCard.html:420
-- readForm Index_CalCard.html:428
-- g Index_CalCard.html:429
-- errText Index_CalCard.html:441
-- save Index_CalCard.html:442
-- qsave Index_CalCard.html:478
-- qformOf Index_CalCard.html:495
-- g Index_CalCard.html:500
-- g Index_CalCard.html:509
-- fastDelete Index_CalCard.html:526
-- back Index_CalCard.html:532
-- askDelete Index_CalCard.html:540
-- doDelete Index_CalCard.html:548
+- calsMainId Index_CalCard.html:169
+- cardErr Index_CalCard.html:170
+- evElFor Index_CalCard.html:171
+- reopenKept Index_CalCard.html:176
+- cardRun Index_CalCard.html:184
+- cardAllDay Index_CalCard.html:197
+- cardEvDay Index_CalCard.html:218
+- cardMoveDay Index_CalCard.html:219
+- lineToDay Index_CalCard.html:226
+- tomorrowLA Index_CalCard.html:235
+- moveDayReq Index_CalCard.html:236
+- cardColor Index_CalCard.html:251
+- cardDone Index_CalCard.html:260
+- L Index_CalCard.html:297
+- newOp Index_CalCard.html:298
+- flash Index_CalCard.html:302
+- newFormOpen Index_CalCard.html:307
+- outsideCloses Index_CalCard.html:308
+- openForm Index_CalCard.html:309
+- dtDay Index_CalCard.html:333
+- dtMin Index_CalCard.html:334
+- dtTime Index_CalCard.html:335
+- dtHm Index_CalCard.html:336
+- dtLen Index_CalCard.html:337
+- dtHtml Index_CalCard.html:341
+- dd Index_CalCard.html:343
+- tt Index_CalCard.html:344
+- row Index_CalCard.html:348
+- dtPaint Index_CalCard.html:355
+- tpClose Index_CalCard.html:362
+- tpShow Index_CalCard.html:363
+- g Index_CalCard.html:367
+- tpPick Index_CalCard.html:381
+- formFromRange Index_CalCard.html:402
+- newEvent Index_CalCard.html:409
+- etinFit Index_CalCard.html:418
+- finePointer Index_CalCard.html:420
+- editEvent Index_CalCard.html:421
+- readForm Index_CalCard.html:429
+- g Index_CalCard.html:430
+- errText Index_CalCard.html:442
+- save Index_CalCard.html:443
+- qsave Index_CalCard.html:479
+- qformOf Index_CalCard.html:496
+- g Index_CalCard.html:501
+- g Index_CalCard.html:510
+- fastDelete Index_CalCard.html:527
+- back Index_CalCard.html:533
+- askDelete Index_CalCard.html:541
+- doDelete Index_CalCard.html:549
 
 ### Index_CalEvents.html
 
@@ -3157,6 +3159,38 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 - expandLabel src/editors/08-text-mode-right-click.js.txt:26
 
+### src/editors/09-links.html.txt
+
+- find src/editors/09-links.html.txt:13
+- clean src/editors/09-links.html.txt:25
+- short src/editors/09-links.html.txt:35
+- open src/editors/09-links.html.txt:36
+- fwLinks src/editors/09-links.html.txt:40
+- fwLinkHtml src/editors/09-links.html.txt:42
+- forget src/editors/09-links.html.txt:51
+- scan src/editors/09-links.html.txt:52
+- scanIn src/editors/09-links.html.txt:62
+- flush src/editors/09-links.html.txt:69
+- editable src/editors/09-links.html.txt:82
+- inRect src/editors/09-links.html.txt:83
+- linkAt src/editors/09-links.html.txt:84
+- kill src/editors/09-links.html.txt:108
+- small src/editors/09-links.html.txt:109
+- spot src/editors/09-links.html.txt:152
+- oneLine src/editors/09-links.html.txt:163
+- put src/editors/09-links.html.txt:164
+- rowSpot src/editors/09-links.html.txt:193
+- at src/editors/09-links.html.txt:195
+- editLink src/editors/09-links.html.txt:209
+- ask src/editors/09-links.html.txt:216
+- shut src/editors/09-links.html.txt:224
+- back src/editors/09-links.html.txt:225
+- save src/editors/09-links.html.txt:227
+- rangeIn src/editors/09-links.html.txt:238
+- host src/editors/09-links.html.txt:239
+- place src/editors/09-links.html.txt:257
+- pills src/editors/09-links.html.txt:260
+
 ### src/sync/01-script.html.txt
 
 - syncDayHeightsRaw src/sync/01-script.html.txt:5
@@ -3326,14 +3360,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - showUrgTextMenu src/ref-options/06-clears-highlight-left-by.js.txt:18
 - run src/ref-options/06-clears-highlight-left-by.js.txt:26
 - keepFocus src/ref-options/06-clears-highlight-left-by.js.txt:36
-- txAt src/ref-options/06-clears-highlight-left-by.js.txt:66
-- kimTodayOk src/ref-options/06-clears-highlight-left-by.js.txt:104
-- kimTodayHold src/ref-options/06-clears-highlight-left-by.js.txt:108
-- fwKimTodayHold src/ref-options/06-clears-highlight-left-by.js.txt:116
-- hideUrgencyPicker src/ref-options/06-clears-highlight-left-by.js.txt:117
-- initUrgency src/ref-options/06-clears-highlight-left-by.js.txt:121
-- endPress src/ref-options/06-clears-highlight-left-by.js.txt:143
-- cancel src/ref-options/06-clears-highlight-left-by.js.txt:150
+- txAt src/ref-options/06-clears-highlight-left-by.js.txt:70
+- kimTodayOk src/ref-options/06-clears-highlight-left-by.js.txt:108
+- kimTodayHold src/ref-options/06-clears-highlight-left-by.js.txt:112
+- fwKimTodayHold src/ref-options/06-clears-highlight-left-by.js.txt:120
+- hideUrgencyPicker src/ref-options/06-clears-highlight-left-by.js.txt:121
+- initUrgency src/ref-options/06-clears-highlight-left-by.js.txt:125
+- endPress src/ref-options/06-clears-highlight-left-by.js.txt:147
+- cancel src/ref-options/06-clears-highlight-left-by.js.txt:154
 
 ### src/ref-options/07-long-press-must-not.js.txt
 
@@ -4249,8 +4283,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 
 ### Index.html
 
-- 359 Filled in by Apps Script (Code.gs doGet), so the first screen needs no
-- 366 Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25 as /dev-only bloat):
+- 360 Filled in by Apps Script (Code.gs doGet), so the first screen needs no
+- 367 Early data request (2026-11-21; the saved-screen picture was removed 2026-11-25 as /dev-only bloat):
 
 ### Index_LateCss.html
 

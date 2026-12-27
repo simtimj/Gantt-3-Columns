@@ -268,3 +268,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-24 · Focus: "Goals for Today" title removed, empty day = blank space to type in · 🧪 · notes "Focus: Goals for Today removed"
 - 2026-12-24 · Event card: ▶ → ＋▶ while a timer runs (adds to it); ＋⏱ beside All day removed · 🧪 · notes "Event card ▶ = add while a timer runs"
 - 2026-12-27 · Focus: text whiter in dark mode (= Tracks open color), empty lines a full line high (was 6 px) · 🧪 · notes "Focus text whiter + full empty lines"
+- 2026-12-27 · Links: web addresses in text open on a tap everywhere; 🔗 Link on words (menu, Ctrl+K, paste over words) · 🧪 · notes "Clickable links"

@@ -1,0 +1,283 @@
+<script>
+  /* Links in text (2026-12-27, Julius: "insert hyperlinks into text, or make it clickable as well… applies everywhere").
+     1. Any web address in shown text (cells, Tracks, Focus, Next Steps, calendar events, lists) is blue and opens on a
+        tap / click. It is painted with the CSS Highlight API, so the text and what gets saved never change.
+     2. Words can carry a link (<a href>) in the rich cells: 🔗 Link in the hold / right-click menu, Ctrl / Cmd+K, or paste
+        an address over selected words.
+     3. Boxes that hold plain text (event title, timer items…) show an "↗ site" button under them while you're in one.
+     docs/notes "Clickable links". */
+  (function initLinks(){
+    // Full addresses, www.…, and bare lowercase domains (site.com/page). Not e-mail addresses; ".NET" is not a site.
+    const RE = /(?<![\w@./-])(?:[hH][tT][tT][pP][sS]?:\/\/[^\s<>"“”]+|[wW]{3}\.[^\s<>"“”]+\.[^\s<>"“”]+|(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+(?:com|org|net|edu|gov|io|app|dev)(?![\w@-]|\.\w)(?:[/?#][^\s<>"“”]*)?)/g;
+    const MAY = /:\/\/|www\.|\.(?:com|org|net|edu|gov|io|app|dev)/i;
+    function find(text){
+      const out = [], s = String(text || '');
+      if(!MAY.test(s)) return out;
+      for(const m of s.matchAll(RE)){
+        let u = m[0].replace(/[.,;:!?'’*…]+$/,'');
+        for(const [o,c] of ['()','[]','{}']) while(u.endsWith(c) && u.split(c).length > u.split(o).length) u = u.slice(0,-1).replace(/[.,;:!?'’*…]+$/,'');
+        const url = clean(u);
+        if(url) out.push({at:m.index,end:m.index + u.length,text:u,url});
+      }
+      return out;
+    }
+    // Typed address → safe full address, or '' (only web, mail and phone links).
+    function clean(v){
+      let s = String(v || '').trim();
+      if(!s || /\s/.test(s)) return '';
+      if(!/^[a-z][a-z0-9+-]*:(?!\d)/i.test(s)) s = (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(s) ? 'mailto:' : 'https://') + s;
+      try{
+        const u = new URL(s);
+        if(/^https?:$/.test(u.protocol)) return /\.|^localhost$/.test(u.hostname) ? u.href : '';
+        return /^(mailto|tel):$/.test(u.protocol) ? u.href : '';
+      }catch(e){ return ''; }
+    }
+    const short = u => { const s = u.replace(/^(https?:\/\/(www\.)?|mailto:|tel:)/i,'').replace(/\/$/,''); return s.length > 34 ? s.slice(0,32) + '…' : s; };
+    function open(url){
+      const u = clean(url); if(!u) return;
+      const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.click();
+    }
+    window.fwLinks = {find,clean,open,edit:editLink};
+    // Plain text → HTML with links (event card place / notes).
+    window.fwLinkHtml = t => { let h = '', at = 0; const s = String(t || '');
+      find(s).forEach(l => { h += escapeHtml(s.slice(at,l.at)) + '<a href="' + escapeHtml(l.url) + '" target="_blank" rel="noopener">' + escapeHtml(l.text.length > 42 ? l.text.slice(0,40) + '…' : l.text) + '</a>'; at = l.end; });
+      return h + escapeHtml(s.slice(at)); };
+
+    /* ---- 1. Paint ---- */
+    const known = new Map(); // text node → [{at,end,url,r}]
+    const paint = window.CSS && CSS.highlights && window.Highlight ? new Highlight() : null;
+    const paintEv = paint && new Highlight(); // on a colored event: underline only
+    if(paint){ CSS.highlights.set('fw-link',paint); CSS.highlights.set('fw-link-ev',paintEv); }
+    const forget = n => { const l = known.get(n); if(l){ if(paint) l.forEach(x => { paint.delete(x.r); paintEv.delete(x.r); }); known.delete(n); } };
+    function scan(n){
+      const had = known.has(n);
+      if(!had && !MAY.test(n.data)) return;
+      forget(n);
+      const p = n.parentElement;
+      if(!p || !n.isConnected || p.closest('script,style,textarea,a[href],.ctx-menu,.fw-lk-pill')) return;
+      const l = find(n.data); if(!l.length) return;
+      l.forEach(x => { x.r = new StaticRange({startContainer:n,startOffset:x.at,endContainer:n,endOffset:x.end}); if(paint) (p.closest('.fc-event') ? paintEv : paint).add(x.r); });
+      known.set(n,l);
+    }
+    function scanIn(root){
+      if(root.nodeType === 3){ scan(root); return; }
+      if(root.nodeType !== 1 || !root.isConnected) return;
+      const w = document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      for(let n = w.nextNode(); n; n = w.nextNode()) scan(n);
+    }
+    let todo = new Set(), raf = 0;
+    const flush = () => { raf = 0; const t = todo; todo = new Set();
+      known.forEach((l,n) => { if(!n.isConnected) forget(n); });
+      t.forEach(scanIn); };
+    new MutationObserver(ms => {
+      for(const m of ms){
+        if(m.type === 'characterData') todo.add(m.target);
+        else for(const n of m.addedNodes) if(n.nodeType === 1 || n.nodeType === 3) todo.add(n);
+      }
+      if(!raf) raf = requestAnimationFrame(flush);
+    }).observe(document.body,{subtree:true,childList:true,characterData:true});
+    todo.add(document.body); raf = requestAnimationFrame(flush);
+
+    /* ---- Tap / click ---- */
+    const editable = el => !!(el && el.closest('.editor,.ref-cell,.urg-text,.di-text,.thought-pad,[contenteditable]'));
+    const inRect = (r,x,y,pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+    function linkAt(t,x,y){
+      t = t instanceof Element ? t : t && t.parentElement;
+      if(!t || t.closest('input,textarea,select,button,.msel-on')) return '';
+      const a = t.closest('a[href]');
+      if(a) return editable(a) ? clean(a.getAttribute('href')) : ''; // the app's own links work by themselves
+      if(!known.size) return '';
+      const box = t.closest('.fc-event,.check-line') || t;
+      for(const [n,l] of known){
+        if(!n.isConnected || !box.contains(n) || (n.parentElement !== t && box === t && !t.matches('.fc-event,.check-line'))) continue;
+        if(!inRect(box.getBoundingClientRect(),x,y,0)) continue; // text cut off by its box
+        for(const k of l){
+          const r = document.createRange();
+          try{ r.setStart(n,k.at); r.setEnd(n,k.end); }catch(e){ continue; }
+          if(![...r.getClientRects()].some(q => inRect(q,x,y,1))) continue;
+          // An event that is nothing but a link: the tap opens its card (the link is in there), or it couldn't be edited.
+          const ev = t.closest('.fc-event'), title = ev && n.parentElement.closest('.fc-event-title,.fc-list-event-title');
+          if(ev && !(title || n.parentElement).textContent.replace(n.data.slice(k.at,k.end),'').trim()) return '';
+          return k.url;
+        }
+      }
+      return '';
+    }
+    // A tap on a link does only that: whatever else was listening (pick a card, open an event, drag) is told "cancelled".
+    let tap = null, swallow = 0;
+    const kill = e => { if(e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); };
+    const small = e => tap && Math.abs(e.clientX - tap.x) <= 8 && Math.abs(e.clientY - tap.y) <= 8 && Date.now() - tap.t < 450;
+    window.addEventListener('pointerdown',e => {
+      tap = null;
+      if(!e.isPrimary || e.button || e.ctrlKey && e.pointerType !== 'mouse') return;
+      const url = linkAt(e.target,e.clientX,e.clientY);
+      if(url) tap = {url,x:e.clientX,y:e.clientY,t:Date.now(),type:e.pointerType,sel:String(window.getSelection() || '')};
+    },true);
+    window.addEventListener('pointermove',e => { if(tap && !small(e) && Date.now() - tap.t < 450) tap = null; },true);
+    window.addEventListener('pointercancel',e => { if(e.isTrusted) tap = null; },true);
+    window.addEventListener('contextmenu',() => { tap = null; },true);
+    window.addEventListener('pointerup',e => {
+      if(!tap) return;
+      if(!small(e)){ tap = null; return; }
+      tap.ok = true;
+      e.stopImmediatePropagation();
+      e.target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:true,clientX:e.clientX,clientY:e.clientY}));
+    },true);
+    window.addEventListener('touchend',e => {
+      if(!tap || !tap.ok || e.touches.length) return;
+      const url = tap.url; tap = null; swallow = Date.now();
+      kill(e); // no focus, no keyboard, no click after it
+      try{ cancelLongPress(); }catch(err){}
+      try{ e.target.dispatchEvent(new TouchEvent('touchcancel',{bubbles:true,cancelable:false,touches:[],targetTouches:[],changedTouches:[...e.changedTouches]})); }catch(err){}
+      open(url);
+    },{capture:true,passive:false});
+    window.addEventListener('click',e => {
+      if(e.isTrusted && Date.now() - swallow < 500){ swallow = 0; kill(e); return; }
+      if(!tap || !tap.ok) return;
+      const url = tap.url, sel = String(window.getSelection() || ''); const was = tap.sel; tap = null;
+      if(e.detail > 1 || (sel && sel !== was)) return; // selecting text
+      kill(e); open(url);
+    },true);
+    // Mouse: a hand over a link.
+    let hoverRaf = 0, over = false;
+    window.addEventListener('pointermove',e => {
+      if(e.pointerType !== 'mouse' || hoverRaf || (!known.size && !over)) return;
+      const t = e.target, x = e.clientX, y = e.clientY;
+      hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; const on = !!linkAt(t,x,y); if(on !== over){ over = on; document.documentElement.classList.toggle('fw-lk-over',on); } });
+    },{capture:true,passive:true});
+
+    /* ---- 2. Link on words ---- */
+    const ROW = '#urgentPanel .urg-text,.due-notes .di-text';
+    // Where a link would go: the cell, the range, and the link already there (an <a>, or a typed address).
+    function spot(ed,range){
+      let r = range, n = r.startContainer, el = n.nodeType === 1 ? n : n.parentElement;
+      let a = el && el.closest('a[href]');
+      if(!a && n.nodeType === 1 && r.startOffset < n.childNodes.length && n.childNodes[r.startOffset].nodeName === 'A') a = n.childNodes[r.startOffset];
+      if(a && ed.contains(a)) return {ed,a,words:a.textContent,url:a.getAttribute('href') || ''};
+      if(n.nodeType === 3){
+        const k = find(n.data).find(x => x.at <= r.startOffset && r.startOffset < x.end || (r.collapsed && x.end === r.startOffset));
+        if(k && (r.collapsed || (r.endContainer === n && r.endOffset <= k.end))){ r = document.createRange(); r.setStart(n,k.at); r.setEnd(n,k.end); return {ed,r,words:k.text,url:k.url,typed:true}; }
+      }
+      return {ed,r:r.cloneRange(),words:r.toString().replace(/\s+/g,' ').trim(),url:''};
+    }
+    const oneLine = r => { const f = r.cloneContents(); return !f.querySelector('div,p,li,h1,h2,h3,input,img,pre,br'); };
+    function put(s,url,words){ // false = the cell was redrawn meanwhile
+      const {ed} = s;
+      if(!ed.isConnected || (s.a ? !s.a.isConnected : !ed.contains(s.r.startContainer) || !ed.contains(s.r.endContainer))) return false;
+      captureBeforeEdit(ed);
+      let a = s.a;
+      if(a && !url){ const p = a.parentNode; while(a.firstChild) p.insertBefore(a.firstChild,a); a.remove(); p.normalize(); a = null; }
+      else{
+        const keep = words === s.words; // unchanged words keep their bold / underline
+        if(!a){
+          a = document.createElement('a');
+          if(keep && !s.r.collapsed) a.appendChild(s.r.extractContents()); else s.r.deleteContents();
+          a.querySelectorAll('a').forEach(x => x.replaceWith(...x.childNodes));
+          s.r.insertNode(a);
+          [a.previousSibling,a.nextSibling].forEach(x => { if(x && x.nodeType === 1 && /^(B|I|U|S|STRONG|EM|SPAN)$/.test(x.nodeName) && !x.textContent && !x.firstElementChild) x.remove(); }); // empty halves of a split <b>
+        }
+        if(!keep || !a.textContent) a.textContent = words || short(url);
+        a.setAttribute('href',url); a.setAttribute('target','_blank'); a.setAttribute('rel','noopener noreferrer');
+        const sel = window.getSelection(), c = document.createRange();
+        let nx = a.nextSibling;
+        if(!nx || nx.nodeType !== 3 || !nx.data){ nx = document.createTextNode('\u00a0'); a.after(nx); } // room to type on after the link
+        c.setStart(nx,Math.min(1,nx.data.length)); c.collapse(true);
+        if(!s.row){ sel.removeAllRanges(); sel.addRange(c); }
+      }
+      finishEditorEdit(ed);
+      if(s.row){ urgChanged(ed); setTimeout(() => { try{ renderUrgent(); renderDueBlocks(); }catch(e){} },0); }
+      else{ rememberSelection(ed); saveEditorOwner(ed); }
+      return true;
+    }
+    // A Next Steps / Due row is a copy of a task: the link goes on the task itself, at the same letters.
+    function rowSpot(row,range){
+      const src = dueSource(row); if(!src || !src.text){ setStatus('That task isn’t loaded'); return null; }
+      const at = (n,o) => { const r = document.createRange(); r.selectNodeContents(row); r.setEnd(n,o); return r.toString().length; };
+      const all = !range || range.collapsed || !row.contains(range.startContainer) || !row.contains(range.endContainer);
+      const from = all ? 0 : at(range.startContainer,range.startOffset), to = all ? src.text.textContent.length : at(range.endContainer,range.endOffset);
+      const a = all && src.text.querySelector('a[href]');
+      if(a) return {ed:src.ed,a,words:a.textContent,url:a.getAttribute('href') || '',row:true};
+      const r = document.createRange(); r.selectNodeContents(src.text);
+      const w = document.createTreeWalker(src.text,NodeFilter.SHOW_TEXT); let n, pos = 0, started = false;
+      while((n = w.nextNode())){
+        if(!started && from <= pos + n.data.length){ r.setStart(n,from - pos); started = true; }
+        if(to <= pos + n.data.length){ r.setEnd(n,to - pos); break; }
+        pos += n.data.length;
+      }
+      const s = spot(src.ed,r); s.row = true; return s;
+    }
+    function editLink(ed,range){
+      const row = ed.matches(ROW);
+      const s = row ? rowSpot(ed,range) : range && spot(ed,range);
+      if(!s) return;
+      if(s.r && !s.r.collapsed && !oneLine(s.r)){ setStatus('Pick words on one line for a link'); return; }
+      ask(s);
+    }
+    function ask(s){
+      const d = document.createElement('dialog'); d.className = 'fw-lk-dlg';
+      d.innerHTML = '<form method="dialog" novalidate><label>Web address<input name="u" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste or type it"></label>' +
+        '<label>Words to show<input name="w" type="text" autocomplete="off"></label><p class="fw-lk-err" role="alert" hidden>That is not a web address.</p>' +
+        '<div class="fw-lk-btns">' + (s.a ? '<button class="btn" type="button" data-lk="off">Remove link</button>' : '') + (s.url ? '<button class="btn" type="button" data-lk="go">Open ↗</button>' : '') +
+        '<span></span><button class="btn" type="button" data-lk="no">Cancel</button><button class="btn fw-lk-ok" type="submit">Save</button></div></form>';
+      const f = d.firstChild, u = f.elements.u, w = f.elements.w, err = d.querySelector('.fw-lk-err');
+      u.value = s.url; w.value = s.words;
+      const shut = () => { if(d.open) d.close(); d.remove(); };
+      const back = () => { shut(); if(s.row || !s.ed.isConnected) return; s.ed.focus({preventScroll:true}); // the picked words are picked again
+        if(s.r && s.ed.contains(s.r.startContainer)){ const x = window.getSelection(); x.removeAllRanges(); x.addRange(s.r); rememberSelection(s.ed); } };
+      const save = (url,words) => { shut(); if(!put(s,url,words)) setStatus('That cell just changed. Try the link again.'); };
+      ['pointerdown','mousedown','touchstart','keydown','keyup','input','paste','focusin','focusout'].forEach(t => d.addEventListener(t,e => e.stopPropagation()));
+      f.addEventListener('submit',e => { e.preventDefault(); const url = clean(u.value);
+        if(!url){ err.hidden = false; u.focus(); return; }
+        save(url,w.value.trim()); });
+      u.addEventListener('input',() => { err.hidden = true; });
+      d.addEventListener('click',e => { const k = e.target === d ? 'no' : e.target.dataset && e.target.dataset.lk;
+        if(k === 'no') back(); else if(k === 'go') open(u.value); else if(k === 'off') save('',s.words); });
+      d.addEventListener('cancel',e => { e.preventDefault(); back(); });
+      document.body.appendChild(d); d.showModal(); u.focus(); if(s.url) u.select();
+    }
+    const rangeIn = el => { const s = window.getSelection(); if(!s || !s.rangeCount) return null; const r = s.getRangeAt(0); return el.contains(r.startContainer) && el.contains(r.endContainer) ? r : null; };
+    const host = t => { const el = t instanceof Element ? t : t && t.parentElement; const h = el && el.closest('.editor,.ref-cell,' + ROW); return h && h.isContentEditable ? h : null; };
+    window.addEventListener('keydown',e => {
+      if(!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return;
+      const h = host(document.activeElement), r = h && rangeIn(h); if(!r) return;
+      kill(e); editLink(h,r);
+    },true);
+    // An address pasted over selected words links the words.
+    window.addEventListener('paste',e => {
+      const h = host(e.target), r = h && rangeIn(h);
+      if(!r || r.collapsed || !r.toString().trim() || !e.clipboardData) return;
+      const t = e.clipboardData.getData('text/plain').trim(), l = find(t);
+      if(l.length !== 1 || l[0].text !== t || find(r.toString().trim()).length || !oneLine(r) || (typeof currentCodeBlock === 'function' && currentCodeBlock(h))) return;
+      const s = h.matches(ROW) ? rowSpot(h,r) : spot(h,r); if(!s || s.a) return;
+      kill(e); put(s,l[0].url,s.words);
+    },true);
+
+    /* ---- 3. Plain text boxes ---- */
+    let pill = null, field = null;
+    const place = () => { if(!pill) return; const r = field.getBoundingClientRect(), p = pill.getBoundingClientRect(), vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+      pill.style.left = Math.max(4,Math.min(innerWidth - p.width - 4,r.left)) + 'px';
+      pill.style.top = (r.bottom + p.height + 6 > bottom ? Math.max(4,r.top - p.height - 4) : r.bottom + 4) + 'px'; };
+    function pills(el){
+      const box = el && el.matches && el.matches('textarea,input[type=text],input[type=search],input:not([type])') && !el.closest('.fw-lk-dlg') ? el : null;
+      const l = box ? find(box.value).slice(0,3) : [];
+      if(!l.length){ if(pill) pill.remove(); pill = field = null; return; }
+      if(!pill){ pill = document.createElement('div'); pill.className = 'fw-lk-pill'; document.body.appendChild(pill); }
+      field = box; pill.textContent = '';
+      l.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.url = x.url; b.textContent = '↗ ' + short(x.url); pill.appendChild(b); });
+      place();
+    }
+    document.addEventListener('focusin',e => pills(e.target),true);
+    document.addEventListener('input',e => { if(e.target === document.activeElement) pills(e.target); },true);
+    document.addEventListener('focusout',() => setTimeout(() => { if(pill && document.activeElement !== field) pills(document.activeElement); },0),true);
+    window.addEventListener('scroll',place,{capture:true,passive:true}); window.addEventListener('resize',place);
+    if(window.visualViewport) visualViewport.addEventListener('resize',place);
+    // The button must not look like a tap outside the event card / timer (that would save and close it).
+    ['pointerdown','mousedown','touchstart','pointerup','mouseup','touchend','click'].forEach(t => window.addEventListener(t,e => {
+      const b = pill && e.target instanceof Element && pill.contains(e.target) ? e.target.closest('button') : null;
+      if(!pill || !(e.target instanceof Element) || !pill.contains(e.target)) return;
+      e.stopImmediatePropagation();
+      if(t === 'mousedown') e.preventDefault(); // keep typing
+      if(t === 'click' && b) open(b.dataset.url);
+    },{capture:true,passive:t === 'touchstart' || t === 'touchend'}));
+  })();
+</script>

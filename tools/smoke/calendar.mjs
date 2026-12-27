@@ -3752,6 +3752,31 @@ let fails = 0;
         errs.push(...dk.map(x => 'docked calendar: ' + x));
       }
 
+      // Links in text (2026-12-27, docs/notes "Clickable links"): an address in an event title opens on a tap; an event
+      // that is only an address opens its card, with the link in it; the card's title box shows ↗ while typing.
+      { await pg.evaluate(async () => { window.__opened = []; window.__click0 = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function(){ window.__opened.push(this.href); };
+          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+          const d = luxon.DateTime.now().setZone('America/Los_Angeles').plus({days: 5}).toISODate(), mk = (id, t, h) => __calSrv('calPanelCreateEvent', [{opId: id, title: t, allDay: false, start: d + 'T' + h + ':00', end: d + 'T' + (+h + 2) + ':00'}]);
+          mk('lk-1', 'Call bank.com/help now', '10'); mk('lk-2', 'https://only.example.com/a', '13');
+          const a = window.fwCalendar.api(); a.changeView('timeGridDay'); a.gotoDate(d); await window.__settle(600); window.fwCalendar.refresh(); await window.__settle(900); a.scrollToTime('09:30'); });
+        await settle(1500);
+        const ev = async words => pg.evaluate(words => { const e = [...document.querySelectorAll('#calPanel .fc-timegrid-event')].find(x => x.textContent.includes(words)); if (!e) return null;
+          const w = document.createTreeWalker(e, 4); for (let n; (n = w.nextNode());) { const i = n.data.indexOf(words); if (i < 0) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + words.length); const b = r.getClientRects()[0]; return {x: b.x + b.width / 2, y: b.y + b.height / 2}; } return null; }, words);
+        const press = async p => { if (view.hasTouch) await pg.touchscreen.tap(p.x, p.y); else await pg.mouse.click(p.x, p.y); await settle(900); };
+        const opened = () => pg.evaluate(() => window.__opened.splice(0).join(' ')), card = () => pg.evaluate(() => { const t = document.querySelector('#calPanel .cp-etin, .cp-etin'); return t && t.offsetParent ? t.value : ''; });
+        const shotL = async n => { if (process.env.LKSHOT) await pg.screenshot({ path: process.env.LKSHOT + '-' + n + '-' + name + '.png' }); };
+        await shotL('ev');
+        let p = await ev('bank.com/help'); if (!p) errs.push('links: event not on screen');
+        else { await press(p); const o = await opened(), c = await card(); if (o !== 'https://bank.com/help') errs.push('links: address in an event did not open: ' + o); if (c) errs.push('links: the event card opened too'); }
+        p = await ev('only.example'); if (!p) errs.push('links: address-only event not on screen');
+        else { await press(p); const o = await opened(), c = await card(); if (o || !/only\.example/.test(c)) errs.push('links: address-only event should open its card: ' + o + ' / ' + c);
+          await shotL('card');
+          const href = await pg.evaluate(() => (document.querySelector('.cp-tlink a') || {}).href); if (href !== 'https://only.example.com/a') errs.push('links: no link row in the event card');
+          await pg.evaluate(() => document.querySelector('.cp-etin').focus()); await settle(200);
+          const q = await pg.evaluate(() => { const b = document.querySelector('.fw-lk-pill button'); if (!b) return null; const r = b.getBoundingClientRect(); return {x: r.x + 10, y: r.y + r.height / 2}; });
+          if (!q) errs.push('links: no ↗ button at the title box'); else { await press(q); if (await opened() !== 'https://only.example.com/a' || !(await card())) errs.push('links: ↗ button dead or it closed the card'); } }
+        await pg.evaluate(() => { HTMLAnchorElement.prototype.click = window.__click0; const x = document.querySelector('[data-cal-detail-close]'); if (x) x.click(); const a = window.fwCalendar.api(); a.today(); }); await settle(400); }
+
       if (shot > 0) { await pg.evaluate(() => document.querySelector('#toolbar [data-cal-open]').click()); await settle(900); await pg.screenshot({ path: process.argv[shot + 1].replace(/(\.png)?$/, '-calendar-' + name + '.png') }); }
       if (errs.length) { fails += errs.length; console.error('✗ calendar ' + name + ':\n  ' + errs.join('\n  ')); }
       else console.log('✓ calendar ' + name + ': view (1) + create / edit / delete (2) + daily plan, schedule, move, done sync (3a) + drag / resize / plan drops (3b)');

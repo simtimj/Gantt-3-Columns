@@ -93,6 +93,7 @@
   }
 
   function copyStructuredText(e, el, cutting = false){
+    if(window.fwLineCopy && window.fwLineCopy(e, el, cutting)) return; // Tracks + Focus: 10-line-clipboard
     const sel = window.getSelection();
     if(!sel || !sel.rangeCount || !el.contains(sel.anchorNode) || !el.contains(sel.focusNode) || sel.isCollapsed){
       return;
@@ -117,6 +118,8 @@
       while(wrapper.firstChild) row.appendChild(wrapper.firstChild);
       wrapper.appendChild(row);
     }
+    // A selection that starts in a task's text leaves its checkbox out: the row still pastes as a task.
+    wrapper.querySelectorAll('.check-line').forEach(l => { if(!l.querySelector('input[type=checkbox]')){ const i = document.createElement('input'); i.type = 'checkbox'; i.checked = l.classList.contains('done'); l.prepend(i); } });
     normalizeEditorTasks(wrapper, false);
     const textRange = document.createRange();
     textRange.selectNodeContents(wrapper);

@@ -1,0 +1,319 @@
+<script>
+  /* Copy / cut / paste whole items in Tracks + Focus (2026-12-28, Julius: "it keeps the cells when I highlight the whole
+     thing. And when I inserted it, the margins are off… a little extra space. Make sure everything is uniform… including the
+     indenting, if I choose to rearrange it… through copy and paste"). Before, several items pasted as ONE item (the copy was
+     wrapped in a span with fonts) and cut / delete left empty cells. Now:
+     - copy: a selection over several lines = a flat list of clean lines (data-fw-lines), hidden / render-only lines left out;
+     - cut / Backspace / Delete: fully picked lines go away as a whole, half picked ones keep their rest;
+     - paste: one item per line, no foreign fonts / sizes / margins / empty lines, indented from the line you paste at with
+       the subtasks keeping their steps. Pasted tracks start after the track you're in (tracks never join). */
+  (function(){
+    const OWN = '#kimScroll .kim-editor,.thought-editor';
+    const own = el => !!(el && el.matches && el.matches(OWN));
+    const kim = el => el.matches('#kimScroll .kim-editor');
+    const task = n => n.classList.contains('check-line');
+    const lv = n => Math.max(0, Math.min(6, Math.floor(Number(n.getAttribute('data-level')) || 0)));
+    const has = t => !!String(t || '').replace(/[\s\u200b\ufeff]/g, '');
+    const blank = n => !task(n) && !has(n.textContent) && !n.querySelector('input,img,hr');
+    const drawn = n => n.hasAttribute('data-render-kd') || n.hasAttribute('data-kopen') || n.hasAttribute('data-kchiphid') || n.hasAttribute('data-render-due'); // drawn by the app / a list that isn't on screen
+    const body = n => n.querySelector(':scope > .check-text') || n;
+    const ATTRS = {'data-urg':/^[123]$/, 'data-cat':/^[a-z]{2,12}$/, 'data-due':/^\d{4}-\d{2}-\d{2}$/, 'data-dur':/^\d{1,4}$/, 'data-due-label':/^[^<>]{1,40}$/, 'data-tl':/^1$/, 'data-ksub':/^1?$/, 'data-fold':/^1$/, 'data-tlmode':/^c$/, 'data-tbc':/^#[0-9a-f]{6}$/i};
+    let lastCut = null; // {text, ids}: cut + paste is a move, so the calendar link and the track's stamp come back with the line
+    let lastCopy = null; // {text, html}: the phone keyboard's own clipboard pastes plain text only
+
+    // The lines a selection touches: {n, r = the picked part of its text, all = nothing of it is left out}.
+    function picked(el, range){
+      const out = [];
+      [...el.children].forEach(n => {
+        if(!range.intersectsNode(n)) return;
+        const b = body(n), r = document.createRange(); r.selectNodeContents(b);
+        const inS = b.contains(range.startContainer), inE = b.contains(range.endContainer);
+        if(inS) r.setStart(range.startContainer, range.startOffset); else if(range.comparePoint(b, 0) > 0) return;
+        if(inE) r.setEnd(range.endContainer, range.endOffset); else if(range.comparePoint(b, b.childNodes.length) < 0) return;
+        const rest = (a, z) => { const q = document.createRange(); q.selectNodeContents(b); if(a) q.setEnd(r.startContainer, r.startOffset); if(z) q.setStart(r.endContainer, r.endOffset); return has(q.toString()); };
+        const pre = inS && rest(true, false), post = inE && rest(false, true);
+        // Only the line's edge is touched (a triple click ends at the start of the next line): not picked.
+        if((pre || post) && !has(r.toString()) && !r.cloneContents().querySelector('img')) return;
+        if(inE && !inS && has(b.textContent) && !has(r.toString())) return;
+        out.push({n, r, all: !pre && !post});
+      });
+      return out;
+    }
+    function rangeOf(el){
+      const s = window.getSelection(), r = s && s.rangeCount ? s.getRangeAt(0) : null;
+      return r && el.contains(r.startContainer) && el.contains(r.endContainer) ? r : null;
+    }
+    function lineOut(p){
+      const n = p.n, d = document.createElement('div'), l = lv(n);
+      const tl = p.all; // a piece of a title is plain text, not a second title
+      if(l) d.setAttribute('data-level', String(l));
+      Object.keys(ATTRS).forEach(a => { const v = n.getAttribute(a); if(v !== null && ATTRS[a].test(v) && (tl || !/^data-(tl|ksub|fold|tbc)/.test(a))) d.setAttribute(a, v); });
+      if(blank(n)){ d.innerHTML = '<br>'; return d; }
+      const f = p.r.cloneContents(); f.querySelectorAll('[contenteditable="false"],[data-krc],.tl-sum').forEach(x => x.remove());
+      if(!task(n)){ d.appendChild(f); return d; }
+      const cb = n.querySelector(':scope > input[type=checkbox]'), i = document.createElement('input'), t = document.createElement('span');
+      d.className = 'check-line' + (cb && cb.checked ? ' done' : '') + (n.classList.contains('task-struck') ? ' task-struck' : '');
+      d.setAttribute('data-level', String(l));
+      i.type = 'checkbox'; if(cb && cb.checked) i.setAttribute('checked', '');
+      t.className = 'check-text'; t.appendChild(f); d.append(i, t);
+      return d;
+    }
+    const plain = d => '    '.repeat(lv(d)) + (task(d) ? (d.querySelector('input').hasAttribute('checked') ? '[x] ' : '[ ] ') : '') + d.textContent.replace(/\s+/g, ' ').trim();
+
+    // Removes the picked parts. Returns where they were: {before: the line that follows (null = the end), at: the line above}.
+    function remove(el, ps){
+      const first = ps[0], mark = document.createComment('fw');
+      if(first.all) first.n.before(mark); else first.n.after(mark);
+      ps.forEach(p => { if(p.all) p.n.remove(); else { p.r.deleteContents(); const b = body(p.n); if(!b.firstChild) b.innerHTML = '<br>'; } });
+      let a = mark.previousElementSibling; const z = mark.nextElementSibling;
+      if(z && blank(z) && !drawn(z) && (!a || blank(a)) && ps.some(p => p.all)) z.remove(); // no double / leading empty line left behind
+      a = mark.previousElementSibling; const before = mark.nextElementSibling; mark.remove();
+      return {before, at: a};
+    }
+    function caret(n, end){
+      const r = document.createRange(), s = window.getSelection();
+      r.selectNodeContents(body(n)); const lb = body(n).lastChild;
+      if(end && lb && lb.nodeName === 'BR') r.setEndBefore(lb);
+      r.collapse(!end); s.removeAllRanges(); s.addRange(r);
+    }
+    const shown = n => getComputedStyle(n).display !== 'none' && !drawn(n);
+    function settle(el, n, end){
+      if(!el.firstElementChild){ el.innerHTML = '<div><br></div>'; n = el.firstElementChild; end = false; }
+      normalizeEditorTasks(el);
+      if(kim(el) && window.fwKimTitleGaps) window.fwKimTitleGaps();
+      if(n && n.isConnected) caret(n, end);
+      finishEditorEdit(el); rememberSelection(el); saveEditorOwner(el);
+      el.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    function removePicked(el, ps){
+      captureBeforeEdit(el);
+      const half = ps.find(p => !p.all), spot = remove(el, ps);
+      if(half){ settle(el, half.n, half === ps[0]); return; }
+      let up = spot.at; while(up && !shown(up)) up = up.previousElementSibling;
+      let dn = spot.before; while(dn && !shown(dn)) dn = dn.nextElementSibling;
+      settle(el, up || dn, !!up);
+    }
+
+    window.fwLineCopy = (e, el, cutting) => {
+      if(!own(el) || !e.clipboardData) return false;
+      const range = rangeOf(el); if(!range || range.collapsed) return false;
+      const ps = picked(el, range).filter(p => !drawn(p.n)), keepIds = text => { if(cutting) lastCut = {text: same(text), ids: ps.map(p => p.all ? ['data-tid', 'data-tcr'].map(a => [a, p.n.getAttribute(a)]).filter(x => x[1]) : [])}; };
+      while(ps.length && blank(ps[0].n)) ps.shift();
+      while(ps.length && blank(ps[ps.length - 1].n)) ps.pop();
+      const one = cutting && ps.length === 1 && ps[0].all && task(ps[0].n); // a whole item cut = the item itself
+      if(ps.length < 2 && !one){
+        // Text inside one item: words with their own bold / underline / link, no fonts.
+        const p = ps[0]; if(!p || p.n.querySelector('pre')) return false;
+        let f = p.r.cloneContents(); f.querySelectorAll('[contenteditable="false"],[data-krc]').forEach(x => x.remove());
+        const c0 = p.r.commonAncestorContainer;
+        for(let x = c0.nodeType === 1 ? c0 : c0.parentElement; x && x !== body(p.n) && el.contains(x); x = x.parentElement){ const w = x.cloneNode(false); w.appendChild(f); f = w; }
+        const h = document.createElement('div'); h.appendChild(f); const text = h.textContent; if(!has(text)) return false;
+        const html = '<span data-fw-words="1">' + h.innerHTML + '</span>';
+        e.clipboardData.setData('text/plain', text); e.clipboardData.setData('text/html', html); e.preventDefault(); lastCopy = null;
+        if(cutting){ captureBeforeEdit(el); p.r.deleteContents(); const b = body(p.n); if(!b.firstChild) b.innerHTML = '<br>'; settle(el, null); }
+        return true;
+      }
+      const box = document.createElement('div'); box.setAttribute('data-fw-lines', '1');
+      ps.forEach(p => box.appendChild(lineOut(p)));
+      if(one) box.setAttribute('data-fw-one', '1');
+      const text = one ? box.textContent : [...box.children].map(plain).join('\n');
+      keepIds(text);
+      e.clipboardData.setData('text/plain', text); e.clipboardData.setData('text/html', box.outerHTML); e.preventDefault();
+      lastCopy = {text, html: box.outerHTML};
+      if(cutting) removePicked(el, ps);
+      return true;
+    };
+
+    // Text formatting only: bold / italic / underline / strike / links stay; fonts, sizes, spacing (and colors from elsewhere) go.
+    function tidy(root, mine){
+      root.querySelectorAll('font').forEach(n => n.replaceWith(...n.childNodes));
+      root.querySelectorAll('*').forEach(n => {
+        const s = n.style, keep = document.createElement('span').style, w = s.fontWeight;
+        if(/^(bold|bolder|[6-9]00)$/.test(w)) keep.fontWeight = 'bold';
+        if(s.fontStyle === 'italic') keep.fontStyle = 'italic';
+        const d = /underline|line-through/.exec(s.textDecorationLine || s.textDecoration || ''); if(d) keep.textDecoration = d[0];
+        if(mine){ if(s.color) keep.color = s.color; if(s.backgroundColor) keep.backgroundColor = s.backgroundColor; }
+        if(keep.cssText) n.setAttribute('style', keep.cssText); else n.removeAttribute('style');
+      });
+      root.querySelectorAll('span').forEach(n => { if(!n.attributes.length) n.replaceWith(...n.childNodes); });
+      root.normalize();
+      return root;
+    }
+    const mk = (inner, level, box, done) => { // one clean line; box = with a checkbox
+      const d = document.createElement('div');
+      if(!box){ d.innerHTML = inner; if(level) d.setAttribute('data-level', String(level)); return d; }
+      d.className = 'check-line' + (done ? ' done' : ''); d.setAttribute('data-level', String(level));
+      d.innerHTML = '<input type="checkbox"' + (done ? ' checked' : '') + '><span class="check-text"></span>'; d.lastChild.innerHTML = inner; return d;
+    };
+    const clean = (html, mine) => { const d = document.createElement('div'); d.innerHTML = sanitizeClipboardHtml(html); tidy(d, mine); return d.innerHTML; };
+    // Our own copy → the same lines again.
+    function fromOwn(box, el, text){
+      const ids = lastCut && lastCut.text === same(text) && lastCut.ids.length === box.children.length ? lastCut.ids : [];
+      return [...box.children].map((x, i) => {
+        const t = task(x), n = blank(x) ? mk('<br>', 0, false) : mk(clean(body(x).innerHTML, true), lv(x), t, t && !!x.querySelector('input[checked]'));
+        if(x.classList.contains('task-struck')) n.classList.add('task-struck');
+        Object.keys(ATTRS).forEach(a => { const v = x.getAttribute(a); if(v !== null && ATTRS[a].test(v)) n.setAttribute(a, v); });
+        (ids[i] || []).forEach(([a, v]) => { if(!el.querySelector('[' + a + '="' + CSS.escape(v) + '"]')) n.setAttribute(a, v); });
+        return n;
+      });
+    }
+    // Anything else (a web page, a doc, another cell): one line per block, list items by their depth.
+    const BLOCK = /^(DIV|P|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|TABLE|THEAD|TBODY|TFOOT|TR|HR)$/;
+    function fromHtml(html, asTask){
+      const root = document.createElement('div'); root.innerHTML = sanitizeClipboardHtml(html);
+      const out = []; let run = null, runBox = false, runLv = 0;
+      const flush = () => { if(run && has(run.textContent)){ tidy(run, false); out.push(mk(run.innerHTML.trim(), runLv, runBox || asTask)); } run = null; };
+      const add = (n, box, l) => { if(!run){ run = document.createElement('div'); runBox = box; runLv = l; } run.appendChild(n.cloneNode(true)); };
+      const walk = (n, box, l) => [...n.childNodes].forEach(c => {
+        if(c.nodeType === 3){ if(run || has(c.data)) c.data.split(/\n/).forEach((s, i) => { if(i && n.localName === 'pre') flush(); add(document.createTextNode((i && n.localName !== 'pre' ? ' ' : '') + s), box, l); }); return; }
+        if(c.nodeType !== 1) return;
+        if(c.classList.contains('check-line')){ flush(); const cb = c.querySelector('input'), t = document.createElement('div'); t.innerHTML = body(c).innerHTML; t.querySelectorAll('input').forEach(i => i.remove()); tidy(t, false);
+          const x = mk(t.innerHTML, lv(c), true, !!(cb && cb.hasAttribute('checked'))); ['data-urg', 'data-cat', 'data-due', 'data-dur', 'data-due-label'].forEach(a => { if(c.hasAttribute(a)) x.setAttribute(a, c.getAttribute(a)); }); out.push(x); return; }
+        if(c.tagName === 'BR'){ flush(); return; }
+        if(/^(UL|OL)$/.test(c.tagName)){ flush(); walk(c, box, box ? Math.min(6, l + 1) : l); flush(); return; }
+        if(c.tagName === 'LI'){ flush(); walk(c, true, l); flush(); return; }
+        if(BLOCK.test(c.tagName)){ flush(); walk(c, box, l); flush(); return; }
+        if(c.querySelector('div,p,h1,h2,h3,h4,h5,h6,ul,ol,li,pre,blockquote,table,br')){ walk(c, box, l); return; } // an inline wrapper around blocks
+        if(/^(TD|TH)$/.test(c.tagName) && run) add(document.createTextNode(' '), box, l);
+        add(c, box, l);
+      });
+      walk(root, false, 0); flush();
+      return out;
+    }
+    function fromText(text, asTask){
+      const boxes = /^[ \t]*\[[ xX]?\](\s|$)/m.test(text), out = [];
+      text.split('\n').forEach(s => {
+        const m = s.match(/^([ \t]*)(?:\[([ xX]?)\](?:[ \t]+|$)|[-*•][ \t]+)?(.*)$/); if(!has(m[3])) return;
+        const l = Math.min(6, Math.floor([...m[1]].reduce((n, c) => n + (c === '\t' ? 4 : 1), 0) / 4));
+        out.push(mk(escapeHtml(m[3].trim()), l, m[2] !== undefined || (!boxes && asTask), /x/i.test(m[2] || '')));
+      });
+      out.forEach((n, i) => { const nx = out[i + 1]; if(task(n) && /^\s*↻/.test(n.textContent) && nx && task(nx) && lv(nx) > lv(n)) n.setAttribute('data-fold', '1'); }); // 12/12: a pasted routine comes in folded
+      return out;
+    }
+    const head = n => kimIsTrackHead(n);
+    function setLv(n, l){ if(l || task(n)) n.setAttribute('data-level', String(l)); else n.removeAttribute('data-level'); n.style.marginLeft = l ? l * 24 + 'px' : ''; if(!n.getAttribute('style')) n.removeAttribute('style'); }
+
+    function insert(el, lines){
+      while(lines.length && blank(lines[0])) lines.shift();
+      while(lines.length && blank(lines[lines.length - 1])) lines.pop();
+      if(!lines.length) return false;
+      const range = rangeOf(el); if(!range) return false;
+      const K = kim(el);
+      captureBeforeEdit(el);
+      let line, atStart = false;
+      if(!range.collapsed){
+        const ps = picked(el, range).filter(p => !drawn(p.n));
+        if(ps.length){ const p0 = ps[0], l0 = lv(p0.n), t0 = task(p0.n), spot = remove(el, ps);
+          if(p0.all){ line = t0 ? mk('<br>', l0, true) : mk('<br>', l0, false); if(spot.before) spot.before.before(line); else el.appendChild(line); } // the picked lines' place, replaced below
+          else line = p0.n; }
+      }
+      if(!line){
+        let n = range.startContainer; while(n && n !== el && n.parentElement !== el) n = n.parentElement;
+        if(n === el) n = el.children[Math.min(range.startOffset, el.children.length - 1)] || null;
+        line = n && n.nodeType === 1 ? n : null;
+        if(line && has(line.textContent)){ const q = document.createRange(); q.selectNodeContents(body(line)); try { q.setEnd(range.startContainer, range.startOffset); } catch (err) {} atStart = !has(q.toString()); }
+      }
+      if(!line){ line = mk('<br>', 0, false); el.appendChild(line); }
+      while(drawn(line) && line.previousElementSibling) line = line.previousElementSibling;
+      const cut = K ? lines.findIndex(head) : -1, items = cut < 0 ? lines : lines.slice(0, cut), tracks = cut < 0 ? [] : lines.slice(cut);
+      while(items.length && blank(items[items.length - 1])) items.pop();
+      const empty = !has(line.textContent) && !line.querySelector('img') && !line.hasAttribute('data-tl'), brk = K && kimIsBreak(line);
+      let end = line;
+      if(items.length){
+        // The indent to line up with: the line itself; under a title / on an empty line, the items there.
+        let near = line;
+        if(!task(line)){
+          near = null;
+          if(line.hasAttribute('data-tl') || empty){
+            const nx = line.nextElementSibling; if(line.hasAttribute('data-tl') && nx && !blank(nx) && !drawn(nx) && !head(nx)) near = nx;
+            for(let p = line.previousElementSibling; !near && empty && p; p = p.previousElementSibling){ if(blank(p) || drawn(p)) continue; if(p.hasAttribute('data-tl')) break; near = p; }
+          } else near = line;
+        }
+        const to = near ? lv(near) : line.hasAttribute('data-tl') && !head(line) ? lv(line) + 1 : 0, low = Math.min(...items.filter(n => !blank(n)).map(lv));
+        items.forEach(n => { if(!blank(n)) setLv(n, Math.max(0, Math.min(6, lv(n) - low + to))); });
+        if(empty && !brk) line.replaceWith(...items);
+        else if(brk) line.before(...items);
+        else if(atStart && !line.hasAttribute('data-tl')) line.before(...items);
+        else { // after the line and its own subtasks
+          let last = line; if(!line.hasAttribute('data-tl')) for(let n = line.nextElementSibling; n && task(n) && lv(n) > lv(line); n = n.nextElementSibling) last = n;
+          last.after(...items);
+        }
+        end = items[items.length - 1];
+      }
+      if(tracks.length){
+        const used = new Set([...el.querySelectorAll(':scope > [data-tbc]')].map(n => n.getAttribute('data-tbc').toLowerCase()));
+        tracks.forEach(n => { if(used.has((n.getAttribute('data-tbc') || '').toLowerCase())) n.removeAttribute('data-tbc'); if(!blank(n)) setLv(n, lv(n)); }); // a copy gets its own color
+        const gap = () => mk('<br>', 0, false);
+        let last = end; while(last.nextElementSibling && !kimIsBreak(last) && !head(last.nextElementSibling)) last = last.nextElementSibling;
+        if(!has(el.textContent)) el.replaceChildren(...tracks);
+        else if(kimIsBreak(last) && last.nextElementSibling){ last.after(...tracks, gap()); }
+        else if(blank(last)) last.after(...tracks);
+        else last.after(gap(), ...tracks);
+        if(empty && !items.length && line.isConnected && !kimIsBreak(line)) line.remove();
+        end = tracks[tracks.length - 1];
+      }
+      settle(el, end, true);
+      return true;
+    }
+    function words(el, html, mine){
+      const range = rangeOf(el); if(!range) return false;
+      const t = document.createElement('template'); t.innerHTML = clean(html, mine);
+      t.content.querySelectorAll('div,p').forEach(n => n.replaceWith(...n.childNodes));
+      const last = t.content.lastChild; if(!last) return false;
+      captureBeforeEdit(el);
+      if(!range.collapsed){ const ps = picked(el, range); if(ps.length > 1){ const first = ps[0]; remove(el, ps.slice(1)); first.r.deleteContents(); range.setStart(first.r.startContainer, first.r.startOffset); range.collapse(true); } else range.deleteContents(); }
+      let host = range.startContainer; while(host && host !== el && host.parentElement !== el) host = host.parentElement;
+      if(host === el){ const d = mk('<br>', 0, false); range.insertNode(d); range.setStart(d, 0); range.collapse(true); host = d; }
+      const b = body(host); if(!b.contains(range.startContainer)){ range.selectNodeContents(b); range.collapse(!has(b.textContent)); }
+      range.insertNode(t.content); range.setStartAfter(last); range.collapse(true);
+      const br = b.lastChild; if(br && br.nodeName === 'BR' && b.childNodes.length > 1) br.remove();
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(range);
+      settle(el, null);
+      return true;
+    }
+    const same = t => String(t || '').replace(/\r/g, '').replace(/[ \t\u00a0]+\n/g, '\n').trim();
+    function pasteAny(el, html, text){
+      text = String(text || '').replace(/\r\n?/g, '\n');
+      const range = rangeOf(el); if(!range) return false;
+      if(/(^|\n)\s*```/.test(text) || /<(img|table)\b/i.test(html || '')) return false; // code, pictures, tables: as before
+      if(!/data-fw-(lines|words)/.test(html || '') && lastCopy && text && same(text) === same(lastCopy.text)) html = lastCopy.html;
+      let n = range.startContainer; while(n && n !== el && n.parentElement !== el) n = n.parentElement;
+      const asTask = !!(n && n !== el && n.nodeType === 1 && (task(n) || n.hasAttribute('data-tl')));
+      if(html){
+        const doc = new DOMParser().parseFromString(html, 'text/html'), box = doc.querySelector('[data-fw-lines]'), w = doc.querySelector('[data-fw-words]');
+        if(box){
+          if(box.hasAttribute('data-fw-one') && n && n !== el && n.nodeType === 1 && has(n.textContent)){ // into the middle of a text (or over words) = just its words
+            const b = body(n), q = document.createRange(); q.selectNodeContents(b); let a = '', z = '';
+            if(b.contains(range.startContainer) && b.contains(range.endContainer)){ q.setEnd(range.startContainer, range.startOffset); a = q.toString(); q.selectNodeContents(b); q.setStart(range.endContainer, range.endOffset); z = q.toString(); }
+            if((has(a) && has(z)) || (!range.collapsed && (has(a) || has(z)))) return words(el, body(box.firstElementChild).innerHTML, true);
+          }
+          return insert(el, fromOwn(box, el, text));
+        }
+        if(w) return words(el, w.innerHTML, true);
+        const lines = fromHtml(html, asTask);
+        if(lines.length > 1 || (lines.length && /check-line/.test(html))) return insert(el, lines);
+        if(lines.length) return words(el, body(lines[0]).innerHTML, false);
+      }
+      if(!text) return false;
+      if(!/\n/.test(text.trim()) && !/^\s*\[[ xX]?\]\s/.test(text)) return false; // a word or two: typed in as before
+      return insert(el, fromText(text, asTask));
+    }
+    window.fwLinePaste = (e, el) => {
+      const c = e.clipboardData; if(!own(el) || !c) return false;
+      if(!pasteAny(el, c.getData('text/html'), c.getData('text/plain'))) return false;
+      e.preventDefault(); activeEditor = el; return true;
+    };
+    document.addEventListener('beforeinput', e => {
+      if(e.defaultPrevented || !e.cancelable || e.isComposing) return;
+      const el = e.target && e.target.closest && e.target.closest(OWN); if(!el) return;
+      const range = rangeOf(el);
+      if(/^delete/.test(e.inputType || '')){ // several lines picked, then Backspace / Delete
+        if(!range || range.collapsed) return;
+        const ps = picked(el, range).filter(p => !drawn(p.n));
+        if(ps.length > 1 && ps.some(p => p.all)){ e.preventDefault(); removePicked(el, ps); }
+        return;
+      }
+      if(/^insert(Text|FromPaste)$/.test(e.inputType || '') && /\n./.test(e.data || '') && pasteAny(el, '', e.data)) e.preventDefault(); // the phone keyboard's clipboard strip
+    });
+  })();
+</script>

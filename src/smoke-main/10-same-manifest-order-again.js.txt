@@ -111,6 +111,44 @@
     L(!rowBad, 'Next Steps: ' + rowBad);
     await pg.evaluate(() => { document.getElementById('lkT')?.remove(); const e = document.querySelector('#kimScroll .kim-editor'); captureBeforeEdit(e); [...e.children].filter(n => /lk[123]/.test(n.textContent)).forEach(n => n.remove()); finishEditorEdit(e); });
   }
+  // Hold an item's text and drag (2026-12-28, Julius: "I should be able to hold a cell to drag it… rearrange… the items within a track"):
+  // Tracks + Focus, real touches / mouse. The item keeps its indent, tracks never join, a quick move is not a drag. Last in the suite: its saves let the stub's empty getKim reply clear Tracks.
+  {
+    const cdp = view.hasTouch ? await mainCtx.newCDPSession(pg) : null;
+    const T = (type, x, y) => cdp ? cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x, y }] })
+      : type === 'down' ? pg.mouse.move(x, y).then(() => pg.mouse.down()) : type === 'move' ? pg.mouse.move(x, y) : pg.mouse.up();
+    const keep = await pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); await window.__settle(400);
+      window.__hdF = [...document.querySelectorAll('.thought-editor')].find(e => e.offsetParent && e.isContentEditable); window.__hdK = document.querySelector('#kimScroll .kim-editor');
+      window.__hdKeep = [window.__hdK.innerHTML, window.__hdF && window.__hdF.innerHTML]; return !!window.__hdF; });
+    if (!keep) errs.push('hold-drag: no Focus pad on screen');
+    const task = (t, l) => '<div class="check-line" data-level="' + l + '"' + (l ? ' style="margin-left: 24px;"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>', gap = '<div><br></div>';
+    const kim = '<div data-tl="1">HD one</div>' + task('HD a', 1) + task('HD b', 1) + task('HD c', 1) + gap + '<div data-tl="1">HD two</div>' + task('HD d', 1);
+    const drag = async (w, html, from, to, below, ms = 700) => {
+      const p = await pg.evaluate(async ([w, html, from, to, below]) => { const ed = w === 'kim' ? window.__hdK : window.__hdF; document.activeElement.blur(); getSelection().removeAllRanges();
+        ed.innerHTML = html; refreshCards(ed); await window.__settle(200); ed.firstElementChild.scrollIntoView({ block: 'nearest' }); await window.__settle(100);
+        const f = t => [...ed.children].find(n => n.textContent.trim() === t), r = (f(from).querySelector('.check-text') || f(from)).getBoundingClientRect(), q = f(to).getBoundingClientRect();
+        return { x: r.left + Math.min(r.width / 2, 20), y: r.top + r.height / 2, ty: below ? q.bottom - 2 : q.top + 2 }; }, [w, html, from, to, below]);
+      await T('down', p.x, p.y); await pg.waitForTimeout(ms);
+      for (let i = 1; i <= 8; i++) { await T('move', p.x + (i % 3) * 4, p.y + (p.ty - p.y) * i / 8); await pg.waitForTimeout(20); }
+      await T('up', p.x, p.ty); await settle(700);
+      return pg.evaluate(w => { getSelection().removeAllRanges(); if (typeof hideContextMenu === 'function') hideContextMenu();
+        return [...(w === 'kim' ? window.__hdK : window.__hdF).children].filter(n => !n.hasAttribute('data-render-kd')).map(n => n.textContent.trim() ? n.textContent.trim().replace('HD ', '') + (n.dataset.level || 0) : '_').join('|'); }, w); };
+    const is = (name, got, want) => { if (got !== want) errs.push('hold-drag, ' + name + ': ' + got + ' (want ' + want + ')'); };
+    is('Tracks item up', await drag('kim', kim, 'HD c', 'HD a', false), 'one0|c1|a1|b1|_|two0|d1');
+    is('Tracks item onto the next title stays above the break', await drag('kim', kim, 'HD a', 'HD two', false), 'one0|b1|c1|a1|_|two0|d1');
+    is('Tracks item above the first title lands under it', await drag('kim', kim, 'HD b', 'HD one', false), 'one0|b1|a1|c1|_|two0|d1');
+    is('Tracks quick move', await drag('kim', kim, 'HD c', 'HD a', false, 40), 'one0|a1|b1|c1|_|two0|d1');
+    if (keep) { const foc = task('HD f', 0) + task('HD g', 0) + '<div>HD plain</div>';
+      is('Focus task up', await drag('foc', foc, 'HD g', 'HD f', false), 'g0|f0|plain0');
+      is('Focus line with no checkbox', await drag('foc', foc, 'HD plain', 'HD f', false), 'plain0|f0|g0'); }
+    if (cdp) { // held still: the word is picked and the format menu acts on it; on the line with the caret the phone's own hold stays
+      const p = await pg.evaluate(async kim => { const ed = window.__hdK; ed.innerHTML = kim; refreshCards(ed); await window.__settle(200); const r = [...ed.children][1].querySelector('.check-text').getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; }, kim);
+      await T('down', p.x, p.y); await pg.waitForTimeout(700); await T('up', p.x, p.y); await pg.waitForTimeout(600);
+      const s = await pg.evaluate(() => { const o = String(getSelection()) + ',' + !document.getElementById('contextMenu').hidden; hideContextMenu(); getSelection().removeAllRanges(); return o; });
+      is('Tracks text held still', s, 'HD,true'); }
+    await pg.evaluate(async () => { document.activeElement.blur(); [window.__hdK, window.__hdF].forEach((ed, i) => { if (!ed) return; ed.innerHTML = window.__hdKeep[i]; finishEditorEdit(ed); refreshCards(ed); });
+      document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200); });
+  }
   if (errs.length) { fails += errs.length; console.error('✗ ' + name + ':\n  ' + errs.join('\n  ')); }
   else console.log('✓ ' + name + ': loads with no page errors');
 }

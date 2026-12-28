@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -63,6 +63,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 
 ## 🧪 To be confirmed (2026-12-06)
 
+- 🧪 **Hold and drag items in Tracks and Focus** (2026-12-28): hold anywhere on an item (its text, its checkbox, or a line with no checkbox), then move: it lifts and a blue line shows where it lands; subtasks come along. Dropped at a track's edge it stays inside that track, so tracks never join. Hold still = the format menu with that word picked; to select / copy text on the phone, tap the line first, then hold. Mouse: press + move at once still selects text.
 - 🧪 **Links in text** (2026-12-27): any web address you type or paste (https://…, www.…, site.com/page) is underlined and opens on a tap, in cells, Tracks, Focus, Next Steps, lists and calendar events; the saved text stays the same. **Link on words**: pick words → hold / right-click menu **🔗 Link** (or Ctrl+K, or paste an address over them); the same button edits or removes it. An event that is only an address opens its card first, with the link inside. While you type in a plain box (event title, timer item) an **↗ site** button sits under it.
 - 🧪 **Event card ▶ adds to the running timer** (2026-12-24): while a timer runs, the event card's orange ▶ reads **＋▶** and adds the event to that timer (same block, it keeps going). Nothing running = ▶ starts a timer as before. The ＋⏱ button beside All day is gone (hold / right-click an event still has it).
 - 🧪 **Focus: whiter text, full empty lines** (2026-12-27): in dark mode the Focus text is as light as open Tracks tasks (done ones stay gray); an empty line is as tall as a normal line.

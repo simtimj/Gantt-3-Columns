@@ -165,7 +165,7 @@
   /* Drag the checkbox to move the card; the page doesn't scroll from a checkbox. */
   .editor .check-line > input[type=checkbox],.ref-cell .check-line > input[type=checkbox]{touch-action:none;}
   /* Hold-to-drag ready (2026-10-28): the held card gets a ring; move to drag. */
-  .check-line.tc-holdready,.urg-row.tc-holdready,.di-line.tc-holdready{box-shadow:0 0 0 2px var(--urg,var(--g-urg-0))!important;border-radius:var(--g-radius);}
+  .check-line.tc-holdready,:is(.kim-editor,.thought-editor) > .tc-holdready,.urg-row.tc-holdready,.di-line.tc-holdready{box-shadow:0 0 0 2px var(--urg,var(--g-urg-0))!important;border-radius:var(--g-radius);}
   body.tc-dragging,body.tc-dragging *{-webkit-user-select:none!important;user-select:none!important;cursor:grabbing!important;}
   .tc-ghost{position:fixed;z-index:4000;pointer-events:none;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.28);border-radius:var(--g-radius-lg);transform:rotate(1deg);}
   .tc-ghost .check-line{margin-top:0!important;margin-bottom:0!important;}

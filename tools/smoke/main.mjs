@@ -1782,6 +1782,35 @@ for (const [name, view] of H.view(only('main') ? [['desktop', { width: 1300, hei
     await pg.evaluate(async () => { document.activeElement.blur(); [window.__hdK, window.__hdF].forEach((ed, i) => { if (!ed) return; ed.innerHTML = window.__hdKeep[i]; finishEditorEdit(ed); refreshCards(ed); });
       document.querySelector('[data-ctab="notes"]').click(); await window.__settle(200); });
   }
+  // Copy / cut / paste whole items in Tracks (2026-12-28, Julius: cut left the empty cells, a paste came in as one cell with other margins). Real keys.
+  {
+    await pg.evaluate(async () => { document.querySelector('[data-ctab="focus"]').click(); await window.__settle(300); });
+    const task = (t, l, a = '') => '<div class="check-line" data-level="' + l + '"' + a + (l ? ' style="margin-left: 24px;"' : '') + '><input type="checkbox"><span class="check-text">' + t + '</span></div>', gap = '<div><br></div>';
+    const html = '<div data-tl="1" data-tbc="#43a047">CP one</div>' + task('a1', 0, ' data-tid="cp-t1"') + task('a2', 0) + task('a2s', 1) + task('a3', 0) + gap + '<div data-tl="1">CP two</div>' + task('b1', 0) + task('b2', 1) + task('b3', 0);
+    const put = () => pg.evaluate(async h => { const ed = window.__cpK = document.querySelector('#kimScroll .kim-editor'); ed.innerHTML = h; refreshCards(ed); await window.__settle(150);
+      window.__cpSel = (a, ao, z, zo) => { const p = (t, o) => { const f = [...ed.querySelectorAll('.check-text,[data-tl]')].find(x => x.textContent.trim() === t).firstChild; return [f, o < 0 ? f.length : o]; };
+        ed.focus(); const r = document.createRange(); r.setStart(...p(a, ao)); r.setEnd(...p(z, zo)); getSelection().removeAllRanges(); getSelection().addRange(r); }; }, html);
+    const sel = (...a) => pg.evaluate(a => window.__cpSel(...a), a), key = k => pg.keyboard.press(k.length === 1 ? 'Control+' + k : k);
+    const shape = async () => { await settle(300); return pg.evaluate(() => [...window.__cpK.children].filter(n => !n.hasAttribute('data-render-kd')).map(n => !n.textContent.trim() && !n.querySelector('input') ? '_' : (n.tagName === 'DIV' ? '' : n.tagName + ':') + (n.getAttribute('data-tl') ? '#' : n.querySelector(':scope > input') ? '' : '~') + n.textContent.trim().replace('CP ', '') + (n.dataset.level || 0)).join('|')); };
+    const is = async (name, want) => { const got = await shape(); if (got !== want) errs.push('Tracks clipboard, ' + name + ': ' + got + ' (want ' + want + ')'); };
+    const A = '#one0|a10|a20|a2s1|a30', B2 = '#two0|b10|b21|b30';
+    await put(); await sel('a1', 0, 'a2s', -1); await key('c'); await sel('b3', -1, 'b3', -1); await key('v'); await is('copy 3 items', A + '|_|' + B2 + '|a10|a20|a2s1');
+    // Same left edge, height and font as the lines that were there; nothing of the copy's own look is saved.
+    { const bad = await pg.evaluate(() => { const L = t => [...window.__cpK.children].filter(n => n.textContent.trim() === t), m = n => { const r = n.getBoundingClientRect(), x = n.querySelector('.check-text'), c = getComputedStyle(x); return [Math.round(r.left), Math.round(r.height), Math.round(x.getBoundingClientRect().left), c.fontSize, c.color, c.fontFamily].join(); };
+        return ['a1', 'a2s'].filter(t => m(L(t)[0]) !== m(L(t)[1])).map(t => t + ' ' + m(L(t)[0]) + ' / ' + m(L(t)[1])).join('; ') + (/font-|letter-spacing|white-space/.test(window.__cpK.innerHTML) ? ' font styles saved' : ''); }); if (bad) errs.push('Tracks clipboard, look: ' + bad); }
+    await put(); await sel('a1', 0, 'a2s', -1); await key('x'); await is('cut leaves no empty cells', '#one0|a30|_|' + B2);
+    await sel('b2', -1, 'b2', -1); await key('v'); await is('paste at a subtask', '#one0|a30|_|#two0|b10|b21|a11|a21|a2s2|b30');
+    if (await pg.evaluate(() => window.__cpK.querySelectorAll('[data-tid="cp-t1"]').length) !== 1) errs.push('Tracks clipboard: cut + paste lost the calendar link');
+    await key('z'); await key('z'); await is('Undo twice', A + '|_|' + B2);
+    await put(); await sel('a2s', 0, 'a2s', -1); await key('x'); await sel('b3', -1, 'b3', -1); await key('v'); await is('cut + paste one item', '#one0|a10|a20|a30|_|' + B2 + '|a2s0');
+    await put(); await sel('a1', 0, 'a2s', -1); await key('Backspace'); await is('Backspace over items', '#one0|a30|_|' + B2);
+    await put(); await sel('CP one', 0, 'a3', -1); await key('c'); await sel('b1', -1, 'b1', -1); await key('v'); await is('a whole track goes after this one', A + '|_|' + B2 + '|_|' + A);
+    await put(); await sel('a2', 0, 'a2', 1); await key('c'); await sel('b1', -1, 'b1', -1); await key('v'); await is('a word stays a word', A + '|_|#two0|b1a0|b21|b30');
+    const paste = d => pg.evaluate(d => { const c = new DataTransfer(); Object.entries(d).forEach(([k, v]) => c.setData(k, v)); window.__cpK.dispatchEvent(new ClipboardEvent('paste', { clipboardData: c, bubbles: true, cancelable: true })); }, d);
+    await put(); await sel('b3', -1, 'b3', -1); await paste({ 'text/plain': 'p1\n\n- p2\n    - p3\n' }); await is('plain lines', A + '|_|' + B2 + '|p10|p20|p31');
+    await put(); await sel('b3', -1, 'b3', -1); await paste({ 'text/plain': 'x', 'text/html': '<div style="font-size:30px;margin:20px"><p>p1</p><p>&nbsp;</p><ul><li>p2<ul><li>p3</li></ul></li></ul></div>' }); await is('web page', A + '|_|' + B2 + '|p10|p20|p31');
+    if (await pg.evaluate(() => /font-size|20px/.test(window.__cpK.innerHTML))) errs.push('Tracks clipboard: a web page kept its sizes');
+  }
   if (errs.length) { fails += errs.length; console.error('✗ ' + name + ':\n  ' + errs.join('\n  ')); }
   else console.log('✓ ' + name + ': loads with no page errors');
 }

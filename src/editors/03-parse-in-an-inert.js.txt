@@ -91,6 +91,7 @@
     if(!html && /(?:^|\n)\s*```/.test(text)){
       e.preventDefault(); pasteStructuredText(el,text); return;
     }
+    if(window.fwLinePaste && window.fwLinePaste(e, el)) return; // Tracks + Focus: 10-line-clipboard
     if(html){
       const clean = sanitizeClipboardHtml(html);
       if(clean && insertClipboardHtml(el, clean)){
@@ -113,6 +114,8 @@
     captureBeforeEdit(el);
     el.focus({preventScroll:true});
     const fragment = range.createContextualFragment(html);
+    // Task lines come in as lines, never inside the copy's own wrapper (12/28: they ended up as one cell).
+    for(let w; (w = [...fragment.children].find(n => /^(SPAN|DIV)$/.test(n.tagName) && !n.classList.contains('check-line') && n.querySelector(':scope > .check-line')));) w.replaceWith(...w.childNodes);
     const hasBlocks = !!fragment.querySelector('div,p,h1,h2,h3,ul,ol,pre,blockquote,.check-line');
     range.deleteContents();
     const anchor = range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer;

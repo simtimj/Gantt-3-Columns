@@ -20,7 +20,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
 |  | `cp-kimv` | Index_CalTaskLog.html:58 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:73 · src/css-late-batch/03-recurring-title.css.txt:18 · +7 |
 |  | `kimItemMenu` | — (not found) |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:454 · Index_CardsDrag.html:4 ×2 · Index_Extras.html:10 · Index_LateCss.html:168 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · +15 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:454 · Index_CardsDrag.html:4 ×2 · Index_Extras.html:10 · Index_LateCss.html:168 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · +16 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:166 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:15 ×2 · Index_CalTaskLog.html:560 ×9 |
 |  | `prevAnchor` | — (not found) |
@@ -40,7 +40,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:257 · Index_CalPlan.html:383 · Index_Calendar.html:234 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-save-day-pads.gs.txt:111 |
-|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:381 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +20 |
+|  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:381 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +21 |
 | reference cell / Reference cards | `refCellAway` | Index_CalTaskLog.html:470 · src/sync/06-structural-lines.js.txt:83 · src/sync/07-newer-app-version-pushed.js.txt:82 · src/reference/03-reference-card-editor-shown.js.txt:3 ×2 |
 |  | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 | Gaunt AI (✦ panel) | `fwAiDock` | Index_CalTaskLog.html:72 ×3 · tools/pwa/ai.js.txt:302 |
@@ -63,7 +63,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:165 · src/editors/08-text-mode-right-click.js.txt:34 ×2 |
 |  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:66 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:120 ×2 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:58 ×2 · +1 |
 |  | `showContextMenu` | Index_CardsDrag.html:139 ×2 · src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
-| indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
+| indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:255 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:154 · src/cards/12-tap-the.js.txt:66 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/01-load-save.js.txt:178 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/06-item-menu.js.txt:91 ×3 · src/tracks/09-title-copies.js.txt:6 · +12 |
@@ -110,6 +110,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/editors/03-parse-in-an-inert.js.txt ×1: handleEditorKey
   - src/editors/04-title-enter-indent.js.txt ×2: titleEnter saveEditorOwner
   - src/editors/07-insert-line-above-below.js.txt ×1: showContextMenu
+  - src/editors/10-line-clipboard.html.txt ×2: kim
   - src/sync/03-auto-restore.js.txt ×3: pickMode hitAt
   - src/sync/04-belt-and-braces.js.txt ×1: rootOf
   - src/ref-options/03-task-line-plus-the.js.txt ×2: submit
@@ -378,14 +379,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 107 |
 | src/cal-view/08-double-tap-gate-for.html.txt | 10 | 132 |
 | src/editors/01-script.html.txt | 11 | 269 |
-| src/editors/02-fresh-editor-may-contain.js.txt | 8 | 182 |
-| src/editors/03-parse-in-an-inert.js.txt | 12 | 273 |
+| src/editors/02-fresh-editor-may-contain.js.txt | 9 | 185 |
+| src/editors/03-parse-in-an-inert.js.txt | 13 | 276 |
 | src/editors/04-title-enter-indent.js.txt | 10 | 278 |
 | src/editors/05-checkbox-lines.js.txt | 10 | 324 |
 | src/editors/06-remove-the-old-persisted.js.txt | 11 | 217 |
 | src/editors/07-insert-line-above-below.js.txt | 9 | 195 |
 | src/editors/08-text-mode-right-click.js.txt | 5 | 86 |
 | src/editors/09-links.html.txt | 19 | 284 |
+| src/editors/10-line-clipboard.html.txt | 23 | 320 |
 | src/css-dark/01-dark-base.css.txt | 9 | 100 |
 | src/css-dark/02-time-sections-in-today.css.txt | 8 | 32 |
 | src/css-dark/03-tight-urgent.css.txt | 8 | 95 |
@@ -511,7 +513,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/07-fun-tab-shows-its.js.txt | 14 | 150 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
 | src/smoke-main/09-lock-proof-block-started.js.txt | 16 | 178 |
-| src/smoke-main/10-same-manifest-order-again.js.txt | 18 | 157 |
+| src/smoke-main/10-same-manifest-order-again.js.txt | 23 | 186 |
 
 ## Smoke suites
 
@@ -898,6 +900,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1120 Focus text whiter + full empty lines (2026-12-27, Julius: "make that gray font a little bit whiter. It's a lit
 - 1124 Clickable links (2026-12-27, Julius: "insert hyperlinks into text, or make it clickable as well. Either of tho
 - 1131 Hold an item to drag it in Tracks + Focus (2026-12-28, Julius: "in the tracks section. I should be able to hol
+- 1139 Copy / cut / paste items in Tracks + Focus (2026-12-28, Julius: "it keeps the cells when I highlight the whole
 
 ## Functions (one per line: name file:line)
 
@@ -3094,20 +3097,20 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - escapeHtml src/editors/02-fresh-editor-may-contain.js.txt:46
 - structuredClipboardTextFromRange src/editors/02-fresh-editor-may-contain.js.txt:54
 - copyStructuredText src/editors/02-fresh-editor-may-contain.js.txt:95
-- removeClipboardCellBackgrounds src/editors/02-fresh-editor-may-contain.js.txt:170
-- sanitizeClipboardHtml src/editors/02-fresh-editor-may-contain.js.txt:181
+- removeClipboardCellBackgrounds src/editors/02-fresh-editor-may-contain.js.txt:173
+- sanitizeClipboardHtml src/editors/02-fresh-editor-may-contain.js.txt:184
 
 ### src/editors/03-parse-in-an-inert.js.txt
 
 - safeUrl src/editors/03-parse-in-an-inert.js.txt:6
 - pasteRichClipboard src/editors/03-parse-in-an-inert.js.txt:77
-- insertClipboardHtml src/editors/03-parse-in-an-inert.js.txt:107
-- inside src/editors/03-parse-in-an-inert.js.txt:110
-- meaningful src/editors/03-parse-in-an-inert.js.txt:142
-- pasteStructuredText src/editors/03-parse-in-an-inert.js.txt:165
-- flushCode src/editors/03-parse-in-an-inert.js.txt:173
-- handleEditorKey src/editors/03-parse-in-an-inert.js.txt:199
-- lv src/editors/03-parse-in-an-inert.js.txt:247
+- insertClipboardHtml src/editors/03-parse-in-an-inert.js.txt:108
+- inside src/editors/03-parse-in-an-inert.js.txt:111
+- meaningful src/editors/03-parse-in-an-inert.js.txt:145
+- pasteStructuredText src/editors/03-parse-in-an-inert.js.txt:168
+- flushCode src/editors/03-parse-in-an-inert.js.txt:176
+- handleEditorKey src/editors/03-parse-in-an-inert.js.txt:202
+- lv src/editors/03-parse-in-an-inert.js.txt:250
 
 ### src/editors/04-title-enter-indent.js.txt
 
@@ -3197,6 +3200,45 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - host src/editors/09-links.html.txt:239
 - place src/editors/09-links.html.txt:257
 - pills src/editors/09-links.html.txt:260
+
+### src/editors/10-line-clipboard.html.txt
+
+- own src/editors/10-line-clipboard.html.txt:12
+- kim src/editors/10-line-clipboard.html.txt:13
+- task src/editors/10-line-clipboard.html.txt:14
+- lv src/editors/10-line-clipboard.html.txt:15
+- has src/editors/10-line-clipboard.html.txt:16
+- blank src/editors/10-line-clipboard.html.txt:17
+- drawn src/editors/10-line-clipboard.html.txt:18
+- body src/editors/10-line-clipboard.html.txt:19
+- picked src/editors/10-line-clipboard.html.txt:25
+- rest src/editors/10-line-clipboard.html.txt:33
+- rangeOf src/editors/10-line-clipboard.html.txt:42
+- lineOut src/editors/10-line-clipboard.html.txt:46
+- plain src/editors/10-line-clipboard.html.txt:61
+- remove src/editors/10-line-clipboard.html.txt:64
+- caret src/editors/10-line-clipboard.html.txt:73
+- shown src/editors/10-line-clipboard.html.txt:79
+- settle src/editors/10-line-clipboard.html.txt:80
+- removePicked src/editors/10-line-clipboard.html.txt:88
+- fwLineCopy src/editors/10-line-clipboard.html.txt:97
+- tidy src/editors/10-line-clipboard.html.txt:128
+- mk src/editors/10-line-clipboard.html.txt:142
+- clean src/editors/10-line-clipboard.html.txt:148
+- fromOwn src/editors/10-line-clipboard.html.txt:150
+- fromHtml src/editors/10-line-clipboard.html.txt:162
+- flush src/editors/10-line-clipboard.html.txt:165
+- add src/editors/10-line-clipboard.html.txt:166
+- walk src/editors/10-line-clipboard.html.txt:167
+- fromText src/editors/10-line-clipboard.html.txt:183
+- head src/editors/10-line-clipboard.html.txt:193
+- setLv src/editors/10-line-clipboard.html.txt:194
+- insert src/editors/10-line-clipboard.html.txt:196
+- gap src/editors/10-line-clipboard.html.txt:246
+- words src/editors/10-line-clipboard.html.txt:258
+- same src/editors/10-line-clipboard.html.txt:274
+- pasteAny src/editors/10-line-clipboard.html.txt:275
+- fwLinePaste src/editors/10-line-clipboard.html.txt:301
 
 ### src/sync/01-script.html.txt
 

@@ -266,11 +266,28 @@ public class MainActivity extends Activity {
         row.addView(boxIn); row.addView(mic); row.addView(go);
         boxActs = new LinearLayout(this);
         boxActs.setOrientation(LinearLayout.HORIZONTAL);
-        actLater = button("⏳ Add to Later", DARK, tap(v -> send(true)), null); // one thin line
+        actLater = button("⏳ Later", DARK, tap(v -> send(true)), 1f); // one thin line
         actLater.setTextSize(13); actLater.setSingleLine(true);
         actLater.getLayoutParams().height = dp(32);
         ((LinearLayout.LayoutParams) actLater.getLayoutParams()).topMargin = dp(4);
-        boxActs.addView(actLater);
+        /* 12/28 Julius: "if I click the send button on the start something input box, by default… it starts the timer. But… I can
+           make it a calendar event. Like when I do that in the Gaunt phone app": 📅 beside ⏳ (and hold ➤ / ＋ = the same choices)
+           sends the words to the phone's Add to calendar (watchAdd: Gaunt AI, like the ＋ Add to calendar box). */
+        Button actCal = button("📅 Calendar", DARK, tap(v -> toCal()), 1f);
+        actCal.setTextSize(13); actCal.setSingleLine(true);
+        actCal.getLayoutParams().height = dp(32);
+        ((LinearLayout.LayoutParams) actCal.getLayoutParams()).topMargin = dp(4);
+        boxActs.addView(actCal); boxActs.addView(actLater);
+        go.setOnLongClickListener(v -> {
+            if (boxIn.getText().toString().trim().isEmpty()) return false;
+            flash(v);
+            boolean running = view.optJSONObject("run") != null;
+            new AlertDialog.Builder(this).setTitle(boxIn.getText().toString().trim())
+                .setItems(new String[] { running ? "＋ Add to this block" : "▶ Start timer", "📅 Add to calendar", "⏳ Add to Later" }, (d, w) -> {
+                    Api.buzz(this, new long[] { 25 }); if (w == 0) send(false); else if (w == 1) toCal(); else send(true); })
+                .setNegativeButton("Cancel", null).show();
+            return true;
+        });
         boxActs.setVisibility(View.GONE);
         box.addView(row); box.addView(boxActs);
     }
@@ -287,6 +304,27 @@ public class MainActivity extends Activity {
             picked.clear(); picking = false;
             act(op);
         } catch (Exception ignored) { }
+    }
+
+    private void toCal() {
+        final String t = boxIn.getText().toString().trim();
+        if (t.isEmpty()) { listen(); return; }
+        if (demo != null) { setStatus("Demo — not connected", GREY); return; }
+        boxIn.setText(""); boxIn.clearFocus(); picked.clear(); picking = false;
+        setStatus("Adding to calendar…", GREY);
+        final String id = Long.toString(System.currentTimeMillis(), 36);
+        net.execute(() -> {
+            String msg; int c;
+            try {
+                JSONObject r = Api.post(new JSONObject().put("fn", "watchAdd").put("text", t).put("id", id), Api.key(this));
+                if (r.optInt("_status") == 401) { msg = "Pair again"; c = YELLOW; }
+                else if (!r.optBoolean("ok")) { msg = r.optString("e", "Couldn’t add"); c = YELLOW; }
+                else { JSONObject o = r.optJSONObject("r"); boolean ask = o == null || o.optBoolean("clarify") || o.optInt("n") == 0;
+                    msg = (ask ? "Say it again? " : "📅 Added ✓ ") + (o == null ? "" : o.optString("reply", "").replaceAll("(?m)^✓ ", "").trim()); c = ask ? YELLOW : GREEN; }
+            } catch (Exception e) { msg = "No connection — not added"; c = YELLOW; ui.post(() -> { if (boxIn.getText().length() == 0) boxIn.setText(t); }); }
+            final String fm = msg; final int fc = c;
+            ui.post(() -> { paint(""); setStatus(fm, fc); });
+        });
     }
 
     private View boxView(boolean running) {

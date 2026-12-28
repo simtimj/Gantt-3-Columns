@@ -274,3 +274,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-28 · Watch v3.2: Today events under Later, hold = pick several → comma list in the box, Start / Add · 🧪 · notes "Watch timer remote"
 - 2026-12-28 · Timer Later ↷: hold-drag target bigger; sideways drag no longer triggers the full-screen slide-back · 🧪 · notes "Later ↷ = drag handle"
 - 2026-12-28 · Watch Today = only the event section (All day box: Ordered, Unordered, Scheduled with kv fadCals) · 🧪 · notes "Watch timer remote"
+- 2026-12-28 · Watch v3.3: input box → 📅 Calendar (watchAdd) beside ⏳ Later; hold ➤ = Start / Calendar / Later · 🧪 · notes "Watch timer remote"

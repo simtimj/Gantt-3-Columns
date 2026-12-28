@@ -271,3 +271,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-27 · Links: web addresses in text open on a tap everywhere; 🔗 Link on words (menu, Ctrl+K, paste over words) · 🧪 · notes "Clickable links"
 - 2026-12-28 · Tracks + Focus: hold an item (text / checkbox / plain line) and drag to rearrange; drops at a track's edge stay inside it · 🧪 · notes "Hold an item to drag it"
 - 2026-12-28 · Tracks + Focus copy / cut / paste: separate items, same margins and indents, no empty cells left behind · 🧪 · notes "Copy / cut / paste items"
+- 2026-12-28 · Watch v3.2: Today events under Later, hold = pick several → comma list in the box, Start / Add · 🧪 · notes "Watch timer remote"

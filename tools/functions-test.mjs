@@ -624,6 +624,11 @@ console.log('✓ functions watch: pair code → key once (hashes only), wrong / 
   let s = await w.watchTimer();
   assert.equal(s.run, null); assert.equal(nb(s).length, 0);
   assert.deepEqual(s.routines.map(r => r.n), ['[] coffee, [] yoga'], 'only today\'s Repeat… comma events');
+  assert.deepEqual(s.today.map(e => e.n), ['[] coffee, [] yoga', 'a, b'], '12/28: today\'s events (timed by start; not 12/21)');
+  assert.deepEqual(tc.todayEvents([{ id: 't1', title: 'later', allDay: false, startMs: t + 3600e3, end: '' }, { id: 'a2', title: 'B', allDay: true, start: '2026-12-19', end: '2026-12-20', ord: 2 },
+    { id: 'a1', title: 'A', allDay: true, start: '2026-12-18', end: '2026-12-20', ord: 1 }, { id: 'x', title: 'done', allDay: true, start: '2026-12-19', end: '2026-12-20', done: true },
+    { id: 's', title: 'sub', allDay: true, start: '2026-12-19', end: '2026-12-20', par: 'a1' }, { id: 'y', title: 'tomorrow', allDay: true, start: '2026-12-20', end: '2026-12-21' }], t).map(e => e.n),
+    ['A', 'B', 'later'], 'All day first (their order), then timed; no done / subtasks / other days');
   s = await w.watchTimerDo({ do: 'say', text: 'shake, meds, stretch' }); step(1000);
   assert.equal(s.run, null); assert.equal(nb(s).length, 1); assert.equal(names(nb(s)[0]), 'shake:0 meds:0 stretch:0');
   const ev0 = Object.values(db.D['ganttDays/2026-12-19'].tmr).map(x => JSON.parse(x));
@@ -693,7 +698,9 @@ console.log('✓ functions watch: pair code → key once (hashes only), wrong / 
     q = await w3.watchTimerDo({ do: 'lgo', id: q.next[0].lid }); step(1000);
     assert.equal(q.run.n, 'a1'); assert.equal(q.run.items.length, 1, '▶ = a new one-task timer'); assert.equal(L(q).split('|').includes('a1'), false);
     await assert.rejects(w3.watchTimerDo({ do: 'lgo', id: 'nope' }), /Not in Later/);
+    q = await w3.watchTimerDo({ do: 'say', text: 'mail, gym', start: true, to: 'new' }); step(1000);
+    assert.equal(names(q.run), 'mail:3 gym:0', '12/28 to: new = its own timer while another runs');
   }
 }
-console.log('✓ functions watch timer: summary, say (Up next / append / plain → block), go, next, skip, later, drop, del, routine tag + end, stop, Later rows (lgo / lx)');
+console.log('✓ functions watch timer: summary, say (Up next / append / plain → block), go, next, skip, later, drop, del, routine tag + end, stop, Later rows (lgo / lx), today\'s events');
 

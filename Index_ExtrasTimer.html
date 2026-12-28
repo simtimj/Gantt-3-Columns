@@ -1277,7 +1277,8 @@
   document.addEventListener('touchcancel', () => dgEnd(false), {capture: true, passive: true});
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && tmDrag) dgEnd(false); }, true);
   document.addEventListener('selectstart', e => { if(tmDrag || (dgP && (dgP.touch || dgP.armed))) e.preventDefault(); }, true);
-  document.addEventListener('contextmenu', e => { if(dgP && dgP.touch && !(e.target.closest && e.target.closest('.cp-tm-ck'))) e.preventDefault(); }, true); // a held row: no phone callout (the ○ keeps its menu)
+  // a held row: no phone callout. The part ○ keeps its menu; the Later ↷ has none, so its hold is the drag's (12/28 Julius: "hold and drag on the checkbox area, the bubble… so I can drag later tasks into each other").
+  document.addEventListener('contextmenu', e => { const t = e.target.closest ? e.target : null; if(dgP && dgP.touch && !(t && t.closest('.cp-tm-it .cp-tm-ck'))) e.preventDefault(); }, true);
   document.addEventListener('click', e => { if(dgEat && Date.now() - dgEat < 400 && e.target.closest && e.target.closest(DGV)){ dgEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
   /* A calendar event dragged onto the timer (12/22): while the calendar's drag mirror shows, the spot under the finger lights up
      like a timer drag; the calendar's drag stop (dragStopped, Index_CalPlan) asks fwTmEvDrop first: over a timer spot = the
@@ -1298,7 +1299,7 @@
     const d = dragAt(x, y, {kind: 'text', bid: '', el: null}), ps = blkParts(title); if(!d || !ps.length) return false;
     const ok = dragDrop({kind: 'text', parts: ps}, d); if(ok){ try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} document.querySelectorAll(DGV).forEach(v => v.dataset.k = ''); paint(); }
     return ok; }catch(e){ console.error(e); return false; } };
-  window.fwTmDrag = {src: dragSrc, at: dragAt, drop: dragDrop, on: () => !!tmDrag}; // smoke hook
+  window.fwTmDrag = {src: dragSrc, at: dragAt, drop: dragDrop, on: () => !!tmDrag, recent: () => !!tmDrag || (!!dgEat && Date.now() - dgEat < 400)}; // recent: the full screen's slide-back swipe skips a finger that just dragged (12/28) // smoke hook
   /* Timer under the calendar (2026-12-18, Julius: "when I have a running timer… put the running timer information, the input
      box, the current block, like the subtasks underneath it… underneath the calendar on the right side with a sliding window
      so I can expand to where I think is comfortable. But by default, whenever I add anything to that and it expands, then

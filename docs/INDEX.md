@@ -27,7 +27,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | BL / Backlog | `blSendReqs` | Index_CalBacklog.html:42 ×3 |
 |  | `calBacklogSend` | Index_CalBacklog.html:86 ×2 · functions/cal-core.mjs:773 ×2 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/21-send-to-backlog.gs.txt:5 ×3 |
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
-| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1373 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:190 ×2 |
+| Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1374 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:190 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:721 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:548 |
 |  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:512 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
@@ -189,7 +189,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
   - src/css-late-batch/10-start-now-in-the.css.txt ×10
   - src/css-late-batch/11-timer-tab-edit-in.css.txt ×41
   - src/css-late-batch/13-tracks-plain-titles.css.txt ×11
-  - src/css-late-batch/14-one-main-view.css.txt ×153
+  - src/css-late-batch/14-one-main-view.css.txt ×156
 - **task-log** (cp-trk, cp-fadgrip, prevRender, blSendReqs, buyRender)
   - Index_CalBacklog.html ×5: prevMove unhide dropBacklog blSendReqs blSendMany
   - Index_CalTaskLog.html ×15: fullTabSet buyRender prevLoad prevSoon prevRender sec set prevSend +1
@@ -295,7 +295,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_Extras.html | 30 | 473 |
 | Index_ExtrasBlocks.html | 39 | 567 |
 | Index_ExtrasMisc.html | 20 | 294 |
-| Index_ExtrasTimer.html | 165 | 1662 |
+| Index_ExtrasTimer.html | 165 | 1663 |
 | Index_LateCss.html | 36 | 317 |
 | Index_LateCssCal.html | 49 | 454 |
 | Index_LateCssLayout.html | 22 | 218 |
@@ -351,7 +351,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/css-late-batch/11-timer-tab-edit-in.css.txt | 13 | 138 |
 | src/css-late-batch/12-promote-in-the-full.css.txt | 9 | 74 |
 | src/css-late-batch/13-tracks-plain-titles.css.txt | 10 | 87 |
-| src/css-late-batch/14-one-main-view.css.txt | 77 | 649 |
+| src/css-late-batch/14-one-main-view.css.txt | 77 | 653 |
 | src/cal-full/01-full-screen-calendar.js.txt | 10 | 110 |
 | src/cal-full/02-left-column-calendar-line.js.txt | 9 | 106 |
 | src/cal-full/03-scheduled-which-calendars.js.txt | 14 | 127 |
@@ -901,6 +901,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1124 Clickable links (2026-12-27, Julius: "insert hyperlinks into text, or make it clickable as well. Either of tho
 - 1131 Hold an item to drag it in Tracks + Focus (2026-12-28, Julius: "in the tracks section. I should be able to hol
 - 1139 Copy / cut / paste items in Tracks + Focus (2026-12-28, Julius: "it keeps the cells when I highlight the whole
+- 1150 Later ↷ = drag handle (2026-12-28 21:17, Julius: "Make sure I can hold and drag on the checkbox area, the bubb
 
 ## Functions (one per line: name file:line)
 
@@ -1746,33 +1747,33 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - dgFollow Index_ExtrasTimer.html:1260
 - dgDown Index_ExtrasTimer.html:1263
 - dgMove Index_ExtrasTimer.html:1266
-- evClear Index_ExtrasTimer.html:1286
-- evHover Index_ExtrasTimer.html:1287
-- fwTmEvHover Index_ExtrasTimer.html:1292
-- evFcMove Index_ExtrasTimer.html:1294
-- fwTmEvDrop Index_ExtrasTimer.html:1297
-- fwTmDrag Index_ExtrasTimer.html:1301
-- tmDockSet Index_ExtrasTimer.html:1310
-- tmDock Index_ExtrasTimer.html:1313
-- tdMax Index_ExtrasTimer.html:1325
-- tmDockFit Index_ExtrasTimer.html:1326
-- tmDockFoot Index_ExtrasTimer.html:1339
-- tmDockFootWire Index_ExtrasTimer.html:1348
-- save Index_ExtrasTimer.html:1350
-- tmDockGrip Index_ExtrasTimer.html:1359
-- mv Index_ExtrasTimer.html:1364
-- up Index_ExtrasTimer.html:1365
-- fwTmDock Index_ExtrasTimer.html:1371
-- listPaint Index_ExtrasTimer.html:1372
-- listPaintIn Index_ExtrasTimer.html:1379
-- itemsH Index_ExtrasTimer.html:1498
-- keep Index_ExtrasTimer.html:1543
-- gk Index_ExtrasTimer.html:1553
-- rowH Index_ExtrasTimer.html:1555
-- gapH Index_ExtrasTimer.html:1566
-- gapsBefore Index_ExtrasTimer.html:1569
-- drawU Index_ExtrasTimer.html:1570
-- fwSwPaint Index_ExtrasTimer.html:1655
+- evClear Index_ExtrasTimer.html:1287
+- evHover Index_ExtrasTimer.html:1288
+- fwTmEvHover Index_ExtrasTimer.html:1293
+- evFcMove Index_ExtrasTimer.html:1295
+- fwTmEvDrop Index_ExtrasTimer.html:1298
+- fwTmDrag Index_ExtrasTimer.html:1302
+- tmDockSet Index_ExtrasTimer.html:1311
+- tmDock Index_ExtrasTimer.html:1314
+- tdMax Index_ExtrasTimer.html:1326
+- tmDockFit Index_ExtrasTimer.html:1327
+- tmDockFoot Index_ExtrasTimer.html:1340
+- tmDockFootWire Index_ExtrasTimer.html:1349
+- save Index_ExtrasTimer.html:1351
+- tmDockGrip Index_ExtrasTimer.html:1360
+- mv Index_ExtrasTimer.html:1365
+- up Index_ExtrasTimer.html:1366
+- fwTmDock Index_ExtrasTimer.html:1372
+- listPaint Index_ExtrasTimer.html:1373
+- listPaintIn Index_ExtrasTimer.html:1380
+- itemsH Index_ExtrasTimer.html:1499
+- keep Index_ExtrasTimer.html:1544
+- gk Index_ExtrasTimer.html:1554
+- rowH Index_ExtrasTimer.html:1556
+- gapH Index_ExtrasTimer.html:1567
+- gapsBefore Index_ExtrasTimer.html:1570
+- drawU Index_ExtrasTimer.html:1571
+- fwSwPaint Index_ExtrasTimer.html:1656
 
 ### Index_Layout.html
 

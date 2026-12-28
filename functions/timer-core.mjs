@@ -4,7 +4,7 @@
    the few PWA rules the watch needs (Index_ExtrasTimer entries / blocks / blkNext / itemSet / itemSkipNext / swAppend /
    blkQueue / Auto Up next), so the watch reads one small summary and writes the same records the phone would.
    Keep the two in step: tools/functions-test.mjs "functions watch timer" covers each op. */
-import { ymd, dayMs } from './cal-core.mjs';
+import { ymd, dayMs, MAIN } from './cal-core.mjs';
 
 const DAY = 864e5, KEEP_DAYS = 14, NAME_MAX = 1000, ACTS = { start: 1, pause: 1, finish: 1, istart: 1, istop: 1, fix: 1, est: 1 };
 const isSw = id => String(id || '').startsWith('sw-');
@@ -102,19 +102,23 @@ export function laterUnits(bl, now) {
 }
 
 /* 12/28 Julius: "underneath all the later stuff, put a dividing line, and then put the events that are going on for today.
-   Basically, the upper left section of the Gaunt app": today's open calendar items, All day ones first (their order), then
-   timed ones by start. Not the subtasks (par), not done ones. */
-export function todayEvents(cal, now) {
-  const d = ymd(now), d0 = dayMs(d), d1 = d0 + DAY, seen = new Set();
-  return (cal || []).filter(x => x && !x.done && !x.par && x.title && (x.allDay ? String(x.start) <= d && String(x.end || x.start) > d
-    : Number(x.startMs) < d1 && (Date.parse(x.end) || Number(x.startMs)) >= d0))
-    .sort((p, q) => (q.allDay ? 1 : 0) - (p.allDay ? 1 : 0) || (p.allDay ? (p.ord || 0) - (q.ord || 0) : 0) || p.startMs - q.startMs)
-    .map(x => Object.assign({}, x, { id: String(x.id || (x.eventId + '|' + x.startMs)) })).filter(x => !seen.has(x.id) && seen.add(x.id))
-    .map(x => ({ id: x.id, n: clean(x.title), at: x.allDay ? 0 : Number(x.startMs), ad: !!x.allDay })).slice(0, 40);
+   Basically, the upper left section of the Gaunt app"; 21:59: "it should exclude all the other calendar events like the sleep,
+   wake, meditate, coffee… only what is in the event section in the Gaunt app". = the All day box's open groups for today:
+   Ordered (ord) → Unordered → Scheduled (app-scheduled timed events + outside timed ones from the calendars picked for
+   Scheduled, kv fadCals; unset = the main calendar only, like the phone). Not done, not the Events (birthdays) group. */
+export function todayEvents(cal, now, fadCals) {
+  const d = ymd(now), seen = new Set(), on = id => Array.isArray(fadCals) ? fadCals.map(String).includes(String(id)) : String(id) === MAIN;
+  const L = (cal || []).filter(x => x && !x.done && x.title && !x.life && String(x.title).indexOf('✅ Completed Tasks — ') !== 0)
+    .map(x => Object.assign({}, x, { id: String(x.id || (x.eventId + '|' + x.startMs)) })).filter(x => !seen.has(x.id) && seen.add(x.id));
+  const ad = L.filter(x => x.allDay && String(x.start) <= d && (String(x.end || '') > d || String(x.end || x.start) === d && String(x.start) === d));
+  const od = ad.filter(x => Number(x.ord) > 0).sort((p, q) => p.ord - q.ord), un = ad.filter(x => !(Number(x.ord) > 0));
+  const tm = L.filter(x => !x.allDay && ymd(Number(x.startMs)) === d && (x.sched || on(x.calId))).sort((p, q) => p.startMs - q.startMs);
+  return od.concat(un).map(x => ({ id: x.id, n: clean(x.title), at: 0, ad: true }))
+    .concat(tm.map(x => ({ id: x.id, n: clean(x.title), at: Number(x.startMs), ad: false }))).slice(0, 40);
 }
 
 // The watch's whole view: the running entry (+ its block) and Up next. s per part: 0 open · 1 done · 2 skipped · 3 running.
-export function summary(events, now, cal) {
+export function summary(events, now, cal, fad) {
   const { list, F } = entries(events, now), bl = blocks(list, F), run = list.find(x => x.run) || null;
   const st = i => i.x && i.x.run ? 3 : i.skip ? 2 : i.done ? 1 : 0;
   const parts = b => b.items.map(i => ({ id: i.id, n: i.name, s: st(i) }));
@@ -128,7 +132,7 @@ export function summary(events, now, cal) {
   }
   const next = laterUnits(bl, now).slice(0, 40).map(u => u.b ? { bid: u.b.id, n: u.b.name, task: u.b.task, items: parts(u.b) }
     : { bid: '', lid: u.id, later: true, n: u.rows.map(i => i.name).join(', '), task: u.rows.length < 2, items: u.rows.map(i => ({ id: i.id, n: i.name, s: 0 })) });
-  return { now, run: r, next, routines: routines(cal, tags, now).slice(0, 10), today: todayEvents(cal, now) };
+  return { now, run: r, next, routines: routines(cal, tags, now).slice(0, 10), today: todayEvents(cal, now, fad) };
 }
 
 /* ---- ops: the records one watch tap writes (same as the phone's swRec list). Each op returns [records] ---- */
@@ -256,6 +260,9 @@ export function makeWatchTimer(db, env = {}) {
     }
     return out;
   }
+  async function fadCals() { // the phone's "Show in Scheduled" calendars (gantt/kv_fadCals, PWA shim); null = main only
+    try { const d = await db.doc('gantt/kv_fadCals').get(); const v = d.exists ? JSON.parse(d.data().v || 'null') : null; return Array.isArray(v) ? v : null; } catch (e) { return null; }
+  }
   async function save(recs) {
     const t0 = now(), date = ymd(t0), tmr = {};
     recs.forEach((r, n) => {
@@ -278,10 +285,10 @@ export function makeWatchTimer(db, env = {}) {
   }
   const OPS = makeOps(rid);
   return {
-    async watchTimer() { const [evs, cal] = await Promise.all([events(), calToday()]); return summary(evs, now(), cal); },
+    async watchTimer() { const [evs, cal, fad] = await Promise.all([events(), calToday(), fadCals()]); return summary(evs, now(), cal, fad); },
     async watchTimerDo(q) {
       q = q || {}; const op = OPS[q.do]; if (!op) throw new Error('Unknown timer action');
-      const [evs, cal] = await Promise.all([events(), calToday()]);
+      const [evs, cal, fad] = await Promise.all([events(), calToday(), fadCals()]);
       const S = view(evs, cal, now()), was = (S.run() || {}).blk;
       await save(op.call(OPS, S, q));
       let after = await events();
@@ -289,7 +296,7 @@ export function makeWatchTimer(db, env = {}) {
         const S2 = view(after, cal, now());
         if ((S2.run() || {}).blk !== was && await save(leftRecs(S2.blk(was)))) after = await events();
       }
-      return summary(after, now(), cal);
+      return summary(after, now(), cal, fad);
     }
   };
 }

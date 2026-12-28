@@ -624,11 +624,14 @@ console.log('✓ functions watch: pair code → key once (hashes only), wrong / 
   let s = await w.watchTimer();
   assert.equal(s.run, null); assert.equal(nb(s).length, 0);
   assert.deepEqual(s.routines.map(r => r.n), ['[] coffee, [] yoga'], 'only today\'s Repeat… comma events');
-  assert.deepEqual(s.today.map(e => e.n), ['[] coffee, [] yoga', 'a, b'], '12/28: today\'s events (timed by start; not 12/21)');
-  assert.deepEqual(tc.todayEvents([{ id: 't1', title: 'later', allDay: false, startMs: t + 3600e3, end: '' }, { id: 'a2', title: 'B', allDay: true, start: '2026-12-19', end: '2026-12-20', ord: 2 },
-    { id: 'a1', title: 'A', allDay: true, start: '2026-12-18', end: '2026-12-20', ord: 1 }, { id: 'x', title: 'done', allDay: true, start: '2026-12-19', end: '2026-12-20', done: true },
-    { id: 's', title: 'sub', allDay: true, start: '2026-12-19', end: '2026-12-20', par: 'a1' }, { id: 'y', title: 'tomorrow', allDay: true, start: '2026-12-20', end: '2026-12-21' }], t).map(e => e.n),
-    ['A', 'B', 'later'], 'All day first (their order), then timed; no done / subtasks / other days');
+  assert.deepEqual(s.today.map(e => e.n), [], '12/28: only the event section: those timed events are on other calendars');
+  { const M = core.MAIN, d = t => tc.todayEvents([{ id: 't1', title: 'sleep', allDay: false, startMs: t + 3600e3, end: '', calId: 'sleep@group' },
+    { id: 't2', title: 'call', allDay: false, startMs: t + 7200e3, end: '', calId: M }, { id: 't3', title: 'sched', allDay: false, startMs: t + 1800e3, end: '', calId: 'x@group', sched: true },
+    { id: 'a2', title: 'B', allDay: true, start: '2026-12-19', end: '2026-12-20' }, { id: 'a1', title: 'A', allDay: true, start: '2026-12-18', end: '2026-12-20', ord: 1 },
+    { id: 'x', title: 'done', allDay: true, start: '2026-12-19', end: '2026-12-20', done: true }, { id: 'b', title: 'bday', allDay: true, start: '2026-12-19', end: '2026-12-20', life: true },
+    { id: 'y', title: 'tomorrow', allDay: true, start: '2026-12-20', end: '2026-12-21' }], t, null).map(e => e.n);
+    assert.deepEqual(d(t), ['A', 'B', 'sched', 'call'], 'Ordered → Unordered → Scheduled (app-scheduled + main calendar); no sleep / done / birthdays / other days');
+    assert.deepEqual(tc.todayEvents([{ id: 't1', title: 'sleep', allDay: false, startMs: t + 3600e3, calId: 'sleep@group' }, { id: 't2', title: 'call', allDay: false, startMs: t + 7200e3, calId: M }], t, ['sleep@group']).map(e => e.n), ['sleep'], 'picked Scheduled calendars (kv fadCals) replace the main-only default'); }
   s = await w.watchTimerDo({ do: 'say', text: 'shake, meds, stretch' }); step(1000);
   assert.equal(s.run, null); assert.equal(nb(s).length, 1); assert.equal(names(nb(s)[0]), 'shake:0 meds:0 stretch:0');
   const ev0 = Object.values(db.D['ganttDays/2026-12-19'].tmr).map(x => JSON.parse(x));

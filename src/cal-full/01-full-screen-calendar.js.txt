@@ -80,7 +80,7 @@
   /* ✕ / Esc from the full calendar = same place as the Day slide right (half view since 12/1 20:54); from the half
      calendar they just close as before. */
   function closeOrHome(){ if(full && oneView()) return; const wasFull = full; close(); if(wasFull) goHalf(); } // 12/1 20:54: ✕ / Esc match the slide (half view)
-  panel.addEventListener('touchend', e => { const p = fsw; fsw = null; if(!p || !full || p.drag) return; const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+  panel.addEventListener('touchend', e => { const p = fsw; fsw = null; if(!p || !full || p.drag || (window.fwTmDrag && window.fwTmDrag.recent())) return; /* 12/28: a timer drag (its moves never reach here) is no swipe */ const t = e.changedTouches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
     if(Math.abs(dx) <= 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
     if(dx > 0) fullStep(-1); else if(p.x >= 30) fullStep(1); }, {passive: true, capture: true});
   panel.addEventListener('wheel', e => {

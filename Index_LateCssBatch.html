@@ -1702,4 +1702,8 @@
   .fw-lk-btns{display:flex;flex-wrap:wrap;gap:var(--g-gap-3);}
   .fw-lk-btns > span{flex:1;}
   .fw-lk-btns .btn{min-height:36px;}
+  /* Later ↷ = a drag handle (12/28, Julius: "hold and drag on the checkbox area, the bubble"): a finger-size target around it (like the part ○), and a press there never scrolls the list, so the phone can't take the touch away mid-hold. */
+  #calPanel :is(.cp-tmrv,.cp-tmdv) :is(.cp-tm-ski,.cp-tm-skgh) > .cp-tm-ck{position:relative;touch-action:none;cursor:grab;}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) :is(.cp-tm-ski,.cp-tm-skgh) > .cp-tm-ck::before{content:"";position:absolute;top:calc(-1 * var(--g-gap-4));bottom:calc(-1 * var(--g-gap-4));left:calc(-1 * var(--g-gap-2));right:calc(-1 * var(--g-gap-4));}
+  #calPanel :is(.cp-tmrv,.cp-tmdv) .cp-tm-it > .cp-tm-ck{touch-action:none;}
 </style>

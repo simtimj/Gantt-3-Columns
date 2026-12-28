@@ -101,6 +101,18 @@ export function laterUnits(bl, now) {
   let at = 0; X.forEach((u, j) => { if (u.b) at = j + 1; }); X.splice(at, 0, ...all.filter(u => u.k == null)); return X;
 }
 
+/* 12/28 Julius: "underneath all the later stuff, put a dividing line, and then put the events that are going on for today.
+   Basically, the upper left section of the Gaunt app": today's open calendar items, All day ones first (their order), then
+   timed ones by start. Not the subtasks (par), not done ones. */
+export function todayEvents(cal, now) {
+  const d = ymd(now), d0 = dayMs(d), d1 = d0 + DAY, seen = new Set();
+  return (cal || []).filter(x => x && !x.done && !x.par && x.title && (x.allDay ? String(x.start) <= d && String(x.end || x.start) > d
+    : Number(x.startMs) < d1 && (Date.parse(x.end) || Number(x.startMs)) >= d0))
+    .sort((p, q) => (q.allDay ? 1 : 0) - (p.allDay ? 1 : 0) || (p.allDay ? (p.ord || 0) - (q.ord || 0) : 0) || p.startMs - q.startMs)
+    .map(x => Object.assign({}, x, { id: String(x.id || (x.eventId + '|' + x.startMs)) })).filter(x => !seen.has(x.id) && seen.add(x.id))
+    .map(x => ({ id: x.id, n: clean(x.title), at: x.allDay ? 0 : Number(x.startMs), ad: !!x.allDay })).slice(0, 40);
+}
+
 // The watch's whole view: the running entry (+ its block) and Up next. s per part: 0 open · 1 done · 2 skipped · 3 running.
 export function summary(events, now, cal) {
   const { list, F } = entries(events, now), bl = blocks(list, F), run = list.find(x => x.run) || null;
@@ -116,7 +128,7 @@ export function summary(events, now, cal) {
   }
   const next = laterUnits(bl, now).slice(0, 40).map(u => u.b ? { bid: u.b.id, n: u.b.name, task: u.b.task, items: parts(u.b) }
     : { bid: '', lid: u.id, later: true, n: u.rows.map(i => i.name).join(', '), task: u.rows.length < 2, items: u.rows.map(i => ({ id: i.id, n: i.name, s: 0 })) });
-  return { now, run: r, next, routines: routines(cal, tags, now).slice(0, 10) };
+  return { now, run: r, next, routines: routines(cal, tags, now).slice(0, 10), today: todayEvents(cal, now) };
 }
 
 /* ---- ops: the records one watch tap writes (same as the phone's swRec list). Each op returns [records] ---- */
@@ -182,7 +194,7 @@ export function makeOps(rid) {
     say(S, q) {
       const text = clean(q.text); if (!text) throw new Error('Nothing heard');
       const run = S.run();
-      if (run && q.to !== 'next') {
+      if (run && q.to !== 'next' && q.to !== 'new') { // 12/28: to 'new' = start it as its own timer even while one runs
         const names = blkSplit(text), b = run.blk && S.blk(run.blk);
         if (b) {
           let pos = b.items.length ? b.items[b.items.length - 1].pos : 0; const recs = [], ns = names.slice();

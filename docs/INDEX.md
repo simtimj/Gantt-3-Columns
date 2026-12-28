@@ -306,7 +306,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/ai-core.mjs | 18 | 264 |
 | functions/cal-core.mjs | 67 | 981 |
 | functions/index.mjs | 9 | 133 |
-| functions/timer-core.mjs | 20 | 284 |
+| functions/timer-core.mjs | 21 | 296 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 38 | 468 |
 | tools/pwa/sw.js.txt | 3 | 64 |
@@ -2039,26 +2039,26 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - close functions/timer-core.mjs:28
 - qOrder functions/timer-core.mjs:74
 - lk functions/timer-core.mjs:93
-- st functions/timer-core.mjs:107
-- parts functions/timer-core.mjs:108
-- name functions/timer-core.mjs:124
-- doneRec functions/timer-core.mjs:125
-- queue functions/timer-core.mjs:126
-- next functions/timer-core.mjs:134
-- blank functions/timer-core.mjs:145
-- go functions/timer-core.mjs:146
-- next functions/timer-core.mjs:154
-- item functions/timer-core.mjs:160
-- later functions/timer-core.mjs:167
-- say functions/timer-core.mjs:182
-- lgo functions/timer-core.mjs:207
-- routine functions/timer-core.mjs:219
-- now functions/timer-core.mjs:230
-- rid functions/timer-core.mjs:231
-- events functions/timer-core.mjs:232
-- calToday functions/timer-core.mjs:239
-- save functions/timer-core.mjs:247
-- view functions/timer-core.mjs:257
+- st functions/timer-core.mjs:119
+- parts functions/timer-core.mjs:120
+- name functions/timer-core.mjs:136
+- doneRec functions/timer-core.mjs:137
+- queue functions/timer-core.mjs:138
+- next functions/timer-core.mjs:146
+- blank functions/timer-core.mjs:157
+- go functions/timer-core.mjs:158
+- next functions/timer-core.mjs:166
+- item functions/timer-core.mjs:172
+- later functions/timer-core.mjs:179
+- say functions/timer-core.mjs:194
+- lgo functions/timer-core.mjs:219
+- routine functions/timer-core.mjs:231
+- now functions/timer-core.mjs:242
+- rid functions/timer-core.mjs:243
+- events functions/timer-core.mjs:244
+- calToday functions/timer-core.mjs:251
+- save functions/timer-core.mjs:259
+- view functions/timer-core.mjs:269
 
 ### functions/watch-core.mjs
 

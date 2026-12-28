@@ -132,7 +132,10 @@ public class MainActivity extends Activity {
                 .put(new JSONObject().put("bid", "").put("lid", "v").put("later", true).put("task", true).put("n", "vacuum").put("items", new JSONArray()
                     .put(new JSONObject().put("id", "v").put("n", "vacuum").put("s", 0))));
             JSONArray rs = new JSONArray().put(new JSONObject().put("tag", "t").put("n", "[] coffee, [] meds, [] yoga").put("at", now + 3 * 3600e3).put("end", 0));
-            JSONObject v = new JSONObject().put("now", now).put("next", next).put("routines", rs);
+            JSONArray td = new JSONArray().put(new JSONObject().put("id", "e1").put("n", "pay rent").put("ad", true).put("at", 0))
+                .put(new JSONObject().put("id", "e2").put("n", "dentist").put("ad", false).put("at", now + 2 * 3600e3))
+                .put(new JSONObject().put("id", "e3").put("n", "walk").put("ad", false).put("at", now + 5 * 3600e3));
+            JSONObject v = new JSONObject().put("now", now).put("next", next).put("routines", rs).put("today", td);
             if (kind.equals("run")) v.put("run", new JSONObject().put("id", "y").put("n", "yoga").put("ms", 754000).put("since", now - 754000)
                 .put("bid", "k").put("bn", "coffee, meds, yoga, stretch").put("end", 0).put("items", new JSONArray()
                     .put(new JSONObject().put("id", "w").put("n", "coffee").put("s", 1))
@@ -281,6 +284,7 @@ public class MainActivity extends Activity {
             if (toNext) op.put("to", "next"); else op.put("start", true);
             boxIn.setText("");
             boxIn.clearFocus();
+            picked.clear(); picking = false;
             act(op);
         } catch (Exception ignored) { }
     }
@@ -315,6 +319,7 @@ public class MainActivity extends Activity {
         }
         paintNext();
         paintRoutines();
+        paintToday();
         col.addView(gap(14));
         col.addView(button("↻ Refresh", DARK, v -> load(true), null));
         if (view.has("now")) col.addView(label("Updated " + new SimpleDateFormat("h:mm a", Locale.US).format(new Date(Api.prefs(this).getLong("timerWall", 0))), 11, GREY, false));
@@ -425,6 +430,72 @@ public class MainActivity extends Activity {
                 n.add("▶ Start"); o.add(op("go", "bid", bid));
                 n.add("🗑 Remove from Later"); o.add(op("drop", "bid", bid));
                 menu(b.optString("n"), n, o); return true; }));
+        }
+    }
+
+    /* 12/28 Julius: "underneath all the later stuff, put a dividing line, and then put the events that are going on for today.
+       Basically, the upper left section… if I hold click, I can bulk select a couple of them… give me an option to add to current
+       timer… pick like 3 things. And then I'll start a timer with those 3. And then that's automatically appended into the input
+       box with the same functions of commas". Tap = Start now / ＋ Add to current timer / Pick several; hold = picking starts
+       with that one. While picking, a tap picks / unpicks, and the box (top) holds what was there + the picks, comma-joined;
+       the bar under "Today" starts them (or adds them to the running block) the same way the box's ➤ / ＋ does. */
+    private final java.util.LinkedHashMap<String, String> picked = new java.util.LinkedHashMap<>();
+    private boolean picking = false; private String pickBase = "";
+
+    private static String plain(String n) { return n.replaceAll("\\[\\s*[xX✓✔]?\\s*\\]\\s*", "").trim(); }
+
+    private void pickSync() {
+        String j = TextUtils.join(", ", picked.values());
+        boxIn.setText(pickBase.isEmpty() ? j : j.isEmpty() ? pickBase : pickBase + ", " + j);
+        boxIn.setSelection(boxIn.getText().length());
+    }
+
+    private void pickStart(String id, String n) {
+        if (!picking) { picking = true; pickBase = boxIn.getText().toString().trim(); picked.clear(); }
+        if (picked.containsKey(id)) picked.remove(id); else picked.put(id, n);
+        pickSync(); paint("");
+    }
+
+    private void paintToday() {
+        JSONArray ev = view.optJSONArray("today");
+        if (ev == null || ev.length() == 0) return;
+        View line = new View(this); line.setBackgroundColor(Color.parseColor("#5F6368"));
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)); ll.topMargin = dp(16);
+        line.setLayoutParams(ll);
+        col.addView(line);
+        col.addView(header(picking ? "Today · picking " + picked.size() : "Today"));
+        final boolean running = view.optJSONObject("run") != null;
+        if (picking) {
+            LinearLayout bar = new LinearLayout(this); bar.setOrientation(LinearLayout.HORIZONTAL);
+            Button go = button(running ? "＋ Add " + picked.size() : "▶ Start " + picked.size(), running ? BLUE : ORANGE, tap(v -> send(false)), 1f);
+            Button x = button("✕", DARK, tap(v -> { picked.clear(); picking = false; boxIn.setText(pickBase); paint(""); }), null);
+            x.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+            bar.addView(go); bar.addView(x);
+            col.addView(bar);
+        }
+        SimpleDateFormat hm = new SimpleDateFormat("h:mm", Locale.US);
+        for (int i = 0; i < ev.length(); i++) {
+            final JSONObject e = ev.optJSONObject(i); final String id = e.optString("id"), n = plain(e.optString("n"));
+            final boolean on = picked.containsKey(id);
+            String when = e.optBoolean("ad") ? "" : hm.format(new Date(e.optLong("at"))) + "  ";
+            TextView t = label((picking ? (on ? "☑ " : "☐ ") : "") + when + n, 14, on ? GREEN : Color.WHITE, on);
+            t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            t.setMinHeight(dp(40));
+            t.setPadding(dp(8), dp(3), dp(6), dp(3));
+            if (on) { GradientDrawable rb = new GradientDrawable(); rb.setColor(Color.parseColor("#1F3A2A")); rb.setCornerRadius(dp(12)); t.setBackground(rb); }
+            t.setOnClickListener(v -> {
+                flash(v);
+                if (picking) { pickStart(id, n); return; }
+                List<String> names = new ArrayList<>(); List<JSONObject> ops = new ArrayList<>();
+                names.add("▶ Start now"); ops.add(op("say", "text", n, "start", true, "to", running ? "new" : ""));
+                if (running) { names.add("＋ Add to current timer"); ops.add(op("say", "text", n)); }
+                names.add("☑ Pick several"); ops.add(null);
+                new AlertDialog.Builder(this).setTitle(n)
+                    .setItems(names.toArray(new String[0]), (d, w) -> { if (ops.get(w) == null) pickStart(id, n); else { Api.buzz(this, new long[] { 25 }); act(ops.get(w)); } })
+                    .setNegativeButton("Cancel", null).show();
+            });
+            t.setOnLongClickListener(v -> { flash(v); pickStart(id, n); return true; });
+            col.addView(t);
         }
     }
 

@@ -26,27 +26,45 @@
       }
       // Checkbox: tap = done, hold = its menu; no longer drags on a slight move (2026-11-12, Julius: too sensitive).
       const cb = e.target && e.target.closest ? e.target.closest('input[type=checkbox]') : null;
-      // Tracks (12/13, Julius: text hold = copy / paste): there the checkbox is the drag handle (hold still = its menu, hold + move = drag).
-      if(!cb || cb.closest('#kimScroll .kim-editor')) holdStart(e);
+      // Tracks + Focus: the checkbox drags too (hold still = its menu, hold + move = drag).
+      if(!cb || cb.closest(OWN)) holdStart(e);
     }
     /* Hold anywhere on a card to drag it (Julius, 2026-10-28): press and hold the card's text
        (not the checkbox) ~350ms, then move. Works in Today / Notes / Reference cells (nested too)
        and on Urgent / Due-today rows. Moving before the hold = normal scroll / text selection.
        The line you're typing in keeps the phone's own hold (select words): tap off it first, then hold to drag.
        Holding still keeps the existing menus (they open as before; a drag closes them). */
+    /* Tracks + Focus / Thinking (2026-12-28, Julius: "I should be able to hold a cell to drag it… rearrange… the items within a
+       track"): hold anywhere on an item (text, checkbox, or a line with no checkbox), then move. Replaces 12/13 "Tracks text
+       hold = the phone's select / copy"; that is now only on the line with the caret (tap it first), like every other cell.
+       Track titles don't move this way (their number does that). */
+    const OWN = '#kimScroll .kim-editor,.thought-editor';
+    const isKim = ed => !!ed && ed.matches('#kimScroll .kim-editor');
+    function ownLine(t){
+      const ed = t.closest(OWN); if(!ed) return null;
+      let line = t; while(line && line.parentElement !== ed) line = line.parentElement;
+      if(!line || line === ed || line.isContentEditable === false) return null;
+      if(isKim(ed) && kimIsTrackHead(line)) return null;
+      if(!line.classList.contains('check-line')){
+        if(!/^(DIV|P)$/.test(line.tagName) || !(line.textContent || '').trim() || line.querySelector('table,.check-line')) return null;
+        if(['data-tl','data-render-kd','data-karch','data-nsec'].some(a => line.hasAttribute(a))) return null;
+        if(isKim(ed) && kimPlainHead(line) && (!line.previousElementSibling || kimBlankLine(line.previousElementSibling))) return null; // heads its own group
+      }
+      return {line,ed};
+    }
     let hold = null; // hold time = window.fwHoldMs() (Options slider, 2026-11-12)
+    const unmark = n => { n.classList.remove('tc-holdready'); if(!n.classList.length) n.removeAttribute('class'); };
     function holdCancel(){
       if(!hold) return;
-      clearTimeout(hold.timer);
-      if(hold.mark) hold.mark.classList.remove('tc-holdready');
+      clearTimeout(hold.timer); clearTimeout(hold.lockT);
+      if(hold.mark) unmark(hold.mark);
       if(hold.ready) setTimeout(() => { if(!hold && !drag) document.body.classList.remove('urg-pressing'); },300);
       hold = null;
     }
-    function holdTarget(t){
+    function holdTarget(t,mouse){
       if(!t || !t.closest) return null;
-      const kimBox = t.closest('#kimScroll .kim-editor > .check-line > input[type=checkbox]');
-      if(kimBox){ const kl = kimBox.parentElement; return {line:kl,ed:kl.parentElement,mark:kl}; }
-      if(t.closest('#kimScroll .kim-editor > .check-line')) return null; // Tracks task text = the phone's own select / copy
+      const box = t.closest('input[type=checkbox]'), bl = box && box.parentElement;
+      if(bl && bl.matches('.check-line') && bl.parentElement && bl.parentElement.matches(OWN)) return {line:bl,ed:bl.parentElement,mark:bl};
       if(t.closest('#tcGrip,input,button,a,select,textarea,label,[data-tlhid],.urg-box,.di-box,.inbox-box,.urg-fold,.urg-meta,.di-from,#inboxPanel')) return null;
       const act = document.activeElement;
       const typing = root => !!(root && act && (act === root || root.contains(act)) && root.getAttribute('inputmode') !== 'none');
@@ -58,26 +76,32 @@
         if(typing(copy)) return null;
         return {copy,mark:copy.closest('.urg-row,.di-line') || copy};
       }
-      const line = t.closest('.check-line'), ed = editorOf(line);
+      const own = ownLine(t);
+      if(!own && t.closest('#kimScroll .kim-editor')) return null;
+      const line = own ? own.line : t.closest('.check-line'), ed = own ? own.ed : editorOf(line);
       if(!line || !ed || !ed.contains(line) || line.closest('table[data-cnote],[data-render-due]')) return null;
       if(typing(ed)){
         // Caret in this very line = you're typing in it: leave the hold to the phone.
         try{
           const sel = window.getSelection(), n = sel && sel.rangeCount ? sel.focusNode : null;
           const el = n && (n.nodeType === 1 ? n : n.parentElement);
-          if(el && el.closest && el.closest('.check-line') === line) return null;
+          // Mouse in Tracks / Focus: a click leaves the caret behind, so a still hold there drags too (press + move at once = select).
+          if(el && line.contains(el) && !(own && mouse && sel.isCollapsed)) return null;
         }catch(err){}
       }
-      return {line,ed,mark:line};
+      return {line,ed,mark:line,own:!!own};
     }
     function holdStart(e){
       holdCancel();
       if(drag || e.isPrimary === false) return;
       if(typeof cardsOn !== 'undefined' && !cardsOn) return;
-      const h = holdTarget(e.target);
+      const h = holdTarget(e.target,e.pointerType === 'mouse');
       if(!h) return;
       hold = {...h,x:e.clientX,y:e.clientY,id:e.pointerId,el:e.target,touch:e.pointerType !== 'mouse'};
       hold.timer = setTimeout(holdReady,window.fwHoldMs());
+      // The phone's own word selection starts at 0.4–0.5 s and then keeps every finger move to itself: off for this line first.
+      // (initUrgency's endPress lets go of urg-pressing on release.)
+      if(h.own && hold.touch){ const me = hold; me.lockT = setTimeout(() => { if(hold === me){ me.locked = true; document.body.classList.add('urg-pressing'); } },200); }
     }
     function holdReady(){
       const h = hold;
@@ -100,7 +124,7 @@
       if(!line || !line.isConnected || !ed){ holdCancel(); return; }
       h.ready = true;
       document.body.classList.add('urg-pressing'); // no word highlight / callout while held
-      try{ const sel = window.getSelection(); if(sel) sel.removeAllRanges(); }catch(err){}
+      try{ const sel = window.getSelection(); if(sel && !(h.own && !h.touch && sel.isCollapsed)) sel.removeAllRanges(); }catch(err){} // a slow mouse click keeps its caret
       if(h.mark) h.mark.classList.add('tc-holdready');
       if(navigator.vibrate) try{ navigator.vibrate(8); }catch(err){}
       press = {cb:h.el,line,ed,x:h.x,y:h.y,id:h.id,grip:true,hold:true};
@@ -109,7 +133,20 @@
     document.addEventListener('touchmove',e => {
       if(e.cancelable && ((hold && hold.ready) || (drag && document.body.classList.contains('tc-dragging')))) e.preventDefault();
     },{capture:true,passive:false});
-    document.addEventListener('contextmenu',e => { if(hold && hold.ready) e.preventDefault(); },true); // our own menu still opens
+    document.addEventListener('contextmenu',e => { if(hold && (hold.ready || hold.locked)) e.preventDefault(); },true); // our own menu still opens
+    // Held still and let go on Tracks / Focus text (touch): the word under the finger is picked, so the format menu (Bold…) acts on it.
+    function pickWord(h){
+      if(hold || drag || !h.line.isConnected || typeof showContextMenu !== 'function') return;
+      const c = document.caretRangeFromPoint && document.caretRangeFromPoint(h.x,h.y), n = c && c.startContainer;
+      if(!n || n.nodeType !== 3 || !h.line.contains(n)) return;
+      const s = n.data; let a = c.startOffset, z = a;
+      while(a > 0 && /\S/.test(s[a - 1])) a--;
+      while(z < s.length && /\S/.test(s[z])) z++;
+      if(a === z) return;
+      const rg = document.createRange(); rg.setStart(n,a); rg.setEnd(n,z);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+      showContextMenu(h.ed,h.x,h.y,true);
+    }
     function block(line){
       // Title cells (2026-11-21, Julius): a title drags with everything in its box, nested titles included.
       if(window.tboxTitle && tboxTitle(line)) return [line,...titleCovered(line)];
@@ -120,7 +157,7 @@
     function begin(e){
       if(press.cal) return beginCal(e);
       const {line,ed} = press;
-      if(hold){ clearTimeout(hold.timer); if(hold.mark) hold.mark.classList.remove('tc-holdready'); hold.ready = false; hold = null; }
+      if(hold){ clearTimeout(hold.timer); clearTimeout(hold.lockT); if(hold.mark) unmark(hold.mark); hold.ready = false; hold = null; }
       const nodes = block(line);
       if(typeof hideUrgencyPicker === 'function') hideUrgencyPicker();
       if(typeof hideContextMenu === 'function') hideContextMenu();
@@ -143,7 +180,7 @@
       grip.hidden = true;
       if(navigator.vibrate) try{ navigator.vibrate(10); }catch(err){}
       drag = {nodes,src:ed,line,ghost,ind,offX:e.clientX - r.left,offY:e.clientY - r.top,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,base:tcLvl(line),target:null,
-        kim:ed.matches('#kimScroll .kim-editor'),next:nodes[nodes.length - 1].nextElementSibling};
+        kim:isKim(ed),own:ed.matches(OWN),head:isKim(ed) && kimIsTrackHead(line),next:nodes[nodes.length - 1].nextElementSibling};
       try{ press.cb.setPointerCapture(press.id); }catch(err){}
       press = null;
       move(e);
@@ -198,6 +235,8 @@
     // you grabbed it (as before). In another cell or the Urgent panel the slide counts from where the
     // finger settled on the current drop spot (~0.3 s), so crossing columns doesn't force a deep indent.
     function wantLevel(zone,slot,x){
+      // Tracks / Focus: moving up or down, a small sideways drift keeps the indent.
+      if(zone === drag.src && drag.own && Math.abs(drag.y - drag.y0) >= 16 && Math.abs(x - drag.x0) < 24) return drag.base;
       if(zone === drag.src) return drag.base + Math.round((x - drag.x0) / 28);
       const now = Date.now();
       if(drag.slot !== slot || drag.slotZone !== zone){ drag.slot = slot; drag.slotZone = zone; drag.slotT = now; }
@@ -243,6 +282,16 @@
       const level = Math.max(0,Math.min(maxLvl,wantLevel(panel,before || ed,x)));
       return {ed,before,prev,level,urg:u === '0' ? '' : u,row,above};
     }
+    // Tracks never join (12/21): an item dropped at a track's edge lands inside the track, never between the empty line that
+    // separates two tracks and the next title, nor above the first title.
+    function kimKeepTracks(ed,kids,before){
+      const heads = kids.filter(kimIsTrackHead);
+      if(!heads.length) return before;
+      if(before === heads[0]) return kids[kids.indexOf(before) + 1] || null;
+      if(before && !kimIsTrackHead(before)) return before;
+      const last = before ? kids[kids.indexOf(before) - 1] : kids[kids.length - 1];
+      return last && kimBlankLine(last) ? last : before;
+    }
     function targetAt(x,y){
       // Onto the calendar (2026-11-23, Julius): a linked event, the line stays (Index_Calendar fwCalTaskTarget).
       if(!drag.cal && window.fwCalTaskTarget){ const ct = fwCalTaskTarget(x,y); if(ct) return ct; }
@@ -268,9 +317,13 @@
       if(drag.kim && ed === drag.src && Math.abs(y - drag.y0) < 16) before = drag.next && ed.contains(drag.next) ? drag.next : null;
       // Reference cells keep their title first.
       if(ed.classList.contains('ref-cell') && before && before === ed.firstElementChild && before.tagName === 'H2') before = kids[kids.indexOf(before) + 1] || null;
+      const kim = isKim(ed);
+      if(kim && !drag.head) before = kimKeepTracks(ed,kids,before);
       let prev = before ? before.previousElementSibling : ed.lastElementChild;
       while(prev && drag.nodes.includes(prev)) prev = prev.previousElementSibling;
-      const maxLvl = prev && prev.classList.contains('check-line') ? Math.min(6,tcLvl(prev) + 1) : 0;
+      let up = prev;
+      if(kim) while(up && kimBlankLine(up)) up = up.previousElementSibling; // the first item under a track title keeps its indent
+      const maxLvl = up && (kim || up.classList.contains('check-line')) ? Math.min(6,tcLvl(up) + 1) : 0;
       const want = wantLevel(ed,before || ed,x);
       const level = Math.max(0,Math.min(maxLvl,want));
       return {ed,before,prev,level};
@@ -314,7 +367,10 @@
       }
       const er = t.ed.getBoundingClientRect();
       let y;
-      if(t.before){ const r = t.before.getBoundingClientRect(); y = r.top - 2; }
+      const shown = n => n && n.getBoundingClientRect().height > 0;
+      let pv = t.prev; while(pv && !shown(pv)) pv = pv.previousElementSibling; // folded lines have no place on screen
+      if(shown(t.before)){ const r = t.before.getBoundingClientRect(); y = r.top - 2; }
+      else if(pv){ const r = pv.getBoundingClientRect(); y = r.bottom + 1; }
       else if(t.prev){ const r = t.prev.getBoundingClientRect(); y = r.bottom + 1; }
       else y = er.top + 4;
       const pad = parseFloat(getComputedStyle(t.ed).paddingLeft) || 0;
@@ -397,7 +453,11 @@
       const th = press.grip ? 3 : 8;
       if(Math.abs(e.clientX - press.x) > th || Math.abs(e.clientY - press.y) > th) begin(e);
     },{capture:true,passive:false});
-    document.addEventListener('pointerup',e => { press = null; holdCancel(); if(drag) finish(false); },true);
+    document.addEventListener('pointerup',e => {
+      const h = hold && hold.ready && hold.own && hold.touch && !drag ? hold : null;
+      press = null; holdCancel(); if(drag) finish(false);
+      if(h) setTimeout(() => pickWord(h),450); // after the held state (no selection) is over
+    },true);
     // Tell why a grip drag stopped, so a failed drag on the phone can be traced (2026-10-28).
     document.addEventListener('pointercancel',e => {
       const wasGrip = press && press.grip, wasDrag = !!drag;

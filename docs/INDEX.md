@@ -20,7 +20,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Tracks (= Keep In Mind, KIM) | `kimRepaintGroups` | src/tracks/11-new-track-wiring.js.txt:25 · src/css-late-batch/05-fun-on-break.css.txt:73 · src/css-late-batch/06-title-subtasks.css.txt:12 · src/editors/06-remove-the-old-persisted.js.txt:122 |
 |  | `cp-kimv` | Index_CalTaskLog.html:58 · Index_LateCss.html:211 · Index_LateCssCal.html:212 ×5 · src/tracks/06-item-menu.js.txt:73 · src/css-late-batch/03-recurring-title.css.txt:18 · +7 |
 |  | `kimItemMenu` | — (not found) |
-| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:454 · Index_CardsDrag.html:4 · Index_Extras.html:10 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · src/cards/06-title-lines.js.txt:50 · +14 |
+| Focus / Thinking pad | `thought-editor` | Index_CalTaskLog.html:454 · Index_CardsDrag.html:4 ×2 · Index_Extras.html:10 · Index_LateCss.html:168 · src/cards/03-explicit-tag-at-the.js.txt:103 ×2 · +15 |
 |  | `focusDock` | Index_CardsPanes.html:399 · src/cal-view/06-title-fills-the-card.html.txt:166 |
 | Prev tab | `prevRender` | Index_CalBacklog.html:15 ×2 · Index_CalTaskLog.html:560 ×9 |
 |  | `prevAnchor` | — (not found) |
@@ -57,29 +57,29 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 |  | `STORE_DB_AREAS_` | Store.gs:14 ×3 · src/server/14-raw-range-read.gs.txt:105 |
 | PWA shim / build | `refArea` | src/pwa-shim/06-block-timer.js.txt:48 ×2 |
 |  | `INDEX_PARTS` | src/server/03-save-day-pads.gs.txt:111 ×2 |
-| hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:45 ×2 |
-|  | `wantLevel` | Index_CardsDrag.html:200 ×3 |
-|  | `tc-ghost` | Index_CardsDrag.html:133 ×2 · Index_LateCss.html:170 ×2 |
+| hold-drag a task line (move / sideways indent) | `holdTarget` | Index_CardsDrag.html:64 ×2 |
+|  | `wantLevel` | Index_CardsDrag.html:237 ×3 |
+|  | `tc-ghost` | Index_CardsDrag.html:170 ×2 · Index_LateCss.html:170 ×2 |
 | hold menus (Tracks item, checkbox, text) | `fwKimHold` | src/tracks/06-item-menu.js.txt:165 · src/editors/08-text-mode-right-click.js.txt:34 ×2 |
 |  | `showUrgencyPicker` | src/tracks/06-item-menu.js.txt:66 · src/cards/13-subject-editor-in-options.js.txt:73 · src/cal-view/04-ignore-the-made-up.html.txt:120 ×2 · src/ref-options/03-task-line-plus-the.js.txt:62 · src/ref-options/06-clears-highlight-left-by.js.txt:58 ×2 · +1 |
-|  | `showContextMenu` | src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
+|  | `showContextMenu` | Index_CardsDrag.html:139 ×2 · src/editors/07-insert-line-above-below.js.txt:158 · src/editors/08-text-mode-right-click.js.txt:47 ×2 |
 | indent / outdent | `changeIndent` | src/editors/03-parse-in-an-inert.js.txt:252 ×2 · src/editors/04-title-enter-indent.js.txt:157 · src/editors/07-insert-line-above-below.js.txt:32 · src/ref-options/03-task-line-plus-the.js.txt:58 |
 |  | `kimItemIndent` | — (not found) |
 | fold (title / subtask ▾▸) | `toggleTitleFold` | src/tracks/08-chips-setup.js.txt:10 · src/cards/11-list-mini-blank-lines.js.txt:154 · src/cards/12-tap-the.js.txt:66 |
 |  | `data-tlsub` | Index_LateCss.html:130 · src/tracks/01-load-save.js.txt:178 · src/tracks/03-paint-groups.js.txt:62 ×2 · src/tracks/06-item-menu.js.txt:91 ×3 · src/tracks/09-title-copies.js.txt:6 · +12 |
-| hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:221 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:37 ×2 · Index_ExtrasTimer.html:1139 ×2 · +8 |
+| hold time (Options slider) | `fwHoldMs` | Index_CalBacklog.html:20 ×4 · Index_CalTaskLog.html:221 ×4 · Index_Calendar.html:70 ×2 · Index_CardsDrag.html:55 ×2 · Index_ExtrasTimer.html:1139 ×2 · +8 |
 
 ## Features (where.mjs <feature> for full ranges)
 
 - **tracks** (kim-editor, kimScroll, kim-chip, kim-tcell, kg-box, fwKimChipLayout, fwKimMinimize)
   - Index.html ×1: fwTheme
   - Index_CalTaskLog.html ×7: kimRender kimDetach kimLay kimWatch kimSend
-  - Index_CardsDrag.html ×6: editorOf startPoint holdTarget begin placeIndicator
+  - Index_CardsDrag.html ×5: editorOf startPoint isKim typing shown
   - Index_CardsPanes.html ×1: end
   - Index_CssRef.html ×11
   - Index_Extras.html ×4: q liveLines add draw
   - Index_ExtrasMisc.html ×1: bar
-  - Index_LateCss.html ×4
+  - Index_LateCss.html ×5
   - Index_LateCssCal.html ×1
   - Index_LateCssLayout.html ×4
   - Index_Layout.html ×3: kimEd kimShown move
@@ -286,7 +286,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalPlan.html | 36 | 437 |
 | Index_CalTaskLog.html | 66 | 747 |
 | Index_Calendar.html | 41 | 502 |
-| Index_CardsDrag.html | 27 | 452 |
+| Index_CardsDrag.html | 31 | 512 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 22 | 535 |
 | Index_CssMisc.html | 41 | 444 |
@@ -511,7 +511,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/smoke-main/07-fun-tab-shows-its.js.txt | 14 | 150 |
 | src/smoke-main/08-short-folded-lists.js.txt | 14 | 159 |
 | src/smoke-main/09-lock-proof-block-started.js.txt | 16 | 178 |
-| src/smoke-main/10-same-manifest-order-again.js.txt | 13 | 119 |
+| src/smoke-main/10-same-manifest-order-again.js.txt | 18 | 157 |
 
 ## Smoke suites
 
@@ -897,6 +897,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1116 Event card ▶ = add while a timer runs (2026-12-24 23:44 UTC, Julius: "when there's already a task running, jus
 - 1120 Focus text whiter + full empty lines (2026-12-27, Julius: "make that gray font a little bit whiter. It's a lit
 - 1124 Clickable links (2026-12-27, Julius: "insert hyperlinks into text, or make it clickable as well. Either of tho
+- 1131 Hold an item to drag it in Tracks + Focus (2026-12-28, Julius: "in the tracks section. I should be able to hol
 
 ## Functions (one per line: name file:line)
 
@@ -1310,28 +1311,34 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - editorOf Index_CardsDrag.html:4
 - tcGripPlace Index_CardsDrag.html:10
 - startPoint Index_CardsDrag.html:11
-- holdCancel Index_CardsDrag.html:38
-- holdTarget Index_CardsDrag.html:45
-- typing Index_CardsDrag.html:52
-- holdStart Index_CardsDrag.html:73
-- holdReady Index_CardsDrag.html:82
-- block Index_CardsDrag.html:113
-- begin Index_CardsDrag.html:120
-- beginCal Index_CardsDrag.html:153
-- finishCal Index_CardsDrag.html:179
-- wantLevel Index_CardsDrag.html:200
-- urgRowSrc Index_CardsDrag.html:208
-- urgTargetAt Index_CardsDrag.html:216
-- targetAt Index_CardsDrag.html:246
-- move Index_CardsDrag.html:278
-- placeIndicator Index_CardsDrag.html:285
-- scrollerAt Index_CardsDrag.html:327
-- autoScroll Index_CardsDrag.html:336
-- finish Index_CardsDrag.html:348
-- mode Index_CardsDrag.html:437
-- get Index_CardsDrag.html:438
-- show Index_CardsDrag.html:439
-- apply Index_CardsDrag.html:440
+- isKim Index_CardsDrag.html:42
+- ownLine Index_CardsDrag.html:43
+- unmark Index_CardsDrag.html:56
+- holdCancel Index_CardsDrag.html:57
+- holdTarget Index_CardsDrag.html:64
+- typing Index_CardsDrag.html:70
+- holdStart Index_CardsDrag.html:94
+- holdReady Index_CardsDrag.html:106
+- pickWord Index_CardsDrag.html:138
+- block Index_CardsDrag.html:150
+- begin Index_CardsDrag.html:157
+- beginCal Index_CardsDrag.html:190
+- finishCal Index_CardsDrag.html:216
+- wantLevel Index_CardsDrag.html:237
+- urgRowSrc Index_CardsDrag.html:247
+- urgTargetAt Index_CardsDrag.html:255
+- kimKeepTracks Index_CardsDrag.html:287
+- targetAt Index_CardsDrag.html:295
+- move Index_CardsDrag.html:331
+- placeIndicator Index_CardsDrag.html:338
+- shown Index_CardsDrag.html:370
+- scrollerAt Index_CardsDrag.html:383
+- autoScroll Index_CardsDrag.html:392
+- finish Index_CardsDrag.html:404
+- mode Index_CardsDrag.html:497
+- get Index_CardsDrag.html:498
+- show Index_CardsDrag.html:499
+- apply Index_CardsDrag.html:500
 
 ### Index_CardsPanes.html
 

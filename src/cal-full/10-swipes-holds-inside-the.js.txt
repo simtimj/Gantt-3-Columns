@@ -20,6 +20,9 @@
     const reveal = () => {
       if(revealing || typeof window.fwBootDone !== 'function' || !document.documentElement.classList.contains('fw-bootcal')) return;
       revealing = true;
+      // 12/29 (faster open): draw the timer lane / running box now. It waited for its 1 s tick, which landed at a random
+      // moment after open: before the reveal it restarted the quiet wait, after it the events jumped aside on screen.
+      try { if(typeof window.fwSwPaint === 'function') window.fwSwPaint(); } catch (e) {}
       const t0 = Date.now(), ws0 = document.getElementById('workspace');
       let quietT = 0, capT = 0, mo = null;
       const done = () => { clearTimeout(quietT); clearTimeout(capT); try { mo && mo.disconnect(); } catch (e) {}
@@ -33,8 +36,10 @@
          header), so it often ran to its end. Only changes that can show count now; the calendar font must be in too,
          so the text doesn't swap to it after the cover lifts.
          12/13 (option A, Julius: "look into what can optimize it further"): quiet 300 → 120 ms (450 → 200 ms in the
-         first 150 ms). The wait was mostly idle; the one late move it caught (scroll to now) is now done in done(). */
-      const poke = () => { clearTimeout(quietT); quietT = setTimeout(fontsIn, Date.now() - t0 < 150 ? 200 : 120); };
+         first 150 ms). The wait was mostly idle; the one late move it caught (scroll to now) is now done in done().
+         12/29 (Julius: "it's really just the opening of it"): 120 → 60 ms (200 → 100 first 100 ms); the late changes it
+         used to catch (timer drawing, gap labels flipping) are gone or done above. */
+      const poke = () => { clearTimeout(quietT); quietT = setTimeout(fontsIn, Date.now() - t0 < 100 ? 100 : 60); };
       const fontsIn = () => { let ok = true; try { ok = document.fonts.status === 'loaded'; } catch (e) {} if(ok || Date.now() - t0 > 2500) done(); else document.fonts.ready.then(() => poke()); };
       const shows = r => { const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
         if(r.type === 'attributes' && el && el.getAttribute(r.attributeName) === r.oldValue) return false;
@@ -45,7 +50,7 @@
       capT = setTimeout(done, 3000); poke();
     };
     const go = () => { if(full){ reveal(); return; } if(cal) { openFull(true); reveal(); return; } panel.classList.add('cp-full'); document.body.classList.add('cal-full'); open(); (function t(){ // 12/13: first build already full size (openFull finishes the job)
-       if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 500) setTimeout(t, 30); else { panel.classList.remove('cp-full'); document.body.classList.remove('cal-full'); reveal(); } })(); }; // 12/13: checks every 30 ms (was 100), same 15 s
+       if(full){ reveal(); return; } if(cal && isOpen()){ openFull(true); reveal(); return; } if(++n < 1500) setTimeout(t, 10); else { panel.classList.remove('cp-full'); document.body.classList.remove('cal-full'); reveal(); } })(); }; // 12/13: checks every 30 ms (was 100), same 15 s
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(go, 0)); else setTimeout(go, 0);
   })();
 })();

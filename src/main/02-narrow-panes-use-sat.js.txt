@@ -1,7 +1,7 @@
   // Narrow panes use "Sat Oct 31, 2026" so the date stays on one line (Julius, 2026-10-31).
   function formatDateShort(s,yy){
     const d = new Date(s + 'T00:00:00');
-    return d.toLocaleDateString('en-US',{weekday:'short'}) + ' ' + d.toLocaleDateString('en-US',{month:'short'}) + ' ' + d.getDate() + ', ' + (yy ? String(d.getFullYear()).slice(-2) : d.getFullYear());
+    return fmtUS('weekday','short').format(d) + ' ' + fmtUS('month','short').format(d) + ' ' + d.getDate() + ', ' + (yy ? String(d.getFullYear()).slice(-2) : d.getFullYear());
   }
   // Weekday icon right of the date in Today headers (Julius, 2026-10-31): Sun=sun, Mon=moon,
   // Tue=fire, Wed=water, Thu=wood, Fri=gold, Sat=earth. The PNG (WeekdayIcons.html) is used as a

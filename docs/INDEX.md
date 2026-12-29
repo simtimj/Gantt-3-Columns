@@ -29,15 +29,15 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Buy tab | `buyRender` | Index_CalTaskLog.html:83 ×2 |
 | Timer tab / stopwatch | `cp-tmrtab` | Index_CalTaskLog.html:69 ×2 · Index_ExtrasTimer.html:1374 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:28 ×5 · src/css-late-batch/14-one-main-view.css.txt:190 ×2 |
 |  | `listPaint` | Index_ExtrasTimer.html:721 ×6 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:26 · src/css-late-batch/14-one-main-view.css.txt:548 |
-|  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:512 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
+|  | `Stopwatch` | Index_CalTaskLog.html:85 · Index_ExtrasBlocks.html:516 ×3 · Index_ExtrasTimer.html:2 ×2 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 |
 | Ember line (timer lane) | `Ember` | Index_ExtrasTimer.html:5 · src/css-late-batch/09-stopwatch-on-the-main.css.txt:1 ×2 |
-| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:253 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:113 |
+| All day box / reorder | `adPlace` | Index_CalPlan.html:281 ×3 · Index_Calendar.html:254 ×3 · src/cal-full/03-scheduled-which-calendars.js.txt:89 · src/cal-full/04-today.js.txt:14 ×2 · src/cal-full/06-all-day-tap-quick-add.js.txt:113 |
 |  | `cp-adqa` | Index_LateCssCal.html:129 ×2 · src/css-late-batch/14-one-main-view.css.txt:280 · src/cal-full/05-quick-add.js.txt:139 · src/cal-full/06-all-day-tap-quick-add.js.txt:14 |
 | Send to day + Undo | `sendDay` | Index_CalBacklog.html:214 ×3 · Index_CalTaskLog.html:235 ×4 |
 |  | `undoStart` | Index_CalBacklog.html:173 ×5 · Index_CalCard.html:534 · Index_CalTaskLog.html:257 ×3 · src/cal-full/04-today.js.txt:78 |
 | Done group clear / archive | `calClearDone` | functions/cal-core.mjs:809 ×3 · src/cal-full/04-today.js.txt:128 ×4 · src/pwa-shim/02-calendar-copy.js.txt:19 ×2 · src/server/18-clear-the-done-group.gs.txt:8 |
 |  | `archiveIntoDay_` | functions/cal-core.mjs:809 · src/server/17-move-to-date-for.gs.txt:161 ×2 · src/server/18-clear-the-done-group.gs.txt:41 |
-| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:257 · Index_CalPlan.html:383 · Index_Calendar.html:234 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
+| event colors (softColor) | `softColor` | Index_CalBacklog.html:58 ×2 · Index_CalCard.html:257 · Index_CalPlan.html:383 · Index_Calendar.html:235 ×2 · src/cal-view/02-sweep-on-app-load.html.txt:90 · +1 |
 | calendar zoom | `zoomFit` | src/cal-full/01-full-screen-calendar.js.txt:36 · src/cal-full/02-left-column-calendar-line.js.txt:25 ×2 · src/cal-view/01-zoom-guides.html.txt:27 |
 | urgency cell = Next Steps | `Index_NextSteps` | Index.html:387 · src/server/03-save-day-pads.gs.txt:111 |
 |  | `data-urg` | Index_CalEvents.html:177 · Index_CalPlan.html:381 ×3 · Index_Css.html:4 · Index_CssMisc.html:117 ×16 · Index_CssRef.html:59 ×5 · +21 |
@@ -286,14 +286,14 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | Index_CalEvents.html | 42 | 562 |
 | Index_CalPlan.html | 36 | 437 |
 | Index_CalTaskLog.html | 66 | 747 |
-| Index_Calendar.html | 41 | 502 |
+| Index_Calendar.html | 41 | 503 |
 | Index_CardsDrag.html | 31 | 512 |
 | Index_CardsPanes.html | 36 | 614 |
 | Index_Css.html | 22 | 535 |
 | Index_CssMisc.html | 41 | 444 |
 | Index_CssRef.html | 38 | 529 |
 | Index_Extras.html | 30 | 473 |
-| Index_ExtrasBlocks.html | 39 | 567 |
+| Index_ExtrasBlocks.html | 39 | 571 |
 | Index_ExtrasMisc.html | 20 | 294 |
 | Index_ExtrasTimer.html | 165 | 1663 |
 | Index_LateCss.html | 36 | 317 |
@@ -361,7 +361,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-full/07-task-calendar-linked.js.txt | 8 | 129 |
 | src/cal-full/08-typing-in-linked-line.js.txt | 14 | 193 |
 | src/cal-full/09-pure-part.js.txt | 9 | 92 |
-| src/cal-full/10-swipes-holds-inside-the.js.txt | 14 | 178 |
+| src/cal-full/10-swipes-holds-inside-the.js.txt | 14 | 183 |
 | src/search/01-script.html.txt | 9 | 187 |
 | src/search/02-even-columns.js.txt | 8 | 147 |
 | src/search/03-focus-tracking-dashboard.js.txt | 9 | 145 |
@@ -374,7 +374,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/cal-view/02-sweep-on-app-load.html.txt | 9 | 97 |
 | src/cal-view/03-keep-the-device-copy.html.txt | 9 | 110 |
 | src/cal-view/04-ignore-the-made-up.html.txt | 12 | 140 |
-| src/cal-view/05-urgency-group-labels-in.html.txt | 13 | 138 |
+| src/cal-view/05-urgency-group-labels-in.html.txt | 13 | 140 |
 | src/cal-view/06-title-fills-the-card.html.txt | 20 | 171 |
 | src/cal-view/07-scroll-vs-pick-up.html.txt | 8 | 107 |
 | src/cal-view/08-double-tap-gate-for.html.txt | 10 | 132 |
@@ -420,7 +420,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | src/reference/05-two-columns-chosen-keep.js.txt | 9 | 160 |
 | src/reference/06-columns-menu-view.js.txt | 8 | 134 |
 | src/reference/07-column-widths-focus-mode.js.txt | 3 | 59 |
-| src/main/01-script.html.txt | 8 | 171 |
+| src/main/01-script.html.txt | 9 | 174 |
 | src/main/02-narrow-panes-use-sat.js.txt | 11 | 165 |
 | src/main/03-one-calm-return.js.txt | 9 | 129 |
 | src/main/04-the-early-script.js.txt | 12 | 220 |
@@ -902,6 +902,7 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - 1131 Hold an item to drag it in Tracks + Focus (2026-12-28, Julius: "in the tracks section. I should be able to hol
 - 1139 Copy / cut / paste items in Tracks + Focus (2026-12-28, Julius: "it keeps the cells when I highlight the whole
 - 1150 Later ↷ = drag handle (2026-12-28 21:17, Julius: "Make sure I can hold and drag on the checkbox area, the bubb
+- 1156 Faster open, round 3 (2026-12-29, Julius: "it's really just the opening of it in the very beginning"; implemen
 
 ## Functions (one per line: name file:line)
 
@@ -1259,56 +1260,56 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - addDays Index_Calendar.html:187
 - weekOf Index_Calendar.html:188
 - daysIn Index_Calendar.html:189
-- todayLA Index_Calendar.html:190
-- windowFor Index_Calendar.html:192
-- evSpan Index_Calendar.html:194
-- overlaps Index_Calendar.html:200
-- covered Index_Calendar.html:201
-- fresh Index_Calendar.html:202
-- cacheApply Index_Calendar.html:203
-- cacheGet Index_Calendar.html:215
-- fwCalCached Index_Calendar.html:216
-- sig Index_Calendar.html:217
-- cacheSave Index_Calendar.html:218
-- softColor Index_Calendar.html:234
-- mix Index_Calendar.html:243
-- urgRank Index_Calendar.html:249
-- ordKeyOf Index_Calendar.html:254
-- isLife Index_Calendar.html:258
-- isOrd Index_Calendar.html:259
-- ordNum Index_Calendar.html:261
-- toFc Index_Calendar.html:262
-- dropWhenReal Index_Calendar.html:275
-- tick Index_Calendar.html:277
-- withPlaced Index_Calendar.html:287
-- placeReal Index_Calendar.html:295
-- __fwPlaceReal Index_Calendar.html:297
-- adCmp Index_Calendar.html:306
-- adDayList Index_Calendar.html:308
-- adPlace Index_Calendar.html:312
-- set Index_Calendar.html:316
-- __fwAdOrder Index_Calendar.html:329
-- subNest Index_Calendar.html:343
-- up Index_Calendar.html:346
-- isKid Index_Calendar.html:347
-- add Index_Calendar.html:350
-- subParTitle Index_Calendar.html:356
-- subKids Index_Calendar.html:358
-- rawOf Index_Calendar.html:366
-- subSet Index_Calendar.html:368
-- subPick Index_Calendar.html:382
-- subPickEnd Index_Calendar.html:386
-- fwSub Index_Calendar.html:399
-- addSch Index_Calendar.html:400
-- schOrig Index_Calendar.html:408
-- canRun Index_Calendar.html:409
-- bgRefresh Index_Calendar.html:412
-- redrawWhenSafe Index_Calendar.html:424
-- refetchFresh Index_Calendar.html:435
-- cacheReplace Index_Calendar.html:443
-- fetchRange Index_Calendar.html:451
-- warmUp Index_Calendar.html:484
-- fmtWhen Index_Calendar.html:491
+- todayLA Index_Calendar.html:191
+- windowFor Index_Calendar.html:193
+- evSpan Index_Calendar.html:195
+- overlaps Index_Calendar.html:201
+- covered Index_Calendar.html:202
+- fresh Index_Calendar.html:203
+- cacheApply Index_Calendar.html:204
+- cacheGet Index_Calendar.html:216
+- fwCalCached Index_Calendar.html:217
+- sig Index_Calendar.html:218
+- cacheSave Index_Calendar.html:219
+- softColor Index_Calendar.html:235
+- mix Index_Calendar.html:244
+- urgRank Index_Calendar.html:250
+- ordKeyOf Index_Calendar.html:255
+- isLife Index_Calendar.html:259
+- isOrd Index_Calendar.html:260
+- ordNum Index_Calendar.html:262
+- toFc Index_Calendar.html:263
+- dropWhenReal Index_Calendar.html:276
+- tick Index_Calendar.html:278
+- withPlaced Index_Calendar.html:288
+- placeReal Index_Calendar.html:296
+- __fwPlaceReal Index_Calendar.html:298
+- adCmp Index_Calendar.html:307
+- adDayList Index_Calendar.html:309
+- adPlace Index_Calendar.html:313
+- set Index_Calendar.html:317
+- __fwAdOrder Index_Calendar.html:330
+- subNest Index_Calendar.html:344
+- up Index_Calendar.html:347
+- isKid Index_Calendar.html:348
+- add Index_Calendar.html:351
+- subParTitle Index_Calendar.html:357
+- subKids Index_Calendar.html:359
+- rawOf Index_Calendar.html:367
+- subSet Index_Calendar.html:369
+- subPick Index_Calendar.html:383
+- subPickEnd Index_Calendar.html:387
+- fwSub Index_Calendar.html:400
+- addSch Index_Calendar.html:401
+- schOrig Index_Calendar.html:409
+- canRun Index_Calendar.html:410
+- bgRefresh Index_Calendar.html:413
+- redrawWhenSafe Index_Calendar.html:425
+- refetchFresh Index_Calendar.html:436
+- cacheReplace Index_Calendar.html:444
+- fetchRange Index_Calendar.html:452
+- warmUp Index_Calendar.html:485
+- fmtWhen Index_Calendar.html:492
 
 ### Index_CardsDrag.html
 
@@ -1514,20 +1515,21 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - fwGaps Index_ExtrasBlocks.html:367
 - paint Index_ExtrasBlocks.html:369
 - esc Index_ExtrasBlocks.html:441
-- paintAll Index_ExtrasBlocks.html:442
-- checkForgot Index_ExtrasBlocks.html:449
-- closeMenu Index_ExtrasBlocks.html:464
-- topOf Index_ExtrasBlocks.html:467
-- wireTitleMenu Index_ExtrasBlocks.html:468
-- openMenu Index_ExtrasBlocks.html:484
-- swStart Index_ExtrasBlocks.html:514
-- swStop Index_ExtrasBlocks.html:519
-- swFix Index_ExtrasBlocks.html:527
-- swDone Index_ExtrasBlocks.html:531
-- swEdit Index_ExtrasBlocks.html:532
-- swDel Index_ExtrasBlocks.html:539
-- swRec Index_ExtrasBlocks.html:544
-- fwTimer Index_ExtrasBlocks.html:550
+- appHidden Index_ExtrasBlocks.html:444
+- paintAll Index_ExtrasBlocks.html:445
+- checkForgot Index_ExtrasBlocks.html:453
+- closeMenu Index_ExtrasBlocks.html:468
+- topOf Index_ExtrasBlocks.html:471
+- wireTitleMenu Index_ExtrasBlocks.html:472
+- openMenu Index_ExtrasBlocks.html:488
+- swStart Index_ExtrasBlocks.html:518
+- swStop Index_ExtrasBlocks.html:523
+- swFix Index_ExtrasBlocks.html:531
+- swDone Index_ExtrasBlocks.html:535
+- swEdit Index_ExtrasBlocks.html:536
+- swDel Index_ExtrasBlocks.html:543
+- swRec Index_ExtrasBlocks.html:548
+- fwTimer Index_ExtrasBlocks.html:554
 
 ### Index_ExtrasMisc.html
 
@@ -2780,25 +2782,25 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 ### src/cal-full/10-swipes-holds-inside-the.js.txt
 
 - reveal src/cal-full/10-swipes-holds-inside-the.js.txt:20
-- done src/cal-full/10-swipes-holds-inside-the.js.txt:25
-- poke src/cal-full/10-swipes-holds-inside-the.js.txt:37
-- fontsIn src/cal-full/10-swipes-holds-inside-the.js.txt:38
-- shows src/cal-full/10-swipes-holds-inside-the.js.txt:39
-- go src/cal-full/10-swipes-holds-inside-the.js.txt:47
-- today src/cal-full/10-swipes-holds-inside-the.js.txt:64
-- esc src/cal-full/10-swipes-holds-inside-the.js.txt:65
-- say src/cal-full/10-swipes-holds-inside-the.js.txt:66
-- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:69
-- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:82
-- view src/cal-full/10-swipes-holds-inside-the.js.txt:83
-- group src/cal-full/10-swipes-holds-inside-the.js.txt:94
-- render src/cal-full/10-swipes-holds-inside-the.js.txt:95
-- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:122
-- load src/cal-full/10-swipes-holds-inside-the.js.txt:123
-- op src/cal-full/10-swipes-holds-inside-the.js.txt:128
-- add src/cal-full/10-swipes-holds-inside-the.js.txt:136
-- remove src/cal-full/10-swipes-holds-inside-the.js.txt:142
-- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:146
+- done src/cal-full/10-swipes-holds-inside-the.js.txt:28
+- poke src/cal-full/10-swipes-holds-inside-the.js.txt:42
+- fontsIn src/cal-full/10-swipes-holds-inside-the.js.txt:43
+- shows src/cal-full/10-swipes-holds-inside-the.js.txt:44
+- go src/cal-full/10-swipes-holds-inside-the.js.txt:52
+- today src/cal-full/10-swipes-holds-inside-the.js.txt:69
+- esc src/cal-full/10-swipes-holds-inside-the.js.txt:70
+- say src/cal-full/10-swipes-holds-inside-the.js.txt:71
+- fwCardInfo src/cal-full/10-swipes-holds-inside-the.js.txt:74
+- liveLine src/cal-full/10-swipes-holds-inside-the.js.txt:87
+- view src/cal-full/10-swipes-holds-inside-the.js.txt:88
+- group src/cal-full/10-swipes-holds-inside-the.js.txt:99
+- render src/cal-full/10-swipes-holds-inside-the.js.txt:100
+- groupOf src/cal-full/10-swipes-holds-inside-the.js.txt:127
+- load src/cal-full/10-swipes-holds-inside-the.js.txt:128
+- op src/cal-full/10-swipes-holds-inside-the.js.txt:133
+- add src/cal-full/10-swipes-holds-inside-the.js.txt:141
+- remove src/cal-full/10-swipes-holds-inside-the.js.txt:147
+- fwBig src/cal-full/10-swipes-holds-inside-the.js.txt:151
 
 ### src/search/01-script.html.txt
 
@@ -3031,11 +3033,11 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - gapFmt src/cal-view/05-urgency-group-labels-in.html.txt:70
 - cpGaps src/cal-view/05-urgency-group-labels-in.html.txt:71
 - gapFit src/cal-view/05-urgency-group-labels-in.html.txt:88
-- adScroller src/cal-view/05-urgency-group-labels-in.html.txt:98
-- adLayout src/cal-view/05-urgency-group-labels-in.html.txt:102
-- move src/cal-view/05-urgency-group-labels-in.html.txt:126
-- up src/cal-view/05-urgency-group-labels-in.html.txt:128
-- adReset src/cal-view/05-urgency-group-labels-in.html.txt:137
+- adScroller src/cal-view/05-urgency-group-labels-in.html.txt:100
+- adLayout src/cal-view/05-urgency-group-labels-in.html.txt:104
+- move src/cal-view/05-urgency-group-labels-in.html.txt:128
+- up src/cal-view/05-urgency-group-labels-in.html.txt:130
+- adReset src/cal-view/05-urgency-group-labels-in.html.txt:139
 
 ### src/cal-view/06-title-fills-the-card.html.txt
 
@@ -3557,7 +3559,8 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - toggleTypeSettings src/main/01-script.html.txt:132
 - positionTypeSettings src/main/01-script.html.txt:138
 - esc src/main/01-script.html.txt:153
-- formatDate src/main/01-script.html.txt:164
+- fmtUS src/main/01-script.html.txt:166
+- formatDate src/main/01-script.html.txt:167
 
 ### src/main/02-narrow-panes-use-sat.js.txt
 

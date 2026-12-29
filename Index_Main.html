@@ -161,17 +161,20 @@
         "'":'&#39;'
       }[c])
     );
+  // Date formatters are built once and kept (2026-12-29, faster open): building one per call was most of a day header's cost.
+  const FMT_US = {};
+  function fmtUS(part,len){ return FMT_US[part + len] || (FMT_US[part + len] = new Intl.DateTimeFormat('en-US',{[part]:len})); }
   function formatDate(s,yy){
     // "Sunday November 1, 2026" — no comma after the weekday (Julius, 2026-10-29). yy: "…, 26" (History, 2026-11-07).
     const d = new Date(s + 'T00:00:00');
-    const wk = d.toLocaleDateString('en-US',{weekday:'long'});
-    const mon = d.toLocaleDateString('en-US',{month:'long'});
+    const wk = fmtUS('weekday','long').format(d);
+    const mon = fmtUS('month','long').format(d);
     return wk + ' ' + mon + ' ' + d.getDate() + ', ' + (yy ? String(d.getFullYear()).slice(-2) : d.getFullYear());
   }
   // Narrow panes use "Sat Oct 31, 2026" so the date stays on one line (Julius, 2026-10-31).
   function formatDateShort(s,yy){
     const d = new Date(s + 'T00:00:00');
-    return d.toLocaleDateString('en-US',{weekday:'short'}) + ' ' + d.toLocaleDateString('en-US',{month:'short'}) + ' ' + d.getDate() + ', ' + (yy ? String(d.getFullYear()).slice(-2) : d.getFullYear());
+    return fmtUS('weekday','short').format(d) + ' ' + fmtUS('month','short').format(d) + ' ' + d.getDate() + ', ' + (yy ? String(d.getFullYear()).slice(-2) : d.getFullYear());
   }
   // Weekday icon right of the date in Today headers (Julius, 2026-10-31): Sun=sun, Mon=moon,
   // Tue=fire, Wed=water, Thu=wood, Fri=gold, Sat=earth. The PNG (WeekdayIcons.html) is used as a

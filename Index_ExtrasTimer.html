@@ -123,7 +123,7 @@
       } else if((e.act === 'pause' || e.act === 'finish') && sw && cur === e.blk) close(e.at);
     });
     const runId = cur;
-    if(runId) E[runId].segs.push([E[runId].open, now]);
+    if(runId) E[runId].segs.push([E[runId].open, Math.max(now, E[runId].open + 1)]); // ≥ 1 ms: a draw in the same ms as ▶ showed no box until the next 1 s tick (12/29)
     const num = e => e && Number(e.value) > 0 ? Number(e.value) : null;
     return Object.values(E).filter(x => x.segs.length).map(x => {
       const f = F[x.id] || {}, run = x.id === runId;
@@ -654,7 +654,7 @@
     const harnesses = [...document.querySelectorAll('#calPanel .fc-view-harness')];
     const days = {}; const segs = []; pushIv = {}; // days: date → lane columns (overlapping entries side by side, 12/6)
     if(swShow()) list.forEach(x => x.segs.forEach(([a, b], i) => { const last = i === x.segs.length - 1, ps = pieces(a, b);
-      ps.forEach((p, j) => { days[p.date] = days[p.date] || 1; segs.push({x, p, tip: x.run && last && b === now, lab: last && j === ps.length - 1}); }); }));
+      ps.forEach((p, j) => { days[p.date] = days[p.date] || 1; segs.push({x, p, tip: x.run && last && b >= now, lab: last && j === ps.length - 1}); }); }));
     harnesses.forEach(h => {
       const tg = h.querySelector('.fc-timegrid');
       const old = h.querySelector(':scope > .cp-sw');

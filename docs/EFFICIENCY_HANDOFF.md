@@ -328,3 +328,6 @@ Main script split into 8 files of 55–88 KB (CODE_MAP.md), so a session greps /
 
 ## Faster updates after a change (2026-12-13, implemented + tested in smoke pwa, not yet tested live)
 - Pages publish in parallel with the Apps Script push (~35 s sooner); stuck deploy-pages: 3 min timeout → fresh artifact → fresh run. PWA takes a new version by itself at a safe moment (open/return before any tap, or going to the background). Details: docs/notes/2026-12.md "Faster updates after a change".
+
+## Faster open, round 3 (2026-12-29, implemented + tested with tools/open-bench.mjs, not yet tested live)
+- Phone Speed Log: page ready ~0.7 s, shown ~2.1 s (median). Removed repeated measuring, a second calendar draw, hidden-view timer painting and reveal-wait resets. Slowed-phone test 2923 → 2377 ms, timer running 3729 → 2826 ms. Details: notes 2026-12 "Faster open, round 3".

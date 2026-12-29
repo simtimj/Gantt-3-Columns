@@ -24,7 +24,7 @@
     fullBlWas = blEl.hidden;
     panel.classList.add('cp-full'); document.body.classList.add('cal-full');
     open(); full = true; fullAt = Date.now();
-    try { const s = cpvFix(lsGet('fw.calFullView')), v = CP_VIEWS.includes(s) ? s : 'timeGridDay'; cal.changeView(v, d || undefined); } catch (e) {}
+    try { const s = cpvFix(lsGet('fw.calFullView')), v = CP_VIEWS.includes(s) ? s : 'timeGridDay'; if(cal.view.type !== v) cal.changeView(v, d || undefined); } catch (e) {}
     fullWkSync(); // Day: all-day tasks in the left column; Week: full width with the all-day strip on top
     fadRender();
     blEl.hidden = false; // always in the left column in full screen (no BL button there); ▾ minimizes it

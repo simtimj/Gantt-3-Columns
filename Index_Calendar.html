@@ -187,7 +187,8 @@
   const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const weekOf = d => addDays(d, -new Date(d + 'T12:00:00Z').getUTCDay());
   const daysIn = (s, e) => { const out = []; for(let d = s; d < e && out.length < 400; d = addDays(d, 1)) out.push(d); return out; };
-  const todayLA = () => { try { return new Intl.DateTimeFormat('en-CA', {timeZone: TZ}).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+  let laFmt = null; // one formatter kept (12/29, faster open): building one costs ~1 ms on the phone and this runs dozens of times per open
+  const todayLA = () => { try { return (laFmt || (laFmt = new Intl.DateTimeFormat('en-CA', {timeZone: TZ}))).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
   // Week before through week after the dates asked for (≤ 21 days for Day / Week views; server cap is 62).
   const windowFor = (s, e) => [addDays(weekOf(s), -7), addDays(weekOf(addDays(e, -1)), 14)];
   // An event's days as [first, end) in LA dates (server sends LA wall time; a timed end at midnight ends the day before).

@@ -590,15 +590,17 @@
       const gaps = []; let end = null;
       iv.forEach(([s, e]) => { if(end !== null && s - end >= 60000) gaps.push([end, s]); end = end === null ? e : Math.max(end, e); });
       const sig = gaps.map(g => g.join('-')).join(','), old = fr.querySelectorAll(':scope > .cp-gap');
-      if(fr.dataset.cpGaps === sig && old.length === gaps.length){ old.forEach(gapFit); return; }
+      if(fr.dataset.cpGaps === sig && old.length === gaps.length){ gapFit([...old]); return; }
       old.forEach(x => x.remove()); fr.dataset.cpGaps = sig;
-      gaps.forEach(([s, e]) => { const g = document.createElement('div'); g.className = 'cp-gap'; g.setAttribute('aria-hidden', 'true');
+      gapFit(gaps.map(([s, e]) => { const g = document.createElement('div'); g.className = 'cp-gap'; g.setAttribute('aria-hidden', 'true');
         g.style.top = ((s - a) / span * 100) + '%'; g.style.height = ((e - s) / span * 100) + '%';
-        g.innerHTML = '<span>' + gapFmt((e - s) / 60000) + '</span>'; fr.appendChild(g); gapFit(g); });
+        g.innerHTML = '<span>' + gapFmt((e - s) / 60000) + '</span>'; fr.appendChild(g); return g; }));
     });
   }
-  function gapFit(g){ const t = g.firstChild; if(!t) return; g.classList.remove('cp-gap-x'); const r = g.getBoundingClientRect();
-    if(r.height < t.offsetHeight + 5 || r.width < t.offsetWidth + 7) g.classList.add('cp-gap-x'); } // + the top / right padding: never cut off
+  function gapFit(gs){ // 12/29 faster open: measure all, then write (one layout, not one per gap). cp-gap-x only sets visibility, so the
+    // text measures the same with it on; writing only real changes also stops the open cover waiting on on/off flips.
+    const cut = gs.map(g => { const t = g.firstChild, r = t && g.getBoundingClientRect(); return !!t && (r.height < t.offsetHeight + 5 || r.width < t.offsetWidth + 7); });
+    gs.forEach((g, i) => { if(g.classList.contains('cp-gap-x') !== cut[i]) g.classList.toggle('cp-gap-x', cut[i]); }); } // + the top / right padding: never cut off
   // All-day cap (2026-11-10, Julius): see the CSS note above. The grip only shows while the list is capped (scrolling).
   const AD_KEY = 'fw.calAllDayMax', AD_DEF = 0.5, cpBody = panel.querySelector('.cp-body');
   let adRatio = Number(lsGet(AD_KEY)) || AD_DEF, adDrag = false, adSc = null, adH = null;
@@ -651,7 +653,7 @@
      wraps onto as many whole lines as the card's height leaves above the time line (was a fixed 3 / 2 / 1 by height),
      re-measured whenever a card changes size (zoom, resize, drag). Ellipsis only on the last line that fits. */
   const cpFitRO = window.ResizeObserver ? new ResizeObserver(list => list.forEach(e => cpFit(e.target))) : null;
-  function cpFitWatch(el, on){ if(!el || !el.classList.contains('fc-timegrid-event')) return; if(cpFitRO) { if(on) cpFitRO.observe(el); else cpFitRO.unobserve(el); } if(on) cpFit(el); }
+  function cpFitWatch(el, on){ if(!el || !el.classList.contains('fc-timegrid-event')) return; if(cpFitRO) { if(on) cpFitRO.observe(el); else cpFitRO.unobserve(el); } else if(on) cpFit(el); } // 12/29 faster open: the observer always calls once for a new card, after layout and before it is drawn; fitting here too re-measured the whole page per event
   function cpFit(el){
     try {
       const t = el.querySelector('.cp-evc .cp-ev-t'), m = el.querySelector('.cp-evc .cp-ev-m'), main = el.querySelector('.fc-event-main');

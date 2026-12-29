@@ -439,7 +439,11 @@
     bar.classList.toggle('on', on);
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  // One view (2026-12-29, faster open): the old view's pads are display:none under the full calendar (shim CSS), so their
+  // timer chips aren't drawn there (it ran on open and then every second); the 1 s tick draws them if #app ever shows.
+  const appHidden = () => { const h = document.documentElement.classList; return h.contains('fw-oneview') && (h.contains('fw-bootcal') || document.body.classList.contains('cal-full')); };
   function paintAll(){
+    if(appHidden()) return;
     snap = replay(Date.now());
     document.querySelectorAll('#todayScroll .plan-pad, #blocksScroll > .plan-pad').forEach(p => { try{ paint(p, snap); }catch(e){ console.error(e); } });
     snap = null;

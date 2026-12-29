@@ -4,7 +4,7 @@ Search aliases: Gantt, Gaunt, Gantt 3 Columns, Focus Workspace. Repo and Sheet k
 
 Google Apps Script web app: a three-column daily workspace — **Today / Tasks**, **Notes** and **Reference** — saved to a Google Sheet. Built mostly from a phone; every …
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 Lines ending in … are shortened (2026-12-08); full text in [docs/archive/README_DETAIL.md](docs/archive/README_DETAIL.md).
 
@@ -164,6 +164,7 @@ Data organization: [current owners, IDs and a reversible pilot plan](docs/archiv
 - 🧪 **Tracks: cleaner nesting** (2026-12-09 21:27): no more vertical thread lines; subtasks indent 15 px per level (was 12, same step every level); checkboxes a bit smaller (13 px, was 15) so a task and its subtask don't look crowded.
 - 🧪 **Fix: tab bar no longer shrinks** (2026-12-09 21:06): opening a tall tab (Prev) squeezed the tabs line; the bar now keeps its height on every tab.
 - 🧪 **More room between events and tabs** (2026-12-09 16:39): the gap between the top-left events box and the bottom-left tabs box is 8 px (was 4).
+- 🧪 **Faster open, round 3** (2026-12-29, PWA): the app shows sooner after a cold start. The calendar is no longer drawn twice, event titles and gap labels are measured together instead of one by one, the hidden old view's timer is no longer drawn (it also ran every second), and the running timer is drawn before the app shows, so events don't slide aside after. Slowed-phone test: 2.9 → 2.4 s, with a timer running 3.7 → 2.8 s.
 - 🧪 **Faster open, round 2** (2026-12-13, PWA): the hidden old 3-column view is no longer styled / laid out while the main calendar is up; the calendar is built once, straight into full screen; the app shows as soon as the calendar is drawn and scrolled to now (fixes opens that sometimes didn't scroll to the now line); Next Steps is drawn only when its 🔴 tab is open; the Speed Log load row now has `shown` (ms until the app appears).
 - 🧪 **Updates are a manual press** (2026-12-16, PWA; was automatic 12/13): a new version pops up an "Update" button bottom-right (12/16: label shortened) and waits; nothing reloads until you tap it. The tap saves edits first, then Updating… → ✓ Updated · version <time>. Opening the app still says Checking for update… → ✓ Up to date. The phone-app publish runs at the same time as the Apps Script push (~35 s sooner), and a stuck publish retries by itself (3 min, then a fresh copy, then a fresh run).
 - 🧪 **Faster open from the home screen** (2026-12-13, PWA): the calendar's libraries + font are asked for from the first line (in parallel), the small docked calendar is no longer built first (first build = full screen), no slide-in under the cover, the cover lifts once visible things are still (invisible updates no longer reset the wait) and the font is in; the font is kept on the device (sw.js). Slowed-phone test: cover lifts ~2.3 s → ~2.0 s after open.

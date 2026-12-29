@@ -2,7 +2,7 @@
      wraps onto as many whole lines as the card's height leaves above the time line (was a fixed 3 / 2 / 1 by height),
      re-measured whenever a card changes size (zoom, resize, drag). Ellipsis only on the last line that fits. */
   const cpFitRO = window.ResizeObserver ? new ResizeObserver(list => list.forEach(e => cpFit(e.target))) : null;
-  function cpFitWatch(el, on){ if(!el || !el.classList.contains('fc-timegrid-event')) return; if(cpFitRO) { if(on) cpFitRO.observe(el); else cpFitRO.unobserve(el); } if(on) cpFit(el); }
+  function cpFitWatch(el, on){ if(!el || !el.classList.contains('fc-timegrid-event')) return; if(cpFitRO) { if(on) cpFitRO.observe(el); else cpFitRO.unobserve(el); } else if(on) cpFit(el); } // 12/29 faster open: the observer always calls once for a new card, after layout and before it is drawn; fitting here too re-measured the whole page per event
   function cpFit(el){
     try {
       const t = el.querySelector('.cp-evc .cp-ev-t'), m = el.querySelector('.cp-evc .cp-ev-m'), main = el.querySelector('.fc-event-main');

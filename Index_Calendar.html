@@ -134,13 +134,24 @@
       document.head.appendChild(s);
     });
   }
+  /* Faster open (2026-12-29): the calendar asks Luxon for the zone's UTC offset hundreds of times per draw and each ask
+     formats a date. An offset only ever changes on a quarter hour, so one answer per quarter hour is kept. */
+  function zoneCache(){
+    try {
+      const P = luxon.IANAZone.prototype, ask = P.offset; if(P.__fwMemo) return; P.__fwMemo = 1;
+      P.offset = function(ts){
+        const k = Math.floor(ts / 9e5); if(!Number.isFinite(k)) return ask.call(this, ts);
+        let m = this.__fwOff; if(!m || m.size > 5000) m = this.__fwOff = new Map();
+        let v = m.get(k); if(v === undefined){ v = ask.call(this, ts); m.set(k, v); } return v; };
+    } catch (e) {}
+  }
   function loadLibs(){
     // Google Calendar's font (2026-11-10, Julius): Google Sans Flex from Google Fonts, fetched the first time the panel opens.
     if(!document.getElementById('cpFont')){ const l = document.createElement('link'); l.id = 'cpFont'; l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap'; document.head.appendChild(l); }
     if(window.FullCalendar && window.FullCalendar.Calendar && window.FullCalendar.Luxon3) return Promise.resolve();
     // All three at once (2026-12-13, faster open): async=false keeps their run order, the downloads overlap.
-    if(!libsPromise) libsPromise = Promise.all(LIBS.map(loadScript))
+    if(!libsPromise) libsPromise = Promise.all(LIBS.map(loadScript)).then(r => { zoneCache(); return r; })
       .catch(e => { libsPromise = null; throw e; });
     return libsPromise;
   }

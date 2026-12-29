@@ -462,7 +462,9 @@ let fails = 0;
             if (!inp) out.push('stopwatch: ⏱ did not open the input');
             else {
               inp.value = 'Set up fireplace'; inp.dispatchEvent(new Event('input', {bubbles: true}));
-              sw().querySelector('[data-sw="go"]').click();
+              // 12/29: ▶ and its draw in the same millisecond (clock held still) must show the box at once, not at the next 1 s tick.
+              { const dn = Date.now, t = dn(); Date.now = () => t; try { sw().querySelector('[data-sw="go"]').click(); } finally { Date.now = dn; }
+                if (!panel.querySelector('.cp-swl-bar.on .cp-swl-tip')) out.push('stopwatch: box not drawn at once after ▶'); }
               if (!await until(() => sw().dataset.mode === 'run' && (sw().querySelector('.cp-sw-name') || {}).value === 'Set up fireplace')) out.push('stopwatch: ▶ did not start it: ' + sw().textContent);
               const ev = window.fwTimer.events().filter(e => e.blk.startsWith('sw-'));
               if (!ev.some(e => e.act === 'start' && e.name === 'Set up fireplace')) out.push('stopwatch: no start event saved');

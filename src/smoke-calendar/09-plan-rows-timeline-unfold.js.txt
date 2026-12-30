@@ -174,10 +174,31 @@
           await settle(400);
           if (!await pg.evaluate(w => !!document.querySelector(w === 'block' ? '.tm-cardwrap .tm-bcard' : '.tm-cardwrap .tm-card'), what)) errs.push('timer tap: ' + what + ' card did not stay open');
           else { // the next tap on the backdrop still closes it
+            // 12/30: the screen behind a timer card isn't dimmed; a running block's Start field survives the 1 s tick (it was redrawn every second)
+            const bg = await pg.evaluate(() => getComputedStyle(document.querySelector('.tm-card-bg')).backgroundColor); if (bg !== 'rgba(0, 0, 0, 0)') errs.push('timer card: background is dimmed (' + bg + ')');
+            if (what === 'block') {
+              await pg.evaluate(() => { const i = window.__bt = document.querySelector('.tm-bcard [data-bt="a"]'); i.focus(); }); await settle(2300);
+              if (!await pg.evaluate(() => window.__bt.isConnected && document.activeElement === window.__bt)) errs.push('timer block card: Start field was redrawn while in use');
+              else {
+                const r = await pg.evaluate(async () => { const T = window.fwTimer, n0 = T.events().length, i = window.__bt, [h, m] = i.value.split(':').map(Number), t = (h * 60 + m + 1435) % 1440;
+                  i.value = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); const v = i.value; i.dispatchEvent(new Event('change', { bubbles: true })); await window.__settle(1200);
+                  const keep = i.isConnected && i.value === v; i.blur(); await window.__settle(1200); const j = document.querySelector('.tm-bcard [data-bt="a"]');
+                  return { n: T.events().slice(n0).filter(e => e.item === 'swa').length, keep, after: j && j.value === v }; });
+                if (r.n !== 1 || !r.keep || !r.after) errs.push('timer block card: Start change while running ' + JSON.stringify(r));
+              }
+            }
             const vp = pg.viewportSize(), q = { x: vp.width / 2, y: vp.height - 6 };
             if (view.hasTouch) await pg.touchscreen.tap(q.x, q.y); else await pg.mouse.click(q.x, q.y);
             await settle(300);
             if (await pg.evaluate(() => !!document.querySelector('.tm-cardwrap'))) errs.push('timer tap: backdrop tap did not close the ' + what + ' card');
+            if (what === 'block') { // 12/30: tapping the running task's name box = type there, no card
+              const t = await pg.evaluate(() => { const i = [...document.querySelectorAll('#calPanel :is(.cp-tmdv,.cp-tmrv) .cp-tm-it.run .cp-tm-iin')].find(n => n.offsetWidth); if (!i) return null; i.scrollIntoView({ block: 'nearest' }); const r = i.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+              if (!t) errs.push('timer: no name box for the running task');
+              else { if (view.hasTouch) await pg.touchscreen.tap(t.x, t.y); else await pg.mouse.click(t.x, t.y); await settle(300);
+                await pg.keyboard.type('zz'); await settle(1300);
+                const o = await pg.evaluate(() => { const a = document.activeElement; return { card: !!document.querySelector('.tm-cardwrap'), box: a.matches('.cp-tm-iin'), v: a.value || '' }; });
+                if (o.card || !o.box || !o.v.includes('zz')) errs.push('timer: tap on the task name did not just type ' + JSON.stringify(o)); }
+            }
           }
         }
         await pg.evaluate(async ([id, bid]) => { document.querySelectorAll('.tm-cardwrap [data-tc="cancel"]').forEach(b => b.click()); if (id) { const T = window.fwTimer; T.swStop(); if (bid) window.fwSwDropBlock(bid); T.swDel(id); } await window.__settle(1100); }, [box && box.id, box && box.bid]);

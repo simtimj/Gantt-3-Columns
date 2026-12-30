@@ -68,6 +68,7 @@
       const n = e.target.closest && e.target.closest(sel); if(!n || (e.button && e.button !== 0)) return;
       if(!stop && !(opts && opts.btn) && e.target.closest('button,input')) return;
       if(opts && opts.not && e.target.closest(opts.not)) return;
+      if(e.target === document.activeElement && e.target.matches('textarea')) return; // typing there: the hold is the phone's own select / paste (12/30)
       if(stop){ e.stopPropagation(); own = true; }
       on = true; sx = e.clientX; sy = e.clientY; clearTimeout(t);
       t = setTimeout(() => { on = false; held = Date.now(); onHold(n); }, 450);
@@ -88,7 +89,7 @@
     root.addEventListener('click', e => { const onIt = !!(e.target.closest && e.target.closest(sel)), mine = stop && own && onIt; own = false;
       // only the held element's own click is eaten (12/6 22:00: a quick tap on the pop-up 🗑 Delete was swallowed too)
       if(mine || (held && Date.now() - held < 800 && onIt)){ held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
-    root.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest(sel)) e.preventDefault(); }, true);
+    root.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest(sel) && !(e.target === document.activeElement && e.target.matches('textarea'))) e.preventDefault(); }, true);
     if(stop) ['mousedown', 'touchstart'].forEach(k => root.addEventListener(k, e => { if(e.target.closest && e.target.closest(sel)) e.stopPropagation(); }, {capture: true, passive: true}));
     if(stop) ['mouseup', 'touchend'].forEach(k => root.addEventListener(k, e => { if(own) e.stopPropagation(); }, {capture: true, passive: true}));
   }
@@ -801,7 +802,7 @@
   function cardOk(){ const B = cardB(); return !(card.A >= B) && card.A <= Date.now() + 864e5 && B - card.A <= 7 * 864e5; }
   function cardFill(skip){ // write the working times into the fields (not the one being typed in)
     if(!card) return; const q = s => card.el.querySelector(s), ae = document.activeElement, B = cardB();
-    const set = (s, v) => { const i = q(s); if(i && i !== skip && i !== ae && !i.disabled) i.value = v; };
+    const set = (s, v) => { const i = q(s); if(i && i !== skip && i !== ae && !i.disabled && i.value !== v) i.value = v; };
     set('.tm-c-a', hhmm(card.A)); set('.tm-c-date', laParts(card.A).date);
     if(!card.run) set('.tm-c-b', hhmm(B));
     const d = q('.tm-c-d'); if(d !== skip && d !== ae) d.value = B > card.A ? fmt(B - card.A) : '';
@@ -866,7 +867,7 @@
           '<span class="tm-c-pn">' + esc(i.name || 'Item') + '</span>' + (x ? '<span class="tm-c-pw">' + hm(x.segs[0][0]) + '–' + (x.run ? 'now' : hm(x.segs[x.segs.length - 1][1])) + '</span><span class="tm-c-pd" data-bcp="' + esc(i.id) + '"></span>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="tm-c-ac"><span></span>' + (b.run ? '<button type="button" class="tm-c-btn save" data-tc="bnext">✓ Next</button>' : b.items.some(canGo) ? '<button type="button" class="tm-c-btn cont" data-tc="bgo">▶ Start</button>' : '') + '</div>';
   }
-  function bcardKey(b){ return b.run + '|' + b.name + '|' + b.items.map(i => i.id + (i.skip ? 's' : i.done ? 'd' : '') + (i.x ? (i.x.run ? 'r' : 'x') + i.x.segs.length + ':' + i.x.segs[0][0] + ':' + i.x.segs[i.x.segs.length - 1][1] : '') + i.name).join(','); }
+  function bcardKey(b){ return b.run + '|' + b.name + '|' + b.items.map(i => i.id + (i.skip ? 's' : i.done ? 'd' : '') + (i.x ? (i.x.run ? 'r' : 'x') + i.x.segs.length + ':' + i.x.segs[0][0] + ':' + (i.x.run ? '' /* its end = now: a new key every second redrew the card and closed the time picker (12/30) */ : i.x.segs[i.x.segs.length - 1][1]) : '') + i.name).join(','); }
   function openBlkCard(bid){
     const b = blkOf(bid); if(!b) return;
     holdMenuClose(); closeCard(); closeBlk();
@@ -893,8 +894,11 @@
   }
   function bcardTick(bMap){
     if(!bcard) return; const b = bMap ? bMap[bcard.bid] : blkOf(bcard.bid); if(!b){ closeBlk(); return; }
-    const c = bcard.el.querySelector('.tm-card'), k = bcardKey(b);
-    if(bcard.k !== k){ bcard.k = k; c.innerHTML = bcardHtml(b); c.classList.toggle('run', !!b.run);
+    const c = bcard.el.querySelector('.tm-card'), k = bcardKey(b), ae = document.activeElement;
+    if(bcard.k !== k && ae && c.contains(ae) && ae.matches('[data-bt]')){ // a time is being set: redraw around the time row, in full once the field is left (12/30)
+      if(bcard.k2 !== k){ bcard.k2 = k; const t = document.createElement('div'); t.innerHTML = bcardHtml(b);
+        ['.tm-c-bt', '.tm-c-meta', '.tm-c-parts', '.tm-c-ac'].forEach(q => { const o = c.querySelector(':scope > ' + q), n = t.querySelector(':scope > ' + q); if(o && n) o.replaceWith(n); }); }
+    } else if(bcard.k !== k){ bcard.k = k; bcard.k2 = ''; c.innerHTML = bcardHtml(b); c.classList.toggle('run', !!b.run);
       const sp = blkSpan(b); if(sp){ const ia = c.querySelector('[data-bt="a"]'), ib = c.querySelector('[data-bt="b"]'); if(ia) ia.value = hhmm(sp.a); if(ib && sp.b) ib.value = hhmm(sp.b); } }
     const tot = c.querySelector('[data-bct]'); if(tot) tot.textContent = fmt(b.ms);
     const by = {}; b.items.forEach(i => by[i.id] = i);
@@ -1384,7 +1388,7 @@
         if(!b){ const bh = e.target.closest('.cp-tm-bh[data-tmbo]'), bk0 = bh && bh.closest('[data-bid]');
           if(bk0){ e.stopPropagation(); const k = 'b:' + bk0.dataset.bid; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); paint(); return; }
           const gr = e.target.closest('.cp-tm-grp[data-tmgk]'); if(gr){ e.stopPropagation(); const k = gr.dataset.tmgk; if(tmOpen.has(k)) tmOpen.delete(k); else tmOpen.add(k); paint(); return; }
-          const r = e.target.closest('.cp-tm-row[data-id]'); if(r && !e.target.closest('input')){ e.stopPropagation(); openCard(r.dataset.id); } return; } // tap a row = edit card (12/7)
+          const r = e.target.closest('.cp-tm-row[data-id]'); if(r && !e.target.closest('input,textarea')){ e.stopPropagation(); openCard(r.dataset.id); } return; } // tap a row = edit card (12/7); its name box = just type (12/30, the names are textareas now)
         if(!window.fwTimer) return; e.stopPropagation();
         const a = b.dataset.tm, bk = b.closest('[data-bid]'), bid = bk ? bk.dataset.bid : '', it = b.closest('[data-iid]');
         if(a === 'stop') fwTimer.swStop();

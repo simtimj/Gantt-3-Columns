@@ -787,7 +787,7 @@
   /* Timer edit card (12/7, Julius: Toggl Track style). Dark first, phone-sized; above the big calendar, below the hold menu. */
   #calPanel .cp-tmrv .cp-tm-row[data-id]{cursor:pointer;}
   .tm-cardwrap{position:fixed;inset:0;z-index:4690;display:flex;justify-content:center;align-items:flex-start;padding:max(12px,9vh) 12px 12px;box-sizing:border-box;}
-  .tm-card-bg{position:absolute;inset:0;background:rgba(0,0,0,.5);}
+  .tm-card-bg{position:absolute;inset:0;} /* no dimming behind the timer cards (12/30, Julius) */
   /* 12/7 07:20, Julius: "fit to the size of the text… a lot of empty space" → width = content (the Start/End row), tight padding / gaps, 32 px fields. */
   .tm-card{position:relative;box-sizing:border-box;width:max-content;max-width:100%;max-height:calc(100% - 8px);overflow:auto;display:flex;flex-direction:column;gap:var(--g-gap-3);padding:10px;border-radius:12px;background:var(--g-grey-900);border:1px solid var(--g-grey-800);box-shadow:0 8px 24px rgba(0,0,0,.6);color:#e8eaed;font-size:var(--g-fs-lg);}
   /* 12/11 Julius: details card Toggl Track style (date + state + × on top, big title, big length, Start → End tiles). */

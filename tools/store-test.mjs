@@ -574,10 +574,10 @@ console.log('✓ store-test: Sheet-first tabs only through Store.sheetFirst');
     vm.runInContext('Store.timer.mirror()', dctx); vm.runInContext('Store.timer.mirror()', dctx);
     eq(tl.rows.slice(1).map(r => r[0]), ['o1', 'old', 'o2']);
     // Server save (old page) → tab + day doc; a day with no doc gets one (date + at).
-    dctx.saveTimerEvents([{ op: 'o3', act: 'finish', date: '2026-12-30', at: Date.now(), blk: 'b9' }]);
-    assert.ok(fsDocs['ganttDays/2026-12-30'].tmr.mapValue.fields.o3); assert.equal(fsDocs['ganttDays/2026-12-30'].date.stringValue, '2026-12-30');
-    assert.equal(fsDocs['ganttDays/2026-12-30'].at.integerValue, '0');
-    eq(dctx.getTimerEvents('2026-12-30').map(e => e.op), ['o3'], 'no double from tab + doc');
+    dctx.saveTimerEvents([{ op: 'o3', act: 'finish', date: '2099-12-30', at: Date.now(), blk: 'b9' }]);
+    assert.ok(fsDocs['ganttDays/2099-12-30'].tmr.mapValue.fields.o3); assert.equal(fsDocs['ganttDays/2099-12-30'].date.stringValue, '2099-12-30');
+    assert.equal(fsDocs['ganttDays/2099-12-30'].at.integerValue, '0');
+    eq(dctx.getTimerEvents('2099-12-30').map(e => e.op), ['o3'], 'no double from tab + doc');
     // Cal Events list published with the calendar copy, after the month docs.
     vm.runInContext("getCalendarEvents = () => ({ today: '2026-11-23', events: [{ id: 'x', title: 'Dentist' }], archive: { ready: 0, auto: false } });", dctx);
     dctx.calSyncNow();

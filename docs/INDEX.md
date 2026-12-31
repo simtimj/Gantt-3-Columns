@@ -306,7 +306,7 @@ range it points at. Rebase conflict here: take either side and rerun the tool. S
 | functions/ai-core.mjs | 18 | 264 |
 | functions/cal-core.mjs | 67 | 981 |
 | functions/index.mjs | 9 | 133 |
-| functions/timer-core.mjs | 22 | 303 |
+| functions/timer-core.mjs | 22 | 305 |
 | functions/watch-core.mjs | 4 | 66 |
 | tools/pwa/ai.js.txt | 38 | 468 |
 | tools/pwa/sw.js.txt | 3 | 64 |
@@ -2058,14 +2058,14 @@ Run one: `SMOKE_ONLY=name node tools/smoke.mjs` (quick-check picks them by chang
 - later functions/timer-core.mjs:183
 - say functions/timer-core.mjs:198
 - lgo functions/timer-core.mjs:223
-- routine functions/timer-core.mjs:235
-- now functions/timer-core.mjs:246
-- rid functions/timer-core.mjs:247
-- events functions/timer-core.mjs:248
-- calToday functions/timer-core.mjs:255
-- fadCals functions/timer-core.mjs:263
-- save functions/timer-core.mjs:266
-- view functions/timer-core.mjs:276
+- routine functions/timer-core.mjs:237
+- now functions/timer-core.mjs:248
+- rid functions/timer-core.mjs:249
+- events functions/timer-core.mjs:250
+- calToday functions/timer-core.mjs:257
+- fadCals functions/timer-core.mjs:265
+- save functions/timer-core.mjs:268
+- view functions/timer-core.mjs:278
 
 ### functions/watch-core.mjs
 

@@ -295,7 +295,8 @@ public class MainActivity extends Activity {
     // ➤ / ▶ Start / ＋ Append: idle = start it now, running = add to the running block. toNext = a new Up next block.
     private void send(boolean toNext) {
         String t = boxIn.getText().toString().trim();
-        if (t.isEmpty()) { listen(); return; }
+        // 12/31 Julius: empty box + send = start a blank timer (running: ＋ with nothing = the mic, as before).
+        if (t.isEmpty()) { if (!toNext && view.optJSONObject("run") == null) act(op("blank")); else listen(); return; }
         try {
             JSONObject op = new JSONObject().put("do", "say").put("text", t);
             if (toNext) op.put("to", "next"); else op.put("start", true);

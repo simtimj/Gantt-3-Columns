@@ -701,9 +701,11 @@ console.log('✓ functions watch: pair code → key once (hashes only), wrong / 
     q = await w3.watchTimerDo({ do: 'lgo', id: q.next[0].lid }); step(1000);
     assert.equal(q.run.n, 'a1'); assert.equal(q.run.items.length, 1, '▶ = a new one-task timer'); assert.equal(L(q).split('|').includes('a1'), false);
     await assert.rejects(w3.watchTimerDo({ do: 'lgo', id: 'nope' }), /Not in Later/);
+    { const w4 = tc.makeWatchTimer(fakeDb({}), { now: () => t }); const b = await w4.watchTimerDo({ do: 'blank' }); assert.ok(b.run && b.run.n === '' && b.run.bid === '', '12/31: empty send = a blank timer');
+      assert.equal((await w4.watchTimerDo({ do: 'blank' })).run.id, b.run.id, 'blank while running = no change'); }
     q = await w3.watchTimerDo({ do: 'say', text: 'mail, gym', start: true, to: 'new' }); step(1000);
     assert.equal(names(q.run), 'mail:3 gym:0', '12/28 to: new = its own timer while another runs');
   }
 }
-console.log('✓ functions watch timer: summary, say (Up next / append / plain → block), go, next, skip, later, drop, del, routine tag + end, stop, Later rows (lgo / lx), today\'s events');
+console.log('✓ functions watch timer: summary, say (Up next / append / plain → block), go, next, skip, later, drop, del, routine tag + end, stop, Later rows (lgo / lx), today\'s events, blank start');
 

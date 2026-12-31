@@ -231,6 +231,8 @@ export function makeOps(rid) {
     },
     // ✕ a Later row / Later block off the list (the phone's ✕; the parts stay ↷ in their old blocks).
     lx(S, q) { const u = S.later(q.id); return u ? u.rows.map(i => ({ act: 'fix', id: i.id, item: 'swskx', value: 1 })) : []; },
+    // 12/31 Julius: "If there's nothing in the input box and I press send anyways, it should just start it blank": a plain unnamed timer.
+    blank(S) { const run = S.run(); if (run) return []; return [{ act: 'start', id: rid('sw-'), name: '' }]; },
     // ▶ on a routine (today's repeating event): loaded as a block tagged like Auto Up next, first open part starts.
     routine(S, q) {
       const r = S.routines.find(x => x.tag === q.tag); if (!r) throw new Error('Already loaded — pull to refresh');

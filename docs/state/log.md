@@ -278,3 +278,4 @@ One line per session: `YYYY-MM-DD HH:MM · what changed · 🧪/✅ · notes sec
 - 2026-12-29 · Faster open round 3: one calendar draw, grouped measuring, hidden timer skipped, shorter reveal wait; tools/open-bench.mjs · 🧪 · notes "Faster open, round 3"
 - 2026-12-29 · Faster open round 4: calendar time-zone offsets kept (zoneCache); other options measured · 🧪 · notes "Faster open, round 4"
 - 2026-12-30 · Timer: tap a task name = type (no card), no dark background, running block's Start can be set · 🧪 · notes "Timer: type in place + Start while running"
+- 2026-12-31 · Watch v3.4: empty box + ➤ = blank timer (watchTimerDo blank) · 🧪 · notes "Watch timer remote"

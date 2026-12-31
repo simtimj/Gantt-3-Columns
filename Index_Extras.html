@@ -250,6 +250,8 @@
         const n = window.fwSwBlock ? fwSwBlock(nm) : (fwTimer.swStart(nm), 1);
         setStatus(n > 1 ? 'Timer block: ' + n + ' items · first started' : 'Timer started: ' + nm.slice(0,40));
       }));
+      // 12/31: Log time = the event as a finished timer entry, same title and time (events that have started, not all-day).
+      if(window.fwCalendar && fwCalendar.canLog && fwCalendar.canLog(line)) row.appendChild(Object.assign(mk('Log time','urg-act urg-act-log',() => fwCalendar.logLine(line)), {title: 'Log as a timer entry: same title, same time'}));
       // 12/13: Up next = queue it in the Timer tab to start later.
       // 12/16 (Julius: "my block of morning stuff… load it in for the future, so when it's time to go"): every event, not only comma lists.
       if(window.fwSwQueue) row.appendChild(mk('Later','urg-act urg-act-q',() => {

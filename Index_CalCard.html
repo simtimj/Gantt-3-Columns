@@ -94,6 +94,7 @@
     copy: 'M16 1H4a2 2 0 00-2 2v14h2V3h12V1zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11v14z',
     open: 'M19 19H5V5h7V3H5a2 2 0 00-2 2v14c0 1.1.9 2 2 2h14a2 2 0 002-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
     today: 'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+    clock: 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.2 3.1.8-1.2-4.5-2.7V7z',
     fwd: 'M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'
   };
   const ico = k => '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="' + CP_ICON[k] + '"/></svg>';
@@ -105,6 +106,19 @@
   const swRunNow = () => !!(window.fwSwAddText && window.fwSwRunning && fwSwRunning());
   const swGoBtn = () => { const run = swRunNow(), tip = run ? 'Add to the running timer' : 'Start timer now';
     return '<button type="button" data-cal-act="swgo" class="cp-eqsw' + (run ? ' add' : '') + '" title="' + tip + ' (commas = one item each)" aria-label="' + tip + '">' + (run ? '＋▶' : '▶') + '</button>'; };
+  /* ⏱ Log (12/31, Julius: "forgot to record it… make full time entry… same time, same title"): a timed event that has started → a
+     finished timer entry over its time (still going on = up to now). Times changed in the card but not saved yet count. */
+  function logSpan(ev, r){
+    const x = ev && ev.extendedProps || {}, ms = v => L().fromISO(String(v || ''), {zone: TZ}).toMillis(), all = r ? r.allDay : x.allDay;
+    if(all || !window.fwSwLog) return null;
+    const a = ms(r ? r.start : x.start), b = Math.min(ms(r ? r.end : x.end), Date.now());
+    return b - a >= 6e4 ? {a, b} : null;
+  }
+  function logEvent(ev, r){
+    const s = logSpan(ev, r), o = s && fwSwLog(r && r.title || ev.title, s.a, s.b);
+    if(!o || o.dup) flash(o ? 'Already in the timer at that time' : 'Could not log it: check the times');
+    return o;
+  }
   function showDetail(ev, el){
     const x = ev.extendedProps || {}, same = sheetEv && sheetEv.extendedProps && sheetEv.extendedProps.eventId === x.eventId;
     if(!same){ cardMore = false; cardDescOpen = false; }
@@ -153,6 +167,8 @@
         '<button type="button" data-cal-act="color" data-c="' + id + '" class="' + (x.colorId === id ? 'on' : '') + '" style="--sw:' + hex + '" title="' + n + (u && x.calId === calsMainId() ? ' — ' + u : '') + '" aria-label="' + n + '"></button>').join('') +
         '<button type="button" data-cal-act="color" data-c="" class="cp-sw0' + (x.colorId ? '' : ' on') + '" title="Calendar color (no urgency)" aria-label="Calendar color"></button></div>';
       h += '</div>'; // end of the quick row (colors sit in it)
+      // Own row (12/31): the phone's quick row is full; only on events that have started.
+      if(logSpan(ev)) h += '<div class="cp-equick cp-eqlogr"><button type="button" data-cal-act="swlog" class="cp-eqlog" title="Log as a timer entry: same title, same time">' + ico('clock') + 'Log time</button></div>';
     }
     if(ed && planData && !full) h += '<div class="cp-plan-ev">Plan:' + PLAN_G.map(([g, n]) => '<button type="button" data-plan-act="evplan" data-g="' + g + '">' + n + '</button>').join('') + '</div>';
     if(!ed) h += '<div class="cp-note">View-only calendar — read-only here.</div>';
@@ -275,6 +291,8 @@
     else if(a === 'mvtoday') cardMoveDay(sheetEv, todayLA(), 'Moved to today ✓');
     else if(a === 'mvtomorrow') cardMoveDay(sheetEv, L().now().setZone(TZ).plus({days: 1}).toISODate(), 'Moved to tomorrow ✓');
     else if(a === 'done') cardDone(sheetEv);
+    else if(a === 'swlog'){ const ev = sheetEv, qf = detail.querySelector('[data-cal-qform].dirty'), r = qf ? readForm(qf) : null;
+      if(r && r.err){ cardErr(r.err); return; } sheetClose(); logEvent(ev, r); }
     else if(a === 'swgo' && swRunNow()){ const nm = sheetEv.title || '', r = fwSwAddText(nm); sheetClose();
       flash(r && r.n ? 'Added to running timer: ' + nm.slice(0, 40) : 'Could not add to timer'); }
     else if(a === 'swgo'){ const nm = sheetEv.title || ''; if(window.fwTimer && fwTimer.swStart){ // commas = a timer block, one item each (12/7)

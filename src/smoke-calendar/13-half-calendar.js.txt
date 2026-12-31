@@ -326,6 +326,31 @@
                       if (nm !== 'Smk card0, ' + t1) out.push('event card ＋▶: not added to the running timer: ' + nm);
                       if (tb) window.fwSwDropBlock(tb.dataset.bid); }
                     shut(); if (T.replay().cur) T.swStop(); await w(); T.swDel(id0); await w(); }
+                  { // 12/31: ⏱ Log on a past timed event (card + hold menu) = a finished timer entry, same title and time; running timer keeps going.
+                    const T = window.fwTimer, w = () => window.__settle(700), api = window.fwCalendar.api(), det = document.querySelector('#calPanel .cp-detail'), H = 36e5;
+                    const base = Math.floor((Date.now() - 3 * H) / 6e4) * 6e4, mk = (id, title, a, b, allDay) => api.addEvent({id, title, start: new Date(a), end: new Date(b), allDay: !!allDay, extendedProps: {eventId: id, startMs: a, start: allDay ? new Date(a).toISOString().slice(0, 10) : new Date(a).toISOString(), end: allDay ? new Date(b).toISOString().slice(0, 10) : new Date(b).toISOString(), allDay: !!allDay, calId: 'main', cal: 'Main', editable: true, color: '#5398cf'}});
+                    const evs = [mk('smkLogP', 'Smk walk, park', base, base + H), mk('smkLogF', 'Smk later', Date.now() + H, Date.now() + 2 * H), mk('smkLogA', 'Smk all day', base, base + 24 * H, true)];
+                    await w(); const el = id => { const c = document.querySelector('#calPanel .cp-ev[data-ce-id="' + id + '"]'); return c && (c.closest('.fc-event') || c); };
+                    const log = () => det.querySelector('[data-cal-act="swlog"]'), fx = (id, k) => T.events().filter(e => e.blk === id && e.act === 'fix' && e.item === k).pop();
+                    const mine = () => T.events().filter(e => e.act === 'start' && e.name === 'Smk walk, park').map(e => e.blk);
+                    const run = T.swStart('Smk log run'); await w();
+                    if (!el('smkLogP')) out.push('log event: past event not drawn');
+                    else {
+                      for (const id of ['smkLogF', 'smkLogA']) if (el(id)) { el(id).click(); await w(); if (log()) out.push('log event: Log shown on ' + id); det.querySelector('[data-cal-detail-close]').click(); await w(); }
+                      el('smkLogP').click(); await w();
+                      if (!log()) out.push('log event: no Log in the card');
+                      else { if (log().getBoundingClientRect().height > 40) out.push('log event: Log time wraps');
+                        log().click(); await w(); const ids = mine(), a = ids[0] && fx(ids[0], 'swa'), b = ids[0] && fx(ids[0], 'swb');
+                        if (ids.length !== 1 || !a || !b || a.value !== base || b.value !== base + H) out.push('log event: entry is not the event time: ' + JSON.stringify([ids.length, a && a.value - base, b && b.value - base]));
+                        if (T.replay().cur !== run) out.push('log event: the running timer stopped');
+                        if (!det.hidden) out.push('log event: card still open');
+                        const line = document.querySelector('#calPanel .cp-ev[data-ce-id="smkLogP"]');
+                        const menu = async () => { showUrgencyPicker(line.querySelector('.cp-chk') || line, 100, 100); await window.__settle(100); const m = document.querySelector('.urg-picker .urg-act-log'); if (m) m.click(); document.querySelectorAll('.urg-picker').forEach(p => p.remove()); await w(); return !!m; };
+                        if (!await menu()) out.push('log event: no Log time in the hold menu');
+                        if (mine().length !== 1) out.push('log event: logged twice');
+                        ids.forEach(i => T.swDel(i)); await w(); await menu(); if (mine().length !== 2) out.push('log event: hold menu did not log');
+                      } }
+                    mine().forEach(i => T.swDel(i)); if (T.replay().cur) T.swStop(); T.swDel(run); evs.forEach(e => e.remove()); await window.__settle(1100); }
                   // 12/13 ＋⏱: not running → added to the name box, comma-joined, block preview under it
                   if (window.fwSwAddText) { const i0 = v.querySelector('.cp-tm-in'); if (i0) { i0.value = 'Smoke pv A,'; i0.dispatchEvent(new Event('input', { bubbles: true })); }
                     const r1 = window.fwSwAddText('Smoke pv B'), r2 = window.fwSwAddText('Smoke pv C'); await window.__settle(150);

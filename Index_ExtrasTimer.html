@@ -1030,6 +1030,17 @@
     if(was && String(was).startsWith('sw-')) recs.push({act: 'start', id: was, name: ''});
     T.swRec(recs); window.__fwGapFills = (window.__fwGapFills || 0) + 1; return id;
   }
+  /* Log a past event (2026-12-31, Julius: "a walking block from 1:45 to 2:45. If I accidentally forgot to record it, I can… click it…
+     make full time entry… same time, same title"): the event card's ⏱ Log / the event menu's Log time → a finished entry over the
+     event's own time (commas stay in the title: one entry). A running timer keeps running. Same entry again = {dup}. Undo = delete. */
+  window.fwSwLog = (title, a, b) => { try{
+    const name = String(title || '').replace(/\s+/g, ' ').trim(); if(!name || !(b > a)) return null;
+    if(entries(Date.now()).some(x => !x.run && x.name === name && Math.abs(x.segs[0][0] - a) < 6e4 && Math.abs(x.segs[x.segs.length - 1][1] - b) < 6e4)) return {dup: true, name};
+    const id = gapFill(a, b, name); if(!id) return null;
+    const hm = ms => new Date(ms).toLocaleTimeString('en-US', {timeZone: TZ, hour: 'numeric', minute: '2-digit'});
+    if(typeof window.fwUndo === 'function') window.fwUndo({kind: 'tmrlog', label: '⏱ ' + name.slice(0, 40) + ' · ' + hm(a) + '–' + hm(b), commit: () => {}, revert: () => fwTimer.swDel(id)});
+    try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
+    return {id, name, a, b}; }catch(e){ console.error(e); return null; } };
   /* "Just did" (2026-12-13, Julius: "a check mark / mic… records a task that was just done… wash dishes… 7:36 to 7:36…
      that took like 10 minutes… optional, the main idea here is quickness"): the ✓🎤 button by the mic (tools/pwa/ai.js)
      sends what was said here. A finished entry ending now, zero length; a trailing "for 10 minutes" / "took half an hour"
